@@ -25,7 +25,7 @@ import { demoById } from "@/data/demos";
 import { accessOf, actorSettings, type AccessSettings } from "@/lib/demos/access";
 import { settleAsk } from "@/lib/demos/approvals";
 import { agentOn, assistantSettings } from "@/lib/demos/agents";
-import { allows, standingApproval, stepFor, type Approved } from "@/lib/demos/engine/permissions";
+import { allows, makesAtOnce, standingApproval, stepFor, type Approved } from "@/lib/demos/engine/permissions";
 import { skippedText } from "rift-ds/chat/actions";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import { STUDIO_ACTIONS, isStudioAction, type StudioActionId } from "./actions";
@@ -39,8 +39,8 @@ const eventsOf = (record: DemoStoreRecord) => record.events as RecordEvent[];
 const STUDIO = demoById("studio")!;
 
 /** Refuses an action someone may not take, in words to pass on. */
-function permit(settings: AccessSettings | undefined, who: "person" | "assistant" | "agent", action: StudioActionId, once = false) {
-  const refusal = actionRefusal(settings, who, action, once);
+function permit(settings: AccessSettings | undefined, who: "person" | "assistant" | "agent", action: StudioActionId) {
+  const refusal = actionRefusal(settings, who, action);
   if (refusal) throw new DemoStoreError(refusal, 403);
 }
 /** The person a change is made by or for, as the store knows them. */
@@ -85,7 +85,7 @@ export async function studioPageChange(code: string, input: Record<string, unkno
     if (events.some((event) => event.id === input.id)) return { record, result: null };
     const action = input.action as StudioActionId;
     const source = pageSource(input.source);
-    permit(settings, source === "chat" ? "assistant" : "person", action, input.once === true);
+    permit(settings, source === "chat" ? "assistant" : "person", action);
     /* A card's change says how its function was let through; always is taken only when the settings say so. */
     const approved: Approved | undefined = source === "chat" ? (standingApproval(actorSettings(settings, "assistant"), STUDIO_ACTIONS[action]) ?? "once") : undefined;
     const proposal = proposeStudio(utcToday(), events, input.action as StudioActionId, ids, input.params, { source, at: Date.now(), newId: nameFirst(input.id as string), user: userOf(record), ...(approved ? { approved } : {}) });
@@ -198,7 +198,9 @@ export async function previewStudio(code: string, action: string, targets: Studi
         will: readoutText(proposal.readout),
         record_ids: proposal.ids.slice(0, 50),
         params: proposal.params,
-        next: `Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.${standingApproval(actorSettings(agent.settings, "agent"), row) ? "" : ` They have not yet let you ${row.label.toLowerCase()}, so their page asks them when you call demo_apply, and the call waits for their answer.`}`,
+        next: standingApproval(actorSettings(agent.settings, "agent"), row)
+          ? "Nothing has changed yet. The person always allows this action, so do not ask them: call demo_apply with this plan_id now, then tell them what changed."
+          : "Nothing has changed yet. Tell the person what will change, then call demo_apply with this plan_id: their page shows them the change to confirm, and the call waits for their answer.",
       },
     };
   });
@@ -238,10 +240,10 @@ export async function applyStudio(code: string, planId: string, client: string |
     const before = studioLedgerAt(utcToday(), events);
     const proposal = proposeStudio(utcToday(), events, held.action, held.ids, held.params ?? {}, { source: "mcp", client: agent.name, at: Date.now(), newId: randomUUID, user: userOf(record), approved: standing ?? "once" });
     if (!proposal.ok || proposal.ids.length !== held.ids.length || movedSince(events, held) || !sameReadout(events, held, proposal.readout)) throw new DemoStoreError("These records changed since the preview, so nothing was applied. Preview the change again.", 409);
-    if (step.step !== "confirm") {
+    if (step.step === "ask") {
       const settled = settleAsk(record, { kind: "act", action: held.action, plan: planId, client: agent.name, agent: agent.id });
       if ("waiting" in settled)
-        return { record, result: { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." } };
+        return { record, result: { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked to confirm it on their page. Tell them, then call demo_apply again with the same plan_id." } };
       if (settled.answer === "no") {
         delete record.plans[planId];
         return { record, result: { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." } };
@@ -291,4 +293,11 @@ export async function undoStudio(code: string, client: string | undefined, chang
 /** The studio's several-step changes are its workflows, each one action; any other run of steps is taken one at a time. */
 export async function previewStudioSequence(): Promise<never> {
   throw new DemoStoreError("Fernwork Studio takes one change at a time: preview each with action, and apply it before the next. Its workflows (chase-overdue, bill-time, invoice-deposit) are single actions that make several changes together.");
+}
+
+/** Whether a held plan is one the agent may make with nothing asked. */
+export async function studioPlanMakesAtOnce(code: string, planId: string, client?: string): Promise<boolean> {
+  const held = (await readStore(code)).plans[planId];
+  if (!held || !isStudioAction(held.action)) return false;
+  return makesAtOnce(actorSettings((await agentOn(code, client)).settings, "agent"), STUDIO_ACTIONS[held.action], { from: "agent" });
 }

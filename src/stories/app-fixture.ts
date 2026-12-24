@@ -87,5 +87,5 @@ export const ordering = defineFeature({
   ],
 });
 
-export const shop = defineApp({ name: 'Corner Shop', features: [catalogue] });
+export const shop = defineApp({ name: 'Corner Shop', permissionsPath: '/permissions', features: [catalogue] });
 export const biggerShop = defineApp({ name: 'Corner Shop', features: [catalogue, ordering] });

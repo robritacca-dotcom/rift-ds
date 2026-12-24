@@ -51,7 +51,7 @@ function DemoConnectButton({ agent, connect }: { agent?: AppAgent; connect: Demo
           }}
         />
       )}
-      <Dialog open={open} onOpenChange={setOpen} title={agent ? `${agent.name} can connect again` : "Connect an agent"} description={agent ? "It starts again on Ask first. Give it the prompt below." : undefined} footer={<Button size={size} label="Done" onClick={() => setOpen(false)} />}>
+      <Dialog open={open} onOpenChange={setOpen} title={agent ? `${agent.name} can connect again` : "Connect an agent"} description={agent ? "Its permissions start again at their defaults. Give it the prompt below." : undefined} footer={<Button size={size} label="Done" onClick={() => setOpen(false)} />}>
         <ConnectPanel connection={handle.connection} agent={joined && !agent ? { state: "idle", label: "An agent is connected" } : null} onOpen={connect.onOpen} onLeave={handle.leave} howItWorks={connect.howItWorks} intro={connect.intro} />
       </Dialog>
     </>

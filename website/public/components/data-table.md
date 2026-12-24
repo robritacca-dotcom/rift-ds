@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { DataTable } from 'rift-ds';`
 - Deep import: `import { DataTable } from 'rift-ds/components/DataTable/DataTable';`
 - Rendering: client component (declares 'use client')
-- Size: 82.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 82.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/data-table
 - Schema: https://rift-ds.com/schema/components/data-table.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -261,6 +261,8 @@ interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   key: string;
   /** Header label displayed in the column header. */
   header: React.ReactNode;
+  /** What the column means, in one short sentence: an info button beside its header, or beside its label on a stacked card, shows it in a tooltip on hover and focus. */
+  help?: string;
   /** Whether clicking this header sorts by the column. */
   sortable?: boolean;
   /**
@@ -372,6 +374,8 @@ type DataTableColumnFormat = ColumnFormat;
 interface DataTableColumnLabels {
   /** Accessible name of a column's menu button, given the header text. */
   menu: (header: string) => string;
+  /** Name of the info button a column with `help` shows. */
+  help: (header: string) => string;
   /** Menu item: sort the column ascending. */
   sortAscending: string;
   /** Menu item: sort the column descending. */

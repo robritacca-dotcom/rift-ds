@@ -321,18 +321,18 @@ export default function ChatDirector({
       /* The AI action path, one event per way it can go. Each puts the setting
          it shows in place first, so it plays the same however the last one was
          answered; the agent panel's Permissions and Activity follow. */
-      heading: "Permission and confirmation",
+      heading: "Permissions",
       events: [
         {
           id: "action-first",
-          label: "Ask first, then confirm",
+          label: "Ask first, shown to confirm",
           icon: "front_hand",
           disabled: streaming,
           run: () => void ask({ "void-invoice": "ask" }, "Void invoice 1042"),
         },
         {
           id: "action-always",
-          label: "Always allowed, just confirm",
+          label: "Always allowed, made at once",
           icon: "done_all",
           disabled: streaming,
           run: () => void ask({ "log-time": "always" }, "Log 2 hours of design"),

@@ -116,7 +116,7 @@
   "types": {
     "TimelineCompany": {
       "kind": "interface",
-      "definition": "interface TimelineCompany {\n  /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */\n  name: React.ReactNode;\n  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile for an entry that has none, such as a day. */\n  logo?: React.ReactNode;\n  /** One or more roles nested under this entry */\n  roles?: TimelineRole[];\n  /** Anything else the entry holds beside its stem, after any roles: a day's list of changes. */\n  content?: React.ReactNode;\n}",
+      "definition": "interface TimelineCompany {\n  /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */\n  name: React.ReactNode;\n  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile. With none, the marker is the plain dot the default layout draws, for a log grouped by day or period. */\n  logo?: React.ReactNode;\n  /** One or more roles nested under this entry */\n  roles?: TimelineRole[];\n  /** Anything else the entry holds beside its stem, after any roles: a day's list of changes. */\n  content?: React.ReactNode;\n}",
       "description": "A company/tool entry grouping one or more roles under a logo (`company` variant).",
       "refs": [
         "TimelineRole"
@@ -139,7 +139,7 @@
     "by": "none"
   },
   "size": {
-    "gzip": 1869
+    "gzip": 1924
   },
   "alternatives": [
     {

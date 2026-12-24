@@ -57,7 +57,7 @@ export interface StudioRecordsStore {
 export type StudioConfirmation = ActionConfirmation<StudioActionId>;
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. */
 export type StudioUndoMark = { action: StudioActionId; count: number; dismissed?: boolean };
-export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout; /** What it touched: the records it changed, or the one it made. */ ids: string[] } | { status: "cancelled" } | { status: "undone" };
+export type StudioCardState = { status: "confirmed"; change: string; readout: StudioReadout; /** What it touched: the records it changed, or the one it made. */ ids: string[]; /** How it was let through. */ answered?: "once" | "always" } | { status: "cancelled" } | { status: "undone" };
 
 /** An undo made, with what it put back in words, or refused, with why. */
 export type StudioUndone = { ok: true; readout: StudioReadout } | { ok: false; problem: string };
@@ -151,8 +151,8 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
   useHeldRecords(events, undoFromLog);
 
   const run = React.useCallback(
-    (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource, once = false): StudioRun | { problems: string[] } => {
-      const refusal = actionRefusal(held(), source === "chat" ? "assistant" : "person", action, once);
+    (action: StudioActionId, ids: string[], params: unknown, source: ChangeSource): StudioRun | { problems: string[] } => {
+      const refusal = actionRefusal(held(), source === "chat" ? "assistant" : "person", action);
       if (refusal) return { problems: [refusal] };
       const approved = source === "chat" ? (standingApproval(held().assistant, STUDIO_ACTIONS[action]) ?? "once") : undefined;
       const id = newId();
@@ -165,7 +165,7 @@ export function StudioRecordsProvider({ today, store, children }: { today: strin
       const next = [...latest.current, ...proposal.events];
       latest.current = next;
       setEvents(next);
-      store?.change({ id, action, ids: proposal.ids, params: proposal.params, source, ...(once ? { once } : {}) });
+      store?.change({ id, action, ids: proposal.ids, params: proposal.params, source });
       return {
         change: id,
         /* What it touched: the records it changed, or the document it drafted for a client. */

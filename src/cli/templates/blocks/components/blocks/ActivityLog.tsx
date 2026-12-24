@@ -2,8 +2,8 @@
 
 /**
  * Every change made to the app's records, newest first: a year on a graph,
- * filters, then a timeline where each day starts a stem and its changes sit
- * beside it. A line opens with who made the change: a person's initials for one
+ * filters, then a timeline under the filter's own words (Today, Yesterday, This
+ * week, Last week, and a month's name before those). A line opens with who made the change: a person's initials for one
  * made on the page, the assistant's mark, or an outside agent's own logo. Opening
  * a line lists its facts as the change's own card listed them.
  *
@@ -23,7 +23,7 @@ import { FilterBar, type FilterBarFilter } from 'rift-ds/components/FilterBar/Fi
 import { Timeline } from 'rift-ds/components/Timeline/Timeline';
 import type { ActionLogEntry } from 'rift-ds/chat/actions';
 import { formatRelative } from 'rift-ds/format';
-import { PERIODS, addDays, inPeriod, type Period } from './periods';
+import { PERIODS, addDays, groupOf, inPeriod, type Period } from './periods';
 import styles from './ActivityLog.module.css';
 
 /** A log line, with the part of the app it changed for the Category filter. */
@@ -36,7 +36,7 @@ const GRAPH_DAYS = 364;
 /** The fewest changes a day needs for the graph's brightest square, so one change is not a busy day. */
 const BUSY_DAY = 8;
 /** Days shown before the reader asks for more. */
-const DAYS_AT_FIRST = 4;
+const DAYS_AT_FIRST = 7;
 const DAYS_MORE = 7;
 
 const dayOf = (entry: ActionLogEntry) => entry.at.slice(0, 10);
@@ -82,6 +82,19 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
 
   const byDay = new Map<string, ActivityLogEntry[]>();
   for (const entry of [...shownEntries].sort((a, b) => b.at.localeCompare(a.at))) byDay.set(dayOf(entry), [...(byDay.get(dayOf(entry)) ?? []), entry]);
+  /* The days shown so far, under the same words the Date filter uses, and a month's name before those. */
+  const groups: [string, ActivityLogEntry[]][] = [];
+  for (const [day, changes] of [...byDay].slice(0, days)) {
+    const group = groupOf(day, today);
+    if (groups.at(-1)?.[0] === group) groups.at(-1)![1].push(...changes);
+    else groups.push([group, [...changes]]);
+  }
+  /* How long ago today, the time yesterday, and the day before that; opening a line gives the date and time in full. */
+  const whenOf = (entry: ActionLogEntry) => {
+    const day = dayOf(entry);
+    if (day === today) return formatRelative(Date.parse(entry.at), { style: 'short', locale });
+    return day === addDays(today, -1) ? time(entry.at, { timeStyle: 'short' }) : date(day, { month: 'short', day: 'numeric' });
+  };
   const counts = new Map<string, number>();
   for (const entry of inYear) counts.set(dayOf(entry), (counts.get(dayOf(entry)) ?? 0) + 1);
   const busiest = Math.max(BUSY_DAY, ...counts.values());
@@ -138,51 +151,45 @@ export function ActivityLog({ entries, today, people = [], categories = [], mark
         </>
       )}
       {loading ? (
-        <Timeline variant="company" aria-label="Changes by day" loading items={[]} />
+        <Timeline variant="company" aria-label="Changes by date" loading items={[{ name: '' }, { name: '' }, { name: '' }]} />
       ) : byDay.size ? (
         <>
           <Timeline
             variant="company"
-            aria-label="Changes by day"
-            items={[...byDay].slice(0, days).map(([day, changes]) => {
-              const month = date(day, { month: 'long', year: 'numeric' });
-              const near = day === today ? 'Today, ' : day === addDays(today, -1) ? 'Yesterday, ' : '';
-              return {
-                logo: <span className={styles.day}>{Number(day.slice(8))}</span>,
-                /* The tile beside it shows the day, so the words leave it out and a screen reader is still told it. */
-                name: <h2 className={styles.heading} aria-label={`${near}${date(day, { dateStyle: 'long' })}`}>{near}{month}</h2>,
-                content: (
-                  <ul className={styles.list}>
-                    {changes.map((entry) => (
-                      <li key={entry.id}>
-                        <button type="button" className={styles.row} onClick={() => setOpenId(entry.id)}>
-                          {entry.source === 'page' ? (
-                            <Avatar size="sm" name={entry.person} />
-                          ) : (
-                            <span className={styles.source} aria-hidden="true">
-                              {markOf?.(entry) ?? (
-                                <span className="material-symbols-rounded" aria-hidden="true">
-                                  {entry.source === 'agent' ? 'smart_toy' : 'auto_awesome'}
-                                </span>
-                              )}
-                            </span>
-                          )}
-                          <span className={styles.words}>
-                            {entry.title} <span className={styles.by}>{byline(entry)}</span>
+            aria-label="Changes by date"
+            items={groups.map(([group, changes]) => ({
+              name: <h2 className={styles.heading}>{PERIODS.find(({ value }) => value === group)?.label ?? date(`${group}-01`, { month: 'long', year: 'numeric' })}</h2>,
+              content: (
+                <ul className={styles.list}>
+                  {changes.map((entry) => (
+                    <li key={entry.id}>
+                      <button type="button" className={styles.row} onClick={() => setOpenId(entry.id)}>
+                        {entry.source === 'page' ? (
+                          <Avatar size="sm" name={entry.person} />
+                        ) : (
+                          <span className={styles.source} aria-hidden="true">
+                            {markOf?.(entry) ?? (
+                              <span className="material-symbols-rounded" aria-hidden="true">
+                                {entry.source === 'agent' ? 'smart_toy' : 'auto_awesome'}
+                              </span>
+                            )}
                           </span>
-                          {entry.undone ? <Badge variant="neutral" label="Undone" /> : null}
-                          <span className={styles.when}>{day === today ? formatRelative(Date.parse(entry.at), { style: 'short', locale }) : time(entry.at, { timeStyle: 'short' })}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ),
-              };
-            })}
+                        )}
+                        <span className={styles.words}>
+                          {entry.title} <span className={styles.by}>{byline(entry)}</span>
+                        </span>
+                        {entry.undone ? <Badge variant="neutral" label="Undone" /> : null}
+                        <span className={styles.when}>{whenOf(entry)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ),
+            }))}
           />
           {byDay.size > days ? (
             <div>
-              <Button size={size} variant="secondary" tone="neutral" label="Show earlier days" onClick={() => setDays(days + DAYS_MORE)} />
+              <Button size={size} variant="secondary" tone="neutral" label="Show earlier" onClick={() => setDays(days + DAYS_MORE)} />
             </div>
           ) : null}
         </>

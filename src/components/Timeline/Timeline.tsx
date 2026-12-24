@@ -38,7 +38,7 @@ export interface TimelineRole {
 export interface TimelineCompany {
   /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */
   name: React.ReactNode;
-  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile for an entry that has none, such as a day. */
+  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile. With none, the marker is the plain dot the default layout draws, for a log grouped by day or period. */
   logo?: React.ReactNode;
   /** One or more roles nested under this entry */
   roles?: TimelineRole[];
@@ -117,8 +117,8 @@ const CompanyTimeline = React.forwardRef<HTMLOListElement, Extract<TimelineProps
     return (
       <ol {...rest} ref={ref} className={classes}>
         {items.map((company, index) => (
-          <li key={index} className={`${BASE_CLASS}__item`}>
-            <span className={`${BASE_CLASS}__marker ${BASE_CLASS}__marker--logo`} aria-hidden="true">
+          <li key={index} className={`${BASE_CLASS}__item${company.logo ? '' : ` ${BASE_CLASS}__item--dot`}`}>
+            <span className={`${BASE_CLASS}__marker${company.logo ? ` ${BASE_CLASS}__marker--logo` : ''}`} aria-hidden="true">
               {company.logo}
             </span>
             <div className={`${BASE_CLASS}__content`}>
@@ -188,6 +188,8 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
   if (loading) {
     const { variant, items, ...rest } = props;
     const company = variant === 'company';
+    /* The marker each entry will have: a logo's place, unless the entry given has none. */
+    const logoAt = (index: number) => company && (!items[index] || Boolean((items[index] as TimelineCompany).logo));
     const classes = [
       BASE_CLASS,
       `${BASE_CLASS}--${company ? 'vertical' : orientation}`,
@@ -200,9 +202,9 @@ export const Timeline = React.forwardRef<HTMLOListElement, TimelineProps>((
     return (
       <ol {...rest} ref={ref} className={classes} aria-busy="true">
         {Array.from({ length: items.length || 3 }, (_, index) => (
-          <li key={index} className={`${BASE_CLASS}__item`}>
-            <span className={`${BASE_CLASS}__marker${company ? ` ${BASE_CLASS}__marker--logo` : ''}`} aria-hidden="true">
-              {company && <Skeleton variant="circular" aria-hidden="true" />}
+          <li key={index} className={`${BASE_CLASS}__item${company && !logoAt(index) ? ` ${BASE_CLASS}__item--dot` : ''}`}>
+            <span className={`${BASE_CLASS}__marker${logoAt(index) ? ` ${BASE_CLASS}__marker--logo` : ''}`} aria-hidden="true">
+              {logoAt(index) && <Skeleton variant="circular" aria-hidden="true" />}
             </span>
             <div className={`${BASE_CLASS}__content ${BASE_CLASS}__content--loading`}>
               {/* One placeholder carries the name; the rest are decoration. */}

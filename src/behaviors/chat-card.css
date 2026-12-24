@@ -103,6 +103,64 @@
   overflow-wrap: anywhere;
 }
 
+/* Several changes in one card (ChatCardSteps): a numbered title over its own
+   facts for each, a line above, between and below them. The card's seam
+   stands either side of every line, so all its gaps are one size; the facts
+   keep their own row gap under the title they belong to. */
+.ds-chat-card-steps {
+  counter-reset: ds-chat-card-step;
+  /* One pair of columns for every section, so their values line up down the card. */
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--gap-500);
+  align-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-end: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.ds-chat-card-step {
+  counter-increment: ds-chat-card-step;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--gap-200);
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--ds-chat-card-gap-block);
+  border-block-start: var(--border-025) solid var(--color-bg-container-border);
+}
+
+.ds-chat-card-step .ds-chat-card-facts {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.ds-chat-card-step__title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-200);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
+  color: var(--color-text-primary);
+}
+
+.ds-chat-card-step__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-chat-card-step__name::before {
+  content: counter(ds-chat-card-step) ". ";
+}
+
 /* The read-out: a decision as a record where its buttons stood. A compact
    Button's height, pill, padding, gap, type and icon size, so it sits where
    the buttons were without a jump, filled in the status the decision records

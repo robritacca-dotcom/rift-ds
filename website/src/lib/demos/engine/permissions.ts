@@ -5,7 +5,7 @@
  * - `blocked`: the feature's data does not exist for them. No page, table,
  *   total, joined column or answer carries it.
  * - `read`: its pages and tables are there; its actions are not.
- * - `write`: its actions too, each still confirmed.
+ * - `write`: its actions too.
  *
  * An app names its features once, in its manifest, where every page and every
  * part must say which one it belongs to; every action row says what it needs of
@@ -13,27 +13,25 @@
  * An agent never has more than the person it acts for (`narrow`). A level nobody
  * set reads as blocked: a feature added without a rule stays shut.
  *
- * Access is the first of three parts. The second is **consequence**: how much an
- * act matters. Going to a page or changing a view has none, so it never asks.
- * An action row says `minor` (a record edit that undoes cleanly) or `major`
- * (money, a cancellation, anything that reaches someone else), and a feature can
- * be `sensitive`, so reading it asks too. It is there for the person to decide by,
- * and decides nothing itself. The third is **approval**: every action starts on ask
- * first, so before an assistant or an agent uses a function (voiding invoices), the
- * person is asked whether it may, once or always, and always is kept
- * (`ActorSettings.always`) where they can see it and take it back. A person's own
- * press never asks: they are the one who would be asked.
+ * Access is the first of three parts. The second is **impact**: the most harm an
+ * act can do, on one scale for every action (`ActionImpact`, rift-ds/chat/actions).
+ * Going to a page or changing a view does none and is no action, so it never asks.
+ * An action row says `none` (a new saved report), `low`, `medium` or `high` (money
+ * that moves, prices changed across many, a core record deleted, anything that cannot
+ * be undone), and that sets where its permission starts: `high` on Ask first, the
+ * rest on Always allow. The third is **approval**: on Ask first, each change an
+ * assistant or an agent makes is shown to the person to confirm; on Always allow it
+ * is made at once. Either way its card says what changed, with Undo. A person's own
+ * press never asks: they are the one who would be asked. A feature can be
+ * `sensitive`, so reading it is asked for too, once or always, and always is kept
+ * (`ActorSettings.always`) where they can see it and take it back.
  *
  * The person can also block one action outright (`ActorSettings.block`). An action
  * that does another's work (`uses`, engine/actions.ts) is blocked with it, so a
  * workflow is never a way round.
  *
- * Think of an employee: allowed to send invoices, not to approve expenses, and
- * still checking their work each time.
- *
- * Approval is for the function, never for one use of it. Each change still gets
- * its own confirmation, always allowed or not: the first time, the function is asked for alone, and then
- * the change is shown.
+ * Think of an employee: some work they never touch, some they show you before it goes
+ * out, and some they just do and tell you about.
  *
  * The decision itself is the package's (`nextActionStep`, rift-ds/chat/actions):
  * what this file adds is access by feature, reads, and settings for two actors.
@@ -99,10 +97,7 @@ export function accessRefusal(access: AppAccess, needs: AccessNeeds, features: r
   return [shut.length ? `No access to ${shut.join(" or ")}.` : "", readOnly.length ? `Read only access to ${readOnly.join(" and ")}, so this change is not allowed.` : ""].filter(Boolean).join(" ");
 }
 
-/* ------------------------------------------------------------ consequence and approval */
-
-/** How much an action matters: `minor`, an edit that undoes cleanly; `major`, money, a cancellation, or anything that reaches someone else. What has no consequence (a page opened, a view changed) is no action and never asks. */
-export type Consequence = "minor" | "major";
+/* ------------------------------------------------------------ approval */
 
 /** Who acts for the person: the app's own assistant, or an outside agent over MCP. */
 export type Actor = "assistant" | "agent";
@@ -113,6 +108,8 @@ export interface ActorSettings {
   limit?: AppAccess;
   /** What it never has to ask for, as the person chose, by key (`approvalKey`). */
   always: string[];
+  /** What waits for the person to confirm each change, as they chose, where the action would start on Always allow. */
+  ask?: string[];
   /** The actions it may not use at all, by the same keys. */
   block?: string[];
 }
@@ -125,10 +122,11 @@ export const approvalKey = { act: (action: string) => `act:${action}`, read: (fe
 /** How a change's function was let through, kept on its line in the log: allowed once, or always allowed. */
 export type Approved = "once" | "always";
 
-/** The person's choice for one key, kept in one list and out of the other. Ask first is where every action starts, so it is neither. */
+/** The person's choice for one key, kept in one list and out of the others. */
 export const choose = (settings: ActorSettings, key: string, asking: "ask" | "always" | "block"): ActorSettings => ({
   ...settings,
   block: asking === "block" ? [...new Set([...(settings.block ?? []), key])] : (settings.block ?? []).filter((entry) => entry !== key),
+  ask: asking === "ask" ? [...new Set([...(settings.ask ?? []), key])] : (settings.ask ?? []).filter((entry) => entry !== key),
   always: asking === "always" ? [...new Set([...settings.always, key])] : settings.always.filter((entry) => entry !== key),
 });
 
@@ -136,17 +134,20 @@ export const choose = (settings: ActorSettings, key: string, asking: "ask" | "al
 export function actionPermissions(settings: ActorSettings): ActionPermissions {
   const prefix = approvalKey.act("");
   const ids = (keys: readonly string[] = []) => keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length));
-  return { always: ids(settings.always), blocked: ids(settings.block) };
+  return { always: ids(settings.always), blocked: ids(settings.block), ...(settings.ask?.length ? { ask: ids(settings.ask) } : {}) };
 }
 
 /** The action whose block stops this one: itself, or one whose work it does. Null when none does. */
 export const blockedBy = (settings: ActorSettings, action: PermittedAction): string | null => actionBlockedBy(actionPermissions(settings), action);
 
-/** What happens next when an action is asked for: refuse, ask for the function, or show the change to confirm. The one decision the chat route, the page's card and an agent's apply all read (rift-ds/chat/actions). */
+/** What happens next when an action is asked for: refuse, ask the person first, show the change to confirm, or make it at once. The one decision the chat route, the page's card and an agent's apply all read (rift-ds/chat/actions). */
 export const stepFor = (settings: ActorSettings, action: PermittedAction, request: ActionRequest): ActionStep => nextActionStep(actionPermissions(settings), action, request);
 
-/** Whether an actor may use an action without asking for it first: only where the person said always. Null when they must be asked, as every action starts. */
+/** Whether an actor's changes by an action are made without the person's Confirm: where the person said always, or its impact starts it there. Null when they confirm each. */
 export const standingApproval = (settings: ActorSettings, action: PermittedAction): "always" | null => (permissionOf(actionPermissions(settings), action) === "always" ? "always" : null);
+
+/** Whether the person needs asking nothing at all before an action's change is made. */
+export const makesAtOnce = (settings: ActorSettings, action: PermittedAction, request: ActionRequest) => stepFor(settings, action, request).step === "apply";
 
 /** Whether reading a feature must be asked about first. */
 export const asksToRead = (settings: ActorSettings, feature: AppFeature | undefined) => Boolean(feature?.sensitive) && !settings.always.includes(approvalKey.read(feature!.id));
@@ -157,7 +158,14 @@ export function sanitiseActor(value: unknown, features: readonly AppFeature[], a
   const known = new Set([...actions.map(approvalKey.act), ...features.filter((feature) => feature.sensitive).map((feature) => approvalKey.read(feature.id))]);
   const limit = sanitiseAccess(sent.limit, features);
   const keys = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((key): key is string => typeof key === "string" && known.has(key)))] : []);
+  const ask = keys(sent.ask).filter((key) => key.startsWith(approvalKey.act("")));
   const block = keys(sent.block).filter((key) => key.startsWith(approvalKey.act("")));
   /* Named both ways, blocked wins. */
-  return { ...(limit ? { limit } : {}), always: keys(sent.always).filter((key) => !block.includes(key)), ...(block.length ? { block } : {}) };
+  return { ...(limit ? { limit } : {}), always: keys(sent.always).filter((key) => !block.includes(key)), ...(ask.length ? { ask } : {}), ...(block.length ? { block } : {}) };
 }
+
+/** "Refund and Mark fulfilled": several actions by name, each once. */
+export const namesOf = (actions: readonly string[], labelOf: (action: string) => string) => new Intl.ListFormat("en-US", { type: "conjunction" }).format([...new Set(actions)].map(labelOf));
+
+/** "Allow Rift AI to refund ORD-1000201?": the question on a change that waits, from the words its yes would say. */
+export const allowQuestion = (who: string, yes: string) => `Allow ${who} to ${yes.replace(/^Yes, /, "")}?`;

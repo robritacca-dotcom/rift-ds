@@ -54,7 +54,7 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -426,7 +426,7 @@ const handler = createMcpHandler(
           "Works out what an action would do, and changes nothing: which records it applies to, which it leaves alone and why, " +
           "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; for any other record (its products, customers, storefronts and accounts, or Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
           "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the records as the steps before it leave them, orders and other records in any mix, and they apply and undo together. " +
-          "Show the person the result, then call demo_apply with its plan_id only once they agree.",
+          "Tell the person the result, then do what its next line says: demo_apply has their page confirm the change, or makes it at once for an action they always allow.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           action: z.string().max(20).optional().describe(`The action's id, for one change, from demo_overview's actions: ${RIFT_ACTION_IDS.join(", ")} in the Rift demo; another demo lists its own`),
@@ -466,7 +466,7 @@ const handler = createMcpHandler(
         title: "Apply a previewed change",
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
-          "Call it only after the person has seen the preview and agreed. Where the person has not yet allowed you this action, their page asks them and the call waits for the answer. The change shows on their page at once, where they can undo it. " +
+          "Unless the person always allows you this action, their page shows them the change to confirm and the call waits for the answer. The change shows on their page at once, where they can undo it. " +
           "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
@@ -478,7 +478,7 @@ const handler = createMcpHandler(
       async (input, ctx) => {
         /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
         let confirmed = false;
-        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input))) {
+        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input)) && !(await demoMakesAtOnce(input))) {
           const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
           /* A decline or a cancel is the person's answer: nothing changes. */
           if (response.kind === "elicit" && response.action !== "accept") return demoDeclined();
@@ -533,7 +533,7 @@ const handler = createMcpHandler(
       `for code generation, and check_code checks each file you write against the rules. ` +
       `The demo_* tools are a separate group: they act on a live demo app over fictional ` +
       `data that a person watches (demo_list, then demo_start). Preview every change with ` +
-      `demo_preview and apply it with demo_apply only once the person agrees.`,
+      `demo_preview, then call demo_apply: their page confirms it unless they always allow that action.`,
   }
 );
 

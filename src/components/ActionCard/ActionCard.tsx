@@ -4,10 +4,17 @@ import './ActionCard.css';
 import '../../behaviors/chat-card.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
-import type { ActionReadoutFact } from '../ActionReadout/ActionReadout';
+import { ChatCardSteps } from '../../behaviors/ChatCardSteps';
+import type { ActionReadoutFact, ActionReadoutStep } from '../ActionReadout/ActionReadout';
 
 /** Where a proposed change stands. */
-export type ActionCardStatus = 'proposed' | 'confirmed' | 'dismissed' | 'undone';
+export type ActionCardStatus = 'proposed' | 'confirmed' | 'dismissed' | 'undone' | 'blocked';
+
+/** One change of several on a card: its words, what it does, and whether the reader's settings stop it. */
+export interface ActionCardStep extends ActionReadoutStep {
+  /** The reader's own settings stop this one: it is marked, so a blocked card says which of its changes is in the way. */
+  blocked?: boolean;
+}
 
 /** Props owned by ActionCard itself — everything else falls through to the root `<div>`. */
 type ActionCardOwnProps = {
@@ -17,9 +24,11 @@ type ActionCardOwnProps = {
   detail?: React.ReactNode;
   /** What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in. */
   facts?: ActionReadoutFact[];
+  /** Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. */
+  steps?: ActionCardStep[];
   /** The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. */
   icon?: string | React.ReactNode;
-  /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; the others are the card's record. Defaults to `proposed`. */
+  /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. */
   status?: ActionCardStatus;
   /** What the confirmed card says was done: "69 orders cancelled". Defaults to the title. */
   receipt?: React.ReactNode;
@@ -29,6 +38,8 @@ type ActionCardOwnProps = {
   onConfirm?: () => void;
   /** Called by Dismiss. The host sets `status` to `dismissed`; nothing changed. */
   onDismiss?: () => void;
+  /** Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question ("Allow Rift AI to refund ORD-1000201?"), `confirmLabel` "Allow once", `dismissLabel` "Don't allow". */
+  onAlwaysAllow?: () => void;
   /** Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. */
   onUndo?: () => void;
   /** The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none. */
@@ -39,12 +50,16 @@ type ActionCardOwnProps = {
   confirmLabel?: string;
   /** The Dismiss button's words. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Dismiss". */
   dismissLabel?: string;
+  /** The Always allow button's words. Defaults to "Always allow". */
+  alwaysAllowLabel?: string;
   /** The Undo button's words. Defaults to "Undo". */
   undoLabel?: string;
   /** The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to "Confirmed". */
   confirmedLabel?: string;
   /** What a dismissed card says after its title. Defaults to "Not changed". */
   dismissedLabel?: string;
+  /** The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to "Blocked". */
+  blockedLabel?: string;
   /** What an undone card says after its title. Defaults to "Undone". */
   undoneLabel?: string;
   /** Additional CSS classes */
@@ -60,7 +75,9 @@ const baseClass = 'ds-action-card';
 /**
  * A change an assistant proposes and the reader confirms: what it does and what
  * it leaves alone, with Confirm and Dismiss, then the record of what happened,
- * with Undo in the same foot while it can be reversed. The card never makes the change itself:
+ * with Undo in the same foot while it can be reversed. Where the change waits on
+ * the reader's permission, the card asks for that instead, about this very change:
+ * allowing it is the confirm. The card never makes the change itself:
  * the host does, from `onConfirm`, through the same action its own buttons use.
  * The record is announced as a status, so a confirmation is heard as well as seen.
  * Hook-free, so its records render from a Server Component; its buttons are
@@ -71,21 +88,25 @@ export function ActionCard({
   title,
   detail,
   facts,
+  steps,
   icon,
   status = 'proposed',
   receipt,
   tone = 'default',
   onConfirm,
   onDismiss,
+  onAlwaysAllow,
   onUndo,
   actions,
   children,
   confirmLabel = 'Confirm',
   dismissLabel = 'Dismiss',
+  alwaysAllowLabel = 'Always allow',
   undoLabel = 'Undo',
   confirmedLabel = 'Confirmed',
   dismissedLabel = 'Not changed',
   undoneLabel = 'Undone',
+  blockedLabel = 'Blocked',
   className = '',
   ...rest
 }: ActionCardProps) {
@@ -106,6 +127,8 @@ export function ActionCard({
     </dl>
   ) : null;
 
+  const stepList = steps?.length ? <ChatCardSteps steps={steps} blockedLabel={blockedLabel} /> : null;
+
   const body = children ? <div className={`${baseClass}__body`}>{children}</div> : null;
 
   /* A confirmed card keeps the proposal's shape: the receipt in the title tier with the
@@ -121,6 +144,7 @@ export function ActionCard({
           <span role="status">{receipt ?? title}</span>
         </span>
         {factList}
+        {stepList}
         {body}
         <span className={`${baseClass}__actions`}>
           <span className={`ds-chat-card-readout ds-chat-card-readout--positive ${baseClass}__readout`}>
@@ -132,6 +156,31 @@ export function ActionCard({
           {actions}
           {/* Undo is always the foot's last action. */}
           {onUndo && <Button variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoLabel} onClick={onUndo} />}
+        </span>
+      </div>
+    );
+  }
+
+  /* Stopped by the reader's own settings: the proposal's shape, with the read-out where Confirm would be. */
+  if (status === 'blocked') {
+    return (
+      <div {...rest} ref={ref} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>
+        <span className={`${baseClass}__title`}>
+          {mark}
+          <span role="status">{title}</span>
+        </span>
+        {detail && <span className={`${baseClass}__detail`}>{detail}</span>}
+        {factList}
+        {stepList}
+        {body}
+        <span className={`${baseClass}__actions`}>
+          <span className={`ds-chat-card-readout ds-chat-card-readout--error ${baseClass}__readout`}>
+            <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
+              block
+            </span>
+            {blockedLabel}
+          </span>
+          {actions}
         </span>
       </div>
     );
@@ -159,9 +208,11 @@ export function ActionCard({
       </span>
       {detail && <span className={`${baseClass}__detail`}>{detail}</span>}
       {factList}
+      {stepList}
       {body}
       <span className={`${baseClass}__actions`}>
         <Button variant="primary" tone={tone} size="compact" label={confirmLabel} onClick={onConfirm} />
+        {onAlwaysAllow && <Button variant="secondary" size="compact" label={alwaysAllowLabel} onClick={onAlwaysAllow} />}
         <Button variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />
         {actions}
       </span>

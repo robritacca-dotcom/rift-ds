@@ -11,11 +11,9 @@
  *   order card (components/templates/MerchantSales/MerchantChat.tsx): planned
  *   again over the page as it is, Confirm sends the reader's own message and the
  *   reply opens with the record (`record`), Undo the same way back.
- *   The first time Rift AI uses a function, it asks for that
- *   first and alone (`PermissionGate`, components/demos/permissions.tsx): Allow once, Always allow or Don't allow.
- *   Allowed, the reply opens with this same card for the change it was about,
- *   and from then on an always allowed function goes straight to the card.
- * - `StudioPermissionCard`: the same ask, to read a feature the person holds close.
+ *   An action the person blocked is not shown to confirm: a card says it is blocked
+ *   and leads to the Permissions page (`PermissionGate`, components/demos/permissionGate.tsx).
+ * - `StudioPermissionCard`: Rift AI asking to read a feature the person holds close.
  * - `useStudioChangeToast`: the one toast a change lands with, whoever made it
  *   (ai-layer principle 8): its words, Show (the invoice it changed) and Undo.
  */
@@ -42,7 +40,7 @@ import { nextView } from "@/lib/demos/engine/table-change";
 import { useChatChanges, type ChatRenderers, type OpenPage } from "@/components/templates/MerchantSales/MerchantChat";
 import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { ParamForm } from "../ParamForm";
-import { PermissionAsk, PermissionGate, useDemoPermissions } from "../permissionGate";
+import { PermissionAsk, PermissionGate, useDemoPermissions, useAllowCard, useMadeAtOnce } from "../permissionGate";
 import { useStudioRecords, type StudioCardState } from "./records";
 
 export const STUDIO_PATH = "/demo/studio";
@@ -227,7 +225,7 @@ export function StudioActionDialog({
 
 /* ------------------------------------------------------------ the chat */
 
-export type StudioCardData = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; skipped?: Record<string, number>; open?: { title: string; path: string }; /** The reader has just allowed the function on its own card, so this one shows the change. */ allowed?: boolean };
+export type StudioCardData = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; skipped?: Record<string, number>; open?: { title: string; path: string }; /** The reader always allows this action: the card makes the change as it arrives, then shows what changed. */ atOnce?: boolean };
 
 /** Sends a card's press as the reader's message. */
 function useSay() {
@@ -250,38 +248,31 @@ function useSay() {
 /**
  * Rift AI's proposal of a studio change, as the library's ActionCard: planned
  * again over the page as it is now, so a change made in between is counted;
- * confirmed only by its Confirm, which runs the change through the same path
- * the page's own dialog takes.
+ * confirmed by its Confirm, which runs the change through the same path the
+ * page's own dialog takes, or made as it arrives where the reader always allows
+ * the action.
  */
-function ChangeCard({ id, action, ids, params, record = false, open, allowed = false }: StudioCardData & { record?: boolean }) {
+function ChangeCard({ id, action, ids, params, record: asRecord = false, open, atOnce = false }: StudioCardData & { record?: boolean }) {
   const records = useStudioRecords();
   const { cards, setCard, propose, run, markConfirmation, markUndo } = records;
   const { streaming } = useChatWidget();
   const chat = useChatChanges();
   const toast = useStudioChangeToast(chat?.openPage);
   const say = useSay();
+  const allowCard = useAllowCard();
 
   const row = STUDIO_ACTIONS[action];
+  /* Made as it arrives, the card is the record: what changed, and Undo. */
+  const record = asRecord || atOnce;
   const state = cards[id] as StudioCardState | undefined;
   const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
-  useTurnAwaiting(status === "proposed", id);
+  useTurnAwaiting(status === "proposed" && !atOnce, id);
   const proposal = status === "proposed" ? propose(action, ids, params) : null;
   const confirmed = state?.status === "confirmed" ? state : null;
   const title = `${row.label}: ${named(ids)}`;
   const facts = proposal?.ok && proposal.ids.length ? factsOf(proposal.readout) : confirmed ? factsOf(confirmed.readout) : undefined;
   /* A proposal the invoices have moved past since it was made says why, and offers no Confirm. */
   const stale = proposal && (!proposal.ok ? proposal.problems.join(" ") : !proposal.ids.length ? "This has changed since, so nothing here would change now." : null);
-
-  const confirm = () => {
-    const made = run(action, ids, params, "chat", allowed);
-    if ("problems" in made) return toast.refused(made.problems.join(" "));
-    setCard(id, { status: "confirmed", change: made.change, readout: made.readout, ids: made.ids });
-    /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
-    chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
-    markConfirmation({ action, count: made.ids.length, ids: made.ids });
-    say(row.confirm(theseRecords(made.ids)));
-    toast.show({ key: id, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => undo(made, { withdrawToast: false }) });
-  };
 
   const undo = (made: { change: string }, ways: { withdrawToast: boolean }) => {
     const undone = records.undoChange(made.change, "chat");
@@ -294,8 +285,27 @@ function ChangeCard({ id, action, ids, params, record = false, open, allowed = f
     say("Undo that change");
   };
 
+  /* `unsaid` is a change made with no press: the card is its record, in the reply still arriving, so nothing is sent. `always` was pressed as Always allow, which the reader's words then say. */
+  const confirm = ({ unsaid = false, always = false }: { unsaid?: boolean; always?: boolean } = {}) => {
+    const made = run(action, ids, params, "chat");
+    if ("problems" in made) {
+      if (unsaid) setCard(id, { status: "cancelled" });
+      return toast.refused(made.problems.join(" "));
+    }
+    setCard(id, { status: "confirmed", change: made.change, readout: made.readout, ids: made.ids, answered: always ? "always" : "once" });
+    if (!unsaid) {
+      /* The confirmation is the reader's own message: the reply opens with the record, and the request says it came from the card. */
+      chat?.stageCard({ kind: "studio-record", data: { id, action, ids: made.ids, params } satisfies StudioCardData });
+      markConfirmation({ action, count: made.ids.length, ids: made.ids });
+      say(`${row.confirm(theseRecords(made.ids))}${always ? `, and always allow ${row.label}` : ""}`);
+    }
+    toast.show({ key: id, description: `${made.readout.title}.`, ids: made.ids, onUndo: () => undo(made, { withdrawToast: false }) });
+  };
+
+  useMadeAtOnce(id, atOnce && !state, () => confirm({ unsaid: true }));
+
   const goTo =
-    open && confirmed && !record && chat?.openPage ? (
+    open && confirmed && !asRecord && chat?.openPage ? (
       <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => (confirmed.ids.length === 1 ? showRecords(chat.openPage, confirmed.ids) : showRecords(chat.openPage, ids))} />
     ) : undefined;
 
@@ -305,11 +315,21 @@ function ChangeCard({ id, action, ids, params, record = false, open, allowed = f
       detail={stale ?? row.effect?.(ids.length)}
       facts={facts}
       actions={goTo}
+      {...allowCard({
+        yes: row.confirm(named(ids)),
+        waiting: status === "proposed" && !stale,
+        detail: row.effect?.(ids.length),
+        action,
+        answered: confirmed?.answered,
+        onAlways: () => confirm({ always: true }),
+      })}
+      /* Made as its card arrived, nothing was asked. */
+      {...(atOnce ? { confirmedLabel: "Done" } : {})}
       icon={row.icon}
       tone={row.destructive ? "destructive" : "default"}
       status={status}
       receipt={record && confirmed ? confirmed.readout.title : title}
-      onConfirm={stale ? undefined : confirm}
+      onConfirm={stale ? undefined : () => confirm()}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
         markUndo({ action, count: ids.length, dismissed: true });
@@ -340,22 +360,12 @@ export function StudioPermissionCard({ id, feature }: { id: string; feature: str
   );
 }
 
-/** A change Rift AI proposes, behind what the person lets it use (PermissionGate). */
+/** A change Rift AI proposes, behind what the person blocked (PermissionGate). */
 export function StudioActionCard(props: StudioCardData) {
-  const { id, action, ids, allowed } = props;
-  const { cards, markUndo } = useStudioRecords();
+  const { cards } = useStudioRecords();
   const chat = useChatChanges();
-  const say = useSay();
   return (
-    <PermissionGate
-      id={id}
-      actions={[action]}
-      allowed={allowed ? [action] : []}
-      settled={Boolean(cards[id])}
-      say={say}
-      onAllowed={() => chat?.stageCard({ kind: "studio-action", data: { ...props, id: crypto.randomUUID(), allowed: true } satisfies StudioCardData })}
-      onRefused={() => markUndo({ action, count: ids.length, dismissed: true })}
-    >
+    <PermissionGate actions={[props.action]} settled={Boolean(cards[props.id])} openPage={chat?.openPage}>
       <ChangeCard {...props} />
     </PermissionGate>
   );

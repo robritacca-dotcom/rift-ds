@@ -59,7 +59,8 @@ import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
-import { RIFT_ACTIONS, countOf, readoutFor, type RiftActionId } from "@/lib/order-actions";
+import { RIFT_ACTIONS, countOf, planOrderSequence, readoutFor, sequenceSteps, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
+import { settingsFrom } from "@/lib/demos/app";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { useDemoPermissions } from "./permissionGate";
 import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissions";
@@ -344,7 +345,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
 
 /** Rift AI over the orders: the template's chat host, told with each request what the reader lets it do and the record they have open, and the page's log handed to the Activity page. */
 function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) {
-  const { assistant, takePasses } = useDemoPermissions()!;
+  const { permissions } = useDemoPermissions()!;
   const { events, undoChange } = useOrderEdits();
   const undo = useCallback((id: string) => undoChange(id, "bar"), [undoChange]);
   useHeldRecords(events as readonly RecordEvent[], undo);
@@ -353,8 +354,8 @@ function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) 
   /* The panel's record, or the one whose own page this is: "this order" means it. */
   const context = useCallback(() => {
     const record = beside ?? riftRecordAt(pathname);
-    return { settings: { assistant }, passes: takePasses(), record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id } };
-  }, [assistant, takePasses, beside, pathname]);
+    return { settings: { assistant: settingsFrom(permissions()) }, record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id } };
+  }, [permissions, beside, pathname]);
   return <MerchantChatProvider {...props} context={context} />;
 }
 
@@ -371,6 +372,14 @@ function useRiftAskReadout() {
   const { plan, valuesOf } = useOrderEdits();
   return (ask: AgentAsk) => {
     if (!ask.action || !ask.ids?.length) return null;
+    if (ask.steps && ask.steps.length > 1) {
+      const steps = ask.steps as OrderSequenceStep[];
+      const records = [...new Set(steps.flatMap((step) => step.ids))].flatMap((id) => {
+        const values = valuesOf(id);
+        return values ? [{ id, values }] : [];
+      });
+      return { title: `${steps.length} changes, in order`, facts: [], steps: sequenceSteps(planOrderSequence(steps, records), valuesOf, "will").map((step) => ({ title: step.title, facts: step.facts.map(([label, value]) => ({ label, value })) })) };
+    }
     const planned = plan(ask.action as RiftActionId, ask.ids, ask.params);
     /* A later step of a sequence may be on something an earlier one adds, which this page has yet to see. */
     if (!planned.ids.length) return { title: `${RIFT_ACTIONS[planned.action].label}: ${countOf(planned.action, ask.ids.length)}`, facts: [] };
@@ -555,7 +564,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const shown = useReport(report ?? DRAFT, reportViews);
   const saved = useSavedReports();
   const beforeReport = useRef<string | null>(null);
-  /* Any report from anywhere, by its settings: what Rift AI's build_report and an agent's demo_show open one with. */
+  /* Any report from anywhere, by its settings: what a report's card (ReportCard.tsx) and an agent's demo_show open one with. */
   useAppControl({
     id: "report.open",
     label: "Report",
@@ -571,6 +580,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       if (!text) return router.push(beforeReport.current ?? DEMO.pages[0].path);
       const read = readReport(text);
       if ("problems" in read) return read.problems.join(" ");
+      setBuilt({ at: "", report: "" });
       if (!report) beforeReport.current = pathname;
       /* One saved with these settings is that report, unless this one was given a name of its own. */
       const kept = read.name ? undefined : saved.find(({ settings }) => sameReport(settings, read.settings))?.id;
@@ -578,6 +588,16 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       setReportView(to, kept ? null : { settings: read.settings, called: read.name });
       if (pathname !== reportPath(to)) router.push(reportPath(to));
     },
+  });
+  /* A report built in the chat and not gone to yet, so "only Europe" and "save it" mean that one. It counts on the page it was built on, until the reader goes to one. */
+  const [built, setBuilt] = React.useState({ at: "", report: "" });
+  useAppControl({
+    id: "report.built",
+    label: "Report: built in the chat",
+    does: "The report on the last card in this chat, for the reader to go to. build_report alone sets it.",
+    values: { kind: "text", maxLength: 600 },
+    value: built.at === pathname ? built.report : "",
+    set: (text) => setBuilt({ at: pathname, report: text }),
   });
   useAppControl({ id: "report.name", label: "Report: name", does: "The report on screen, by the name it goes by.", values: { kind: "text", maxLength: 300 }, value: report && !shown.missing ? shown.name : "" });
   const { storefront, pick: pickStorefront } = useStorefront();

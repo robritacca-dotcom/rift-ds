@@ -12,7 +12,7 @@
  */
 
 import { defineAppAction, type AppActionRow } from "./engine/actions";
-import type { Consequence } from "./engine/permissions";
+import type { ActionImpact } from "rift-ds/chat/actions";
 import type { ParamSpec, ParamValues } from "./engine/params";
 import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, UNLISTED, fieldText, fieldsFrom, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
 import { REPORT_FIELDS, REPORT_NAME, SAVED_REPORTS, reportFacts, reportSettings } from "./report-settings";
@@ -60,14 +60,14 @@ export const FEATURE_OF: Readonly<Record<CatalogueKind, string>> = { products: "
 
 const gone = (values: Values) => (values.listed ? null : "not in the list");
 
-function row(kind: CatalogueKind, input: { id: RecordActionId; label: string; description: string; done: string; verb: string; icon: string; confirm: (these: string) => string; effect: (count: number) => string; destructive?: boolean; consequence?: Consequence; params?: ParamSpec; skip?: (values: Values) => string | null; apply: (values: Values, params?: ParamValues) => Values }): RecordAction {
-  const { destructive = false, consequence = "minor", skip = gone, ...rest } = input;
-  return defineAppAction<Values, Values>({ ...rest, skip, entity: kind, needs: { [FEATURE_OF[kind]]: "write" }, consequence, risk: destructive ? "destructive" : "safe", undo: "revert" }) as RecordAction;
+function row(kind: CatalogueKind, input: { id: RecordActionId; label: string; description: string; done: string; verb: string; icon: string; confirm: (these: string) => string; effect: (count: number) => string; destructive?: boolean; /** High only for money that moves, prices across many, or a record deleted: those start with Require confirm on. */ impact: ActionImpact; params?: ParamSpec; skip?: (values: Values) => string | null; apply: (values: Values, params?: ParamValues) => Values }): RecordAction {
+  const { destructive = false, impact, skip = gone, ...rest } = input;
+  return defineAppAction<Values, Values>({ ...rest, skip, entity: kind, needs: { [FEATURE_OF[kind]]: "write" }, impact, risk: destructive ? "destructive" : "safe", undo: "revert" }) as RecordAction;
 }
 
 const poolOf = (kind: CatalogueKind) => UNLISTED[kind].map(({ label }) => label).join(", ");
 
-const adding = (kind: CatalogueKind, id: RecordActionId, from: string) =>
+const adding = (kind: CatalogueKind, id: RecordActionId, impact: ActionImpact, from: string) =>
   row(kind, {
     id,
     label: `Add ${KIND_WORDS[kind].one}`,
@@ -76,13 +76,14 @@ const adding = (kind: CatalogueKind, id: RecordActionId, from: string) =>
     verb: "Add",
     icon: "add",
     confirm: (these) => `Yes, add ${these}`,
+    impact,
     effect: (count) => (count === 1 ? `It joins your ${KIND_WORDS[kind].many} now.` : `They join your ${KIND_WORDS[kind].many} now.`),
     params: CATALOGUE_FIELDS[kind],
     skip: (values) => (values.listed ? "already there" : null),
     apply: (_values, params) => ({ listed: true, ...fieldsFrom(kind, params) }),
   });
 
-const editing = (kind: CatalogueKind, id: RecordActionId) =>
+const editing = (kind: CatalogueKind, id: RecordActionId, impact: ActionImpact) =>
   row(kind, {
     id,
     label: `Edit ${KIND_WORDS[kind].one}`,
@@ -91,6 +92,7 @@ const editing = (kind: CatalogueKind, id: RecordActionId) =>
     verb: "Update",
     icon: "edit",
     confirm: (these) => `Yes, update ${these}`,
+    impact,
     effect: (count) => (count === 1 ? "Only these fields change." : "Only these fields change, on each of them."),
     params: CATALOGUE_FIELDS[kind],
     apply: (_values, params) => fieldsFrom(kind, params),
@@ -107,7 +109,7 @@ const deleting = (kind: CatalogueKind, id: RecordActionId, stays: string) =>
     confirm: (these) => `Yes, delete ${these}`,
     effect: () => stays,
     destructive: true,
-    consequence: "major",
+    impact: "high",
     apply: () => ({ listed: false }),
   });
 
@@ -115,8 +117,8 @@ const storefront = { storefront: { kind: "choice", label: "Storefront", descript
 const placesOf = (values: Values) => (values.storefronts as string[] | undefined) ?? [];
 
 export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
-  "add-product": adding("products", "add-product", "from your supplier's list"),
-  "edit-product": editing("products", "edit-product"),
+  "add-product": adding("products", "add-product", "medium", "from your supplier's list"),
+  "edit-product": editing("products", "edit-product", "medium"),
   "adjust-price": row("products", {
     id: "adjust-price",
     label: "Change prices",
@@ -126,7 +128,7 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     icon: "price_change",
     confirm: (these) => `Yes, change the price of ${these}`,
     effect: () => "New orders use the new price. Past orders keep what was paid.",
-    consequence: "major",
+    impact: "high",
     params: { percent: { kind: "number", label: "Change by %", description: "The percentage to move each price by: 10 raises it, -10 lowers it.", ...PERCENT } },
     apply: (values, params) => {
       const percent = Number(params?.percent) || 0;
@@ -141,6 +143,7 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     verb: "Sell",
     icon: "add_business",
     confirm: (these) => `Yes, sell ${these} there`,
+    impact: "medium",
     effect: (count) => (count === 1 ? "It goes on sale there at its list price." : "They go on sale there at their list prices."),
     params: storefront,
     apply: (values, params) => (params?.storefront && !placesOf(values).includes(String(params.storefront)) ? { storefronts: STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => id === params.storefront || placesOf(values).includes(id)) } : {}),
@@ -153,16 +156,17 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     verb: "Take off",
     icon: "remove_shopping_cart",
     confirm: (these) => `Yes, take ${these} off it`,
+    impact: "medium",
     effect: (count) => (count === 1 ? "It stays on its other storefronts." : "They stay on their other storefronts."),
     params: storefront,
     apply: (values, params) => (placesOf(values).includes(String(params?.storefront)) ? { storefronts: placesOf(values).filter((id) => id !== params?.storefront) } : {}),
   }),
   "delete-product": deleting("products", "delete-product", "Past orders keep the product's name."),
-  "add-customer": adding("customers", "add-customer", "from your prospects"),
-  "edit-customer": editing("customers", "edit-customer"),
+  "add-customer": adding("customers", "add-customer", "low", "from your prospects"),
+  "edit-customer": editing("customers", "edit-customer", "medium"),
   "delete-customer": deleting("customers", "delete-customer", "Their past orders stay."),
-  "add-storefront": { ...adding("storefronts", "add-storefront", "you can connect"), skip: (values) => (values.direct ? "not a storefront" : values.listed ? "already there" : null) },
-  "edit-storefront": editing("storefronts", "edit-storefront"),
+  "add-storefront": { ...adding("storefronts", "add-storefront", "medium", "you can connect"), skip: (values) => (values.direct ? "not a storefront" : values.listed ? "already there" : null) },
+  "edit-storefront": editing("storefronts", "edit-storefront", "medium"),
   "delete-storefront": deleting("storefronts", "delete-storefront", "Its past orders stay, and products stop selling there."),
   "route-sales": row("storefronts", {
     id: "route-sales",
@@ -172,13 +176,14 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     verb: "Change account",
     icon: "account_balance",
     confirm: (these) => `Yes, change where ${these} pays in`,
+    impact: "high",
     effect: () => "It starts with the next payout. Money already paid stays where it is.",
     params: { into: { ...CATALOGUE_FIELDS.storefronts.into, optional: false } },
     skip: (values) => (values.direct || values.listed ? null : "not in the list"),
     apply: (_values, params) => fieldsFrom("storefronts", params),
   }),
-  "add-account": { ...adding("accounts", "add-account", "you can connect (sample data: no bank is contacted and no login is asked for)"), label: "Connect account", done: "connected", verb: "Connect", icon: "add_link", confirm: (these) => `Yes, connect ${these}`, effect: () => "It joins your accounts through Plaid, with sample data. No bank is contacted." },
-  "edit-account": editing("accounts", "edit-account"),
+  "add-account": { ...adding("accounts", "add-account", "medium", "you can connect (sample data: no bank is contacted and no login is asked for)"), label: "Connect account", done: "connected", verb: "Connect", icon: "add_link", confirm: (these) => `Yes, connect ${these}`, effect: () => "It joins your accounts through Plaid, with sample data. No bank is contacted." },
+  "edit-account": editing("accounts", "edit-account", "medium"),
   "delete-account": { ...deleting("accounts", "delete-account", "Its spending leaves the page, and payouts due to it go to another account. The account at the bank is untouched."), label: "Disconnect account", done: "disconnected", verb: "Disconnect", icon: "link_off", confirm: (these) => `Yes, disconnect ${these}`, description: "Disconnects bank accounts or credit cards from the app: they leave the page. Nothing happens at the bank." },
   "add-report": row("reports", {
     id: "add-report",
@@ -188,6 +193,7 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     verb: "Save",
     icon: "bookmark_add",
     confirm: (these) => `Yes, save ${these}`,
+    impact: "none",
     effect: () => "It joins your saved reports, and stays up to date as orders change.",
     params: { name: REPORT_NAME, ...REPORT_FIELDS },
     skip: (values) => (values.listed ? "already saved" : null),
@@ -201,11 +207,12 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     verb: "Update",
     icon: "edit",
     confirm: (these) => `Yes, update ${these}`,
+    impact: "low",
     effect: () => "A name you gave it stays; any other follows its settings.",
     params: { name: REPORT_NAME, ...REPORT_FIELDS },
     apply: (values, params) => reportFields({ ...values, ...params, named: params?.name ?? values.named }),
   }),
-  "delete-report": { ...deleting("reports", "delete-report", "The orders and accounts it reads are untouched."), description: "Deletes saved reports. The orders and accounts they read are untouched, and the reports that come with the app stay." },
+  "delete-report": { ...deleting("reports", "delete-report", "The orders and accounts it reads are untouched."), description: "Deletes saved reports. The orders and accounts they read are untouched, and the reports that come with the app stay.", impact: "medium" },
 };
 
 export const RECORD_ACTION_IDS = Object.keys(RECORD_ACTIONS) as RecordActionId[];

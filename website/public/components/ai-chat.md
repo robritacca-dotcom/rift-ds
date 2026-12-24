@@ -13,7 +13,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
-- Composes: ActionCard, AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, InterruptCard, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
+- Composes: ActionCard, AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
 - Rendering: client component (declares 'use client')
 - Live docs: https://rift-ds.com/components/ai-chat
 - Schema: https://rift-ds.com/schema/components/ai-chat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
@@ -317,22 +317,47 @@ The words the cards use, each with an English default.
 
 ```ts
 interface AppChangeCardCopy {
-  /** The permission card's question, given the assistant's name and the action's. */
+  /**
+   * The question an action on Ask first used to open with, on a card of its own.
+   * @deprecated Not shown: an action on Ask first goes straight to the change's own card.
+   */
   askTitle: (assistant: string, action: string) => string;
+  /**
+   * The words under that question.
+   * @deprecated Not shown, as `askTitle`.
+   */
   askDetail: string;
-  /** Asked for something the person blocked. */
+  /** The title of the card that stands in for a change the person blocked. */
   blockedTitle: (action: string) => string;
+  /** Under it: nothing changed, and where the setting is. */
   blockedDetail: string;
   /** Blocked because it does the work of another action that is. */
   blockedByDetail: (other: string) => string;
+  /** Its foot: the read-out, and the way to the Permissions page (`permissionsPath` in `defineApp`). */
+  blocked: string;
+  openPermissions: string;
+  /** What the card of a change made with nothing asked says where the answer would stand. */
+  made: string;
+  /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
+  askChange: (title: string) => string;
+  /** Under it, beside what the change does: what Always allow would stop. */
+  askChangeDetail: (action: string) => string;
+  /** The answer that makes this one, and leaves the next to ask again. */
   once: string;
+  /** The answer that makes this one, and the next ones at once. */
   always: string;
+  /** The answer that turns this one down. The next still asks. */
   refuse: string;
+  /**
+   * The answer that left a block as it was.
+   * @deprecated Not shown: a block is lifted on the Permissions page alone.
+   */
   keepBlocked: string;
+  /** What each answer leaves on its card. `keepBlocked` is no longer shown. */
   answered: { once: string; always: string; refuse: string; keepBlocked: string };
   /** What each press says, as the person's message. */
   say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };
-  /** A change that can never be undone says so before Confirm. */
+  /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;
 }
 ```

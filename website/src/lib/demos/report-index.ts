@@ -34,7 +34,7 @@ export const REPORT_COLUMNS: DataTableColumn[] = [
   { key: "made", header: "Made", sortable: true, groupable: true, width: "190px", options: asOptions([COMES_WITH, SAVED]) },
   { key: "headline", header: "Headline", width: "220px" },
   { key: "dates", header: "Dates", sortable: true, groupable: true, width: "160px" },
-  { key: "compare", header: "Compared with", sortable: true, groupable: true, width: "190px" },
+  { key: "compare", header: "Compared with", sortable: true, groupable: true, width: "210px" },
   { key: "filters", header: "Only", width: "200px" },
 ];
 

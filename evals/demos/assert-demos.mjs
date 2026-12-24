@@ -40,6 +40,9 @@ export default function assertDemos(output, context) {
     for (const pattern of wanted) if (!new RegExp(pattern, 'i').test(prompts)) problems.push(`never asks /${pattern}/: ${prompts}`);
     if (questions.length && !questions.at(-1).other) problems.push('the last question takes no typed answer');
   }
+  /* sets: the control the report's card sets, `report.open` when it takes the reader to it and `report.built` when it waits for them to go. */
+  const sets = cards.filter((card) => card.kind === 'report').at(-1)?.sets;
+  if (expect.sets && sets !== expect.sets) problems.push(`the report sets ${sets}, not ${expect.sets}`);
   if (expect.called !== undefined) {
     const called = cards.filter((card) => card.kind === 'report').at(-1)?.name ?? null;
     if (called !== expect.called) problems.push(`the report is called ${called}, not ${expect.called}`);

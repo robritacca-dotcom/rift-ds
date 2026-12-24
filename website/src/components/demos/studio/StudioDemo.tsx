@@ -66,6 +66,7 @@ import { railSections } from "../rail";
 import { useDemoPermissions } from "../permissionGate";
 import { InPageLinks } from "../../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { MAX_STUDIO_LINES, STUDIO_ACTIONS, STUDIO_ACTION_IDS, linesFrom, linesParam, optionLabel, type StudioActionId } from "@/lib/demos/studio/actions";
+import { settingsFrom } from "@/lib/demos/app";
 import type { ParamSpec, ParamValues } from "@/lib/demos/engine/params";
 import { ParamForm } from "../ParamForm";
 import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
@@ -252,15 +253,15 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
  */
 function StudioChatHost({ children, ...props }: Omit<React.ComponentProps<typeof MerchantChatProvider>, "assistant" | "demo" | "context" | "renderers">) {
   const { getEvents, takeConfirmation, takeUndo, settings } = useStudioRecords();
-  const { takePasses } = useDemoPermissions()!;
+  const { permissions, takePasses } = useDemoPermissions()!;
   const { tables, beside } = useStudio();
   const pathname = usePathname();
   /* The ticked rows go with the tables' own ids below, so they are not the chat's focus too. */
   const context = React.useCallback(() => {
     /* On a record's own page the chat is told the list page it belongs to (a page title it knows) and the record itself. */
     const place = recordOf(pathname);
-    return { records: getEvents(), settings, passes: takePasses(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? (beside ? { kind: RECORD_KINDS[beside.page], id: beside.id } : null), ticked: tickedIn(tables), ...(place ? { page: pageOf(place.page).title } : {}) };
-  }, [getEvents, takeConfirmation, takeUndo, takePasses, settings, pathname, tables, beside]);
+    return { records: getEvents(), settings: { ...settings, assistant: settingsFrom(permissions()) }, passes: takePasses(), confirmation: takeConfirmation(), undo: takeUndo(), record: place?.record ?? (beside ? { kind: RECORD_KINDS[beside.page], id: beside.id } : null), ticked: tickedIn(tables), ...(place ? { page: pageOf(place.page).title } : {}) };
+  }, [getEvents, takeConfirmation, takeUndo, takePasses, permissions, settings, pathname, tables, beside]);
   return (
     <MerchantChatProvider {...props} tickedRows={false} assistant="Rift AI" demo="studio" context={context} renderers={STUDIO_RENDERERS}>
       {children}

@@ -2,13 +2,17 @@
 
 /**
  * A change in the app (rift-ds/app), as the chat draws it. The card is one of
- * three, fixed by how the change stood when it was sent:
+ * three:
  *
- *   permission    "Let the assistant use Edit product?" About the function, asked
- *                 until the person says always.
- *   confirmation  what moves, from → to. About this one change, so it is always
- *                 shown, whatever is allowed.
- *   the record    what was done, with Undo. Its line is in Activity.
+ *   blocked       "Edit product is blocked", with the way to the Permissions page,
+ *                 the one place a block is lifted. Once it is, the card shows the
+ *                 change it stood in for.
+ *   confirmation  "Allow “Edit product: Mug”?", with what moves, from → to: an
+ *                 action on Ask first. Allow once makes it, Always allow makes it
+ *                 and stops the asking, Don't allow leaves things as they are.
+ *                 Always allow there makes this one and stops the asking.
+ *   the record    what was done, with Undo. Its line is in Activity. It always
+ *                 comes, confirmed first or made at once.
  *
  * Every press goes to the app's server and is said in the chat as the person's
  * own message, and the reply to it opens with the next card. ChatProvider draws
@@ -16,9 +20,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Button } from '../components/Button/Button';
 import { ActionCard } from '../components/ActionCard/ActionCard';
-import { InterruptCard, type InterruptCardOption } from '../components/InterruptCard/InterruptCard';
-import { useApp } from '../app/AppProvider';
+import { useApp, useAppConnection } from '../app/AppProvider';
 import type { AppPreview } from '../app/server';
 import { useTurnAwaiting } from './awaiting';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
@@ -61,9 +65,20 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const role = sent.status === 'confirmed' ? 'record' : sent.step.step === 'ask' ? 'permission' : 'confirmation';
-  const waiting = role === 'permission' ? !change.answer : role === 'confirmation' && change.status === 'open' && !problem;
+  const permissions = app.state?.permissions.assistant;
+  const permission = permissions?.find((row) => row.id === sent.action)?.permission;
+  /* Read from the settings as they are now, so unblocked, the card becomes the change. */
+  const blocked = sent.source === 'assistant' && change.status === 'open' && (permission ? permission === 'blocked' : sent.step.step === 'refuse');
+  const role = sent.status === 'confirmed' ? 'record' : blocked ? 'blocked' : 'confirmation';
+  const waiting = role === 'confirmation' && change.status === 'open' && !problem;
   useTurnAwaiting(waiting, `${role}:${sent.id}`);
+
+  /* Made as it was proposed, with no press here: the page reads its records and its log again. */
+  const connection = useAppConnection();
+  const made = sent.entry?.id;
+  useEffect(() => {
+    if (made && !connection.getState()?.log.some((entry) => entry.id === made)) void connection.refresh();
+  }, [connection, made]);
 
   const press = async (work: () => Promise<unknown>, then: () => void) => {
     if (busy) return;
@@ -79,50 +94,55 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
     }
   };
 
-  if (role === 'permission') {
-    const by = sent.step.step === 'ask' && sent.step.because === 'blocked' ? sent.step.by : null;
-    const other = by !== null && by !== sent.action ? (app.state?.permissions.assistant.find((row) => row.id === by)?.label ?? by) : null;
-    const once: InterruptCardOption = { value: 'once', label: words.once, answeredLabel: words.answered.once, answeredVariant: 'warning', answeredIcon: 'check' };
-    const always: InterruptCardOption = { value: 'always', label: words.always, answeredLabel: words.answered.always, answeredVariant: 'positive', answeredIcon: 'done_all' };
-    const options: InterruptCardOption[] = by
-      ? [
-          { value: 'no', label: words.keepBlocked, variant: 'primary', answeredLabel: words.answered.keepBlocked, answeredVariant: 'error', answeredIcon: 'block' },
-          once,
-          /* Allowing it always would not lift the other action's block, so it is not offered. */
-          ...(other ? [] : [always]),
-        ]
-      : [{ ...once, variant: 'primary' }, always, { value: 'no', label: words.refuse, answeredLabel: words.answered.refuse, answeredVariant: 'neutral', answeredIcon: 'close' }];
+  if (role === 'blocked') {
+    const by = sent.step.step === 'refuse' ? sent.step.by : sent.action;
+    const other = by !== sent.action ? (permissions?.find((row) => row.id === by)?.label ?? by) : null;
+    const path = app.state?.permissionsPath;
     return (
-      <InterruptCard
-        title={by ? words.blockedTitle(sent.label) : words.askTitle(app.state?.assistant ?? 'the assistant', sent.label)}
-        description={problem ?? (other ? words.blockedByDetail(other) : by ? words.blockedDetail : words.askDetail)}
-        icon="lock_open"
-        options={options}
-        value={change.answer}
-        onValueChange={(value) => {
-          const answer = value as 'once' | 'always' | 'no';
-          void press(
-            () => app.answer(sent.id, answer),
-            () => say((answer === 'no' ? words.say.refuse : words.say[answer])(sent.label))
-          );
-        }}
+      <ActionCard
+        title={words.blockedTitle(sent.label)}
+        detail={other ? words.blockedByDetail(other) : words.blockedDetail}
+        icon={change.icon}
+        status="blocked"
+        blockedLabel={words.blocked}
+        actions={path ? <Button variant="secondary" tone="neutral" size="compact" label={words.openPermissions} href={path} /> : undefined}
       />
     );
   }
 
   const status = change.status === 'confirmed' || change.status === 'undone' || change.status === 'dismissed' ? change.status : 'proposed';
   const entry = change.entry;
+  const always = role === 'confirmation' && change.status === 'open' && !problem && sent.source === 'assistant' && permission === 'ask';
   const skipped = Object.entries(change.skipped).map(([reason, count]) => `${count} ${reason}`);
-  const detail = [change.effect, change.irreversible ? words.irreversible(change.irreversible) : null, skipped.length ? `Left as they are: ${skipped.join(', ')}.` : null].filter(Boolean).join(' ');
+  const detail = [change.effect, change.irreversible ? words.irreversible(change.irreversible) : null, always ? words.askChangeDetail(sent.label) : null, skipped.length ? `Left as they are: ${skipped.join(', ')}.` : null].filter(Boolean).join(' ');
   return (
     <ActionCard
-      title={change.title}
+      title={status === 'proposed' && sent.source === 'assistant' ? words.askChange(change.title) : change.title}
       receipt={role === 'record' ? change.done : change.title}
       detail={problem ?? (status === 'proposed' ? detail || undefined : undefined)}
       facts={status === 'proposed' || status === 'confirmed' ? [...change.facts] : undefined}
       icon={change.icon}
       tone={change.destructive ? 'destructive' : 'default'}
       status={status}
+      /* Made at once, nothing was asked. */
+      confirmedLabel={sent.step.step === 'apply' ? words.made : entry?.permission === 'always' ? words.answered.always : words.answered.once}
+      dismissedLabel={words.answered.refuse}
+      confirmLabel={words.once}
+      alwaysAllowLabel={words.always}
+      dismissLabel={words.refuse}
+      onAlwaysAllow={
+        always
+          ? () =>
+              void press(
+                async () => {
+                  /* Kept first, so the change is logged as made under it. */
+                  await app.setPermission(sent.action, 'always');
+                  await app.confirm(sent.id);
+                },
+                () => say(words.say.always(sent.label))
+              )
+          : undefined
+      }
       onConfirm={problem || change.status !== 'open' ? undefined : () => void press(() => app.confirm(sent.id), () => say(words.say.confirm(change.title)))}
       onDismiss={change.status !== 'open' ? undefined : () => void press(() => app.dismiss(sent.id), () => say(words.say.dismiss))}
       onUndo={role === 'record' && entry?.undoable ? () => void press(() => app.undo(entry.id), () => say(words.say.undo)) : undefined}

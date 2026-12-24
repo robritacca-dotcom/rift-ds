@@ -11,12 +11,12 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { AiButton } from "rift-ds/components/AiButton/AiButton";
+import { Badge } from "rift-ds/components/Badge/Badge";
 import { Button } from "rift-ds/components/Button/Button";
 import { Chip } from "rift-ds/components/Chip/Chip";
 import { CopyButton } from "rift-ds/components/CopyButton/CopyButton";
 import { DescriptionList } from "rift-ds/components/DescriptionList/DescriptionList";
 import { Icon } from "rift-ds/components/Icon/Icon";
-import { InterruptCard } from "rift-ds/components/InterruptCard/InterruptCard";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
 import { Text } from "rift-ds/components/Text/Text";
@@ -24,7 +24,8 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { applyBrand, readBrand, SERVED_THEME_ID, subscribeBrand } from "@/lib/theme/brand";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
-import { ORDER_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
+import { allowQuestion } from "@/lib/demos/engine/permissions";
+import { ORDER_ACTIONS, RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { TEMPLATE_LAYOUTS, setTemplateLayout } from "@/lib/templateLayout";
 import { agentMark, type AgentMarkState } from "./AgentLogo";
 import styles from "./guide.module.css";
@@ -112,27 +113,100 @@ export function PreviewPicture() {
   );
 }
 
+/** The three settings an action can have. */
 export function PermissionPicture() {
   return (
-    <Picture label="A card asking whether Claude may use Mark fulfilled: Allow once, Always allow or Don't allow.">
-      <InterruptCard
-        icon="lock_open"
-        title={`Let Claude use ${FULFIL.label}?`}
-        description="You still agree to each change."
-        options={[
-          { value: "once", label: "Allow once", variant: "primary" },
-          { value: "always", label: "Always allow" },
-          { value: "no", label: "Don’t allow" },
-        ]}
-      />
+    <Picture label={`Three permissions: ${REFUND.label} is on Ask first, Edit product is on Always allow, and Delete customer is Blocked.`}>
+      <Panel bordered padding="compact">
+        <DescriptionList
+          /* density: compact by design, a picture of the Permissions page */ size="compact"
+          layout="inline"
+          dividers
+          items={[
+            { term: REFUND.label, details: <Badge variant="warning" icon="front_hand" label="Ask first" /> },
+            { term: "Edit product", details: <Badge variant="positive" icon="done_all" label="Always allow" /> },
+            { term: "Delete customer", details: <Badge variant="error" icon="block" label="Blocked" /> },
+          ]}
+        />
+      </Panel>
     </Picture>
   );
 }
 
+const REFUND = ORDER_ACTIONS.refund;
+const REFUND_FACTS = [
+  { label: "Payment", value: "Paid → Refunded" },
+  { label: "Refund", value: "$2,553" },
+];
+const NOTHING = () => {};
+
+/** An action on Ask first: the one question, about the change itself. */
 export function ApplyPicture() {
   return (
-    <Picture label={`A card proposing to mark ${ORDER} fulfilled, with Confirm and Dismiss.`}>
-      <ActionCard icon={FULFIL.icon} title={`${FULFIL.label}: ${ORDER}`} detail={FULFIL.effect?.(1)} status="proposed" facts={FACTS} />
+    <Picture label={`A card asking to allow Rift AI to refund ${ORDER}, with Allow once, Always allow and Don't allow.`}>
+      <ActionCard icon={REFUND.icon} tone="destructive" title={allowQuestion("Rift AI", REFUND.confirm(ORDER))} detail={`${REFUND.effect?.(1)} Always allow stops it asking for ${REFUND.label}.`} status="proposed" facts={REFUND_FACTS} confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={NOTHING} />
+    </Picture>
+  );
+}
+
+const madeCard = (foot: string) => <ActionCard icon={REFUND.icon} title="Refunded $2,553" status="confirmed" facts={REFUND_FACTS} confirmedLabel={foot} onUndo={NOTHING} />;
+
+/** What each of the three answers leaves behind. */
+export function AnsweredPicture() {
+  return (
+    <div className={styles.stack}>
+      <Picture label="After Allow once: the refund is made, and the card offers Undo.">{madeCard("Allowed once")}</Picture>
+      <Picture label="After Always allow: the refund is made, and the card offers Undo.">{madeCard("Always allowed")}</Picture>
+      <Picture label="After Don't allow: one line, saying it was not allowed.">
+        <ActionCard icon={REFUND.icon} title={`${REFUND.label}: ${ORDER}`} status="dismissed" dismissedLabel="Not allowed" />
+      </Picture>
+    </div>
+  );
+}
+
+/** An action on Always allow: nothing is asked, and its card is the record. */
+export function MadeAtOncePicture() {
+  return <Picture label="A card for a change made at once: it says Done, and offers Undo.">{madeCard("Done")}</Picture>;
+}
+
+/** An action that is Blocked: where to change that, and nothing else. */
+export function BlockedPicture() {
+  return (
+    <Picture label={`A card saying ${REFUND.label} is blocked, with one button, Open Permissions.`}>
+      <ActionCard icon="shield_person" title={`${REFUND.label} is blocked`} detail="Nothing has changed. You can allow it on the Permissions page." status="blocked" actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open Permissions" />} />
+    </Picture>
+  );
+}
+
+const CHAIN = [
+  { title: `Cancel ${ORDER}`, facts: [{ label: "Status", value: "Placed → Cancelled" }, { label: "Refund", value: "$2,553" }] },
+  { title: "Change the price of 4K monitor", facts: [{ label: "Price", value: "$549 → $576.45" }] },
+];
+const CHAIN_NAMES = `${ORDER_ACTIONS.cancel.label} and ${RIFT_ACTIONS["adjust-price"].label}`;
+
+/** Two changes asked for in one message: one card, a section for each, one answer. */
+export function ChainPicture() {
+  return (
+    <Picture label="One card asking to allow Rift AI to make 2 changes, each in its own section, with Allow once, Always allow and Don't allow.">
+      <ActionCard icon="playlist_play" tone="destructive" title={allowQuestion("Rift AI", "make these 2 changes")} detail={`Always allow stops it asking for ${CHAIN_NAMES}.`} steps={CHAIN} confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={NOTHING} />
+    </Picture>
+  );
+}
+
+/** The same two, made: one card, one Undo. */
+export function ChainMadePicture() {
+  return (
+    <Picture label="The same card once allowed: 2 changes made, each with what it did, and Undo both.">
+      <ActionCard icon="playlist_play" title="2 changes made" status="confirmed" steps={[{ ...CHAIN[0], title: `${ORDER} cancelled` }, { ...CHAIN[1], title: "4K monitor repriced" }]} confirmedLabel="Allowed once" undoLabel="Undo both" onUndo={NOTHING} />
+    </Picture>
+  );
+}
+
+/** One of the two is Blocked: neither is made. */
+export function ChainBlockedPicture() {
+  return (
+    <Picture label={`A card saying 1 of these 2 changes is blocked. ${ORDER_ACTIONS.cancel.label} is marked Blocked, and one button opens Permissions.`}>
+      <ActionCard icon="shield_person" title="1 of these 2 changes is blocked" detail={`Nothing has changed. You can allow ${ORDER_ACTIONS.cancel.label} on the Permissions page.`} status="blocked" steps={[{ title: CHAIN[0].title, blocked: true }, CHAIN[1]]} actions={<Button /* density: compact by design, an action on a chat card */ size="compact" variant="secondary" tone="neutral" label="Open Permissions" />} />
     </Picture>
   );
 }

@@ -377,6 +377,18 @@
   bottom: calc(8px - var(--gap-500)); /* stop 8px above the next logo */
 }
 
+/* An entry with no logo: the default layout's dot, centred on the name, and a
+   line that touches this dot and the next, as that layout's does. */
+.ds-timeline--company .ds-timeline__item--dot .ds-timeline__marker {
+  margin-top: 10px; /* ds-allow(spacing): centres the 12px dot on the 32px name row */
+}
+
+.ds-timeline--company .ds-timeline__item--dot::before {
+  inset-inline-start: 5px; /* centre of the 12px dot */
+  top: 22px; /* the 10px offset plus the 12px dot */
+  bottom: calc(-1 * var(--gap-500) - 10px); /* down to the next dot */
+}
+
 /* Last entry has no following logo — the bar runs to its own content's end
    and fades out: the hairline treatment (1px, dissolving to the transparent
    container colour) that marks the end of the timeline. */

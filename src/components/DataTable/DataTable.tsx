@@ -80,6 +80,8 @@ export interface DataTableColumn<R extends DataTableRow = DataTableRow> {
   key: string;
   /** Header label displayed in the column header. */
   header: React.ReactNode;
+  /** What the column means, in one short sentence: an info button beside its header, or beside its label on a stacked card, shows it in a tooltip on hover and focus. */
+  help?: string;
   /** Whether clicking this header sorts by the column. */
   sortable?: boolean;
   /**
@@ -324,6 +326,8 @@ export interface DataTableLoadLabels {
 export interface DataTableColumnLabels {
   /** Accessible name of a column's menu button, given the header text. */
   menu: (header: string) => string;
+  /** Name of the info button a column with `help` shows. */
+  help: (header: string) => string;
   /** Menu item: sort the column ascending. */
   sortAscending: string;
   /** Menu item: sort the column descending. */
@@ -422,6 +426,7 @@ export interface DataTableColumnLabels {
 
 const DEFAULT_COLUMN_LABELS: DataTableColumnLabels = {
   menu: (header) => `${header} column options`,
+  help: (header) => `About ${header}`,
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
   clearSort: 'Clear sort',
@@ -1785,6 +1790,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       LABEL_MIN_WIDTH +
       (col.sortable ? SORT_GLYPH_WIDTH + (multiSort ? SORT_RANK_WIDTH : 0) : 0) +
       (columnMenu ? MENU_BUTTON_WIDTH : 0) +
+      (col.help ? MENU_BUTTON_WIDTH : 0) +
       // A filterable column keeps room for its filter mark, so a filter never squeezes the label.
       (columnMenu && (col.filterable ?? true) ? FILTER_MARK_WIDTH : 0);
     // An editable column also fits its editor: the field's floor and the editor's inset either side.
@@ -3095,6 +3101,14 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     );
   };
 
+  /* The column's own explanation, wherever its name is drawn. */
+  const helpOf = (col: DataTableColumn<R>, tabIndex?: number) =>
+    col.help ? (
+      <span className={`${baseClass}__help`} data-no-drag="">
+        <IconButton icon="info" variant="tertiary" size="compact" label={labels.help(headerText(col))} tooltip={col.help} tabIndex={tabIndex} />
+      </span>
+    ) : null;
+
   const header = (key: string) => {
     const col = byKey.get(key)!;
     const text = headerText(col);
@@ -3174,6 +3188,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
           ) : (
             <span className="ds-visually-hidden">{col.key}</span>
           )}
+          {stacked ? null : helpOf(col, headerTab)}
           {(() => {
             const own = filters.filter((filter) => filter.column === key);
             const editing = own.find((filter) => filter.id === headerFilter);
@@ -3653,8 +3668,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
               {...tabProps(row.id, key)}
             >
               {stacked && !col.rowHeader && (
-                <span className={`${baseClass}__stack-label`} aria-hidden="true">
-                  {col.header}
+                <span className={`${baseClass}__stack-label`}>
+                  <span aria-hidden="true">{col.header}</span>
+                  {helpOf(col)}
                 </span>
               )}
               <div
@@ -4017,6 +4033,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     !virtual && maxHeight === undefined && !stacked && stickyHeader ? 'ds-table--page-head' : '',
     !virtual && maxHeight === undefined && !stacked && stickyFooter && totalsRow ? 'ds-table--page-foot' : '',
     stacked ? `${baseClass}__grid--stacked` : '',
+    stacked && columns.some((col) => col.help) ? `${baseClass}__grid--explained` : '',
     showActions && rowActionsVisibility === 'hover' ? `${baseClass}__grid--actions-hover` : '',
   ]
     .filter(Boolean)

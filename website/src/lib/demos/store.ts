@@ -136,6 +136,8 @@ export interface AccessAsk {
   kind: "act" | "read";
   /** The action and the plan it waits on, for a change. */
   action?: string;
+  /** Every action it waits on, for a sequence. */
+  actions?: string[];
   plan?: string;
   /** The feature, for a read. */
   feature?: string;

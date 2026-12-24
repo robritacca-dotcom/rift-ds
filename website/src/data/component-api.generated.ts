@@ -202,6 +202,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "steps",
+            "type": "ActionCardStep[]",
+            "required": false,
+            "description": "Several changes made together, in order: each a numbered section with its own facts, under one title and answered once (\"Allow Rift AI to make these 2 changes?\"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`.",
+            "typeRefs": [
+              "ActionCardStep"
+            ]
+          },
+          {
             "name": "icon",
             "type": "string | ReactNode",
             "required": false,
@@ -211,8 +220,9 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "status",
             "type": "ActionCardStatus",
             "required": false,
-            "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; the others are the card's record. Defaults to `proposed`.",
+            "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`.",
             "values": [
+              "blocked",
               "confirmed",
               "dismissed",
               "proposed",
@@ -253,6 +263,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Called by Dismiss. The host sets `status` to `dismissed`; nothing changed."
           },
           {
+            "name": "onAlwaysAllow",
+            "type": "(() => void)",
+            "required": false,
+            "description": "Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question (\"Allow Rift AI to refund ORD-1000201?\"), `confirmLabel` \"Allow once\", `dismissLabel` \"Don't allow\"."
+          },
+          {
             "name": "onUndo",
             "type": "(() => void)",
             "required": false,
@@ -285,6 +301,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Dismiss'"
           },
           {
+            "name": "alwaysAllowLabel",
+            "type": "string",
+            "required": false,
+            "description": "The Always allow button's words. Defaults to \"Always allow\".",
+            "defaultValue": "'Always allow'"
+          },
+          {
             "name": "undoLabel",
             "type": "string",
             "required": false,
@@ -304,6 +327,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "What a dismissed card says after its title. Defaults to \"Not changed\".",
             "defaultValue": "'Not changed'"
+          },
+          {
+            "name": "blockedLabel",
+            "type": "string",
+            "required": false,
+            "description": "The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
+            "defaultValue": "'Blocked'"
           },
           {
             "name": "undoneLabel",
@@ -346,10 +376,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
           {
             "name": "facts",
             "type": "ActionReadoutFact[]",
-            "required": true,
+            "required": false,
             "description": "What it did, a line each: the status it moved, the money it touched, who it reached.",
             "typeRefs": [
               "ActionReadoutFact"
+            ]
+          },
+          {
+            "name": "steps",
+            "type": "ActionReadoutStep[]",
+            "required": false,
+            "description": "Several changes made together, in order: each a numbered section with its own facts, as ActionCard stacks them.",
+            "typeRefs": [
+              "ActionReadoutStep"
             ]
           },
           {

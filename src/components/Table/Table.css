@@ -1021,8 +1021,8 @@
      the cell is the one element every control column has. */
   .ds-table--outer-control .ds-table__body .ds-table__row:is(:hover, :has(:focus-visible), .ds-table__row--selected) > :where(td, th):first-child,
   .ds-table--outer-control .ds-table__row > :where(td, th):first-child:has(:focus-visible, :checked, [aria-checked="true"], [aria-checked="mixed"]),
-  .ds-table--outer-control:is(:hover, [data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__head .ds-table__row > :where(td, th):first-child,
-  .ds-table--outer-control:is([data-selecting], :has(.ds-table__body :is(:checked, [aria-checked="true"]))) .ds-table__body .ds-table__row > :where(td, th):first-child {
+  .ds-table--outer-control:is(:hover, [data-selecting], :has(.ds-table__body .ds-table__row > :first-child :is(:checked, [aria-checked="true"]))) .ds-table__head .ds-table__row > :where(td, th):first-child,
+  .ds-table--outer-control:is([data-selecting], :has(.ds-table__body .ds-table__row > :first-child :is(:checked, [aria-checked="true"]))) .ds-table__body .ds-table__row > :where(td, th):first-child {
     --ds-table-control-shown: 1;
   }
 

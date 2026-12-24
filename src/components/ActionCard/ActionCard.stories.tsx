@@ -125,6 +125,39 @@ export const Undone: Story = {
   args: { status: 'undone' },
 };
 
+/** Asking permission for this very change: allowing it is the confirm, so there is one question and three answers to it. */
+export const AsksPermission: Story = {
+  args: {
+    title: 'Allow the assistant to archive 3 projects?',
+    detail: 'They leave the list, and nothing in them is deleted. Always allow stops it asking for Archive projects.',
+    confirmLabel: 'Allow once',
+    dismissLabel: 'Don’t allow',
+    onAlwaysAllow: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('button').map((button) => button.textContent)).toEqual(['Allow once', 'Always allow', 'Don’t allow']);
+    await userEvent.click(canvas.getByRole('button', { name: 'Always allow' }));
+    await expect(args.onAlwaysAllow).toHaveBeenCalledOnce();
+  },
+};
+
+/** Blocked: the reader's own settings stop it, so there is nothing to confirm, only the way to those settings. */
+export const Blocked: Story = {
+  args: {
+    title: 'Archive projects is blocked',
+    detail: 'Nothing has changed. You can allow it on the Permissions page.',
+    status: 'blocked',
+    actions: <Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('status')).toHaveTextContent('Archive projects is blocked');
+    await expect(canvas.getAllByRole('button')).toHaveLength(1);
+    await expect(canvas.getByRole('button', { name: 'Open Permissions' })).toBeVisible();
+  },
+};
+
 /** The host owns the status: Confirm makes the change, then Undo reverses it. */
 export const Lifecycle: Story = {
   render: function Render(args) {
@@ -155,5 +188,59 @@ export const LocalisedCopy: Story = {
     detail: 'Sin cambios: 3 ya archivados',
     confirmLabel: 'Confirmar',
     dismissLabel: 'Descartar',
+  },
+};
+
+const STEPS = [
+  { title: 'Archive Harbour redesign', facts: [{ label: 'Status', value: 'Active → Archived' }] },
+  { title: 'Move 4 tasks to Spring launch', facts: [{ label: 'Project', value: 'Harbour redesign → Spring launch' }, { label: 'Left alone', value: '2 already done' }] },
+];
+
+/** Several changes asked for at once: one card, a section for each in the order they are made, and one answer for all of them. */
+export const SeveralChanges: Story = {
+  args: {
+    title: 'Allow the assistant to make these 2 changes?',
+    detail: 'Always allow stops it asking for Archive projects and Move tasks.',
+    icon: 'playlist_play',
+    steps: STEPS,
+    facts: undefined,
+    confirmLabel: 'Allow once',
+    dismissLabel: 'Don’t allow',
+    onAlwaysAllow: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+    await expect(canvas.getAllByRole('button')).toHaveLength(3);
+    /* One seam everywhere: the space above and below each line, and off the title and the buttons, is the same. */
+    const card = canvasElement.querySelector('.ds-action-card')!;
+    const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect();
+    const list = box('.ds-chat-card-steps');
+    const step = getComputedStyle(card.querySelector('.ds-chat-card-step')!);
+    const gaps = [list.top - box('.ds-action-card__detail').bottom, parseFloat(step.paddingBlockStart), parseFloat(step.paddingBlockEnd), box('.ds-action-card__actions').top - list.bottom];
+    for (const gap of gaps) await expect(gap).toBeCloseTo(gaps[0], 0);
+  },
+};
+
+/** The same card once made: each section says what it did, and one Undo takes back all of them. */
+export const SeveralChangesMade: Story = {
+  args: { status: 'confirmed', title: '2 changes made', icon: 'playlist_play', facts: undefined, steps: STEPS, confirmedLabel: 'Allowed once', undoLabel: 'Undo both', onUndo: fn() },
+};
+
+/** One of several is blocked, so none is made: the card marks which, and leads to the settings. */
+export const SeveralChangesOneBlocked: Story = {
+  args: {
+    status: 'blocked',
+    title: '1 of these 2 changes is blocked',
+    detail: 'Nothing has changed. You can allow Archive projects in Settings.',
+    icon: 'shield_person',
+    facts: undefined,
+    steps: [{ ...STEPS[0], facts: undefined, blocked: true }, STEPS[1]],
+    actions: <Button variant="secondary" tone="neutral" size="compact" label="Open Settings" />,
+  },
+  play: async ({ canvasElement }) => {
+    const steps = within(canvasElement).getAllByRole('listitem');
+    await expect(within(steps[0]).getByText('Blocked')).toBeVisible();
+    await expect(within(steps[1]).queryByText('Blocked')).toBeNull();
   },
 };

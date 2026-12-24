@@ -54,7 +54,7 @@ export async function sampleVisit(demo: string): Promise<AppConnection> {
     const { id } = await connection.connectAgent(agent.name, { kind: agent.kind });
     drawn.set(id, agent);
     for (const [index, permission] of agent.permissions.entries()) {
-      if (permission !== "ask" && actions[index]) await connection.setPermission(actions[index], permission, id);
+      if (actions[index]) await connection.setPermission(actions[index], permission, id);
     }
     if (agent.status === "disconnected") await connection.disconnectAgent(id);
   }

@@ -31,7 +31,7 @@ export type Confirmation = ActionConfirmation<RiftActionId>;
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. The action and how many orders, for the message that says so. */
 export type UndoMark = { action: RiftActionId; count: number; dismissed?: boolean };
 
-export type CardState = { status: "confirmed"; undo: () => void; readout: ActionReadout } | { status: "cancelled" } | { status: "undone" };
+export type CardState = { status: "confirmed"; undo: () => void; readout: ActionReadout; /** How it was let through, in a demo. */ answered?: "once" | "always" } | { status: "cancelled" } | { status: "undone" };
 
 type EditsValue = {
   edits: OrderEdits;

@@ -83,7 +83,7 @@
       "html": 197000
     },
     "/components/ai-chat": {
-      "js": 689000,
+      "js": 717000,
       "html": 91000
     },
     "/components/app-layout": {
@@ -136,7 +136,8 @@
       "html": 47000
     },
     "/demo/how-it-works/how-changes-work": {
-      "js": 766000
+      "js": 766000,
+      "html": 38000
     },
     "/demo/orders": {
       "js": 762000
@@ -186,28 +187,28 @@
       "js": 765000
     },
     "/demo/reports/delivery-performance": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/new": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/profit-and-loss": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/receivables-aging": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/returns": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/sales-by-product": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports/sales-by-storefront": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/reports": {
-      "js": 767000
+      "js": 769000
     },
     "/demo/storefronts": {
       "js": 765000

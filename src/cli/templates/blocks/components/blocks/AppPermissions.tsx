@@ -45,13 +45,13 @@ export function usePermissionsPage({ table, mark, connect = (agent) => <ConnectA
   const agent = state?.agents.find((row) => row.id === asked);
   /* An agent that is gone, or never was, is the list. */
   if (!state || (!agent && asked !== HOST))
-    return { title: 'Permissions', crumb: null, description: 'What each agent may do for you. You still confirm every change.', actions: connect(), content: <AgentsTable mark={mark} size={size} {...table} /> };
+    return { title: 'Permissions', crumb: null, description: 'What each agent may do for you, and which changes wait for you to confirm.', actions: connect(), content: <AgentsTable mark={mark} size={size} {...table} /> };
   const name = agent?.name ?? state.assistant;
   const off = agent?.status === 'disconnected';
   return {
     title: name,
     crumb: name,
-    description: off ? 'Disconnected. It can do nothing here until you connect it again.' : 'What it may do for you. You still confirm every change.',
+    description: off ? 'Disconnected. It can do nothing here until you connect it again.' : 'What it may do for you. Every change it makes is shown on a card, where you can undo it.',
     actions: agent ? (
       <>
         {off ? (
@@ -73,7 +73,7 @@ export function usePermissionsPage({ table, mark, connect = (agent) => <ConnectA
       </>
     ) : null,
     content: off ? (
-      <EmptyState icon="link_off" title="No access" description="Reconnecting gives it a new key and starts it on Ask first. What it did before stays in Activity." />
+      <EmptyState icon="link_off" title="No access" description="Reconnecting gives it a new key and puts its permissions back to where they start. What it did before stays in Activity." />
     ) : (
       <AppPermissionsPanel actor={agent?.id ?? HOST} size={size} />
     ),

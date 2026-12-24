@@ -38,7 +38,7 @@ export default class MerchantChatProvider {
         }
       } else if (event.type === 'card') {
         const data = event.card.data ?? {};
-        cards.push({ kind: event.card.kind, action: data.action ?? null, steps: data.steps?.map((step) => step.action) ?? null, ids: data.ids ?? null, params: data.params ?? null, settings: data.settings ?? null, name: data.name ?? null, count: Array.isArray(data.ids) ? data.ids.length : null, skipped: data.skipped ?? null, opens: data.open?.path ?? data.path ?? null, table: event.card.kind === 'table-view' ? (data.table ?? 'orders') : null, chart: data.spec?.kind ?? null, charted: data.spec?.rows?.table ?? null });
+        cards.push({ kind: event.card.kind, action: data.action ?? null, steps: data.steps?.map((step) => step.action) ?? null, ids: data.ids ?? null, params: data.params ?? null, settings: data.settings ?? null, name: data.name ?? null, count: Array.isArray(data.ids) ? data.ids.length : null, skipped: data.skipped ?? null, sets: data.sets?.control ?? null, opens: data.open?.path ?? data.path ?? null, table: event.card.kind === 'table-view' ? (data.table ?? 'orders') : null, chart: data.spec?.kind ?? null, charted: data.spec?.rows?.table ?? null });
       }
     }
     if (error) return { output: JSON.stringify({ text: `[error] ${error}`, cards, questions }) };

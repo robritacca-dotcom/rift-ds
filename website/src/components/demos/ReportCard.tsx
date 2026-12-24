@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * A report Rift AI opened (build_report), on its card: its name, what it covers,
- * and the two things to do with it. Open goes back to it from anywhere; Save is
+ * A report Rift AI built (build_report), on its card: its name, what it covers,
+ * and the two things to do with it. Nothing here moves the reader until they
+ * press Go to report, before it is saved or after; Save is
  * the reader's own yes, so it saves through the same path a card's Confirm
  * takes, at once when the reader has named it and after asking when not, with the same message, record, toast and Undo. The card holds
  * the report's settings, never its figures.
  */
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAppControls } from "rift-ds/behaviors/AppControls";
 import { Button } from "rift-ds/components/Button/Button";
 import { MessageCard } from "rift-ds/components/MessageCard/MessageCard";
@@ -29,13 +30,15 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
   const confirm = useConfirmChange();
   const { edits, cards } = useOrderEdits();
   const { toast } = useToast();
-  const saved = useSavedReports().some((report) => sameReport(report.settings, settings) && (!name || report.name === name));
+  const router = useRouter();
+  const saved = useSavedReports().find((report) => sameReport(report.settings, settings) && (!name || report.name === name));
   const [naming, setNaming] = useState(false);
-  const here = usePathname() === reportPath(settings.report === CUSTOM ? DRAFT : settings.report);
+  const here = usePathname() === reportPath(saved?.id ?? (settings.report === CUSTOM ? DRAFT : settings.report));
+  const go = () => (saved ? router.push(reportPath(saved.id)) : controls?.set("report.open", writeReport(settings, name)));
   const save = (as: string) => {
     const free = recordIdNamed("reports", UNSAVED_NAME, edits);
     if (!free) toast({ variant: "info", description: NO_ROOM });
-    else confirm({ id, action: "add-report", ids: [free], params: savingAs(settings, as, edits), skipped: {} });
+    else confirm({ id, action: "add-report", ids: [free], params: savingAs(settings, as, edits), skipped: {}, open: { title: "report", path: reportPath(free) } });
   };
   const askName = () => (name && !reportNameProblem(name, edits) ? save(name) : setNaming(true));
   return (
@@ -46,7 +49,7 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
       meta={covers}
       actions={
         <>
-          {here ? null : <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open" onClick={() => controls?.set("report.open", writeReport(settings, name))} />}
+          {here ? null : <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Go to report" onClick={go} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (

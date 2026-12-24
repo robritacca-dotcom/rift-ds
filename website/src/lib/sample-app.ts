@@ -45,8 +45,8 @@ export const sampleApp = defineApp({
       records: [invoices],
       prompts: [{ say: "Void invoice 1042", action: "void-invoice", records: ["INV-1042"] }],
       actions: [
-        invoices.action({ id: "send-invoice", label: "Send invoice", description: "Sends a draft invoice to its client.", done: "sent", icon: "send", effect: "The client is emailed the invoice.", skip: (invoice) => (invoice.status === "draft" ? null : "not a draft"), apply: () => ({ status: "sent" }) }),
-        invoices.action({ id: "void-invoice", label: "Void invoice", description: "Cancels an invoice so nothing is owed on it.", done: "voided", icon: "block", destructive: true, effect: "Nothing is owed on it any more.", skip: (invoice) => (invoice.status === "void" ? "already void" : null), apply: () => ({ status: "void", owed: "0.00" }) }),
+        invoices.action({ id: "send-invoice", label: "Send invoice", impact: "high", description: "Sends a draft invoice to its client.", done: "sent", icon: "send", effect: "The client is emailed the invoice.", skip: (invoice) => (invoice.status === "draft" ? null : "not a draft"), apply: () => ({ status: "sent" }) }),
+        invoices.action({ id: "void-invoice", label: "Void invoice", impact: "high", description: "Cancels an invoice so nothing is owed on it.", done: "voided", icon: "block", destructive: true, effect: "Nothing is owed on it any more.", skip: (invoice) => (invoice.status === "void" ? "already void" : null), apply: () => ({ status: "void", owed: "0.00" }) }),
       ],
     }),
     defineFeature({
@@ -59,10 +59,11 @@ export const sampleApp = defineApp({
         { say: "Bill the design hours", action: "bill-time", records: ["design"] },
       ],
       actions: [
-        hours.action({ id: "log-time", label: "Log time", description: "Adds worked time to a project.", done: "logged", icon: "timer", effect: "The hours stay unbilled until you bill them.", params: { minutes: { kind: "minutes", label: "Time", description: "How long, in minutes.", min: 1 } }, defaults: () => ({ minutes: 60 }), apply: (entry, params) => ({ minutes: entry.minutes + params.minutes }) }),
+        hours.action({ id: "log-time", label: "Log time", impact: "low", description: "Adds worked time to a project.", done: "logged", icon: "timer", effect: "The hours stay unbilled until you bill them.", params: { minutes: { kind: "minutes", label: "Time", description: "How long, in minutes.", min: 1 } }, defaults: () => ({ minutes: 60 }), apply: (entry, params) => ({ minutes: entry.minutes + params.minutes }) }),
         hours.action({
           id: "bill-time",
           label: "Bill time",
+          impact: "high",
           description: "Makes an invoice from a project's unbilled time and sends it.",
           done: "billed",
           icon: "request_page",
@@ -85,6 +86,7 @@ export const sampleApp = defineApp({
         expenses.action({
           id: "add-expense",
           label: "Add expense",
+          impact: "low",
           description: "Adds something the studio bought.",
           done: "added",
           icon: "shopping_cart",

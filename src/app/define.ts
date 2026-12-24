@@ -25,7 +25,7 @@
  *     export const app = defineApp({ name: 'Acme', features: [invoicing, expenses, time] });
  *
  * What follows from that:
- *   permissions   a row for each action, on Ask first, under its feature
+ *   permissions   a row for each action, starting where its `impact` puts it, under its feature
  *   the chat      can find each record, propose each action, and open each page
  *   MCP           the same records and actions, for an outside agent
  *   the cards     permission, then from → to, then the record with Undo
@@ -40,6 +40,7 @@
  */
 
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
+import type { ActionImpact } from '../chat/permissions';
 import { checkParamSpec, validateParams, type ParamSpec, type ParamsOf, type ParamValues } from './params';
 
 /** A record's fields. */
@@ -125,6 +126,15 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   effect?: string | ((count: number) => string);
   /** Drawn as destructive on its card. */
   destructive?: boolean;
+  /**
+   * The most harm one use of it can do, judged by its worst use: `none` only adds
+   * something the person alone sees, `low` edits such a thing, `medium` is seen or
+   * worked from by others and Undo puts it right, `high` is money that moves, prices
+   * changed across many, a core record deleted, or anything that cannot be undone.
+   * It sets where its permission starts: Ask first for `high`, Always allow for the
+   * rest. `high` when left out.
+   */
+  impact?: ActionImpact;
   /** A few words for its row on the Permissions page, when a person deciding needs more than its name. */
   details?: string;
   /** How it is taken back. `revert` when left out. */
@@ -165,6 +175,7 @@ export interface AppAction {
   icon: string;
   effect?: (count: number) => string;
   destructive: boolean;
+  impact: ActionImpact;
   details?: string;
   undo: ActionUndo;
   uses: readonly string[];
@@ -238,6 +249,8 @@ export interface AppDefinition {
   name: string;
   /** The name of the app's own assistant, the host agent: its chat, its tab on Permissions and its lines in the log go by it. "Assistant" when left out. */
   assistant: string;
+  /** Where its Permissions page is, as "/permissions": the card for something blocked leads there. */
+  permissionsPath?: string;
   features: readonly AppFeature[];
   entities: readonly AppEntity[];
   actions: readonly AppAction[];
@@ -247,6 +260,7 @@ export interface AppDefinition {
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const ID = /^[a-z][a-z0-9-]*$/;
+const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_-]*$/;
 
 /** Declares a kind of record: its words, its fields, and (through `.action`) what can be done to it. */
 export function defineEntity<Values extends object = RecordValues>(id: string, input: EntityInput<Values>): Entity<Values> {
@@ -271,6 +285,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         icon: row.icon,
         ...(effect ? { effect: typeof effect === 'string' ? () => effect : effect } : {}),
         destructive: row.destructive ?? false,
+        impact: row.impact ?? 'high',
         ...(row.details ? { details: row.details } : {}),
         undo: row.undo ?? 'revert',
         uses: row.uses ?? [],
@@ -307,7 +322,7 @@ export function defineFeature(input: Omit<AppFeature, 'records' | 'actions' | 'p
 }
 
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
-export function defineApp({ name, assistant = 'Assistant', features }: { name: string; assistant?: string; features: readonly AppFeature[] }): AppDefinition {
+export function defineApp({ name, assistant = 'Assistant', permissionsPath, features }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[] }): AppDefinition {
   const entities = features.flatMap((feature) => feature.records);
   const actions = features.flatMap((feature) => feature.actions);
   const byEntity = new Map(entities.map((entity) => [entity.id, entity]));
@@ -316,10 +331,11 @@ export function defineApp({ name, assistant = 'Assistant', features }: { name: s
   if (byEntity.size !== entities.length) problems.push('two kinds of record share an id');
   if (byAction.size !== actions.length) problems.push('two actions share an id');
   if (new Set(features.map((feature) => feature.id)).size !== features.length) problems.push('two features share an id');
+  if (permissionsPath !== undefined && !SITE_PATH.test(permissionsPath)) problems.push('`permissionsPath` needs a path on this site, as "/permissions"');
   for (const feature of features) {
     if (!ID.test(feature.id)) problems.push(`the feature "${feature.id}" needs a lowercase id, words joined by hyphens`);
     for (const prompt of feature.prompts) if (prompt.action && !byAction.has(prompt.action)) problems.push(`the prompt "${prompt.say}" asks for "${prompt.action}", which is not an action`);
-    if (feature.path !== undefined && !/^\/[A-Za-z0-9/_-]*$/.test(feature.path)) problems.push(`the feature "${feature.id}" needs a path on this site, as "/invoices"`);
+    if (feature.path !== undefined && !SITE_PATH.test(feature.path)) problems.push(`the feature "${feature.id}" needs a path on this site, as "/invoices"`);
   }
   for (const entity of entities) if (!ID.test(entity.id)) problems.push(`the record kind "${entity.id}" needs a lowercase id, words joined by hyphens`);
   for (const action of actions) {
@@ -331,6 +347,7 @@ export function defineApp({ name, assistant = 'Assistant', features }: { name: s
     for (const used of action.uses) if (!byAction.has(used)) problems.push(`${at} says it uses "${used}", which is not an action`);
     for (const read of action.reads) if (!byEntity.has(read)) problems.push(`${at} reads "${read}", which is not in \`entities\``);
     if (typeof action.undo === 'object' && !action.undo.irreversible.trim()) problems.push(`${at} cannot be undone but gives no reason`);
+    if (typeof action.undo === 'object' && action.impact !== 'high') problems.push(`${at} cannot be undone, so its impact is high`);
     if (action.standalone && action.find) problems.push(`${at} both creates a record and finds records to change`);
     for (const [name, kind] of Object.entries(action.params)) if (kind.kind === 'record' && !byEntity.has(kind.entity)) problems.push(`${at}'s param "${name}" names "${kind.entity}", which is not in \`entities\``);
     try {
@@ -340,7 +357,7 @@ export function defineApp({ name, assistant = 'Assistant', features }: { name: s
     }
   }
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
-  return { name, assistant, features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
+  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }
 
 /* ============================================

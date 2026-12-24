@@ -43,7 +43,7 @@ export function demoDefinition(id: string): AppDefinition {
   const actionsOf = (feature: string) =>
     rows
       .filter((row) => featureOf(row.needs) === feature)
-      .map((row) => entities.get(row.entity)!.action({ id: row.id, label: row.label, description: row.description.slice(0, 512), done: row.done, icon: row.icon, destructive: row.destructive, uses: row.uses, ...(row.effect ? { effect: row.effect } : {}) }));
+      .map((row) => entities.get(row.entity)!.action({ id: row.id, label: row.label, description: row.description.slice(0, 512), done: row.done, icon: row.icon, destructive: row.destructive, impact: row.impact, uses: row.uses, ...(row.effect ? { effect: row.effect } : {}) }));
   const known = new Set(demo.features.map((feature) => feature.id));
   const general = { actions: actionsOf(GENERAL), records: [...entities.keys()].filter((kind) => !known.has(kind)).flatMap(kept) };
   made = defineApp({
@@ -59,15 +59,16 @@ export function demoDefinition(id: string): AppDefinition {
 }
 
 /** What an actor may do, from the framework's permissions, as the demo's own checks read it. */
-export const settingsFrom = ({ always = [], blocked = [] }: ActionPermissions, reads: readonly string[] = []): ActorSettings => ({
+export const settingsFrom = ({ always = [], ask = [], blocked = [] }: ActionPermissions, reads: readonly string[] = []): ActorSettings => ({
   always: [...always.map(approvalKey.act), ...reads.map(approvalKey.read)],
+  ask: ask.map(approvalKey.act),
   block: blocked.map(approvalKey.act),
 });
 
 /** The same from a page's permission rows. A row blocked with another action has no setting of its own. */
 export const settingsFromRows = (rows: readonly AppPermissionRow[] = []): ActorSettings => {
   const own = (permission: AppPermissionRow["permission"]) => rows.filter((row) => row.permission === permission && !row.locked).map((row) => row.id);
-  return settingsFrom({ always: own("always"), blocked: own("blocked") });
+  return settingsFrom({ always: own("always"), ask: own("ask"), blocked: own("blocked") });
 };
 
 export interface DemoServerOptions {
@@ -96,7 +97,10 @@ export function createDemoServer(id: string, { store, person, events, undo }: De
   return {
     ...base,
     log,
-    state: async (asking) => ({ ...(await base.state(asking)), log: await log(asking), asks: [] }),
+    state: async (asking) => {
+      const state = await base.state(asking);
+      return { ...state, log: await log(asking), asks: [] };
+    },
     undo: async (asking, entry): Promise<AppLogEntry> => {
       await undo(entry);
       const lines = await log(asking);

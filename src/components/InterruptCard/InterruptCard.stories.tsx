@@ -80,7 +80,7 @@ export const Answered: Story = {
 export const AnsweredAsSetting: Story = {
   args: {
     title: 'Let the agent send invoices?',
-    description: 'Always allow stops it asking again. You still confirm each change.',
+    description: 'Always allow stops it asking again.',
     value: 'once',
     options: [
       { value: 'once', label: 'Allow once', variant: 'primary', answeredLabel: 'Allowed once', answeredVariant: 'warning', answeredIcon: 'check' },

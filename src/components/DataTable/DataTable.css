@@ -373,6 +373,14 @@
   flex-shrink: 0;
 }
 
+/* The info button sits against its header's words, and never makes the row taller. */
+.ds-data-table__help {
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-block: calc(-1 * var(--padding-100));
+}
+
 .ds-data-table__menu {
   flex-shrink: 0;
   margin-inline-start: auto;
@@ -1088,9 +1096,14 @@
   display: grid;
   flex-basis: 100%;
   /* A quarter for the label, enough for a header word, so the value sits close to it. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  grid-template-columns: var(--ds-data-table-stack-columns, minmax(0, 1fr) minmax(0, 3fr));
   align-items: center;
   gap: var(--gap-200);
+}
+
+/* An info button beside a label needs a third, so it stays on the label's line. */
+.ds-data-table__grid--explained {
+  --ds-data-table-stack-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
 /* A long header wraps in its quarter rather than losing its end. */

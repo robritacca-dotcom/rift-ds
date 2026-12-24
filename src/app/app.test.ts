@@ -67,6 +67,12 @@ describe('declaring a feature is the whole of the work', () => {
     expect(after.chat.system).toContain('ship-order');
   });
 
+  it('refuses an action that cannot be undone rated below high', () => {
+    const things = defineEntity('things', { one: 'thing', many: 'things' });
+    const send = things.action({ id: 'send', label: 'Send', description: 'Sends it.', done: 'sent', icon: 'send', impact: 'medium', undo: { irreversible: 'It has gone.' }, apply: () => ({}) });
+    expect(() => defineApp({ name: 'Bad', features: [defineFeature({ id: 'things', label: 'Things', records: [things], actions: [send] })] })).toThrow(/send/);
+  });
+
   it('refuses a malformed app as it is defined, naming every problem', () => {
     const things = defineEntity('things', { one: 'thing', many: 'things' });
     const bad = defineFeature({ id: 'things', label: 'Things', records: [things], actions: [things.action({ id: 'Do It', label: 'Do', description: '', done: 'done', icon: 'x', uses: ['missing'], reads: ['nowhere'] })] });
@@ -141,36 +147,98 @@ describe('a change', () => {
 });
 
 describe('permission', () => {
-  it('is asked for before the change, checked where the change is made, and always still shows the change', async () => {
+  it('on Ask first shows the change and waits, on Always allow makes it at once, and either way logs it with its undo', async () => {
     const { server, product } = start();
-    const first = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
-    expect(first.step).toEqual({ step: 'ask', because: 'first' });
-    await expect(server.confirm(ADA, first.id)).rejects.toThrow('permission first');
+    const first = await server.settle(ADA, change(await server.preview(ADA, { ...edit, source: 'assistant' })));
+    expect(first).toMatchObject({ step: { step: 'confirm' }, status: 'open' });
     expect((await product('p-1'))?.price).toBe('15.00');
-
-    expect((await server.answer(ADA, first.id, 'always')).step).toEqual({ step: 'confirm' });
-    expect((await server.state(ADA)).permissions.assistant.find((row) => row.id === 'edit-product')?.permission).toBe('always');
     await server.confirm(ADA, first.id);
-    expect((await server.log(ADA))[0]).toMatchObject({ source: 'assistant', client: 'Assistant', permission: 'always' });
-    expect(change(await server.preview(ADA, { ...edit, params: { price: '19.00' }, source: 'assistant' }))).toMatchObject({ step: { step: 'confirm' }, status: 'open' });
+    expect((await server.log(ADA))[0]).toMatchObject({ source: 'assistant', client: 'Assistant', permission: 'once', undoable: true });
+
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    const second = await server.settle(ADA, change(await server.preview(ADA, { ...edit, params: { price: '20.00' }, source: 'assistant' })));
+    expect(second).toMatchObject({ step: { step: 'apply' }, status: 'confirmed', facts: [{ label: 'Price', value: '$18.00 → $20.00' }] });
+    expect((await server.log(ADA))[0]).toMatchObject({ id: second.id, source: 'assistant', permission: 'always', undoable: true });
+    await server.undo(ADA, second.id);
+    expect((await product('p-1'))?.price).toBe('18.00');
   });
 
-  it('allowed once is for one change, and refused is final for it', async () => {
+  it('proposes nothing in answer to a press on a card, so an always allowed change is never made twice', async () => {
+    const { server, product } = start();
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    const args = { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } };
+    expect((await propose.run(args, { person: ADA, pressed: true })).preview).toBeUndefined();
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect((await propose.run(args, { person: ADA, pressed: false })).preview?.status).toBe('confirmed');
+    expect((await product('p-1'))?.price).toBe('18.00');
+  });
+
+  it('keeps a block until the Permissions page lifts it: no answer to a change does', async () => {
+    const { server, product } = start();
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
+    const { id, step } = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    expect(step).toEqual({ step: 'refuse', by: 'edit-product' });
+    await expect(server.confirm(ADA, id)).rejects.toThrow('is blocked');
+    for (const answer of ['once', 'always'] as const) await expect(server.answer(ADA, id, answer)).rejects.toThrow('Permissions page');
+    expect((await server.state(ADA)).permissions.assistant.find((row) => row.id === 'edit-product')?.permission).toBe('blocked');
+    expect((await product('p-1'))?.price).toBe('15.00');
+
+    /* Lifted there, the change that was asked for can be confirmed. */
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'ask');
+    expect((await server.look(ADA, id)).step).toEqual({ step: 'confirm' });
+    await server.confirm(ADA, id);
+    expect((await product('p-1'))?.price).toBe('18.00');
+  });
+
+  it('never makes a change that was waiting when its action is always allowed, nor one from the page', async () => {
+    const { server, product } = start();
+    const waiting = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    await server.state(ADA);
+    expect((await server.settle(ADA, change(await server.preview(ADA, { ...edit, source: 'page' })))).status).toBe('open');
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect((await server.confirm(ADA, waiting.id)).status).toBe('confirmed');
+  });
+
+  it('puts every setting of one actor back to where it starts, and says which are away from it', async () => {
     const { server } = start();
-    const first = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
-    await server.answer(ADA, first.id, 'once');
-    await server.confirm(ADA, first.id);
-    const second = change(await server.preview(ADA, { ...edit, params: { price: '20.00' }, source: 'assistant' }));
-    expect(second.step).toEqual({ step: 'ask', because: 'first' });
-    await server.answer(ADA, second.id, 'no');
-    expect((await server.answer(ADA, second.id, 'always')).status).toBe('refused');
-    await expect(server.confirm(ADA, second.id)).rejects.toThrow('turned down');
+    const { id } = await server.connect(ADA, 'Claude');
+    const changed = async (actor: string) => (await server.state(ADA)).permissions[actor].filter((row) => row.changed).map((row) => row.id);
+    for (const actor of ['assistant', id]) {
+      await server.setPermission(ADA, actor, 'edit-product', 'always');
+      expect(await changed(actor)).toEqual(['edit-product']);
+    }
+    await server.resetPermissions(ADA, 'assistant');
+    expect([await changed('assistant'), await changed(id)]).toEqual([[], ['edit-product']]);
+    expect((await server.state(ADA)).permissions.assistant.find((row) => row.id === 'edit-product')).toMatchObject({ permission: 'ask', changed: false });
+  });
+
+  it('starts a light action on Always allow, keeps Ask first where the person picks it, and resets to where it started', async () => {
+    const things = defineEntity('things', { one: 'thing', many: 'things' });
+    const light = things.action({ id: 'tag', label: 'Tag', description: 'Tags it.', done: 'tagged', icon: 'sell', impact: 'low', apply: () => ({}) });
+    const { server } = start(defineApp({ name: 'Light', features: [defineFeature({ id: 'things', label: 'Things', records: [things], actions: [light] })] }));
+    const row = async () => (await server.state(ADA)).permissions.assistant[0];
+    expect(await row()).toMatchObject({ permission: 'always', changed: false });
+    await server.setPermission(ADA, 'assistant', 'tag', 'ask');
+    expect(await row()).toMatchObject({ permission: 'ask', changed: true });
+    await server.resetPermissions(ADA, 'assistant');
+    expect(await row()).toMatchObject({ permission: 'always', changed: false });
+  });
+
+  it('sets several actions at once in one call of the route', async () => {
+    const { server } = start(biggerShop);
+    const ids = server.app.actions.map((action) => action.id);
+    const { connectApp } = await import('./connection');
+    const connection = connectApp({ server: { ...server, whoIs: async () => ADA }, person: ADA });
+    await connection.setPermission(ids, 'always');
+    expect((await server.state(ADA)).permissions.assistant.map((row) => row.permission)).toEqual(ids.map(() => 'always'));
   });
 
   it('blocks an action with any other that does its work', async () => {
     const { server } = start(biggerShop);
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
-    expect(change(await server.preview(ADA, { action: 'ship-order', source: 'assistant' })).step).toEqual({ step: 'ask', because: 'blocked', by: 'edit-product' });
+    expect(change(await server.preview(ADA, { action: 'ship-order', source: 'assistant' })).step).toEqual({ step: 'refuse', by: 'edit-product' });
     const { id } = await server.connect(ADA, 'Claude');
     await server.setPermission(ADA, id, 'edit-product', 'blocked');
     await expect(server.preview(ADA, { action: 'ship-order', source: 'agent', agent: { id, name: 'Claude' } })).rejects.toThrow('includes Edit product, which is blocked for Claude');
@@ -328,8 +396,9 @@ describe('nothing from outside is believed', () => {
   it('ignores a claim in the request: the step is worked out again', async () => {
     const { server } = start();
     const handle = createAppHandler(server);
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
     const made = (await (await handle(post({ op: 'preview', action: 'edit-product', ids: ['p-1'], params: { price: '1.00' }, scripted: true, answer: 'always', step: { step: 'confirm' } }))).json()) as AppPreview;
-    expect(made.step.step).toBe('ask');
+    expect(made.step.step).toBe('refuse');
     expect((await handle(post({ op: 'confirm', preview: made.id, answer: 'always' }))).status).toBe(403);
   });
 
@@ -370,7 +439,7 @@ describe('an outside agent over MCP', () => {
     expect((await rpc('tools/list', undefined, 'Bearer rift_' + '0'.repeat(48))).status).toBe(401);
   });
 
-  it('makes a change once the person allows it, on their page and never on its word', async () => {
+  it('makes a change once the person confirms it, on their page and never on its word', async () => {
     const { server, call, product } = await agent();
     const preview = await call('preview_change', { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } });
     const id = String(preview.change_id);
@@ -386,6 +455,20 @@ describe('an outside agent over MCP', () => {
     expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
     expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
     expect((await product('p-1'))?.price).toBe('15.00');
+  });
+
+  it('is told which changes are made with no asking, and makes one when it applies it, never at the preview', async () => {
+    const { server, call, id, product } = await agent();
+    const args = { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } };
+    expect(String((await call('preview_change', args)).next)).toContain('to confirm');
+    expect(await call('app_overview')).toMatchObject({ always_allowed: [] });
+    await server.setPermission(ADA, id, 'edit-product', 'always');
+    const preview = await call('preview_change', args);
+    expect(String(preview.next)).toContain('do not ask them');
+    expect(await call('app_overview')).toMatchObject({ always_allowed: ['edit-product'] });
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect(await call('apply_change', { change_id: String(preview.change_id) })).toMatchObject({ applied: true });
+    expect((await product('p-1'))?.price).toBe('18.00');
   });
 
   it('is told of a block at once, with nothing shown to the person, and loses its key when disconnected', async () => {

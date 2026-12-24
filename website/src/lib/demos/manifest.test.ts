@@ -15,7 +15,7 @@ const base: AppManifestInput = {
   features: [{ id: "orders", label: "Orders", about: "Every order." }],
   pages: [{ id: "orders", title: "Orders", path: "/orders", description: "Every order.", feature: "orders" }],
   controls: [{ id: "bar", label: "The bar", where: "the table", does: "Ships orders.", actions: ["ship"] }],
-  actions: [{ id: "ship", label: "Ship", description: "Ships orders.", destructive: false, needs: { orders: "write" }, consequence: "major" }],
+  actions: [{ id: "ship", label: "Ship", description: "Ships orders.", destructive: false, needs: { orders: "write" }, impact: "high" }],
   entities: [],
 };
 
@@ -129,7 +129,7 @@ describe("every demo's manifest", () => {
 });
 
 describe("defineAppAction", () => {
-  const row = { id: "ship", label: "Ship", done: "shipped", confirm: (these: string) => `Yes, ship ${these}`, icon: "local_shipping", entity: "orders", needs: { orders: "write" as const }, consequence: "major" as const, skip: () => null, apply: () => ({}) };
+  const row = { id: "ship", label: "Ship", done: "shipped", confirm: (these: string) => `Yes, ship ${these}`, icon: "local_shipping", entity: "orders", needs: { orders: "write" as const }, impact: "high" as const, skip: () => null, apply: () => ({}) };
 
   it("derives the card's tone from the risk and keeps the required fields", () => {
     const action = defineAppAction({ ...row, description: "Ships orders.", risk: "destructive", undo: "revert" });

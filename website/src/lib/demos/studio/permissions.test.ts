@@ -48,7 +48,7 @@ describe("each agent has permissions of its own", () => {
     expect((await demoServerFor(store).state(personOf(store))).agents.map((agent) => agent.name)).toContain("Claude");
   });
 
-  it("a disconnected agent can do nothing, reads included, until the person reconnects it, and then starts on Ask first", async () => {
+  it("a disconnected agent can do nothing, reads included, until the person reconnects it, and then starts afresh", async () => {
     const store = await openStore();
     const server = demoServerFor(store);
     const claude = await agentOn(store, "Claude");
@@ -74,13 +74,13 @@ describe("each agent has permissions of its own", () => {
     expect(read(await demoOverview({ store, agent_name: "Claude" })).error).toBe(false);
   });
 
-  it("starting over puts every permission back to Ask first and keeps the agents", async () => {
+  it("starting over puts every permission back to where it starts and keeps the agents", async () => {
     const store = await openStore();
     await setPermission(store, "assistant", "send", "always");
     await setPermission(store, "Claude", "void", "blocked");
     await resetPermissions(store);
     const { permissions, agents } = await demoServerFor(store).state(personOf(store));
-    expect(Object.values(permissions).flat().every((row) => row.permission === "ask")).toBe(true);
+    expect(Object.values(permissions).flat().every((row) => !row.changed)).toBe(true);
     expect(agents.find((agent) => agent.name === "Claude")?.status).toBe("connected");
   });
 });
@@ -187,16 +187,19 @@ describe("the person is asked before a function of consequence", () => {
     expect(read(await demoApply({ store, plan_id: await voiding(store) }, true)).body.applied).toBe(true);
   });
 
-  it.each(STUDIO_ACTION_IDS)("%s asks first until the person says always, whatever it matters", (id) => {
+  it.each(STUDIO_ACTION_IDS)("%s asks first only when it can do real harm, until the person says always", (id) => {
     const settings = defaultSettings(STUDIO);
-    expect(standingApproval(settings.assistant, STUDIO_ACTIONS[id])).toBeNull();
+    expect(standingApproval(settings.assistant, STUDIO_ACTIONS[id])).toBe(STUDIO_ACTIONS[id].impact === "high" ? null : "always");
+    expect(standingApproval(choose(settings.assistant, approvalKey.act(id), "ask"), STUDIO_ACTIONS[id])).toBeNull();
     expect(standingApproval(choose(settings.assistant, approvalKey.act(id), "always"), STUDIO_ACTIONS[id])).toBe("always");
   });
 
-  it("a small edit asks an agent's person too", async () => {
+  it("a small edit is made without asking, until the person sets it to Ask first", async () => {
     const store = await openStore();
-    const { plan_id } = read(await demoPreview({ store, action: "add-expense", params: { vendor: "Monitor", amount: "10.00" } })).body;
-    expect(read(await demoApply({ store, plan_id })).body.needs_approval).toBe(true);
+    const buy = async () => (await demoPreview({ store, action: "add-expense", params: { vendor: "Monitor", amount: "10.00" }, agent_name: "Claude" }));
+    expect(read(await demoApply({ store, plan_id: read(await buy()).body.plan_id, agent_name: "Claude" })).body.applied).toBe(true);
+    await setPermission(store, "Claude", "add-expense", "ask");
+    expect(read(await demoApply({ store, plan_id: read(await buy()).body.plan_id, agent_name: "Claude" })).body.needs_approval).toBe(true);
   });
 
   it("a feature marked sensitive is asked about once for one read, or always", async () => {
@@ -292,14 +295,12 @@ describe("an action the person blocked", () => {
     await change("bar", "page-change-0041");
   });
 
-  it("the person can let one change of Rift AI's past a block, which stays, and never past their own access", async () => {
+  it("nothing the page sends lets a change of Rift AI's past a block, until the Permissions page lifts it", async () => {
     const store = await openStore();
     await block(store, "remind");
     const change = (id: string, once?: boolean) => studioPageChange(store, { id, action: "remind", ids: [open.id], params: {}, source: "chat", once });
-    await change("page-change-0060", true);
-    expect((await readStore(store)).events).toHaveLength(1);
-    expect((await readStore(store)).events[0]).toMatchObject({ approved: "once" });
-    await expect(change("page-change-0061")).rejects.toThrow(/blocked/);
+    for (const once of [true, undefined]) await expect(change("page-change-0060", once)).rejects.toThrow(/blocked/);
+    expect((await readStore(store)).events).toHaveLength(0);
     await viewAs(store, "designer");
     await expect(change("page-change-0062", true)).rejects.toThrow(/No access/);
   });

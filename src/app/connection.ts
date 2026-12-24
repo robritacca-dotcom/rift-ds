@@ -41,8 +41,10 @@ export interface AppConnection {
   confirm: (preview: string) => Promise<AppPreview>;
   dismiss: (preview: string) => Promise<AppPreview>;
   undo: (entry: string) => Promise<AppLogEntry>;
-  /** Sets what one actor may do: the assistant, or a connected agent by its id. */
-  setPermission: (action: string, permission: ActionPermission, actor?: AppActor) => Promise<void>;
+  /** Sets what one actor may do, for one action or several at once: the assistant, or a connected agent by its id. */
+  setPermission: (action: string | readonly string[], permission: ActionPermission, actor?: AppActor) => Promise<void>;
+  /** Puts every setting of one actor back to where it starts. */
+  resetPermissions: (actor?: AppActor) => Promise<void>;
   /** Connects an outside agent and returns its key, shown once. With `agent`, connects a disconnected one again. */
   connectAgent: (name: string, options?: { kind?: string; agent?: string }) => Promise<{ key: string; id: string }>;
   /** Ends its access at once, and keeps it on the list as disconnected. */
@@ -176,6 +178,7 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
       return line;
     },
     setPermission: async (action, permission, actor = 'assistant') => take((await post({ op: 'permission', action, permission, actor })) as AppState),
+    resetPermissions: async (actor = 'assistant') => take((await post({ op: 'reset-permissions', actor })) as AppState),
     connectAgent: async (name, options = {}) => {
       const made = (await post({ op: 'connect', name, ...options })) as { key: string; id: string };
       await settle();

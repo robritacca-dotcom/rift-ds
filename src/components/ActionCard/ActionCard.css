@@ -118,6 +118,11 @@
   margin-block-start: var(--ds-chat-card-gap-text);
 }
 
+/* Several changes on one card, the recipe's step list, a text gap off what is above. */
+.ds-action-card .ds-chat-card-steps {
+  margin-block-start: var(--ds-chat-card-gap-text);
+}
+
 /* The body: whatever the change needs shown before it is confirmed (a draft,
    a message as it will read), the card's width, a text gap off what is above. */
 .ds-action-card__body {

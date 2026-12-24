@@ -37,12 +37,15 @@
  */
 
 import { DEFAULT_LOCALE } from '../behaviors/locale';
+import type { ActionImpact } from './permissions';
 
 export {
   actionBlockedBy,
   nextActionStep,
   permissionOf,
+  startingPermission,
   setPermission,
+  type ActionImpact,
   type ActionLogEntry,
   type ActionPermission,
   type ActionPermissions,
@@ -73,6 +76,8 @@ export interface ChatAction<Values, Edit = Partial<Values>> {
   destructive?: boolean;
   /** Other actions whose work this one also does (billing time that also sends an invoice), so blocking one of them blocks this. `nextActionStep` reads it. */
   uses?: readonly string[];
+  /** The most harm one use of it can do, which sets where its permission starts: Ask first for `high`, and for one that does not say; Always allow for the rest. `nextActionStep` reads it. */
+  impact?: ActionImpact;
   /** Why a record is left alone ("already shipped"), or null when the action applies to it. */
   skip: (values: Values) => string | null;
   /** What the action writes to a record it applies to. */

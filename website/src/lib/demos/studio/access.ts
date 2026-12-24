@@ -18,10 +18,10 @@ import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
 const FEATURES = ["clients", "projects", "time", "estimates", "invoices", "payments", "expenses"] as const;
 const keyOf = (access: AppAccess) => FEATURES.map((feature) => (canRead(access, feature) ? "1" : "0")).join("");
 
-/** Why someone may not use an action, in words to pass on: their access, or, for whoever acts for the person, a block on it or on an action whose work it does. Null when they may. The one check the page, Rift AI and an agent all go through. `once` is the person letting one change of Rift AI's past a block, pressed on its card; it never lifts their access. */
-export function actionRefusal(settings: AccessSettings | undefined, who: "person" | Actor, action: StudioActionId, once = false): string | null {
+/** Why someone may not use an action, in words to pass on: their access, or, for whoever acts for the person, a block on it or on an action whose work it does. Null when they may. The one check the page, Rift AI and an agent all go through. `despiteBlock` plans a change of Rift AI's all the same, for the card that says it is blocked; it never makes one, and never lifts their access. */
+export function actionRefusal(settings: AccessSettings | undefined, who: "person" | Actor, action: StudioActionId, despiteBlock = false): string | null {
   const refusal = accessRefusal(accessOf("studio", settings, who), STUDIO_ACTIONS[action].needs, demoById("studio")!.features);
-  const by = refusal || who === "person" || once ? null : (blockedBy(actorSettings(settings, who), STUDIO_ACTIONS[action]) as StudioActionId | null);
+  const by = refusal || who === "person" || despiteBlock ? null : (blockedBy(actorSettings(settings, who), STUDIO_ACTIONS[action]) as StudioActionId | null);
   if (!by) return refusal;
   return `${STUDIO_ACTIONS[action].label} is blocked on the Permissions page${by === action ? "" : `, because it includes ${STUDIO_ACTIONS[by].label}, which is blocked`}. Only the person can allow it there.`;
 }

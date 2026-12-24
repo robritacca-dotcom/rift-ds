@@ -40,7 +40,7 @@ export interface GuideRow {
 }
 
 /** Words beside pictures, a rule between rows. `numbered` when the order matters. */
-export function GuideRows({ label, rows, numbered = false }: { /** The list's accessible name. */ label: string; rows: readonly GuideRow[]; numbered?: boolean }) {
+export function GuideRows({ label, rows, numbered = false, level = 2 }: { /** The rows' heading level: 3 inside a section. */ level?: 2 | 3; /** The list's accessible name. */ label: string; rows: readonly GuideRow[]; numbered?: boolean }) {
   const List = numbered ? "ol" : "ul";
   return (
     <List className={styles.rows} aria-label={label}>
@@ -53,7 +53,7 @@ export function GuideRows({ label, rows, numbered = false }: { /** The list's ac
               </span>
             )}
             <div className={styles.wordsBody}>
-              <Heading level={2} tier="heading-3" id={row.id}>
+              <Heading level={level} tier="heading-3" id={row.id}>
                 {row.title}
               </Heading>
               <Prose>{typeof row.text === "string" ? <p>{row.text}</p> : row.text}</Prose>

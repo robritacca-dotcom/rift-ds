@@ -12,7 +12,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { Button } from "rift-ds/components/Button/Button";
-import { InterruptCard } from "rift-ds/components/InterruptCard/InterruptCard";
 import { Table } from "rift-ds/components/Table/Table";
 import { Tabs } from "rift-ds/components/Tabs/Tabs";
 import { ChatWidget, useChatWidget, useTurnAwaiting, type ChatTransport } from "rift-ds/chat";
@@ -34,35 +33,24 @@ const FACTS = [
   { label: "Status", value: "Sent → Void" },
   { label: "Owed", value: "$4,180.00 → $0.00" },
 ];
+const LATER_FACTS = [FACTS[0], { label: "Owed", value: "$960.00 → $0.00" }];
 
-/* The two cards at the moment each screen shows. Nothing presses them: the screens are pictures, and the live chat under them is the one to try. */
-function PermissionCard({ answered = false }: { answered?: boolean }) {
-  useTurnAwaiting(!answered, "recipe-permission");
-  return (
-    <InterruptCard
-      title={`Let the assistant use ${VOID.label}?`}
-      description="Always allow stops it asking again. You still confirm each change."
-      icon="lock_open"
-      options={[
-        { value: "once", label: "Allow once", variant: "primary" },
-        { value: "always", label: "Always allow", answeredLabel: "Always allowed", answeredVariant: "positive", answeredIcon: "done_all" },
-        { value: "no", label: "Don’t allow" },
-      ]}
-      value={answered ? "always" : undefined}
-    />
-  );
-}
-
-function ConfirmationCard({ confirmed = false }: { confirmed?: boolean }) {
-  useTurnAwaiting(!confirmed, "recipe-confirmation");
+/* The card at the moment each screen shows. Nothing presses it: the screens are pictures, and the live chat under them is the one to try. */
+function ChangeCard({ invoice, facts, made }: { invoice: string; facts: typeof FACTS; made?: "confirmed" | "at once" }) {
+  useTurnAwaiting(!made, `recipe-${invoice}`);
   return (
     <ActionCard
-      title={confirmed ? "INV-1042 voided" : `${VOID.label}: INV-1042`}
-      detail={confirmed ? undefined : VOID.effect?.(1)}
+      title={made ? `${invoice} voided` : `Allow “${VOID.label}: ${invoice}”?`}
+      detail={made ? undefined : `${VOID.effect?.(1)} Always allow stops it asking for ${VOID.label}.`}
       icon={VOID.icon}
       tone="destructive"
-      status={confirmed ? "confirmed" : "proposed"}
-      facts={FACTS}
+      status={made ? "confirmed" : "proposed"}
+      confirmLabel="Allow once"
+      dismissLabel="Don’t allow"
+      confirmedLabel={made === "at once" ? "Done" : "Allowed once"}
+      facts={facts}
+      onAlwaysAllow={made ? undefined : () => {}}
+      onUndo={made ? () => {} : undefined}
     />
   );
 }
@@ -79,36 +67,36 @@ interface Screen {
 
 const SCREENS: readonly Screen[] = [
   {
-    id: "permission",
-    title: "It asks to use the function",
-    note: "The first time you ask for an action, the chat asks whether it may use it at all. In Permissions, Void invoice is still on Ask first.",
+    id: "confirmation",
+    title: "Ask first shows you the change",
+    note: "Void invoice is on Ask first in Permissions, so its card shows what would change and asks you to allow it. Allow once makes this one. Always allow makes it and stops it asking.",
     page: "Permissions",
     permissions: {},
     turns: [
       { role: "user", text: "Void invoice 1042" },
-      { role: "assistant", text: "Nothing changes until you confirm it.", content: <PermissionCard /> },
-    ],
-  },
-  {
-    id: "confirmation",
-    title: "Your answer is kept, and it shows the change",
-    note: "Always allow turns Void invoice green in Permissions, so it won’t ask that again. The change itself still waits for your Confirm, this time and every time.",
-    page: "Permissions",
-    permissions: { always: [VOID.id] },
-    turns: [
-      { role: "user", text: `Yes, always allow ${VOID.label}` },
-      { role: "assistant", text: "Here is the change. Check it, then confirm.", content: <ConfirmationCard /> },
+      { role: "assistant", text: "Here is the change. It waits for you to allow it.", content: <ChangeCard invoice="INV-1042" facts={FACTS} /> },
     ],
   },
   {
     id: "record",
     title: "It’s done, and written down",
-    note: "Confirm makes the change. The card becomes its record, and the same change is a line in Activity, with who made it and through what.",
+    note: "The card becomes the record of the change, with Undo. The same change is a line in Activity, with who made it and through what.",
     page: "Activity",
+    permissions: {},
+    turns: [
+      { role: "user", text: "Yes, allow it: Void invoice: INV-1042" },
+      { role: "assistant", text: "Done. INV-1042 is void, and nothing is owed on it.", content: <ChangeCard invoice="INV-1042" facts={FACTS} made="confirmed" /> },
+    ],
+  },
+  {
+    id: "always",
+    title: "Always allow skips the wait",
+    note: "With Void invoice on Always allow, the next one is made as you ask for it. You still get its card, with what changed and Undo.",
+    page: "Permissions",
     permissions: { always: [VOID.id] },
     turns: [
-      { role: "user", text: "Yes, confirm INV-1042" },
-      { role: "assistant", text: "Done. INV-1042 is void, and nothing is owed on it.", content: <ConfirmationCard confirmed /> },
+      { role: "user", text: "Void invoice 1047 too" },
+      { role: "assistant", text: "Done. INV-1047 is void.", content: <ChangeCard invoice="INV-1047" facts={LATER_FACTS} made="at once" /> },
     ],
   },
 ];
@@ -147,12 +135,12 @@ function PathScreen({ screen }: { screen: Screen }) {
       <div className={styles.page}>
         <p className={styles.pageTitle}>{screen.page}</p>
         {screen.page === "Permissions" ? (
-          <PermissionsTable narrow subject={ASSISTANT} rows={rowsFor(screen.permissions)} onPermissionChange={() => {}} />
+          <PermissionsTable toolbar={false} subject={ASSISTANT} rows={rowsFor(screen.permissions)} onPermissionChange={() => {}} />
         ) : now !== null ? (
           <ActivityLog
             narrow
             today={new Date(now).toISOString().slice(0, 10)}
-            entries={[{ id: "recipe-entry", action: VOID.id, title: "INV-1042 voided", at: new Date(now).toISOString(), person: SAMPLE_PERSON.name, source: "assistant", client: ASSISTANT, permission: "always", facts: FACTS }]}
+            entries={[{ id: "recipe-entry", action: VOID.id, title: "INV-1042 voided", at: new Date(now).toISOString(), person: SAMPLE_PERSON.name, source: "assistant", client: ASSISTANT, permission: "once", facts: FACTS }]}
           />
         ) : null}
       </div>
@@ -187,14 +175,22 @@ export function ActionPath() {
 
 /* ------------------------------------------------------------ every case, worked out */
 
-const SEND = { id: "send" };
+const SEND = { id: "send", impact: "high" } as const;
 const CASES: { id: string; setting: string; permissions: ActionPermissions }[] = [
   { id: "ask", setting: "Ask first", permissions: {} },
   { id: "always", setting: "Always allow", permissions: { always: ["send"] } },
   { id: "blocked", setting: "Blocked", permissions: { blocked: ["send"] } },
 ];
-const said = (step: ActionStep) =>
-  step.step === "confirm" ? "Straight to the confirmation" : step.step === "refuse" ? "Refused, and nothing is shown to you" : step.because === "blocked" ? "Asks whether to keep it blocked" : "Asks permission, then confirms";
+const said = (step: ActionStep, from: "person" | "agent") =>
+  step.step === "confirm"
+    ? "Shows you the change, and asks you to allow it"
+    : step.step === "apply"
+      ? "Made at once, and its card shows what changed, with Undo"
+      : step.step === "refuse"
+        ? from === "person"
+          ? "Not made: its card leads to the Permissions page"
+          : "Refused, and nothing is shown to you"
+        : "Asks you the same on your page, and the agent waits";
 
 /** What happens for each setting, by who asked: worked out by `nextActionStep` itself, so this table cannot drift from the code. */
 export function ActionSteps() {
@@ -212,8 +208,8 @@ export function ActionSteps() {
         id,
         cells: {
           setting,
-          person: said(nextActionStep(permissions, SEND, { from: "person" })),
-          agent: said(nextActionStep(permissions, SEND, { from: "agent" })),
+          person: said(nextActionStep(permissions, SEND, { from: "person" }), "person"),
+          agent: said(nextActionStep(permissions, SEND, { from: "agent" }), "agent"),
         },
       }))}
     />
@@ -229,7 +225,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
     const timer = setTimeout(() => setOpen(true), 0);
     return () => clearTimeout(timer);
   }, [setOpen]);
-  const used = Boolean(state && (state.log.length || state.permissions.assistant.some((row) => row.permission !== "ask")));
+  const used = Boolean(state && (state.log.length || state.permissions.assistant.some((row) => row.changed)));
   return (
     <div className={styles.chat}>
       <ChatWidget
@@ -263,7 +259,7 @@ function Fed() {
         ]}
       />
       <div id="recipe-fed" role="tabpanel" aria-label={tab === "permissions" ? "Permissions" : "Activity"}>
-        {tab === "permissions" ? <AppPermissionsPanel narrow /> : <AppActivityPanel narrow />}
+        {tab === "permissions" ? <AppPermissionsPanel /> : <AppActivityPanel narrow />}
       </div>
     </div>
   );

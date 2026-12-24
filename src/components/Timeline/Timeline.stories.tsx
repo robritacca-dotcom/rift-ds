@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
-import { Icon } from '../Icon/Icon';
 import { List, ListItem } from '../List/List';
 import { Timeline, type TimelineCompany } from './Timeline';
 
@@ -162,7 +161,7 @@ export const Company: Story = {
   },
 };
 
-/** A log by day: each day is the start of a stem, with an Icon tile for its marker and any `content` beside it. */
+/** A log by day: each day is the start of a stem, with a plain dot for its marker (no `logo`) and any `content` beside it. */
 export const DayLog: Story = {
   args: {
     variant: 'company',
@@ -173,7 +172,6 @@ export const DayLog: Story = {
       ['Dec 17', ['EST-0028 accepted', 'INV-0134 sent']],
     ].map(([day, changes]) => ({
       name: day as string,
-      logo: <Icon name="calendar_today" size="500" tile style={{ '--ds-icon-tile-size': '32px' } as React.CSSProperties} />,
       content: (
         <List variant="plain" size="compact">
           {(changes as string[]).map((change) => (
@@ -182,6 +180,14 @@ export const DayLog: Story = {
         </List>
       ),
     })),
+  },
+  play: async ({ canvasElement }) => {
+    /* The dot, never an empty logo box, on the middle of its name. */
+    for (const item of canvasElement.querySelectorAll('.ds-timeline__item')) {
+      const [dot, name] = ['.ds-timeline__marker', '.ds-timeline__company-name'].map((part) => item.querySelector(part)!.getBoundingClientRect());
+      await expect(dot.width).toBe(12);
+      await expect(Math.abs(dot.top + dot.height / 2 - (name.top + name.height / 2))).toBeLessThanOrEqual(1);
+    }
   },
 };
 

@@ -44,7 +44,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     icon: "local_shipping",
     entity: "orders",
     needs: { orders: "write" },
-    consequence: "major",
+    impact: "medium",
     risk: "safe",
     undo: "revert",
     skip: (values) =>
@@ -62,7 +62,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     icon: "cancel",
     entity: "orders",
     needs: { orders: "write" },
-    consequence: "major",
+    impact: "high",
     risk: "destructive",
     undo: "revert",
     skip: (values) =>
@@ -80,7 +80,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     icon: "undo",
     entity: "orders",
     needs: { orders: "write" },
-    consequence: "major",
+    impact: "high",
     risk: "destructive",
     undo: "revert",
     skip: (values) => (values.payment === "Refunded" ? "already refunded" : values.payment === "Paid" ? null : "not paid"),
@@ -163,6 +163,23 @@ export function stepText(plan: ActionPlan, readout: ActionReadout, before: reado
   const names = isRecordAction(plan.action) ? changeNamed(plan.action, before, plan.params) : countOf(plan.action, plan.ids.length);
   const changed = isRecordAction(plan.action) && !RIFT_ACTIONS[plan.action].destructive ? readout.facts.filter(([label, value]) => label !== "Left alone" && value.includes("→")) : [];
   return `${names}${changed.length ? `: ${changed.slice(0, STEP_FACTS).map(([label, value]) => `${label} ${value}`).join("; ")}${changed.length > STEP_FACTS ? `; and ${changed.length - STEP_FACTS} more` : ""}` : ""}${left ? `, leaves ${left}` : ""}`;
+}
+
+/**
+ * A sequence as its card stacks it: for each step the change in its own words
+ * ("Refund ORD-1000201", then "ORD-1000201 refunded" once made) over the first few
+ * things it does and what it leaves alone. The one wording for Rift AI's card and
+ * the dialog an agent's request opens.
+ */
+export function sequenceSteps(plans: readonly ActionPlan[], valuesOf: (id: string) => Values | undefined, tense: "will" | "did"): ActionStepReadout[] {
+  const readouts = sequenceReadouts(plans, valuesOf, tense);
+  return plans.map((plan, at) => {
+    if (!plan.ids.length) return { title: `${RIFT_ACTIONS[plan.action].label}: nothing to change`, facts: [["Left alone", skippedText(plan.skipped) || "Everything"]] };
+    const { title, facts } = readouts[at];
+    const words = RIFT_ACTIONS[plan.action].confirm(whichRecords(plan, plan.ids.map((id) => valuesOf(id) ?? {}))).replace(/^Yes, /, "");
+    const isLeft = ([label]: [string, string]) => label === "Left alone";
+    return { title: tense === "did" ? (isOrderAction(plan.action) && plan.ids.length === 1 ? `${plan.ids[0]} ${RIFT_ACTIONS[plan.action].done}` : title) : `${words[0].toUpperCase()}${words.slice(1)}`, facts: [...facts.filter((fact) => !isLeft(fact)).slice(0, STEP_FACTS), ...facts.filter(isLeft)] };
+  });
 }
 
 /** The edits a plan makes, over the edits already made. */
@@ -289,7 +306,12 @@ export interface ActionReadout {
   /** The same change as a sentence that says what, how much and to whom: "Refunded $4,510 across 2 apparel orders". A log's line. */
   summary: string;
   facts: [label: string, value: string][];
+  /** Several changes made together, each with its own words and facts, in the order they are made. */
+  steps?: ActionStepReadout[];
 }
+
+/** One change of several, as its section of the card says it. */
+export type ActionStepReadout = { title: string; facts: [label: string, value: string][] };
 
 const money = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -318,6 +340,12 @@ function orderSummary(action: OrderActionId, before: readonly Values[], refunded
   if (action === "refund") return before.length === 1 ? `Refunded ${money(refunded)} to ${String(before[0].customer)} for ${String(before[0].product)}` : `Refunded ${money(refunded)} across ${which}`;
   if (action === "cancel") return `Cancelled ${which}, worth ${worth}${refunded > 0 ? `, and refunded ${refunded === Number(before[0].netRevenue) && before.length === 1 ? "it" : money(refunded)}` : ""}`;
   return `Shipped ${which}, worth ${worth}`;
+}
+
+/** What a change touches, by name where that is one record: "ORD-1000201", "Work boots", "3 orders". */
+export function whichRecords(plan: Pick<ActionPlan, "action" | "ids" | "params">, before: readonly Values[]): string {
+  if (isRecordAction(plan.action)) return before.length ? changeNamed(plan.action, before, plan.params) : countOf(plan.action, plan.ids.length);
+  return plan.ids.length === 1 ? plan.ids[0] : countOf(plan.action, plan.ids.length);
 }
 
 /** The change on a card's title: "Refund: 3 orders", or the record itself when there is one: "Edit product: Work boots". */

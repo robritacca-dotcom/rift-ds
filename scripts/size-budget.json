@@ -27,7 +27,7 @@
   "subpaths": {
     ".": 424500,
     "./app": 7100,
-    "./app/client": 32500,
+    "./app/client": 33000,
     "./app/server": 18600,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,
@@ -42,7 +42,7 @@
     "./behaviors/useTrail": 500,
     "./charts": 13700,
     "./chat": 111100,
-    "./chat/actions": 2000,
+    "./chat/actions": 2200,
     "./chat/demo": 42100,
     "./chat/server": 17300,
     "./chat/upstash": 2000,

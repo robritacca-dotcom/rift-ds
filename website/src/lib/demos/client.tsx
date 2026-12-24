@@ -45,7 +45,7 @@ const REPORT_SETTLE = 500;
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
 /** Something an agent waits for the person to allow, as the page is told it: a change it previewed, or a feature to read. */
-export type AgentAsk = { id: string; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown> };
+export type AgentAsk = { id: string; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown>; /** For several changes in order: each of them, and the actions among them the person is asked about. */ steps?: { action: string; ids: string[]; params?: Record<string, unknown> }[]; actions?: string[] };
 
 type Snapshot = { version: number; asks?: AgentAsk[]; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
 

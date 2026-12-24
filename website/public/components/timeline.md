@@ -46,7 +46,7 @@ A company/tool entry grouping one or more roles under a logo (`company` variant)
 interface TimelineCompany {
   /** What the entry groups under, shown beside its marker: a company or tool name, or a day. Pass a Heading to put it in the page's outline. */
   name: React.ReactNode;
-  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile for an entry that has none, such as a day. */
+  /** The marker at the top of the entry's stem, 32px: a logo image, or an Icon tile. With none, the marker is the plain dot the default layout draws, for a log grouped by day or period. */
   logo?: React.ReactNode;
   /** One or more roles nested under this entry */
   roles?: TimelineRole[];

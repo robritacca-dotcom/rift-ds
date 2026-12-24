@@ -2,8 +2,7 @@ import saved from "./replies.json";
 
 /**
  * Answers the demo's chat from saved replies, in the home page's frame only,
- * so no visit calls a model. The two about fulfilling are Rift AI's own, captured
- * from the live site; the rest are written, the chart drawn by the demo's own
+ * so no visit calls a model. They are written, the chart drawn by the demo's own
  * engine, and lib/demos/reel.test.ts holds every figure to the ledger. They
  * are sent line by line, near the pace the first ones arrived at, as the route
  * streams them.

@@ -42,10 +42,10 @@ function Shop() {
 
 /**
  * The timing a slow machine finds by chance: the reply that carries the card is
- * still arriving when Allow once is pressed, and ends while the answer is being
- * kept.
+ * still arriving when Allow once is pressed, and ends while the change is being
+ * made.
  */
-function endDuringTheAnswer(made: AppConnection): { connection: AppConnection; transport: ChatTransport } {
+function endDuringThePress(made: AppConnection): { connection: AppConnection; transport: ChatTransport } {
   let pressed = () => {};
   const press = new Promise<void>((resolve) => {
     pressed = resolve;
@@ -54,10 +54,10 @@ function endDuringTheAnswer(made: AppConnection): { connection: AppConnection; t
   return {
     connection: {
       ...made,
-      answer: async (...args) => {
+      confirm: async (...args) => {
         pressed();
         await new Promise((resolve) => setTimeout(resolve, 400));
-        return made.answer(...args);
+        return made.confirm(...args);
       },
     },
     transport: async function* held(messages, signal) {
@@ -69,11 +69,12 @@ function endDuringTheAnswer(made: AppConnection): { connection: AppConnection; t
   };
 }
 
-function Demo({ slowAnswer = false }: { slowAnswer?: boolean }) {
+function Demo({ slowPress = false, blocked = false }: { slowPress?: boolean; blocked?: boolean }) {
   const [{ connection, transport }] = useState(() => {
     const server = createAppServer({ app: shop, data: createMemoryData(shop), store: createMemoryStore(), person: () => ADA });
+    if (blocked) void server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
     const made = connectApp({ server, person: ADA });
-    return slowAnswer ? endDuringTheAnswer(made) : { connection: made, transport: createAppScript(made, scriptOf(shop)) };
+    return slowPress ? endDuringThePress(made) : { connection: made, transport: createAppScript(made, scriptOf(shop)) };
   });
   return (
     <AppProvider connection={connection}>
@@ -108,14 +109,13 @@ export const FromThePage: Story = {
   },
 };
 
-/** The chat's way: the function is asked for, then the change is shown, then it is made, and Undo takes it back. */
+/** The chat's way: the change is shown, Allow once makes it, and Undo takes it back. */
 export const FromTheChat: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Allow once' }, { timeout: 5000 }));
-    await userEvent.click(await canvas.findByRole('button', { name: 'Confirm' }, { timeout: 5000 }));
     await waitFor(() => expect(canvas.getByLabelText('Log')).toHaveTextContent('Mug updated'), { timeout: 5000 });
     await waitFor(() => expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 18.00'));
     const chat = within(canvasElement.querySelector<HTMLElement>('.ds-chat-widget')!);
@@ -124,14 +124,50 @@ export const FromTheChat: Story = {
   },
 };
 
-/** A press is never lost: the reply ends while the answer is being kept, and the change is still shown next. */
+/** Always allow, beside Allow once: makes the change it is on, once, and the next one is made as it is asked for. */
+export const AlwaysAllowed: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Always allow' }, { timeout: 5000 }));
+    await waitFor(() => expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 18.00'), { timeout: 5000 });
+    const chat = within(canvasElement.querySelector<HTMLElement>('.ds-chat-widget')!);
+    await userEvent.click(await chat.findByRole('button', { name: 'Undo' }, { timeout: 5000 }));
+    await waitFor(() => expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 15.00'), { timeout: 5000 });
+    const box = chat.getByRole('textbox');
+    /* The next message waits for the reply to the Undo to finish. */
+    await chat.findByText(/no longer stands/, {}, { timeout: 5000 });
+    await waitFor(() => expect(chat.queryByRole('button', { name: /stop/i })).toBeNull(), { timeout: 5000 });
+    await userEvent.type(box, 'Raise the mug to $18{Enter}');
+    await waitFor(() => expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 18.00'), { timeout: 5000 });
+    await expect(await chat.findByText('Done')).toBeVisible();
+    await expect(chat.queryByRole('button', { name: 'Allow once' })).toBeNull();
+  },
+};
+
+/** A press is never lost: the reply ends while the change is being made, and its record still opens the next one. */
 export const PressedAsTheReplyEnds: Story = {
-  args: { slowAnswer: true },
+  args: { slowPress: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Allow once' }, { timeout: 5000 }));
-    await expect(await canvas.findByRole('button', { name: 'Confirm' }, { timeout: 5000 })).toBeVisible();
+    await expect(await canvas.findByText(/^Yes, allow it/, {}, { timeout: 5000 })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeVisible(), { timeout: 5000 });
+  },
+};
+
+/** Asked for something blocked, the chat says so and leads to the Permissions page: nothing there lets it through. */
+export const BlockedInTheChat: Story = {
+  args: { blocked: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
+    await expect(await canvas.findByRole('link', { name: 'Open Permissions' }, { timeout: 5000 })).toHaveAttribute('href', '/permissions');
+    for (const name of ['Confirm', 'Allow once', 'Always allow']) await expect(canvas.queryByRole('button', { name })).toBeNull();
+    await expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 15.00');
   },
 };

@@ -33,6 +33,11 @@ function Lifecycle() {
   );
 }
 
+const WALK_STEPS = [
+  { title: "Close bookings for 3 walks", facts: [{ label: "Status", value: "Open → Closed" }] },
+  { title: "Email 41 walkers", facts: [{ label: "Sent to", value: "Everyone booked" }, { label: "Left alone", value: "2 on the waitlist" }] },
+];
+
 export default function ActionCardPage() {
   return (
     <div className={styles.dsContent}>
@@ -86,12 +91,16 @@ export default function ActionCardPage() {
         <p className={styles.demoText}>
           Once the reader has answered, the card is the thread&apos;s
           record of it: what was done, or that nothing changed, or that
-          it was reversed.
+          it was reversed. Where a change needs the reader&apos;s permission, the
+          card asks for it, and allowing it is the confirm. Where the reader&apos;s own settings stop a change,
+          the blocked card says so, and leads to those settings.
         </p>
         <div className={styles.cardStage}>
           <ActionCard title="Close bookings: 8 walks" receipt="8 walks closed to bookings" icon="event_busy" status="confirmed" onUndo={() => {}} />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="dismissed" />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="undone" />
+          <ActionCard title="Allow the assistant to close 3 bookings?" detail="Always allow stops it asking for Close bookings." icon="event_busy" confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={() => {}} />
+          <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
         </div>
       </section>
 
@@ -126,6 +135,19 @@ export default function ActionCardPage() {
               { label: "Booked", value: "41 walkers" },
             ]}
           />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Several changes" />
+        <p className={styles.demoText}>
+          Give the card steps when changes are made together, in order: a
+          numbered section for each, one answer for all of them, and one Undo.
+          Where one of them is blocked, mark that step and none is made.
+        </p>
+        <div className={styles.cardStage}>
+          <ActionCard title="Allow the assistant to make these 2 changes?" detail="Always allow stops it asking for Close bookings and Email walkers." icon="playlist_play" steps={WALK_STEPS} confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={() => {}} />
+          <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
         </div>
       </section>
 

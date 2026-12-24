@@ -20,7 +20,7 @@ const WIDGET = {
   tagline: 'What should change?',
   starters: promptsOf(app).map(({ say }) => ({ id: say, label: say })),
   ...(SCRIPTED ? {} : { models: CHAT_MODELS, defaultModel: DEFAULT_CHAT_MODEL }),
-  disclaimer: SCRIPTED ? 'Playing a script until a model is connected.' : 'Answers may be wrong. Changes wait for your Confirm.',
+  disclaimer: SCRIPTED ? 'Playing a script until a model is connected.' : 'Answers may be wrong. Changes that matter wait for you.',
 };
 
 export function ChatMount() {

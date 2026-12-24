@@ -2,12 +2,12 @@
 
 /**
  * What stands between a change Rift AI proposes and its card in a demo: whether
- * the person lets it use that function (`nextActionStep`, rift-ds/chat/actions).
+ * the person lets it (`nextActionStep`, rift-ds/chat/actions).
  * `useDemoPermissions` is what it may do, given by the demo
- * (components/demos/permissions.tsx), and `PermissionGate` draws the decision: the
- * first use asks for the function alone; allowed, the reply to that answer opens
- * with the change's own card. Asked for something the person blocked, it asks the
- * same way rather than refusing them.
+ * (components/demos/permissions.tsx). An action on Ask first shows its change and
+ * asks to be allowed it (`useAllowCard`), one on Always allow makes it as its card arrives (`useMadeAtOnce`), and
+ * `PermissionGate` draws what is left: asked for something the person blocked, a
+ * card that says so and leads to the Permissions page.
  *
  * Outside a demo (the merchant sales template) there are no permissions, and a
  * card is shown as it always was.
@@ -16,10 +16,17 @@
 import React from "react";
 import type { ActionPermissions, ActionStep } from "rift-ds/chat/actions";
 import { useTurnAwaiting } from "rift-ds/chat";
+import { Button } from "rift-ds/components/Button/Button";
+import { ActionCard, type ActionCardProps, type ActionCardStep } from "rift-ds/components/ActionCard/ActionCard";
 import { InterruptCard, type InterruptCardOption } from "rift-ds/components/InterruptCard/InterruptCard";
-import { approvalKey, type ActorSettings } from "@/lib/demos/engine/permissions";
+import { allowQuestion, namesOf, type ActorSettings } from "@/lib/demos/engine/permissions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import { openView } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import type { DemoStoreHandle } from "./agent";
+
+/** Rift AI's own view on the Permissions page. */
+const ASSISTANT_VIEW = "assistant";
+const RIFT_AI = "Rift AI";
 
 /** The demo's own log and its undo, as its records provider holds them. */
 export type DemoRecords = { events: () => readonly RecordEvent[]; undo: (change: string) => void };
@@ -33,9 +40,13 @@ export interface DemoPermissionsValue {
   /** The same as the framework keeps it, for a store opened now. */
   permissions: () => ActionPermissions;
   /** What happens next when the person asks Rift AI for an action. */
-  step: (action: string, allowedOnce?: boolean) => ActionStep;
+  step: (action: string) => ActionStep;
+  /** The demo's Permissions page. */
+  permissionsPath: string;
   /** The person's answer on a permission card: always is kept, and either goes with the next message. */
   allow: (key: string, answer: "once" | "always") => void;
+  /** Kept from a change's own card, pressed as Always allow: nothing goes with the next message, since the change itself does. */
+  alwaysAllow: (actions: readonly string[]) => void;
   takePasses: () => string[];
   /** What was answered on each permission card, by its id. */
   answers: Record<string, string>;
@@ -52,22 +63,15 @@ export const useDemoPermissions = () => React.useContext(DemoPermissionsContext)
 
 /* ------------------------------------------------------------ the cards */
 
-/* Answered, each wears its setting's colour on the Permissions page: one check for once, two for always, and the block its own sign. */
+/* Answered, each wears its setting's colour on the Permissions page: one check for once, two for always. */
 const PERMISSION_OPTIONS: InterruptCardOption[] = [
   { value: "once", label: "Allow once", variant: "primary", answeredIcon: "check", answeredLabel: "Allowed once", answeredVariant: "warning" },
   { value: "always", label: "Always allow", answeredIcon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" },
   { value: "no", label: "Don't allow", answeredIcon: "close", answeredLabel: "Not allowed", answeredVariant: "neutral" },
 ];
 
-/* Asked for something blocked: the same three answers, led by the one that leaves it as it is. */
-const BLOCKED_OPTIONS: InterruptCardOption[] = [
-  { value: "no", label: "Keep blocked", variant: "primary", answeredIcon: "block", answeredLabel: "Kept blocked", answeredVariant: "error" },
-  { value: "once", label: "Allow once", answeredIcon: "check", answeredLabel: "Allowed once", answeredVariant: "warning" },
-  { value: "always", label: "Always allow", answeredIcon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" },
-];
-
-/** Rift AI asking whether it may do something at all, before anything about one change: the answer is the reader's own message. */
-export function PermissionAsk({ id, title, description, words, options = PERMISSION_OPTIONS, onAllow, onRefuse, say }: { id: string; title: string; description: string; words: Record<string, string>; options?: InterruptCardOption[]; onAllow: (answer: "once" | "always") => void; onRefuse?: () => void; say: (text: string) => void }) {
+/** Rift AI asking whether it may read something the person holds close: the answer is the reader's own message. */
+export function PermissionAsk({ id, title, description, words, onAllow, say }: { id: string; title: string; description: string; words: Record<string, string>; onAllow: (answer: "once" | "always") => void; say: (text: string) => void }) {
   const { answers, setAnswer } = useDemoPermissions()!;
   const answer = answers[id];
   useTurnAwaiting(!answer, id);
@@ -76,12 +80,11 @@ export function PermissionAsk({ id, title, description, words, options = PERMISS
       title={title}
       description={description}
       icon="lock_open"
-      options={options}
+      options={PERMISSION_OPTIONS}
       value={answer}
       onValueChange={(next) => {
         setAnswer(id, next);
         if (next === "once" || next === "always") onAllow(next);
-        else onRefuse?.();
         say(words[next]);
       }}
     />
@@ -89,52 +92,85 @@ export function PermissionAsk({ id, title, description, words, options = PERMISS
 }
 
 /**
- * A change's card, behind what its functions need. `allowed` are the functions
- * just allowed on a card of their own; the first that still has to be asked for is
- * asked for alone, and `onAllowed` stages the card again for the reply to that
- * answer. Blocked with another action, a change can only be let through once:
- * that block is lifted on the Permissions page, not from here.
+ * A change's card, unless the person blocked what it does: then a card that says so
+ * stands in its place, with the way to the Permissions page, the one place a block is
+ * lifted. Read from the settings as they are, so once lifted there the card becomes the
+ * change, to confirm.
  */
-export function PermissionGate({ id, actions, allowed = [], settled, say, onAllowed, onRefused, children }: { id: string; actions: readonly string[]; allowed?: readonly string[]; /** The change was already confirmed or put away, so nothing is left to ask. */ settled: boolean; say: (text: string) => void; onAllowed: (allowed: string[]) => void; onRefused: () => void; children: React.ReactNode }) {
+export function PermissionGate({ actions, steps, settled, openPage, children }: { actions: readonly string[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo. */ openPage: ((path: string) => void) | null | undefined; children: React.ReactNode }) {
   const gate = useDemoPermissions();
-  if (!gate) return children;
-  const { answers, setAnswer, step, allow, labelOf } = gate;
-  const held = answers[`${id}:for`];
-  const waiting = held ?? actions.find((action) => step(action, allowed.includes(action)).step !== "confirm");
-  if (!waiting || (settled && !held)) return children;
-  const next = step(waiting);
-  /* What blocked it when it was answered, so an answered card keeps its words once the block is lifted. */
-  const by = held ? answers[`${id}:by`] || null : next.step === "ask" && next.because === "blocked" ? next.by : null;
-  const withAnother = by !== null && by !== waiting;
-  const label = labelOf(waiting);
-  const answered = () => {
-    setAnswer(`${id}:for`, waiting);
-    if (by) setAnswer(`${id}:by`, by);
-  };
+  if (!gate || settled) return children;
+  const { step, labelOf, permissionsPath } = gate;
+  /* For each action, the one that is blocked: itself, or one it includes. */
+  const by = actions.map((action) => {
+    const next = step(action);
+    return next.step === "refuse" ? next.by : null;
+  });
+  const count = by.filter(Boolean).length;
+  if (!count) return children;
+  const at = by.findIndex(Boolean);
+  const several = steps && actions.length > 1;
+  const included = by[at] === actions[at] || several ? "" : `It includes ${labelOf(by[at]!)}, which you blocked. `;
+  /* Already on that page, only the view moves: a router does not tell the page about a hash. */
+  const open = () => (window.location.pathname === permissionsPath ? openView(ASSISTANT_VIEW) : openPage?.(`${permissionsPath}#${ASSISTANT_VIEW}`));
   return (
-    <PermissionAsk
-      id={id}
-      say={say}
-      title={by ? `${label} is blocked. Keep it blocked?` : `Let Rift AI use ${label}?`}
-      description={
-        withAnother
-          ? `It includes ${labelOf(by)}, which you blocked. Allow once leaves that blocked. You still confirm the change.`
-          : by
-            ? "Allow once leaves it blocked after this. Always allow unblocks it. You still confirm each change."
-            : "Always allow stops it asking again. You still confirm each change."
-      }
-      words={{ once: `Yes, allow ${label} this once`, always: `Yes, always allow ${label}`, no: by ? `No, keep ${label} blocked` : `No, don't allow ${label}` }}
-      options={withAnother ? BLOCKED_OPTIONS.filter((option) => option.value !== "always") : by ? BLOCKED_OPTIONS : undefined}
-      onAllow={(answer) => {
-        answered();
-        allow(approvalKey.act(waiting), answer);
-        onAllowed([...allowed, waiting]);
-      }}
-      onRefuse={() => {
-        answered();
-        onRefused();
-      }}
+    <ActionCard
+      status="blocked"
+      icon="shield_person"
+      title={!several ? `${labelOf(actions[at])} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
+      detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the Permissions page.`}
+      steps={several ? steps.map((one, index) => (by[index] ? { title: one.title, blocked: true } : one)) : undefined}
+      actions={<Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open Permissions" onClick={open} />}
     />
   );
 }
 
+/** How a change was let through, for the foot of its card. */
+export type Answered = "once" | "always";
+
+/**
+ * What makes a change's card the question of whether to allow it, about the change
+ * itself: allowing it is the confirm, so nothing is asked twice. Spread on the
+ * ActionCard, over its title and detail. Outside a demo there are no permissions, so
+ * it is empty and the card asks to be confirmed.
+ */
+export function useAllowCard() {
+  const gate = useDemoPermissions();
+  return ({ yes, waiting, detail, action, answered, onAlways }: { /** The catalogue's words for a yes, naming what it touches: "Yes, refund ORD-1000201". */ yes: string; waiting: boolean; detail?: string; /** What it does, by id: Always allow keeps each one that is on Ask first. With `onAlways`, what its press does. */ action?: string | readonly string[]; answered?: Answered; onAlways?: () => void }): Partial<ActionCardProps> => {
+    if (!gate) return {};
+    const asked = waiting && action && onAlways ? [...new Set([action].flat() as string[])].filter((one) => gate.step(one).step === "confirm") : [];
+    const always = asked.length > 0;
+    return {
+      ...(waiting ? { title: allowQuestion(RIFT_AI, yes) } : {}),
+      ...(always ? { detail: [detail, `Always allow stops it asking for ${namesOf(asked, gate.labelOf)}.`].filter(Boolean).join(" ") } : {}),
+      confirmLabel: "Allow once",
+      dismissLabel: "Don't allow",
+      confirmedLabel: answered === "always" ? "Always allowed" : "Allowed once",
+      dismissedLabel: "Not allowed",
+      onAlwaysAllow: always
+        ? () => {
+            /* First, so the message the press sends carries it. */
+            gate.alwaysAllow(asked);
+            onAlways?.();
+          }
+        : undefined,
+    };
+  };
+}
+
+/* The cards that have made their change, so one drawn twice (a remount, a development double effect) makes it once. */
+const madeCards = new Set<string>();
+
+/** Makes a card's change as the card arrives, for an action the person always allows (`atOnce`), once. */
+export function useMadeAtOnce(id: string, atOnce: boolean, make: () => void) {
+  const latest = React.useRef(make);
+  React.useLayoutEffect(() => {
+    latest.current = make;
+  });
+  /* Before the first paint, so it never shows as waiting. */
+  React.useLayoutEffect(() => {
+    if (!atOnce || madeCards.has(id)) return;
+    madeCards.add(id);
+    latest.current();
+  }, [id, atOnce]);
+}

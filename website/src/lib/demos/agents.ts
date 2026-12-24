@@ -150,20 +150,21 @@ export async function assistantSettings(code: string): Promise<AccessSettings> {
 
 /** The assistant's permissions as a page set them before it opened a store: known actions only. */
 export async function carryPermissions(code: string, sent: unknown) {
-  const { always, blocked } = (typeof sent === "object" && sent !== null ? sent : {}) as Record<string, unknown>;
+  const { always, ask, blocked } = (typeof sent === "object" && sent !== null ? sent : {}) as Record<string, unknown>;
   const known = new Set(demoDefinition(demoIdOf(code)).actions.map((action) => action.id));
   const ids = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((id): id is string => typeof id === "string" && known.has(id)))] : []);
   const server = demoServerFor(code);
   const person = personOf(code);
   for (const id of ids(always)) await server.setPermission(person, "assistant", id, "always");
+  for (const id of ids(ask)) await server.setPermission(person, "assistant", id, "ask");
   for (const id of ids(blocked)) await server.setPermission(person, "assistant", id, "blocked");
 }
 
-/** Puts every permission back to Ask first, for a demo started over. Agents stay connected. */
+/** Puts every permission back to where it starts, for a demo started over. Agents stay connected. */
 export async function resetPermissions(code: string) {
   const server = demoServerFor(code);
   const person = personOf(code);
   const { permissions } = await server.state(person);
-  for (const [actor, rows] of Object.entries(permissions)) for (const row of rows) if (row.permission !== "ask" && !row.locked) await server.setPermission(person, actor, row.id, "ask");
+  for (const actor of Object.keys(permissions)) await server.resetPermissions(person, actor);
   await updateStore(code, (record) => ({ record: { ...record, reads: undefined }, result: null }));
 }

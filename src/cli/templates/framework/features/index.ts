@@ -14,6 +14,8 @@ export const app = defineApp({
   name: 'My app',
   /* What your own agent is called, wherever it is named. */
   assistant: 'Assistant',
+  /* Where the card for something blocked leads. */
+  permissionsPath: '/permissions',
   features: [
     products,
     // rift:features

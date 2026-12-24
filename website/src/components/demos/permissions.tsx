@@ -14,12 +14,11 @@
 import React from "react";
 import { AppProvider, connectApp, useApp, useAppConnection, type AppConnection } from "rift-ds/app/client";
 import { createMemoryStore } from "rift-ds/app/server";
-import type { ActionPermission } from "rift-ds/chat/actions";
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { demoById } from "@/data/demos";
 import { createDemoServer, settingsFromRows } from "@/lib/demos/app";
 import { actionRows } from "@/lib/demos/action-rows";
-import { DEFAULT_ACTOR, actionPermissions, choose, stepFor, type ActorSettings } from "@/lib/demos/engine/permissions";
+import { DEFAULT_ACTOR, actionPermissions, approvalKey, choose, stepFor, type ActorSettings } from "@/lib/demos/engine/permissions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { useView } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import type { DemoStoreHandle } from "./agent";
@@ -61,6 +60,8 @@ export function DemoAppProvider({ demo, handle, children }: { demo: string; hand
   );
 }
 
+const demoPage = (demo: string, id: string) => demoById(demo)!.pages.find((page) => page.id === id)!.path;
+
 function DemoPermissionsProvider({ demo, handle, held, children }: { demo: string; handle: DemoStoreHandle; held: ReturnType<typeof createRecordsHolder>; children: React.ReactNode }) {
   const connection = useAppConnection();
   const { state } = useApp();
@@ -89,20 +90,22 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
 
   const value = React.useMemo<DemoPermissionsValue>(() => {
     const rowsById = actionRows(demo);
-    const rowOf = (action: string) => ({ id: action, uses: rowsById[action]?.uses });
+    const rowOf = (action: string) => ({ id: action, uses: rowsById[action]?.uses, impact: rowsById[action]?.impact });
     return {
       labelOf: (action) => rowsById[action]?.label ?? action,
       handle,
       assistant,
       permissions: () => actionPermissions(now.current),
-      step: (action, allowedOnce) => stepFor(now.current, rowOf(action), { from: "person", allowedOnce }),
+      /* Read as cards draw, so from the settings this render has, not the press's ref. */
+      step: (action) => stepFor(assistant, rowOf(action), { from: "person" }),
+      permissionsPath: demoPage(demo, "permissions"),
       allow: (key, answer) => {
-        const action = key.startsWith("act:") ? key.slice("act:".length) : null;
-        if (answer === "always") {
-          keep(choose(now.current, key, "always"));
-          if (action) void connection.setPermission(action, "always");
-        }
+        if (answer === "always") keep(choose(now.current, key, "always"));
         passes.current = [key];
+      },
+      alwaysAllow: (actions) => {
+        keep(actions.reduce((settings, action) => choose(settings, approvalKey.act(action), "always"), now.current));
+        void connection.setPermission(actions, "always");
       },
       takePasses: () => {
         const taken = passes.current;
@@ -118,7 +121,8 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
       reset: () => {
         setAnswers({});
         /* A store puts its own permissions back as it is reset. */
-        if (!handle.code) for (const row of connection.getState()?.permissions.assistant ?? []) if (row.permission !== "ask" && !row.locked) void connection.setPermission(row.id, "ask" satisfies ActionPermission);
+        if (handle.code) return;
+        void connection.resetPermissions();
       },
     };
   }, [demo, handle, assistant, answers, keep, connection, held]);

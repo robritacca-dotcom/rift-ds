@@ -19,7 +19,8 @@
  * four characters each.
  */
 
-import { allows, canRead, type AccessNeeds, type AppAccess, type AppFeature, type Consequence } from "./permissions";
+import type { ActionImpact } from "rift-ds/chat/actions";
+import { allows, canRead, type AccessNeeds, type AppAccess, type AppFeature } from "./permissions";
 
 /** One page of the app. */
 export interface AppPage {
@@ -73,8 +74,8 @@ export interface AppAction {
   entity?: string;
   /** The permission it takes. */
   needs: AccessNeeds;
-  /** How much it matters: whether an assistant or an agent asks first. */
-  consequence: Consequence;
+  /** The most harm one use of it can do, which sets whether its changes wait for Confirm until the person says otherwise. */
+  impact: ActionImpact;
   /** Whether it can be undone, and if not, why. */
   undo?: "revert" | { irreversible: string };
   /** What it takes beyond its targets, as JSON Schema (lib/demos/engine/params.ts), for an action that takes anything. */

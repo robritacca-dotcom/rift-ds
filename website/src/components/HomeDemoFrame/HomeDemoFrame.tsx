@@ -91,14 +91,13 @@ const SHOW_LABEL = "Show orders";
 const HOME_LINK = `nav a[href="${PAGE}"], aside a[href="${PAGE}"]`;
 const NEW_CHAT_LABEL = "New chat";
 const CLOSE_LABEL = "Close chat";
-/* The chat's own buttons: the page has a Confirm of its own in a closed dialog. */
+/* The chat's own buttons, never the page's. */
 const IN_CHAT = ".ds-chat-widget button";
 const TABLE_HEADING = "All orders";
 const ROWS = [0, 1, 2];
 const QUESTION = "Fulfil these";
 const SEND_LABEL = "Send";
 const ALLOW_LABEL = "Allow once";
-const CONFIRM_LABEL = "Confirm";
 const AFTER = "Shipped";
 const BEFORE = "Placed";
 const UNDO_LABEL = "Undo";
@@ -346,11 +345,8 @@ export default function HomeDemoFrame() {
       await ask(".ds-chat-widget", QUESTION, SEND_LABEL);
 
       const allow = await control(ALLOW_LABEL, IN_CHAT);
-      await sleep(READ_BEAT_MS);
-      await click(allow);
-      const confirm = await control(CONFIRM_LABEL, IN_CHAT);
       await sleep(READ_BEAT_MS * 1.5);
-      await click(confirm);
+      await click(allow);
       await waitFor(() => inTable(AFTER) >= ROWS.length);
       await sleep(READ_BEAT_MS * 1.5);
       await click(await control(UNDO_LABEL, IN_CHAT));

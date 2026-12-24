@@ -309,15 +309,17 @@ function sanitiseRecord(value: unknown, demo: string | undefined) {
 /**
  * What each action would do to these orders now, edits included: the dry run
  * for every one, so the model offers a next change only when it would change
- * something, never a refund of orders a cancellation already refunded.
+ * something, never a refund of orders a cancellation already refunded. `made` is what
+ * this message's own press just did, left out: "1 already refunded" beside a
+ * refund made a second ago reads as a refund that did nothing.
  */
-export function nextStepsLine(ids: string[]): string | null {
+export function nextStepsLine(ids: string[], made: readonly string[] = []): string | null {
   const orders = ids.flatMap((id) => {
     const order = orderById(id);
     return order ? [{ id, values: order.values }] : [];
   });
   if (!orders.length) return null;
-  return ORDER_ACTION_IDS.map((action) => {
+  return ORDER_ACTION_IDS.filter((action) => !made.includes(action)).map((action) => {
     const plan = planAction(action, orders);
     const skipped = skippedText(plan.skipped);
     return `${ORDER_ACTIONS[action].label}: would change ${plan.ids.length}${skipped ? `, leaving alone ${skipped}` : ""}`;

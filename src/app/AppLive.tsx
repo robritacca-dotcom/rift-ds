@@ -48,8 +48,8 @@ function Live({
   onceLabel = 'Allow once',
   alwaysLabel = 'Always allow',
   refuseLabel = "Don't allow",
-  askTitle = (agent, action) => `Let ${agent} use ${action}?`,
-  askDescription = (action) => `Allow once makes the change below. Always allow stops it asking for ${action}; you still see every change.`,
+  askTitle = (agent, action) => `Allow ${agent} to use ${action}?`,
+  askDescription = (action) => `Allow once makes the change below. Always allow makes it too, and stops it asking for ${action}.`,
 }: AppLiveProps) {
   const { state, undo, answer } = useApp();
   const { toast, dismiss } = useToast();

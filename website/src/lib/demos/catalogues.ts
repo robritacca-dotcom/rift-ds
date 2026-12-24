@@ -42,8 +42,8 @@ export const ORDERS_CATALOGUE: DemoCatalogue = {
   actions: ORDER_ACTIONS,
   manifestActions: () =>
     ORDER_ACTION_IDS.map((id) => {
-      const { label, description, destructive, entity, undo, needs, consequence } = ORDER_ACTIONS[id];
-      return { id, label, description, destructive, entity, undo, needs, consequence };
+      const { label, description, destructive, entity, undo, needs, impact } = ORDER_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo, needs, impact };
     }),
   action: (id) => (ORDER_ACTION_IDS.includes(id as OrderActionId) ? ORDER_ACTIONS[id as OrderActionId] : undefined),
   entities: () => [{ name: "orders", feature: "orders", count: ROW_COUNT, columns: ledgerColumnsForAgents() }],
@@ -57,8 +57,8 @@ const RIFT_CATALOGUE: DemoCatalogue = {
   actions: RIFT_ACTIONS,
   manifestActions: () =>
     RIFT_ACTION_IDS.map((id) => {
-      const { label, description, destructive, entity, undo, needs, consequence, params } = RIFT_ACTIONS[id];
-      return { id, label, description, destructive, entity, undo, needs, consequence, ...(params ? { params: paramsSchema(params) } : {}) };
+      const { label, description, destructive, entity, undo, needs, impact, params } = RIFT_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo, needs, impact, ...(params ? { params: paramsSchema(params) } : {}) };
     }),
   action: (id) => (isRiftAction(id) ? RIFT_ACTIONS[id] : undefined),
   entities: () => [
@@ -81,9 +81,9 @@ const STUDIO_CATALOGUE: DemoCatalogue = {
   actions: STUDIO_ACTIONS,
   manifestActions: () =>
     STUDIO_ACTION_IDS.map((id) => {
-      const { label, description, destructive, entity, undo, needs, consequence } = STUDIO_ACTIONS[id];
+      const { label, description, destructive, entity, undo, needs, impact } = STUDIO_ACTIONS[id];
       const params = callerParams(STUDIO_ACTIONS[id]);
-      return { id, label, description, destructive, entity, undo, needs, consequence, ...(params ? { params: paramsSchema(params) } : {}) };
+      return { id, label, description, destructive, entity, undo, needs, impact, ...(params ? { params: paramsSchema(params) } : {}) };
     }),
   action: (id) => (isStudioAction(id) ? STUDIO_ACTIONS[id] : undefined),
   entities: () => {

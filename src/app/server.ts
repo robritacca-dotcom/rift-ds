@@ -4,8 +4,9 @@
  * app's own assistant, or an outside agent over MCP.
  *
  *   preview   works out the change and keeps it. Nothing is written.
- *   answer    the person says whether the assistant may use the action.
+ *   answer    the person says whether an agent goes ahead. It never lifts a block: `setPermission` does.
  *   confirm   writes exactly what the preview held, once, and logs it.
+ *   settle    does that at once, where the person always allows the action.
  *   undo      writes the same change turned round, and logs that.
  *
  * What it promises:
@@ -25,7 +26,7 @@
  */
 
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
-import { actionBlockedBy, nextActionStep, permissionOf, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
+import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
 import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppTool } from './tools';
@@ -112,9 +113,9 @@ export interface AppPreview {
   client?: string;
   /** The connection of the agent that asked, by id. */
   agent?: string;
-  /** What the person is asked next: for the function, or to confirm the change. */
+  /** What comes next: the person is asked first, confirms the change, or it is made at once. */
   step: ActionStep;
-  /** What was answered when the function was asked for. */
+  /** What was answered when the person was asked first. */
   answer?: 'once' | 'always' | 'no';
   status: 'open' | 'refused' | 'dismissed' | 'confirmed' | 'undone';
   title: string;
@@ -144,6 +145,8 @@ export interface AppPermissionRow {
   permission: ActionPermission;
   /** Blocked with another action whose work it does, so it has no setting of its own until that one is unblocked. */
   locked: boolean;
+  /** Whether it is away from where it starts, so a page can offer to put it back. */
+  changed?: boolean;
 }
 
 /** An outside agent the person connected, now or before. */
@@ -166,6 +169,8 @@ export interface AppState {
   assistant: string;
   person: { id: string; name: string };
   features: readonly { id: string; label: string; icon?: string; path?: string; about?: string }[];
+  /** Where the Permissions page is, when the app says. */
+  permissionsPath?: string;
   /** Each actor's permissions: the assistant's under `assistant`, and each connected agent's under its id. */
   permissions: Readonly<{ assistant: readonly AppPermissionRow[] } & Record<string, readonly AppPermissionRow[]>>;
   log: readonly AppLogEntry[];
@@ -240,16 +245,20 @@ export interface AppServer {
   log: (person: AppPerson, count?: number) => Promise<AppLogEntry[]>;
   setPermission: (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => Promise<void>;
   permissions: (person: AppPerson, actor: AppActor) => Promise<ActionPermissions>;
+  /** Puts every setting of one actor back to where each action's `impact` starts it. */
+  resetPermissions: (person: AppPerson, actor: AppActor) => Promise<void>;
   /** An action's inputs as a form asks for them, filled from the record it acts on. */
   form: (person: AppPerson, action: string, ids: readonly string[]) => Promise<AppActionForm>;
   preview: (person: AppPerson, input: PreviewInput) => Promise<AppPreview | NothingToChange>;
   /** A held preview, as its card draws it now. */
   look: (person: AppPerson, preview: string) => Promise<AppPreview>;
-  /** The person's answer to "may it use this?". Never an agent's to give. */
+  /** The person's answer where they are asked first. Never an agent's to give. */
   answer: (person: AppPerson, preview: string, answer: 'once' | 'always' | 'no') => Promise<AppPreview>;
   dismiss: (person: AppPerson, preview: string) => Promise<AppPreview>;
   /** Makes the change, once. Again, it returns the first result. */
   confirm: (person: AppPerson, preview: string) => Promise<AppPreview>;
+  /** Makes a change the assistant proposed when the person always allows its action, and leaves any other as it was. */
+  settle: (person: AppPerson, preview: AppPreview) => Promise<AppPreview>;
   /** Marks an agent's preview as waiting on the person, so their page asks them. */
   ask: (person: AppPerson, preview: string) => Promise<AppPreview>;
   /** Takes back a change by its line's id, once. Again, it returns the first result. */
@@ -315,18 +324,29 @@ export function createAppServer(options: AppServerOptions): AppServer {
   const permissions: AppServer['permissions'] = async (person, actor) => {
     const held = await store.get(app.actions.map((action) => keys.permission(person, actor, action.id)));
     const of = (permission: ActionPermission) => app.actions.filter((_, index) => held[index] === permission).map((action) => action.id);
-    return { always: of('always'), blocked: of('blocked') };
+    const ask = of('ask');
+    return { always: of('always'), blocked: of('blocked'), ...(ask.length ? { ask } : {}) };
   };
 
   const keep = async (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => {
-    if (!app.action(action)) throw new AppError('not-found', `There is no action "${action}".`);
+    const row = app.action(action);
+    if (!row) throw new AppError('not-found', `There is no action "${action}".`);
     const key = keys.permission(person, actor, action);
-    if (permission === 'ask') await store.remove(key);
+    if (permission === startingPermission(row)) await store.remove(key);
     else await store.set(key, permission);
   };
-  const setPermission: AppServer['setPermission'] = async (person, actor, action, permission) => {
+  const onlyConnected = async (person: AppPerson, actor: AppActor) => {
     if (actor !== HOST && !(await agentsOf(person)).some((agent) => agent.id === actor && agent.status === 'connected')) throw new AppError('not-found', 'That agent is not connected.');
+  };
+  const setPermission: AppServer['setPermission'] = async (person, actor, action, permission) => {
+    await onlyConnected(person, actor);
     await keep(person, actor, action, permission);
+  };
+  /* A setting nobody has made reads as where it starts, so putting them back is taking them away. */
+  const forgetSettings = (person: AppPerson, actor: AppActor) => Promise.all(app.actions.map(({ id }) => store.remove(keys.permission(person, actor, id))));
+  const resetPermissions: AppServer['resetPermissions'] = async (person, actor) => {
+    await onlyConnected(person, actor);
+    await forgetSettings(person, actor);
   };
 
   /* ---- the log ---- */
@@ -402,11 +422,11 @@ export function createAppServer(options: AppServerOptions): AppServer {
   /* Whose permission a change goes by: the agent's that asked for it, or the assistant's. */
   const actorOf = (preview: HeldPreview): AppActor => preview.agent ?? HOST;
 
-  const stepOf = async (person: AppPerson, preview: HeldPreview): Promise<ActionStep> => {
+  const stepOf = (settings: ActionPermissions, preview: HeldPreview): ActionStep => {
     /* A person's own press on the page is theirs to make: nobody is asked whether they may. */
     if (preview.source === 'page') return { step: 'confirm' };
     const agent = preview.source === 'agent';
-    return nextActionStep(await permissions(person, actorOf(preview)), app.action(preview.action)!, {
+    return nextActionStep(settings, app.action(preview.action)!, {
       from: agent ? 'agent' : 'person',
       allowedOnce: preview.answer === 'once' || preview.answer === 'always',
     });
@@ -417,7 +437,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const entries = await entriesOf(person);
     const undone = undoneIn(entries);
     const made = entries.find((entry) => entry.id === preview.id);
-    const step = await stepOf(person, preview);
+    const settings = await permissions(person, actorOf(preview));
+    const step = stepOf(settings, preview);
     const { id, source, client, agent, answer, title, done, effect, facts, skipped, ids } = preview;
     return {
       id,
@@ -492,10 +513,13 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const current = await held(person, id);
     /* One answer a question: pressed again, or from another tab, the first stands. */
     if (!current.answer && !current.dismissed) {
+      const step = said === 'no' ? null : stepOf(await permissions(person, actorOf(current)), current);
+      if (step?.step === 'refuse') throw new AppError('blocked', `${app.action(current.action)!.label} is blocked. It can be allowed on the Permissions page.`);
       const next = { ...current, answer: said, asked: false };
       if (said === 'always') await setPermission(person, actorOf(current), current.action, 'always');
       await save(next);
-      return show(person, next);
+      /* Always allowed now, so the assistant's is made with this same press. */
+      return settle(person, await show(person, next));
     }
     return show(person, current);
   };
@@ -543,7 +567,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
       const action = app.action(current.action)!;
       if ((await entriesOf(person)).some((entry) => entry.id === id)) return true;
       if (current.dismissed || current.answer === 'no') throw new AppError('closed', 'That change was turned down. Ask for it again.');
-      const step = await stepOf(person, current);
+      const settings = await permissions(person, actorOf(current));
+      const step = stepOf(settings, current);
       if (step.step === 'refuse') throw new AppError('blocked', `${action.label} is blocked.`);
       if (step.step === 'ask') throw new AppError('permission', `${action.label} needs the person's permission first.`);
 
@@ -561,7 +586,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
         await save({ ...current, started: true, asked: false });
         await write(action, current.changes, { person, action: action.id, params: current.params, key: id, undo: false });
       }
-      const standingPermission = permissionOf(await permissions(person, actorOf(current)), action) === 'always' ? 'always' : 'once';
+      const standingPermission = permissionOf(settings, action) === 'always' ? 'always' : 'once';
       await store.push(
         keys.log(teamOf(person)),
         {
@@ -583,6 +608,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
     });
     return look(person, id);
   };
+
+  /* An outside agent makes its own with apply_change, so only the app's own assistant's are made here. */
+  const settle: AppServer['settle'] = async (person, shown) => (shown.source === 'assistant' && shown.status === 'open' && shown.step.step === 'apply' ? confirm(person, shown.id) : shown);
 
   const undo: AppServer['undo'] = async (person, id, by = { source: 'page' }) => {
     const undoId = await once(`undo:${teamOf(person)}:${id}`, async () => {
@@ -652,8 +680,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
   };
   const disconnect: AppServer['disconnect'] = async (person, agent) => {
     await store.remove(keys.agent(person.id, agent));
-    /* Its permissions go with its access: connected again, it starts on Ask first. */
-    await Promise.all(app.actions.map((action) => store.remove(keys.permission(person, agent, action.id))));
+    /* Its permissions go with its access: connected again, it starts afresh. */
+    await forgetSettings(person, agent);
   };
   const remove: AppServer['remove'] = async (person, agent) => {
     if (!(await agentsOf(person)).some((row) => row.id === agent)) throw new AppError('not-found', 'That agent is not on the list.');
@@ -683,7 +711,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const rows = (settings: ActionPermissions): AppPermissionRow[] =>
       app.actions.map((action) => {
         const by = actionBlockedBy(settings, action);
-        return { id: action.id, label: action.label, icon: action.icon, feature: action.feature, category: action.category, ...(action.details ? { details: action.details } : {}), permission: permissionOf(settings, action), locked: by !== null && by !== action.id };
+        return { id: action.id, label: action.label, icon: action.icon, feature: action.feature, category: action.category, ...(action.details ? { details: action.details } : {}), permission: permissionOf(settings, action), locked: by !== null && by !== action.id, changed: permissionOf({ ...settings, blocked: by === action.id ? [action.id] : [] }, action) !== startingPermission(action) };
       });
     const waiting = (await store.get(askIds.map((id) => keys.preview(id)))) as (HeldPreview | null)[];
     const open = await Promise.all(waiting.filter((row): row is HeldPreview => Boolean(row?.asked && !row.answer && !row.dismissed)).map((row) => show(person, row)));
@@ -691,6 +719,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       name: app.name,
       assistant: app.assistant,
       person: { id: person.id, name: person.name },
+      ...(app.permissionsPath ? { permissionsPath: app.permissionsPath } : {}),
       features: app.features.map(({ id, label, icon, path, about }) => ({ id, label, ...(icon ? { icon } : {}), ...(path ? { path } : {}), ...(about ? { about } : {}) })),
       permissions: { assistant: [], ...Object.fromEntries(actors.map((actor, index) => [actor, rows(settings[index])])) },
       log: entries,
@@ -711,12 +740,14 @@ export function createAppServer(options: AppServerOptions): AppServer {
     state,
     log,
     setPermission,
+    resetPermissions,
     permissions,
     preview,
     look,
     answer,
     dismiss,
     confirm,
+    settle,
     ask,
     undo,
     connect,

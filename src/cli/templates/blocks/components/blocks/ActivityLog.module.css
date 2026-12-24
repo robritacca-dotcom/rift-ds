@@ -1,4 +1,4 @@
-/* The activity log: filters, the year, then a stem for each day. */
+/* The activity log: filters, the year, then a dot and a stem for each group of days. */
 
 .log {
   display: flex;
@@ -6,8 +6,7 @@
   gap: var(--gap-500);
 }
 
-/* A day's marker: its number, on the tile the marks beside it sit on. */
-.day,
+/* The tile an assistant's or an agent's mark sits on. */
 .source {
   display: inline-flex;
   flex: none;
@@ -19,14 +18,6 @@
   background-color: var(--color-icon-bg);
   color: var(--color-text-primary);
   overflow: hidden;
-}
-
-.day {
-  font-family: var(--font-paragraph-sm-emphasis-family);
-  font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
 .source svg {
@@ -44,7 +35,7 @@
   font: inherit;
 }
 
-/* Out by the row's own padding, so the marks line up under the day. */
+/* Out by the row's own padding, so the marks line up under the heading. */
 .list {
   display: flex;
   flex-direction: column;

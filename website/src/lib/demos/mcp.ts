@@ -368,6 +368,16 @@ export const demoConfirmQuestion = (input: { store: string; plan_id: string }) =
     return { question };
   });
 
+/** Whether a held plan is one the person lets this agent make without being asked, so a client that confirms natively has nothing to ask. */
+export const demoMakesAtOnce = async ({ store, plan_id, agent_name }: { store: string; plan_id: string; agent_name?: string }): Promise<boolean> => {
+  try {
+    const { code, app } = storeOf(store);
+    return (await app.store.makesAtOnce?.(code, plan_id, agentName(agent_name))) ?? false;
+  } catch {
+    return false;
+  }
+};
+
 /** A person who declined the client's confirm: nothing changed, and the preview still stands. */
 export const demoDeclined = () =>
   reply({ applied: false, declined: true, next: "The person declined in their client, so nothing changed. The preview still stands: apply it later if they change their mind, or preview something else." });

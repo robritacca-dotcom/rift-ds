@@ -522,7 +522,7 @@
           "icon": "shield_person",
           "description": "Every agent that may act for you, Rift AI first, and what each may do without asking.",
           "sample": true,
-          "tryThis": "Connect your own agent and it joins the list, starting on Ask first.",
+          "tryThis": "Connect your own agent and it joins the list, with only the riskiest actions on Ask first.",
           "opened": {
             "title": "One agent's permissions",
             "description": "Every action the app has, each set to Blocked, Ask first or Always allow.",
@@ -609,7 +609,7 @@
                 "How does Rift AI see the page?",
                 "What can Rift AI change?",
                 "How do agents reach this app?",
-                "Why do changes need Confirm?"
+                "Which changes ask me first?"
               ]
             }
           ]
@@ -664,7 +664,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and proposes changes on a card you confirm. The dashboard has a composer of its own, which opens the same conversation full screen.",
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and makes changes, each on a card. The dashboard has a composer of its own, which opens the same conversation full screen.",
           "guide": {
             "group": "The top bar",
             "icon": "auto_awesome",
@@ -747,11 +747,11 @@
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Asks first whether Rift AI may use that kind of change: Allow once, Always allow, which the Permissions page lists, or Don't allow. Then shows what the change would do and what it leaves alone. Nothing changes until you press Confirm; Dismiss puts it away, and after Confirm the card offers Undo.",
+          "does": "Shows what a change does and what it leaves alone. On Ask first it asks to be allowed: Allow once makes it, Always allow makes it and stops asking for that action, and Don't allow leaves things as they are. An action on Always allow is made at once. Either way the card then offers Undo. For a Blocked action it leads to the Permissions page instead.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "fact_check",
-            "brief": "Shows what a change will do. Nothing moves until you press Confirm."
+            "brief": "Shows what a change does. On Ask first it waits for you, and after it offers Undo."
           },
           "actions": [
             "fulfil",
@@ -804,7 +804,7 @@
           "id": "ai-permissions",
           "label": "Permissions",
           "where": "the Permissions page, opened with Manage on an agent's row",
-          "does": "One table, a row for each action. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it.",
+          "does": "One table, a row for each action. Each is Blocked (never), Ask first (you confirm each change) or Always allow (made at once). Those that can do real harm start on Ask first, the rest on Always allow. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "shield_person",
@@ -1335,7 +1335,7 @@
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, draws charts of them, filters and sorts its tables, takes you to its pages, and proposes changes on a card you confirm: adding a client or a project, logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
+          "does": "Opens Rift AI, the studio's own assistant, which answers from its records, draws charts of them, filters and sorts its tables, takes you to its pages, and makes changes, each on a card: adding a client or a project, logging time, adding or categorising an expense, drafting an invoice or estimate for a client, editing a draft's lines, sending, reminding and recording a payment."
         },
         {
           "id": "describe",
@@ -1461,7 +1461,7 @@
           "id": "rift-ai-card",
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
-          "does": "Shows what a change would do and what it leaves alone, and asks first. Allow once makes it; Always allow makes it and stops asking for that action, which the Permissions page lists; Don't allow puts it away. After a change the card offers Undo.",
+          "does": "Shows what a change does and what it leaves alone. On Ask first it asks to be allowed: Allow once makes it, Always allow makes it and stops asking for that action, and Don't allow leaves things as they are. An action on Always allow is made at once. Either way the card then offers Undo. For a Blocked action it leads to the Permissions page instead.",
           "actions": [
             "create-client",
             "create-project",
@@ -1501,7 +1501,7 @@
           "id": "ai-permissions",
           "label": "What AI may do",
           "where": "the Permissions page, opened with Manage on an agent's row",
-          "does": "One table, a row for each action with the section it changes as its category. Each is Blocked, Ask first or Always allow, and every one starts on Ask first. Blocking one also blocks the ones that do its work, so blocking Send invoice stops Bill time. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
+          "does": "One table, a row for each action with the section it changes as its category. Each is Blocked (never), Ask first (you confirm each change) or Always allow (made at once). Those that can do real harm start on Ask first, the rest on Always allow. Blocking one also blocks the ones that do its work, so blocking Send invoice stops Bill time. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
         },
         {
           "id": "back",

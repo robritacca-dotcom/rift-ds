@@ -36,6 +36,6 @@ describe("the home page's saved replies", () => {
       .sort((a, b) => String(b.values.placedOn).localeCompare(String(a.values.placedOn)));
     expect(ids).toEqual(waiting.slice(0, ids.length).map((row) => row.id));
     const worth = waiting.slice(0, ids.length).reduce((sum, row) => sum + Number(row.values.netRevenue), 0);
-    expect(words(replies[3])).toContain(`$${Math.round(worth).toLocaleString("en-US")}`);
+    expect(words(replies[2])).toContain(`$${Math.round(worth).toLocaleString("en-US")}`);
   });
 });

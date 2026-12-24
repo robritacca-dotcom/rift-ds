@@ -27,10 +27,20 @@
           "name": "facts",
           "type": "ActionReadoutFact[]",
           "typeKind": "array",
-          "required": true,
+          "required": false,
           "description": "What it did, a line each: the status it moved, the money it touched, who it reached.",
           "typeRefs": [
             "ActionReadoutFact"
+          ]
+        },
+        {
+          "name": "steps",
+          "type": "ActionReadoutStep[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Several changes made together, in order: each a numbered section with its own facts, as ActionCard stacks them.",
+          "typeRefs": [
+            "ActionReadoutStep"
           ]
         },
         {
@@ -56,6 +66,14 @@
       "kind": "interface",
       "definition": "interface ActionReadoutFact {\n  /** What it measures: \"Refunded\". */\n  label: string;\n  /** Its value: \"$101,137 across 52 orders\". */\n  value: React.ReactNode;\n}",
       "description": "One line of a readout: what it measures and its value, already written in the reader's locale."
+    },
+    "ActionReadoutStep": {
+      "kind": "interface",
+      "definition": "interface ActionReadoutStep {\n  /** What this one is: \"Refund ORD-1000201\", or \"1 order refunded\" once made. It is numbered for you. */\n  title: React.ReactNode;\n  /** What it does, a line each. */\n  facts?: ActionReadoutFact[];\n}",
+      "description": "One change of several: its words, and what it does.",
+      "refs": [
+        "ActionReadoutFact"
+      ]
     }
   },
   "externalTypes": {
@@ -65,6 +83,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 637
+    "gzip": 986
   }
 }

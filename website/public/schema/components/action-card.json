@@ -41,6 +41,16 @@
           ]
         },
         {
+          "name": "steps",
+          "type": "ActionCardStep[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Several changes made together, in order: each a numbered section with its own facts, under one title and answered once (\"Allow Rift AI to make these 2 changes?\"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`.",
+          "typeRefs": [
+            "ActionCardStep"
+          ]
+        },
+        {
           "name": "icon",
           "type": "string | ReactNode",
           "typeKind": "other",
@@ -52,13 +62,14 @@
           "type": "ActionCardStatus",
           "typeKind": "enum",
           "values": [
+            "blocked",
             "confirmed",
             "dismissed",
             "proposed",
             "undone"
           ],
           "required": false,
-          "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; the others are the card's record. Defaults to `proposed`.",
+          "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`.",
           "default": "proposed",
           "typeRefs": [
             "ActionCardStatus"
@@ -98,6 +109,13 @@
           "description": "Called by Dismiss. The host sets `status` to `dismissed`; nothing changed."
         },
         {
+          "name": "onAlwaysAllow",
+          "type": "(() => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question (\"Allow Rift AI to refund ORD-1000201?\"), `confirmLabel` \"Allow once\", `dismissLabel` \"Don't allow\"."
+        },
+        {
           "name": "onUndo",
           "type": "(() => void)",
           "typeKind": "function",
@@ -135,6 +153,14 @@
           "default": "Dismiss"
         },
         {
+          "name": "alwaysAllowLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The Always allow button's words. Defaults to \"Always allow\".",
+          "default": "Always allow"
+        },
+        {
           "name": "undoLabel",
           "type": "string",
           "typeKind": "primitive",
@@ -159,6 +185,14 @@
           "default": "Not changed"
         },
         {
+          "name": "blockedLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
+          "default": "Blocked"
+        },
+        {
           "name": "undoneLabel",
           "type": "string",
           "typeKind": "primitive",
@@ -180,13 +214,26 @@
   "types": {
     "ActionCardStatus": {
       "kind": "type",
-      "definition": "type ActionCardStatus = 'proposed' | 'confirmed' | 'dismissed' | 'undone';",
+      "definition": "type ActionCardStatus = 'proposed' | 'confirmed' | 'dismissed' | 'undone' | 'blocked';",
       "description": "Where a proposed change stands."
+    },
+    "ActionCardStep": {
+      "kind": "interface",
+      "definition": "interface ActionCardStep extends ActionReadoutStep {\n  /** The reader's own settings stop this one: it is marked, so a blocked card says which of its changes is in the way. */\n  blocked?: boolean;\n}",
+      "description": "One change of several on a card: its words, what it does, and whether the reader's settings stop it.",
+      "refs": [
+        "ActionReadoutStep"
+      ]
     },
     "ActionReadoutFact": {
       "kind": "interface",
       "definition": "interface ActionReadoutFact {\n  /** What it measures: \"Refunded\". */\n  label: string;\n  /** Its value: \"$101,137 across 52 orders\". */\n  value: React.ReactNode;\n}",
       "description": "One line of a readout: what it measures and its value, already written in the reader's locale."
+    },
+    "ActionReadoutStep": {
+      "kind": "component-props",
+      "component": "ActionReadout",
+      "see": "get_component(\"ActionReadout\")"
     }
   },
   "externalTypes": {
@@ -215,7 +262,7 @@
     }
   ],
   "size": {
-    "gzip": 2333
+    "gzip": 2717
   },
   "alternatives": [
     {

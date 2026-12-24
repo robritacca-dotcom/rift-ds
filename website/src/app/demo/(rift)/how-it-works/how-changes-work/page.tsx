@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Table } from "rift-ds/components/Table/Table";
 import { GuideRows, GuideSection } from "@/components/demos/guide";
-import { ApplyPicture, LogPicture, NoticePicture, PermissionPicture, PreviewPicture, UndonePicture } from "@/components/demos/guidePictures";
+import { AnsweredPicture, ApplyPicture, BlockedPicture, ChainBlockedPicture, ChainMadePicture, ChainPicture, LogPicture, MadeAtOncePicture, NoticePicture, PermissionPicture, PreviewPicture, UndonePicture } from "@/components/demos/guidePictures";
 import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
@@ -34,13 +34,57 @@ export default function Page() {
         label="From request to change"
         rows={[
           { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the records as they are now, and changes nothing.", aside: <PreviewPicture /> },
-          { id: "permission", title: "Permission", text: "The first time an agent would use a kind of change, your page asks whether it may. One you blocked is refused at once.", aside: <PermissionPicture /> },
-          { id: "apply", title: "Agree and apply", text: "You agree, and that plan is applied, only if its records have not moved since the preview.", aside: <ApplyPicture /> },
+          { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the Permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
           { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports.", aside: <LogPicture /> },
           { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
           { id: "undo", title: "Undo", text: "An undo, from anywhere, takes back the change it names, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
         ]}
       />
+      <GuideSection id="flow" title="Every path a change can take" lead="The same refund, on each setting. Changes that could do harm, like a refund, start on Ask first. The rest start on Always allow. Nothing starts Blocked.">
+        <GuideRows
+          label="What each setting does"
+          level={3}
+          rows={[
+            { id: "ask-first", title: "Ask first", text: "Rift AI shows you the change and asks to make it. There is one question, and allowing it is the only yes it needs.", aside: <ApplyPicture /> },
+            { id: "answers", title: "Your answer", text: "Allow once makes this refund, and the next one asks again. Always allow makes it, and moves Refund to Always allow. Don't allow makes nothing, and the next one asks again.", aside: <AnsweredPicture /> },
+            { id: "always-allow", title: "Always allow", text: "The change is made as you ask for it. You still get its card, with what changed and Undo.", aside: <MadeAtOncePicture /> },
+            { id: "blocked", title: "Blocked", text: "Nothing is made, the first time or any other. The card takes you to the Permissions page, the only place to block or unblock.", links: [{ href: "/demo/permissions", label: "Permissions" }], aside: <BlockedPicture /> },
+          ]}
+        />
+        <Table /* density: a reading page, drawn at the article's size */
+          bordered
+          caption="The first time you ask for a change, and the next time"
+          captionHidden
+          columns={[
+            { key: "setting", header: "Setting", rowHeader: true },
+            { key: "press", header: "You press" },
+            { key: "first", header: "The first time" },
+            { key: "next", header: "The next time" },
+            { key: "agent", header: "When your agent asks" },
+          ]}
+          rows={[
+            { id: "once", cells: { setting: "Ask first", press: "Allow once", first: "Made, with Undo", next: "Asks again", agent: "The same question, on your page" } },
+            { id: "always", cells: { setting: "Ask first", press: "Always allow", first: "Made, with Undo", next: "Made at once, with Undo", agent: "The same question, on your page" } },
+            { id: "no", cells: { setting: "Ask first", press: "Don't allow", first: "Not made", next: "Asks again", agent: "The same question, on your page" } },
+            { id: "standing", cells: { setting: "Always allow", press: "Nothing", first: "Made at once, with Undo", next: "Made at once, with Undo", agent: "Made at once, with a notice" } },
+            { id: "blocked", cells: { setting: "Blocked", press: "Open Permissions", first: "Not made", next: "Not made, until you unblock it", agent: "Refused, with nothing shown" } },
+          ]}
+        />
+        <Prose>
+          <p>Rift AI and each agent have settings of their own, so allowing one never allows another.</p>
+        </Prose>
+      </GuideSection>
+      <GuideSection id="several" title="Several changes at once" lead="Ask for two or more things in one message, like cancelling an order and changing a price, and you get one card with a section for each, in the order they are made.">
+        <GuideRows
+          label="How several changes are asked for and made"
+          level={3}
+          rows={[
+            { id: "several-ask", title: "One question", text: "If any of them is on Ask first, the card asks once for all of them. Always allow covers each one that would have asked, and the card names them. If your agent asks, the same sections open on your page.", aside: <ChainPicture /> },
+            { id: "several-made", title: "One result", text: "They are made together, and one Undo takes all of them back. If every one is on Always allow, nothing is asked and you go straight to this card.", aside: <ChainMadePicture /> },
+            { id: "several-blocked", title: "One is Blocked", text: "None of them is made, because a later change can depend on an earlier one. The card marks which one is Blocked. You can still ask for the others on their own.", links: [{ href: "/demo/permissions", label: "Permissions" }], aside: <ChainBlockedPicture /> },
+          ]}
+        />
+      </GuideSection>
       <GuideSection id="can-change" title="What an agent can change">
         <Table /* density: a reading page, drawn at the article's size */
           bordered

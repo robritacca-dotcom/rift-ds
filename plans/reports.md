@@ -49,8 +49,8 @@ Two rules the figures keep: cancelled orders count for nothing, as everywhere in
 "Build me a report of margin by storefront for the last quarter, by month."
 
 1. Rift AI sends a definition through one new tool, `build_report`. The same check that guards charts refuses a column, measure or date that does not exist and says what does.
-2. The report opens on the page, marked as not saved. The reply says in a sentence what it shows, and the chat card holds its name, what it covers, Open and Save.
-3. "Add last year", "only Shopify" or "group it by category" changes the open report instead of starting again.
+2. The reader stays where they are (owner, 2026-12-23): the reply says in a sentence what it shows, and the chat card holds its name, what it covers, Save report and **Go to report**, which opens it on its page, marked as not saved. Saving moves nobody either: the saved card ends on Go to report. Only asking to open one ("open the profit and loss") goes straight to it.
+3. "Add last year", "only Shopify" or "group it by category" changes the report on screen in place, or the one just built in the chat, instead of starting again.
 4. Nothing is kept until the person confirms the save. An agent over MCP builds, reads and saves the same way.
 
 "New report" on the page opens the same choices as a form: records, measures, group by, dates, chart. The form and Rift AI fill in one definition, so neither can do something the other can't.

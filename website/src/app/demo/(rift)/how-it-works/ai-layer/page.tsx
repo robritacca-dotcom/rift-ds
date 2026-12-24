@@ -38,7 +38,7 @@ export default function AiLayerPage() {
           {
             id: "confirm",
             title: "Nothing changes on words alone",
-            text: "Rift AI asks before it first uses a kind of change, then shows each one on a card. Only your Confirm applies it; typing yes does not.",
+            text: "Every change is shown on a card. A kind of change on Ask first waits there for you to allow it, and typing yes does not count. One you always allow is made at once, with Undo on its card. Several asked for together share one card and one answer.",
             links: [{ href: "/demo/how-it-works/how-changes-work", label: "How changes work" }],
             aside: <ApplyPicture />,
           },

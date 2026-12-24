@@ -164,80 +164,23 @@
    },
    {
     "type": "delta",
-    "text": "I need your permission to mark"
+    "text": "These 3 orders would"
    },
    {
     "type": "delta",
-    "text": " or"
+    "text": " move from Placed to"
    },
    {
     "type": "delta",
-    "text": "ders as"
+    "text": " Shipped today. Nothing changes"
    },
    {
     "type": "delta",
-    "text": " fulfilled before I can"
+    "text": " until you allow it"
    },
    {
     "type": "delta",
-    "text": " go"
-   },
-   {
-    "type": "delta",
-    "text": " further"
-   },
-   {
-    "type": "delta",
-    "text": ". Once"
-   },
-   {
-    "type": "delta",
-    "text": " you allow it, a card will"
-   },
-   {
-    "type": "delta",
-    "text": " show the change"
-   },
-   {
-    "type": "delta",
-    "text": " for you to confirm."
-   },
-   {
-    "type": "done"
-   }
-  ],
-  [
-   {
-    "type": "status",
-    "label": "Reading the orders"
-   },
-   {
-    "type": "delta",
-    "text": "The card for mar"
-   },
-   {
-    "type": "delta",
-    "text": "king these 3 orders as"
-   },
-   {
-    "type": "delta",
-    "text": " fulfilled is ready"
-   },
-   {
-    "type": "delta",
-    "text": " for you to check. Noth"
-   },
-   {
-    "type": "delta",
-    "text": "ing chang"
-   },
-   {
-    "type": "delta",
-    "text": "es until you press Confirm"
-   },
-   {
-    "type": "delta",
-    "text": " on it."
+    "text": " on the card."
    },
    {
     "type": "done"

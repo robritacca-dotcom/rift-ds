@@ -1,18 +1,18 @@
 /**
  * The Rift demo under the app framework's permissions, through the tools an agent
- * calls: the person asked before each function, a sequence asking for each of its
- * functions once, a block that holds for a sequence too, Rift AI and the page held
+ * calls: a change on Ask first held for the person, a sequence asking for each of
+ * its actions on Ask first once, a block that holds for a sequence too, Rift AI and the page held
  * to their own, and the activity every change leaves. Fernwork Studio's, with the
  * agents themselves, are in studio/permissions.test.ts. All of it fictional.
  */
 
-import { RIFT_ACTION_IDS } from "@/lib/order-actions";
+import { RIFT_ACTION_IDS, RIFT_ACTIONS } from "@/lib/order-actions";
 import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
 import { agentOn, carryPermissions, demoServerFor, personOf } from "./agents";
 import { answerAsk } from "./approvals";
 import { demoLog } from "./log";
-import { demoApply, demoPreview, demoStart, demoUndo } from "./mcp";
+import { demoApply, demoMakesAtOnce, demoPreview, demoStart, demoUndo } from "./mcp";
 import { pageChange } from "./rift";
 import { readStore } from "./store";
 import { allowEverything, setPermission } from "./studio/testing";
@@ -40,21 +40,35 @@ describe("the Rift demo asks before an agent uses a function", () => {
     expect(permissions.assistant.find((row) => row.id === "cancel")?.permission).toBe("ask");
   });
 
-  it("asks for each function of a sequence once, then makes it whole, as one line in the log", async () => {
+  it("asks once for a whole sequence, then makes it whole, as one line in the log", async () => {
     const store = await openStore();
+    await setPermission(store, agent_name, "fulfil", "ask");
     const steps = [{ action: "refund", order_ids: placed.slice(0, 2) }, { action: "fulfil", order_ids: placed.slice(2) }] as never;
     const { plan_id } = read(await demoPreview({ store, steps, agent_name }));
-    for (const action of ["refund", "fulfil"]) {
-      expect(read(await demoApply({ store, plan_id, agent_name })).needs_approval).toBe(true);
-      const [ask] = await asking(store);
-      expect(ask.action).toBe(action);
-      await answerAsk(store, ask.id, "once");
-    }
+    expect(read(await demoApply({ store, plan_id, agent_name })).needs_approval).toBe(true);
+    const asks = await asking(store);
+    expect(asks).toHaveLength(1);
+    expect(asks[0].actions).toEqual(["refund", "fulfil"]);
+    await answerAsk(store, asks[0].id, "once");
     expect(read(await demoApply({ store, plan_id, agent_name })).applied).toBe(true);
     const lines = await linesOf(store);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ source: "agent", client: agent_name, permission: "once", undoable: true });
     expect(lines[0].title).toMatch(/^Refunded \$[\d,]+ across 2 .*orders, then shipped 2 .*orders, worth \$[\d,]+$/);
+  });
+
+  it("always, on a sequence, is kept for each action it asked about and no other", async () => {
+    const store = await openStore();
+    const steps = [{ action: "refund", order_ids: placed.slice(0, 1) }, { action: "cancel", order_ids: placed.slice(1, 2) }, { action: "fulfil", order_ids: placed.slice(2) }] as never;
+    const { plan_id } = read(await demoPreview({ store, steps, agent_name }));
+    expect(read(await demoApply({ store, plan_id, agent_name })).needs_approval).toBe(true);
+    const [ask] = await asking(store);
+    /* Mark fulfilled starts on Always allow, so it is not among what is asked. */
+    expect(ask.actions).toEqual(["refund", "cancel"]);
+    await answerAsk(store, ask.id, "always");
+    expect(read(await demoApply({ store, plan_id, agent_name })).applied).toBe(true);
+    const next = read(await demoPreview({ store, action: "cancel", order_ids: placed.slice(0, 1), agent_name }));
+    expect(read(await demoApply({ store, plan_id: next.plan_id, agent_name })).applied).toBe(true);
   });
 
   it("a block holds for a sequence, a plan already previewed and an undo", async () => {
@@ -75,10 +89,12 @@ describe("the Rift demo asks before an agent uses a function", () => {
     await expect(change("page-change-0001", "chat")).rejects.toThrow(/needs the person's permission/);
     await setPermission(store, "assistant", "cancel", "blocked");
     await expect(change("page-change-0002", "chat")).rejects.toThrow(/blocked/);
+    await expect(change("page-change-0002", "chat", true)).rejects.toThrow(/blocked/);
     await change("page-change-0003", "bar");
     const server = demoServerFor(store);
     const undo = await server.undo(personOf(store), "page-change-0003");
     expect(undo).toMatchObject({ undoes: "page-change-0003", undoable: false, source: "page" });
+    await setPermission(store, "assistant", "cancel", "ask");
     await change("page-change-0004", "chat", true);
     const lines = await linesOf(store);
     expect(lines.map((line) => [line.source, line.permission, Boolean(line.undone), Boolean(line.undoes)])).toEqual([
@@ -89,6 +105,25 @@ describe("the Rift demo asks before an agent uses a function", () => {
     expect(demoLog("rift", [])).toEqual([]);
   });
 
+  it("tells an agent which changes are made with no asking, and a sequence waits for any that is not", async () => {
+    const store = await openStore();
+    const report = { store, action: "add-report", record_ids: ["New report"], params: { measure: "net-sales", group: "region", name: "North pack" }, agent_name } as never;
+    await setPermission(store, agent_name, "add-report", "ask");
+    const asked = read(await demoPreview(report));
+    expect(asked.next).toMatch(/shows them the change to confirm/);
+    expect(await demoMakesAtOnce({ store, plan_id: asked.plan_id, agent_name })).toBe(false);
+    expect(read(await demoApply({ store, plan_id: asked.plan_id, agent_name })).needs_approval).toBe(true);
+    await setPermission(store, agent_name, "add-report", "always");
+    await setPermission(store, agent_name, "cancel", "always");
+    const free = read(await demoPreview(report));
+    expect(free.next).toMatch(/do not ask them/);
+    expect(await demoMakesAtOnce({ store, plan_id: free.plan_id, agent_name })).toBe(true);
+    const both = read(await demoPreview({ store, steps: [{ action: "refund", order_ids: placed.slice(0, 1) }, { action: "cancel", order_ids: placed.slice(1) }], agent_name } as never));
+    expect(both.next).toMatch(/shows them the change to confirm/);
+    expect(await demoMakesAtOnce({ store, plan_id: both.plan_id, agent_name })).toBe(false);
+    expect(read(await demoApply({ store, plan_id: free.plan_id, agent_name })).applied).toBe(true);
+  });
+
   it("carries what the person had let Rift AI do into a store as it opens, known actions only", async () => {
     const store = await openStore();
     await carryPermissions(store, { always: ["fulfil", "everything"], blocked: ["refund", 4] });
@@ -96,6 +131,6 @@ describe("the Rift demo asks before an agent uses a function", () => {
     const set = permissions.assistant.map((row) => [row.id, row.permission]);
     expect(set.slice(0, 3)).toEqual([["fulfil", "always"], ["cancel", "ask"], ["refund", "blocked"]]);
     expect(set).toHaveLength(RIFT_ACTION_IDS.length);
-    expect(set.slice(3).every(([, permission]) => permission === "ask")).toBe(true);
+    for (const [id, permission] of set.slice(3)) expect(permission, id).toBe(RIFT_ACTIONS[id as (typeof RIFT_ACTION_IDS)[number]].impact === "high" ? "ask" : "always");
   });
 });

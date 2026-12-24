@@ -313,7 +313,7 @@
     },
     "/docs/ai-actions": {
       "title": "AI actions",
-      "text": "Declare a feature, its records and its actions. The chat, MCP, permissions and the activity log come with it, and every change is confirmed and undoable.",
+      "text": "Declare a feature, its records and its actions. The chat, MCP, permissions and the activity log come with it, and every change is shown and can be undone.",
       "chips": [
         {
           "id": "difference",

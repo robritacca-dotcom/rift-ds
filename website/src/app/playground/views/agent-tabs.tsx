@@ -51,5 +51,5 @@ function ActivityPane() {
 /** The demo agent's tabs, its activity and its approvals replaced by the two patterns. */
 export const playgroundAgentTabs = (name: string) =>
   demoAgentTabs(name).map((tab) =>
-    tab.id === "activity" ? { ...tab, content: <ActivityPane /> } : tab.id === "approvals" ? { ...tab, id: "permissions", label: "Permissions", icon: "shield_person", content: <AppPermissionsPanel narrow /> } : tab,
+    tab.id === "activity" ? { ...tab, content: <ActivityPane /> } : tab.id === "approvals" ? { ...tab, id: "permissions", label: "Permissions", icon: "shield_person", content: <AppPermissionsPanel /> } : tab,
   );

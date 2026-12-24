@@ -17,7 +17,7 @@
 import { agentOn, assistantSettings, type DemoAgent } from "./agents";
 import { actorSettings } from "./access";
 import { settleAsk } from "./approvals";
-import { blockedBy, standingApproval, type ActorSettings, type Approved } from "./engine/permissions";
+import { blockedBy, makesAtOnce, standingApproval, type ActorSettings, type Approved } from "./engine/permissions";
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT } from "@/data/order-ledger";
@@ -122,7 +122,7 @@ const MAX_EVENTS_IN = 200;
  */
 function permitted(settings: ActorSettings, action: RiftActionId, who: string, once = false): Approved {
   const standing = standingApproval(settings, RIFT_ACTIONS[action]);
-  if (!once && blockedBy(settings, RIFT_ACTIONS[action])) throw new DemoStoreError(`${RIFT_ACTIONS[action].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
+  if (blockedBy(settings, RIFT_ACTIONS[action])) throw new DemoStoreError(`${RIFT_ACTIONS[action].label} is blocked for ${who} on the Permissions page. Only the person can allow it there.`, 403);
   if (!standing && !once) throw new DemoStoreError(`${who} needs the person's permission to use ${RIFT_ACTIONS[action].label} first.`, 403);
   return standing ?? "once";
 }
@@ -132,12 +132,19 @@ function notBlocked(agent: DemoAgent, action: RiftActionId) {
   if (blockedBy(agent.settings.agent, RIFT_ACTIONS[action])) throw new DemoStoreError(`${RIFT_ACTIONS[action].label} is blocked for you on the Permissions page. Only the person can allow it there.`, 403);
 }
 
-/** The first of these actions the agent has to ask for, null when it may use them all. */
-const firstToAsk = (agent: DemoAgent, actions: readonly RiftActionId[]) => [...new Set(actions)].find((action) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[action])) ?? null;
-const askNext = (agent: DemoAgent, actions: readonly RiftActionId[]) => {
-  const first = firstToAsk(agent, actions);
-  return first ? ` They have not yet let you use ${RIFT_ACTIONS[first].label}, so their page asks them when you call demo_apply, and the call waits for their answer.` : "";
-};
+/* What a preview tells the agent to do next: the page confirms each change on Ask first, so the agent asks for none itself. */
+const applyNext = (agent: DemoAgent, actions: readonly RiftActionId[], makes: string) =>
+  actions.every((action) => standingApproval(agent.settings.agent, RIFT_ACTIONS[action]))
+    ? `Nothing has changed yet. The person always allows ${actions.length === 1 ? "this action" : "these actions"}, so do not ask them: ${makes} now, then tell them what changed.`
+    : `Nothing has changed yet. Tell the person what will change, then ${makes}: their page shows them the change to confirm, and the call waits for their answer.`;
+
+/** Whether a held plan is one the agent may make with nothing asked. */
+export async function planMakesAtOnce(code: string, planId: string, client?: string): Promise<boolean> {
+  const held = (await readStore(code)).plans[planId];
+  if (!held) return false;
+  const agent = await agentOn(code, client);
+  return ((held.steps?.map((step) => step.action) ?? [held.action]) as RiftActionId[]).every((action) => makesAtOnce(agent.settings.agent, RIFT_ACTIONS[action], { from: "agent" }));
+}
 
 /** Changes the page made before it opened a store, as it sent them: kept only where every part is real. */
 export function sanitiseEvents(value: unknown): ChangeEvent[] {
@@ -328,7 +335,7 @@ export async function previewAction(code: string, action: RiftActionId, targets:
         destructive: Boolean(RIFT_ACTIONS[action].destructive),
         will: readoutText(readout(edits, plan, "will")),
         ...(entityOf(action) === "orders" ? { order_ids: plan.ids.slice(0, 50) } : { record_ids: plan.ids.slice(0, 50) }),
-        next: `Nothing has changed. Show the person what will change; demo_apply with this plan_id makes it once they agree.${askNext(agent, [action])}`,
+        next: applyNext(agent, [action], "call demo_apply with this plan_id"),
       },
     };
   });
@@ -372,7 +379,7 @@ export async function previewSequence(code: string, steps: SequenceTargets[], cl
         plan_id: planId,
         steps: described,
         destructive: plans.some((plan) => RIFT_ACTIONS[plan.action].destructive),
-        next: `Nothing has changed. Show the person each step, in order; demo_apply with this plan_id makes them all once they agree, and demo_undo takes them all back.${askNext(agent, steps.map((step) => step.action))}`,
+        next: `${applyNext(agent, steps.map((step) => step.action), "call demo_apply with this plan_id to make every step in order")} demo_undo takes them all back.`,
       },
     };
   });
@@ -428,19 +435,19 @@ export async function applyPlan(code: string, planId: string, client: string | u
     const { edits } = storeEdits(record);
     const actions = [...new Set((held.steps?.map((step) => step.action) ?? [held.action]) as RiftActionId[])];
     for (const action of actions) notBlocked(agent, action);
-    /* Each function not always allowed is asked for on the person's page, one at a time, unless they agreed in the agent's own app just now. */
+    /* What is on Ask first is asked on the person's page, a sequence as one question for all of it, unless they agreed in the agent's own app just now. */
     const settle = () => {
       if (confirmed) return null;
-      for (const action of actions.filter((id) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[id]) && !held.allowed?.includes(id))) {
-        const settled = settleAsk(record, { kind: "act", action, plan: planId, client: agent.name, agent: agent.id });
-        if ("waiting" in settled)
-          return { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked on their page whether you may. Tell them, then call demo_apply again with the same plan_id." };
-        if (settled.answer === "no") {
-          delete record.plans[planId];
-          return { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." };
-        }
-        held.allowed = [...(held.allowed ?? []), action];
+      const asking = actions.filter((id) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[id]) && !held.allowed?.includes(id));
+      if (!asking.length) return null;
+      const settled = settleAsk(record, { kind: "act", action: asking[0], ...(held.steps ? { actions: asking } : {}), plan: planId, client: agent.name, agent: agent.id });
+      if ("waiting" in settled)
+        return { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked to allow it on their page. Tell them, then call demo_apply again with the same plan_id." };
+      if (settled.answer === "no") {
+        delete record.plans[planId];
+        return { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." };
       }
+      held.allowed = [...(held.allowed ?? []), ...asking];
       return null;
     };
     const approvedFor = (action: RiftActionId): Approved => standingApproval(agent.settings.agent, RIFT_ACTIONS[action]) ?? "once";

@@ -1,5 +1,5 @@
 /**
- * The plain periods the activity log's Date filter offers.
+ * The plain periods the activity log's Date filter offers and its list is grouped by.
  * Weeks start on Monday, and a period still running ends
  * today. Dates are YYYY-MM-DD in UTC.
  */
@@ -44,6 +44,9 @@ export function daysOf(period: Period, today: string): { from: string; to: strin
       return { from: `${lastMonthEnd.slice(0, 7)}-01`, to: lastMonthEnd };
   }
 }
+
+/** The group a day is listed under: the first period it falls in, so each day has one, and before those its month (YYYY-MM). */
+export const groupOf = (day: string, today: string): Period | string => PERIODS.find(({ value }) => inPeriod(day, value, today))?.value ?? day.slice(0, 7);
 
 export const inPeriod = (day: string, period: Period, today: string) => {
   const { from, to } = daysOf(period, today);

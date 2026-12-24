@@ -5,6 +5,7 @@ import { DataTable, periodColumns, totalOf, useDataTable, type DataTableColumn, 
 import { Button } from '../Button/Button';
 import { Badge } from '../Badge/Badge';
 import { TableToolbar } from '../TableToolbar/TableToolbar';
+import { ToggleSwitch } from '../ToggleSwitch/ToggleSwitch';
 import { Avatar } from '../Avatar/Avatar';
 import { Icon } from '../Icon/Icon';
 
@@ -76,6 +77,22 @@ export const Default: Story = {
 };
 
 /** `roundMarks` draws every mark in the table as a true circle whatever the theme's radius, as Table's does. */
+/** A column's `help` puts an info button beside its header; its tooltip carries the sentence and wraps. */
+export const ColumnHelp: Story = {
+  args: {
+    columns: columns.map((column, index) => (index === 1 ? { ...column, help: 'What the column means, in one short sentence that is long enough to wrap.' } : column)),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: /^About / });
+    await userEvent.hover(button);
+    const tip = await canvas.findByRole('tooltip');
+    await waitFor(() => expect(tip).toBeVisible());
+    /* The header never wraps; the tooltip inside it does. */
+    await expect(tip.getBoundingClientRect().width).toBeLessThanOrEqual(240);
+    await expect(tip.getBoundingClientRect().height).toBeGreaterThan(40);
+  },
+};
+
 export const RoundMarks: Story = {
   args: {
     roundMarks: true,
@@ -1865,6 +1882,22 @@ export const FramelessSelectable: Story = {
     // Two selected rows next to each other meet at a seam, not a merged slab.
     const upper = canvasElement.querySelectorAll<HTMLElement>('tbody tr')[0].children[2] as HTMLElement;
     await expect(getComputedStyle(upper).getPropertyValue('--ds-table-line').trim()).not.toBe('transparent');
+  },
+};
+
+/** A switch that is on in a cell is not a ticked row: the hanging tick boxes stay hidden until hover. */
+export const FramelessSelectableWithSwitches: Story = {
+  name: 'Frameless (tick boxes beside switches)',
+  args: {
+    frameless: true,
+    outerControl: true,
+    selectable: true,
+    pageSize: 4,
+    columns: [...columns, { key: 'on', header: 'On', render: (row) => <ToggleSwitch size="compact" label={`On, ${row.id}`} showLabel={false} defaultChecked /> }],
+  },
+  decorators: [framelessRoom],
+  play: async ({ canvasElement }) => {
+    if (matchMedia('(hover: hover)').matches) await expect(getComputedStyle(firstCellControl(canvasElement, 3)).opacity).toBe('0');
   },
 };
 

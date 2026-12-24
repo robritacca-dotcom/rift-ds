@@ -11,9 +11,9 @@ import { randomUUID } from "node:crypto";
 import { demoServerFor, personOf } from "./agents";
 import { DemoStoreError, readStore, updateStore, type AccessAsk, type DemoStoreRecord } from "./store";
 
-type Wanted = { kind: "act"; action: string; plan: string; client?: string; agent?: string } | { kind: "read"; feature: string; client?: string; agent?: string };
+type Wanted = { kind: "act"; action: string; /** Every action of a sequence that waits on the person: one question for them all. */ actions?: string[]; plan: string; client?: string; agent?: string } | { kind: "read"; feature: string; client?: string; agent?: string };
 
-const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan && ask.action === wanted.action : ask.feature === wanted.feature && ask.agent === wanted.agent);
+const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan : ask.feature === wanted.feature && ask.agent === wanted.agent);
 
 /** What the person has said to this: their answer, spent as it is read, or the ask now waiting for them. Changes the record it is given. */
 export function settleAsk(record: DemoStoreRecord, wanted: Wanted): { answer: "once" | "no" } | { waiting: string } {
@@ -34,7 +34,7 @@ export async function answerAsk(code: string, id: unknown, answer: unknown) {
   if (answer !== "once" && answer !== "always" && answer !== "no") throw new DemoStoreError("That is not an answer.");
   /* Always is the framework's to keep, for the agent that asked and no other, and is kept before its waiting call is let go on. */
   const waiting = typeof id === "string" ? (await readStore(code)).asks?.[id] : undefined;
-  if (answer === "always" && waiting?.kind === "act" && waiting.agent) await demoServerFor(code).setPermission(personOf(code), waiting.agent, waiting.action!, "always");
+  if (answer === "always" && waiting?.kind === "act" && waiting.agent) for (const action of waiting.actions ?? [waiting.action!]) await demoServerFor(code).setPermission(personOf(code), waiting.agent, action, "always");
   return updateStore(code, (record) => {
     const ask = typeof id === "string" ? record.asks?.[id] : undefined;
     if (!ask) return { record, result: null };

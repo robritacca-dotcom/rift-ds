@@ -1,7 +1,6 @@
 /**
  * What the reader of a demo lets its assistant do, for the length of one chat
- * request: their permissions and anything they allowed on the card this message
- * answers. Fernwork Studio's comes with its records (studio/current.ts); this is
+ * request: their permissions, and what the message is. Fernwork Studio's comes with its records (studio/current.ts); this is
  * every other demo's. Nothing is set on the template, which has no permissions.
  * Server-only.
  */
@@ -11,8 +10,10 @@ import type { ActorSettings } from "./engine/permissions";
 
 export interface DemoViewer {
   assistant: ActorSettings;
-  /** What the reader has just allowed, by key (`approvalKey`). */
-  passes: readonly string[];
+  /** The message is a press on a change's card, so it asks for nothing new. */
+  pressed?: boolean;
+  /** What the page says it always allows, by key: a paired store may not have a setting made by this press yet. Only for the reply's words, never for what may be done. */
+  said?: readonly string[];
 }
 
 const request = new AsyncLocalStorage<DemoViewer>();

@@ -53,7 +53,9 @@
   width: 20px;
   height: 20px;
   background: var(--color-control-thumb);
-  border-radius: 50%;
+  /* Concentric with the track: its corner less the 2px around the thumb, so a
+     theme that squares the pill squares both, and one with pills keeps a circle. */
+  border-radius: max(var(--radius-100), calc(var(--radius-pill) - var(--padding-050)));
   display: flex;
   align-items: center;
   justify-content: center;

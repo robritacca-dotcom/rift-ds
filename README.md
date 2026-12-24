@@ -79,7 +79,7 @@ npx rift-ds init app --ai
 npx rift-ds init feature orders
 ```
 
-Both run with no key and no database, on sample records and a scripted chat. The assistant asks before it first uses an action, every change waits for the person to confirm it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [The AI actions guide](https://rift-ds.com/docs/ai-actions) has the rest.
+Both run with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [The AI actions guide](https://rift-ds.com/docs/ai-actions) has the rest.
 
 ## Set up your agent
 

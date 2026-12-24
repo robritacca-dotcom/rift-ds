@@ -574,11 +574,11 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     ...toolDefinitions,
   ];
 
-  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null): Promise<ChatToolResult> => {
+  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null, pressed: boolean): Promise<ChatToolResult> => {
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person });
+      const result = await own.run(args, { person, pressed });
       return {
         text: result.text,
         ...(result.preview ? { card: changeCard(result.preview) } : {}),
@@ -859,7 +859,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                 label: copy.lookingUp,
                 point: appToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
               });
-              const result = await runTool(block.name, block.input, toolContext, person);
+              const result = await runTool(block.name, block.input, toolContext, person, pressed !== null);
               if (result.card) send({ type: 'card', card: result.card });
               for (const action of result.actions ?? []) {
                 send({ type: 'action', action: { ...action, id: action.id ?? crypto.randomUUID() } });

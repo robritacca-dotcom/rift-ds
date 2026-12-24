@@ -394,7 +394,7 @@
     {
       "name": "permissions",
       "label": "AI permissions",
-      "description": "Every agent in one table, your own first, and what each may do: Blocked, Ask first or Always allow. Reads the app `init app --ai` writes.",
+      "description": "Every agent in one table, your own first, and what each may do, with search, filters and bulk changes. Reads the app `init app --ai` writes.",
       "route": "/permissions",
       "parts": [
         "components/blocks/AppPermissions.tsx",
@@ -430,7 +430,7 @@
     {
       "name": "activity",
       "label": "Activity log",
-      "description": "Every change by day on a timeline, with who made it and through what, a year on a graph, and filters. Reads the app `init app --ai` writes.",
+      "description": "Every change on a timeline, from today back, with who made it and through what, a year on a graph, and filters. Reads the app `init app --ai` writes.",
       "route": "/activity",
       "parts": [
         "components/blocks/AppActivity.tsx"

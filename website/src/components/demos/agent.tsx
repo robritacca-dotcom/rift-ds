@@ -17,7 +17,8 @@
  */
 
 import React, { useEffect } from "react";
-import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
+import { ActionReadout, type ActionReadoutStep } from "rift-ds/components/ActionReadout/ActionReadout";
+import { allowQuestion, namesOf } from "@/lib/demos/engine/permissions";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import type { AppToolbarSecondaryAction } from "rift-ds/components/AppToolbar/AppToolbar";
@@ -198,29 +199,32 @@ export function useConnectAction({ demo, onOpen, howItWorks, intro }: { demo: De
 }
 
 /** An agent waiting on the person, over the page, since its own chat is elsewhere: what it wants, what that would do, and the same three answers as a card. One at a time, the oldest first; its call waits for the answer. */
-export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; handle: DemoStoreHandle; /** What the change would do, in the demo's own words. */ readout: (ask: AgentAsk) => { title: string; facts: { label: string; value: string }[] } | null; size?: "default" | "compact" }) {
+export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; handle: DemoStoreHandle; /** What the change would do, in the demo's own words. */ readout: (ask: AgentAsk) => { title: string; facts: { label: string; value: string }[]; steps?: ActionReadoutStep[] } | null; size?: "default" | "compact" }) {
   const [ask] = handle.asks;
   if (!ask) return null;
   const who = ask.client ?? "Your agent";
   const action = ask.action ? actionRows(demo)[ask.action] : undefined;
   const feature = demoById(demo)!.features.find((row) => row.id === ask.feature)?.label.toLowerCase() ?? "this";
   const will = action ? readout(ask) : null;
+  const several = ask.steps && ask.steps.length > 1 ? ask.steps.length : 0;
+  const rows = actionRows(demo);
+  const destructive = several ? ask.steps!.some((step) => rows[step.action]?.destructive) : action?.destructive;
   const reply = (value: "once" | "always" | "no") => handle.answer(ask.id, value);
   return (
     <Dialog
       open
       onOpenChange={(open) => !open && reply("no")}
-      title={action ? `Let ${who} use ${action.label}?` : `Let ${who} read ${feature}?`}
-      description={action ? `${who} has not used it before. Allow once makes the change below. Always allow also stops it asking for ${action.label}.` : "Allow once lets it read them now. Always allow stops it asking."}
+      title={several ? allowQuestion(who, `make these ${several} changes`) : action ? `Allow ${who} to use ${action.label}?` : `Allow ${who} to read ${feature}?`}
+      description={several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${action.label}.` : "Allow once lets it read them now. Always allow stops it asking."}
       footer={
         <>
           <Button variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />
           <Button variant="secondary" size={size} label="Always allow" onClick={() => reply("always")} />
-          <Button variant="primary" tone={action?.destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
+          <Button variant="primary" tone={destructive ? "destructive" : "default"} size={size} label="Allow once" onClick={() => reply("once")} />
         </>
       }
     >
-      {will ? <ActionReadout title={will.title} facts={will.facts} /> : null}
+      {will ? <ActionReadout title={will.title} facts={will.facts} steps={will.steps} /> : null}
     </Dialog>
   );
 }

@@ -43,7 +43,13 @@
   font-size: var(--font-paragraph-sm-size);
   font-weight: var(--font-paragraph-sm-weight);
   line-height: var(--font-paragraph-sm-line-height);
-  white-space: nowrap;
+  /* A label stays on one line; a sentence wraps into a short, readable block. Set here, not inherited: a table's header never wraps. */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 2 * var(--padding-400)));
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: start;
   pointer-events: none;
   /* Hidden panels leave layout entirely, so they are never measured or
      placed. display transitions discretely (allow-discrete holds it through

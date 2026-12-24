@@ -85,7 +85,7 @@ export function createAppScript(connection: AppConnection, lines: readonly AppSc
       if ('nothing' in made) yield { type: 'delta', text: `Nothing would change: ${Object.keys(made.skipped).join(', ') || 'it is already so'}.` };
       else {
         yield { type: 'card', card: { kind: APP_CHANGE_CARD_KIND, data: made } };
-        yield { type: 'delta', text: 'Nothing changes until you confirm it.' };
+        yield { type: 'delta', text: made.step.step === 'refuse' ? `${made.label} is blocked. You can allow it on the Permissions page.` : made.status === 'confirmed' ? said(made) : 'Nothing changes until you confirm it.' };
       }
       yield { type: 'followups', items: 'nothing' in made ? others(line) : [] };
     } catch (error) {

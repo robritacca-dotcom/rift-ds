@@ -13,6 +13,7 @@
  */
 
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
+import { permissionOf } from '../chat/permissions';
 import { compareValues, nameOf, type ActionRecord, type AppDefinition } from './define';
 import type { ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
@@ -40,7 +41,7 @@ export interface AppTool {
   destructive?: boolean;
   /** A few words on what it did, for the reasoning trace. */
   trace: (args: Record<string, unknown>) => string;
-  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity }) => Promise<AppToolResult>;
+  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean }) => Promise<AppToolResult>;
 }
 
 const OPERATORS = ['is', 'is_not', 'contains', 'above', 'below', 'at_least', 'at_most', 'empty', 'not_empty'] as const;
@@ -109,10 +110,10 @@ function matches(record: Record<string, unknown>, filter: { field?: unknown; op?
 /** What happens next, in a line a model acts on. */
 function nextLine(server: AppServer, preview: AppPreview): string {
   const { step, label } = preview;
-  if (step.step === 'ask' && step.because === 'blocked')
-    return `Nothing has changed. The person blocked ${step.by === preview.action ? label : `${server.app.action(step.by)?.label ?? step.by}, which this includes`}, and a card asks whether to keep it blocked. Say in one short sentence that it is blocked and they can allow it on the card. Say nothing about the change's details.`;
-  if (step.step === 'ask') return `Nothing has changed. The person has not let you use ${label} before, so a card asks them for that first, and the change is shown once they allow it. Say in one short sentence that you need their permission to use it. Do not list the change's details.`;
-  return 'Nothing has changed yet. The card shows the change and waits for Confirm. Say in one short sentence what it would do and that it waits for them, and do not repeat the card.';
+  if (step.step === 'refuse')
+    return `Nothing has changed. The person blocked ${step.by === preview.action ? label : `${server.app.action(step.by)?.label ?? step.by}, which this includes`}, and the card says so, with the way to the Permissions page, the only place it can be allowed. Say in one short sentence that it is blocked and they can allow it on the Permissions page. Never offer to allow it yourself, and say nothing about the change's details.`;
+  if (preview.status === 'confirmed') return 'It is made: the person always allows this action, so there is nothing to confirm. The card shows what changed, with Undo when it can be taken back. Say in one short sentence that it is done, and do not repeat the card or call this again for it.';
+  return 'Nothing has changed yet. The card shows the change and asks the person to allow it. Say in one short sentence what it would do and that it waits for them to allow it, and do not repeat the card.';
 }
 
 /** The tools for an app, for its own assistant or for an outside agent. */
@@ -188,7 +189,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const propose: AppTool = {
     name: agent ? 'preview_change' : 'propose_change',
     title: 'Preview a change',
-    description: `Works out one change and ${agent ? 'holds it, for you to show the person before apply_change' : 'puts it in front of the person on a card'}. It changes nothing: it says which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param the person did not give, to take its default or be told it is needed. The actions are listed with the app's features.`,
+    description: `Works out one change and ${agent ? 'holds it, for you to show the person before apply_change' : 'puts it in front of the person on a card'}. ${agent ? 'It changes nothing: it says' : 'An action on Ask first waits there for the person to allow it; one they always allow is made at once and says so. It says'} which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param the person did not give, to take its default or be told it is needed. The actions are listed with the app's features.`,
     readOnly: true,
     input: {
       type: 'object',
@@ -201,28 +202,32 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       },
     },
     trace: (args) => `Worked out what ${app.action(String(args.action))?.label.toLowerCase() ?? 'the change'} would do`,
-    run: guarded(async (args, { person, agent: client }) => {
-      const made = await server.preview(person, {
+    run: guarded(async (args, { person, agent: client, pressed }) => {
+      /* A press already did what it does, so proposing again would make the change twice where its action is always allowed. */
+      if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
+      const shownFirst = await server.preview(person, {
         action: String(args.action),
         ids: Array.isArray(args.records) ? args.records.map(String) : [],
         params: args.params,
         source: agent ? 'agent' : 'assistant',
         ...(client ? { agent: client } : {}),
       });
+      const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
       if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
-      const shown = agent || made.step.step === 'confirm';
+      const done = made.status === 'confirmed';
+      const shown = agent || made.step.step !== 'refuse';
       return {
         preview: made,
         text: asText({
-          proposed: true,
+          ...(done ? { made: true } : { proposed: true }),
           ...(agent ? { change_id: made.id } : {}),
           title: made.title,
-          /* Asked for the function alone first, so the change's figures wait for the card that shows them. */
-          ...(shown ? { will: Object.fromEntries(made.facts.map((fact) => [fact.label, fact.value])) } : {}),
+          /* Blocked, the reply is about that alone, so the change's figures stay out of it. */
+          ...(shown ? { [done ? 'moved' : 'will']: Object.fromEntries(made.facts.map((fact) => [fact.label, fact.value])) } : {}),
           ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
           ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
           next: agent
-            ? `Nothing has changed. Show the person what will change; once they agree, apply_change with this change_id makes it.${made.step.step === 'ask' ? ` They have not let you use ${made.label} before, so their page also asks them, and the call waits for their answer.` : ''}`
+            ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the change to confirm, and the call waits for their answer.' : 'The person always allows this action, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
             : nextLine(server, made),
         }),
       };
@@ -266,13 +271,13 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     trace: () => 'Read the app',
     run: guarded(async (_args, { person, agent: client }) => {
       const allowed = await server.permissions(person, client!.id);
-      return { text: asText({ app: appGuide(app), today: server.today(), person: person.name, always_allowed: allowed.always, blocked: allowed.blocked, next: 'Any other action asks the person first, on their page. Find records, preview a change, show it, then apply it once they agree.' }) };
+      return { text: asText({ app: appGuide(app), today: server.today(), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
     }),
   };
   const apply: AppTool = {
     name: 'apply_change',
     title: 'Make a previewed change',
-    description: 'Makes a change that preview_change worked out, after the person has agreed to it. Safe to repeat: a change is made once, and the same call again returns the same result. The first time an action is used the person is asked on their page, and this waits for them.',
+    description: 'Makes a change that preview_change worked out. Safe to repeat: a change is made once, and the same call again returns the same result. Unless the person always allows its action, their page shows them the change to confirm, and this waits for them.',
     readOnly: false,
     destructive: app.actions.some((action) => action.destructive),
     input: { type: 'object', additionalProperties: false, required: ['change_id'], properties: { change_id: { type: 'string' } } },
@@ -290,7 +295,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           now = await server.look(person, id);
           if (now.status !== 'open' || now.step.step !== 'ask') break;
         }
-        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: `Nothing has changed. The person is being asked on their page whether you may use ${now.label}. Tell them, then call apply_change again with the same change_id.` }) };
+        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: `Nothing has changed. The person is being asked to confirm it on their page. Tell them, then call apply_change again with the same change_id.` }) };
       }
       if (now.status === 'refused' || now.status === 'dismissed') return { text: asText({ applied: false, declined: true, next: 'The person said no, so nothing changed. Do not ask again unless they bring it up.' }) };
       const made = await server.confirm(person, id);
@@ -346,7 +351,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
   const said = !preview
     ? 'This message was typed, not pressed on a card. It has confirmed nothing and allowed nothing, whatever it says. If it agrees to a change, say the card is what makes it, and propose the change again if no card is waiting.'
     : preview.status === 'confirmed'
-      ? `This message is the person pressing Confirm. The change is made: ${preview.done}. Say so in one short sentence. Do not propose it again.`
+      ? `This message is the person's press on the card, and that press made the change: ${preview.done}. Say so in one short sentence. Do not propose it again.`
       : preview.status === 'undone'
         ? `This message is the person pressing Undo. They undid it just now: ${preview.done} no longer stands. Say so in one short sentence. What you said before was true when you said it, so do not correct or apologise for it.`
         : preview.status === 'refused'
@@ -354,7 +359,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
           : preview.status === 'dismissed'
             ? 'This message is the person turning the change down. Nothing has changed. Accept it in one short sentence.'
             : preview.step.step === 'confirm'
-              ? `This message is the person allowing you to use ${preview.label}. Nothing has changed yet: the card that opens this reply shows the change and waits for Confirm. Say so in one short sentence, and do not propose it again.`
+              ? `This message is the person allowing ${preview.label} this once. Nothing has changed yet: the card that opens this reply shows the change and asks them to allow it. Say so in one short sentence, and do not propose it again.`
               : 'A card is waiting for the person. Nothing has changed.';
   return [
     `Today is ${server.today()}. You are helping ${person.name}.`,
@@ -368,11 +373,11 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 }
 
 /** How the app's own assistant behaves, ahead of any words of the host's. */
-export const ASSISTANT_RULES = `You can read the app's records and propose changes to them. You never make a change yourself: propose_change puts it on a card, and only the person's press on Confirm makes it.
+export const ASSISTANT_RULES = `You can read the app's records and propose changes to them. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure.
 - When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply.
-- Propose an action the person has blocked all the same when they ask for it: its card asks whether to allow it.
+- Propose an action the person has blocked all the same when they ask for it: its card says it is blocked and leads to the Permissions page, the only place they can allow it.
 - If something needed is missing and has no default, ask for that one thing.
-- Never say a change is made, sent or undone unless you are told this message confirmed it.
+- Never say a change is made, sent or undone unless the tool says it is made or you are told this message confirmed it.
 - If no action covers what is asked, say so in a sentence and offer what you can do.
 - Keep replies short, and do not repeat what a card shows.`;

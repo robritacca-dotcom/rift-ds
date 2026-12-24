@@ -23,8 +23,12 @@ import { studioPartReading } from "./figures";
 export interface StudioViewer {
   settings?: AccessSettings;
   who: "person" | Actor;
-  /** What the person has just allowed, for this request, by key (`approvalKey`). */
+  /** The reads the person has just allowed, for this request, by key (`approvalKey.read`). */
   passes?: readonly string[];
+  /** The message is a press on a change's card, so it asks for nothing new. */
+  pressed?: boolean;
+  /** What the page says it always allows, by key: a paired store may not have a setting made by this press yet. Only for the reply's words, never for what may be done. */
+  said?: readonly string[];
 }
 
 const request = new AsyncLocalStorage<{ events: readonly RecordEvent[]; viewer: StudioViewer }>();

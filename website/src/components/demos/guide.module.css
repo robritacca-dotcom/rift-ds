@@ -360,3 +360,10 @@
   border-radius: var(--radius-200);
   background-color: var(--color-bg-app-shell);
 }
+
+/* Two pictures of one step, the setting over what it does. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}

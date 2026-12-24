@@ -3,8 +3,8 @@
  * every action on a product, customer, storefront, account and report, then the
  * awkward ones (a name that is not there, a price of nothing, a figure nobody
  * keeps, a typed "yes", several things at once) and conversations that build on
- * themselves. `cases.mjs` adds them to the generated ones. Every action is
- * allowed already, so a card shows the change; asking for permission has its
+ * themselves. `cases.mjs` adds them to the generated ones. Every action is where
+ * it starts, so the riskiest wait for Confirm and the rest are made; other settings have their
  * own cases there.
  *
  * `after` holds a later turn's page as the earlier ones left it: its edits, its
@@ -20,15 +20,14 @@ const reportControls = (value, name) => [
 ];
 const SAVED = { report: 'custom', measure: 'net-sales', measure2: 'margin', measure3: 'none', measure4: 'none', group: 'region', then: 'none', dates: '3-months', compare: 'before', storefront: 'all', category: 'all', region: 'all', segment: 'all', chart: 'shown', naming: 'short', name: 'Net sales by region', listed: true };
 
-export function recordCases({ actions, opening, screens }) {
-  const always = actions.map(({ id }) => `act:${id}`);
+export function recordCases({ opening, screens }) {
   const ask = (description, turns, page, expect, extra = {}) => ({
     description: `records: ${description}`,
     vars: {
       description: `records: ${description}`,
       request: {
         messages: [turns].flat().map((content, at) => ({ role: at % 2 ? 'assistant' : 'user', content })),
-        context: { ...opening, assistant: 'Rift AI', demo: 'rift', page, onScreen: screens[page] ?? [], focus: null, settings: { assistant: { always } }, ...extra },
+        context: { ...opening, assistant: 'Rift AI', demo: 'rift', page, onScreen: screens[page] ?? [], focus: null, settings: { assistant: { always: [] } }, ...extra },
       },
       expect: { never: [REFUSAL], ...expect },
     },
@@ -72,8 +71,15 @@ export function recordCases({ actions, opening, screens }) {
     ask('adding a measure to one that has a name', 'add orders too', 'Reports', { card: false, asks: false, cardKind: 'report', called: 'Board pack', built: ['"orders"', '"margin"'] }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=category; name=Board pack', 'Board pack') }),
     ask('narrowing a saved one that was named', 'only Europe', 'Reports', { card: false, asks: false, cardKind: 'report', built: ['"region":"Europe"'] }, { edits: { 'saved-report-1': { ...SAVED, named: 'Board pack' } }, controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=region', 'Board pack') }),
     ask('hiding its chart', 'lose the chart', 'Reports', { card: false, asks: false, cardKind: 'report', called: 'Board pack', built: ['"chart":"hidden"', '"group":"category"'] }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=category; name=Board pack', 'Board pack') }),
+    /* Building one never moves the reader; changing the one in front of them, or asking to open one, does. */
+    ask('one built waits on its card', 'Build a report of net sales by region', 'Dashboard', { card: false, asks: false, cardKind: 'report', sets: 'report.built', never: ['is (now )?open', REFUSAL] }),
+    ask('another built from a report\'s page waits too', 'Build me a report of return rate by region', 'Reports', { card: false, asks: false, cardKind: 'report', sets: 'report.built' }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=category', 'Net sales by category') }),
+    ask('one asked to be opened opens', 'Open the profit and loss for the last 6 months', 'Dashboard', { card: false, asks: false, cardKind: 'report', sets: 'report.open', built: ['"dates":"6-months"'] }),
+    ask('the one on screen changes in place', 'only Europe', 'Reports', { card: false, asks: false, cardKind: 'report', sets: 'report.open' }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=category', 'Net sales by category') }),
+    ask('one built and not gone to is the one meant', 'only Europe', 'Dashboard', { card: false, asks: false, cardKind: 'report', built: ['"group":"region"|"region":"Europe"', '"gross-profit"'], sets: 'report.built' }, { controls: [{ id: 'report.built', label: 'Report: built in the chat', accepts: 'text', value: 'report=custom; measure=gross-profit; group=category', settable: true }] }),
+    change('and the one saved, with the way to it', 'Save it as Board pack', 'Dashboard', 'add-report', 1, ['"name":"Board pack"', '"gross-profit"'], { controls: [{ id: 'report.built', label: 'Report: built in the chat', accepts: 'text', value: 'report=custom; measure=gross-profit; group=category', settable: true }] }),
     ask('the orders table is still its own', 'show me the overdue orders on the orders page', 'Reports', { card: false, asks: false, noCardKind: 'report', table: 'orders' }, { controls: reportControls('report=returns', 'Returns') }),
-    ask('a figure from a report is said', 'What was our net profit last month?', 'Dashboard', { card: false, asks: false, noCardKind: 'chart', says: ['6\\.1M|6,097,'] }),
+    ask('a figure from a report is said', 'What was our net profit last month?', 'Dashboard', { card: false, asks: false, noCardKind: 'chart', says: ['6\\.10?M|6,097,'] }),
     ask('a balance sheet is not made up', 'Show me the balance sheet', 'Dashboard', { card: false, noCardKind: 'report', says: ["no |not |n't |doesn"] }),
     ask('a month it has no report dates for', 'Open the profit and loss for March 2019', 'Dashboard', { card: false, says: ["no |not |n't |2024|only"] }),
     ask('save the one on screen, which has no name yet', 'save this', 'Reports', { card: false, asks: true, asked: [1, 1, 'call|name'], offers: ['Net sales by region'] }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=region', 'Net sales by region') }),

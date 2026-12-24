@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { ActionReadout } from 'rift-ds';`
 - Deep import: `import { ActionReadout } from 'rift-ds/components/ActionReadout/ActionReadout';`
 - Rendering: server-renderable (no 'use client')
-- Size: 0.6 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/action-readout
 - Schema: https://rift-ds.com/schema/components/action-readout.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -17,7 +17,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | title | `ReactNode` | yes |  | What was done, with how much: "69 orders cancelled". Collides with the native `title` tooltip attribute on purpose: the readout shows it. |
-| facts | `ActionReadoutFact[]` | yes |  | What it did, a line each: the status it moved, the money it touched, who it reached. |
+| facts | `ActionReadoutFact[]` | no |  | What it did, a line each: the status it moved, the money it touched, who it reached. |
+| steps | `ActionReadoutStep[]` | no |  | Several changes made together, in order: each a numbered section with its own facts, as ActionCard stacks them. |
 | icon | `string \| ReactNode` | no |  | A leading mark beside the title: a Material Symbol name, or your own element. |
 | className | `string` | no | `''` | Additional CSS classes |
 
@@ -37,6 +38,19 @@ interface ActionReadoutFact {
   label: string;
   /** Its value: "$101,137 across 52 orders". */
   value: React.ReactNode;
+}
+```
+
+### ActionReadoutStep
+
+One change of several: its words, and what it does.
+
+```ts
+interface ActionReadoutStep {
+  /** What this one is: "Refund ORD-1000201", or "1 order refunded" once made. It is numbered for you. */
+  title: React.ReactNode;
+  /** What it does, a line each. */
+  facts?: ActionReadoutFact[];
 }
 ```
 

@@ -6,6 +6,7 @@
  */
 
 import { RIFT_ACTIONS } from "@/lib/order-actions";
+import type { ActionImpact } from "rift-ds/chat/actions";
 import type { AccessNeeds } from "./engine/permissions";
 import { STUDIO_ACTIONS } from "./studio/actions";
 
@@ -21,6 +22,8 @@ export interface DemoCatalogueAction {
   description: string;
   icon: string;
   destructive: boolean;
+  /** The most harm one use of it can do. */
+  impact: ActionImpact;
   /** What it does, in a line, given how many it changes. */
   effect?: (count: number) => string;
   /** The kind of record it acts on. */

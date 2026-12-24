@@ -37,6 +37,15 @@
   color: var(--color-text-primary);
 }
 
+/* The steps end the card, so the last one needs no line or space under it. */
+.ds-action-readout .ds-chat-card-steps {
+  border-block-end: 0;
+}
+
+.ds-action-readout .ds-chat-card-step:last-child {
+  padding-block-end: 0;
+}
+
 .ds-action-readout__icon {
   display: inline-flex;
   flex-shrink: 0;

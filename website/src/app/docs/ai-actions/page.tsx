@@ -82,12 +82,12 @@ const FOLLOWS = [
   { id: "context", gets: "The chat’s context", how: "It knows the page you are on and the record you have open, so “raise this to $20” needs nothing more." },
   { id: "chat", gets: "The chat’s actions", how: "It finds the records and proposes the actions on cards." },
   { id: "mcp", gets: "MCP", how: "An outside agent, such as Claude, finds the same records and makes the same changes." },
-  { id: "permissions", gets: "Permissions", how: "A row for each action, starting on Ask first." },
+  { id: "permissions", gets: "Permissions", how: "A row for each action, set to Blocked, Ask first or Always allow. It starts on Always allow unless it can do real harm." },
   { id: "activity", gets: "Activity", how: "A line for every change and every undo, with who made it." },
 ];
 
 const PROMISES = [
-  { id: "shown", promise: "What you saw is what is written", how: "Confirm names a preview the server kept. If a record has moved since, nothing is written." },
+  { id: "shown", promise: "What you saw is what is written", how: "Allowing it names a preview the server kept. If a record has moved since, nothing is written." },
   { id: "once", promise: "A change happens once", how: "Press twice, retry after a dropped connection, or both at once: one change, and the same answer." },
   { id: "undo", promise: "Undo takes back the right change", how: "An undo names its change, so a retry never reverses a second one. An action that cannot be undone says so before you confirm." },
   { id: "log", promise: "No change without its line", how: "Making a change and logging it are one step." },
@@ -164,13 +164,21 @@ export default function AiActionsPage() {
         </p>
       </section>
 
-      <section id="two-questions" className={s.section}>
-        <SectionTitle title="Permission, then confirmation" />
+      <section id="permission" className={s.section}>
+        <SectionTitle title="One permission for each action" />
         <p className={s.sectionNote}>
-          Think of a new employee. You might let them send invoices but not approve expenses, and
-          either way they check their work before it goes out. Permission is about the function, and
-          is asked for until you say always. Confirmation is about one change, and is asked for
-          every time.
+          Think of a new employee. Some work they never touch, some they show you before it goes out,
+          and some they do and tell you about. Each action has one setting that says which: Blocked is
+          never, Ask first shows you every change and asks you to allow it, and Always allow makes it at once.
+          Whichever it is, every change made leaves a card that says what changed, with Undo. Asked
+          for something Blocked, the chat says so and links to your Permissions page, the only place
+          it can be allowed. Name that page in <code>defineApp</code> as <code>permissionsPath</code>.
+        </p>
+        <p className={s.sectionNote}>
+          Give an action an <code>impact</code>, the most harm it can do: <code>none</code>,{" "}
+          <code>low</code>, <code>medium</code> or <code>high</code>. Only <code>high</code>, or an
+          action with no impact given, starts on Ask first: money that moves, a record deleted,
+          anything that cannot be undone. The rest start on Always allow. You can change any of them.
         </p>
         <ActionPath />
       </section>
@@ -179,8 +187,8 @@ export default function AiActionsPage() {
         <SectionTitle title="Try it" />
         <p className={s.sectionNote}>
           This is a whole app running in your browser, with only its model scripted. Ask for a change
-          and answer its cards. Permissions follows your answers, and each change you confirm joins
-          Activity. Set an action to Blocked, then ask for it again.
+          and answer its cards. Permissions follows your answers, and each change joins Activity.
+          Set an action to Always allow, or to Blocked, then ask for it again.
         </p>
         <ActionRecipeLive />
       </section>
@@ -192,9 +200,9 @@ export default function AiActionsPage() {
           with its logo, when it was connected and when it was last used, and Disconnect, on
           its own page, ends its access at once. It stays listed as disconnected until you reconnect or
           remove it. MCP has no permissions this fine of its own, so your app keeps them: the server
-          checks the setting for that one action on every call. Ask first opens the question on your
+          checks the setting for that one action on every call. Ask first shows you the change on your
           page while the agent waits. Blocked is refused at once, with nothing shown to you. Your own
-          assistant and each agent have permissions of their own, and a new agent starts on Ask first,
+          assistant and each agent have permissions of their own, and a new agent starts with only the most harmful actions on Ask first,
           so Claude can edit products while another agent can only read them.
         </p>
         <ActionSteps />
@@ -237,7 +245,7 @@ export default function AiActionsPage() {
         <SectionTitle title="The Permissions page" />
         <p className={s.sectionNote}>
           A list of agents: your own, under the name you give it, and each one you connect. Open one to
-          see every action and its setting. An action can add <code>details</code> when its name
+          see every action, its setting and whether its changes wait for you. An action can add <code>details</code> when its name
           is not enough to decide by; with none, there is no column for them.
         </p>
         <BlockPreview pages={[{ key: "permissions", label: "AI permissions", src: blockPreviewPath("permissions") }]} title="AI permissions" />
@@ -247,7 +255,8 @@ export default function AiActionsPage() {
       <section id="activity-page" className={s.section}>
         <SectionTitle title="The Activity page" />
         <p className={s.sectionNote}>
-          Each day starts a stem on the timeline. A line opens with who made the change: initials
+          Changes are listed under Today, Yesterday, This week, Last week and so on, the same words
+          the Date filter uses. A line opens with who made the change: initials
           for a person, the assistant&apos;s mark, or an outside agent&apos;s own logo. The log is
           read only, and an undo is a line of its own.
         </p>

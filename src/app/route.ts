@@ -61,17 +61,20 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
       }
       const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '');
 
+      /* One action, or several set the same way at once. */
+      const actions = () => (Array.isArray(body.action) ? [...new Set(body.action)].filter((id): id is string => typeof id === 'string').slice(0, 500) : [text('action')]);
+
       switch (body.op) {
         /* `scripted` is a chat playing a script in place of a model: its change is the assistant's, held to what the assistant may do. */
-        case 'preview':
-          return reply(
-            await server.preview(person, {
-              action: text('action'),
-              ids: Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(0, 500) : [],
-              params: body.params,
-              source: body.scripted === true ? 'assistant' : 'page',
-            })
-          );
+        case 'preview': {
+          const shown = await server.preview(person, {
+            action: text('action'),
+            ids: Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(0, 500) : [],
+            params: body.params,
+            source: body.scripted === true ? 'assistant' : 'page',
+          });
+          return reply('nothing' in shown ? shown : await server.settle(person, shown));
+        }
         case 'form':
           return reply(await server.form(person, text('action'), Array.isArray(body.ids) ? body.ids.map(String).slice(0, 500) : []));
         case 'look':
@@ -87,7 +90,10 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
           return reply(await server.undo(person, text('entry')));
         case 'permission':
           if (!isPermission(body.permission)) break;
-          await server.setPermission(person, text('actor') || 'assistant', text('action'), body.permission);
+          for (const action of actions()) await server.setPermission(person, text('actor') || 'assistant', action, body.permission);
+          return reply(await server.state(person));
+        case 'reset-permissions':
+          await server.resetPermissions(person, text('actor') || 'assistant');
           return reply(await server.state(person));
         case 'connect':
           return reply(await server.connect(person, text('name'), { ...(text('kind') ? { kind: text('kind') } : {}), ...(text('agent') ? { agent: text('agent') } : {}) }));

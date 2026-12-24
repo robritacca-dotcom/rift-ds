@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 - Import: `import { ScheduleAgenda } from 'rift-ds';`
 - Deep import: `import { ScheduleAgenda } from 'rift-ds/components/ScheduleAgenda/ScheduleAgenda';`
 - Rendering: client component (declares 'use client')
-- Size: 6.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-agenda
 - Schema: https://rift-ds.com/schema/components/schedule-agenda.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

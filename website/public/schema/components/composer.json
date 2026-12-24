@@ -424,7 +424,7 @@
     "note": "Enter sends, Shift and Enter adds a line, and with a mention list open the arrow keys move through it, Enter or Tab writes the choice and Escape closes it. A source's button opens its list with a search field that takes focus: the arrow keys move through the list, Enter writes the choice, and Escape closes it and returns focus to the button."
   },
   "size": {
-    "gzip": 13072
+    "gzip": 13280
   },
   "alternatives": [
     {

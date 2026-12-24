@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 - Import: `import { ScheduleTimeGrid } from 'rift-ds';`
 - Deep import: `import { ScheduleTimeGrid } from 'rift-ds/components/ScheduleTimeGrid/ScheduleTimeGrid';`
 - Rendering: client component (declares 'use client')
-- Size: 10.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 10.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-time-grid
 - Schema: https://rift-ds.com/schema/components/schedule-time-grid.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

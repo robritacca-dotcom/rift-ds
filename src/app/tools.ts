@@ -360,7 +360,9 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
             ? 'This message is the person turning the change down. Nothing has changed. Accept it in one short sentence.'
             : preview.step.step === 'confirm'
               ? `This message is the person allowing ${preview.label} this once. Nothing has changed yet: the card that opens this reply shows the change and asks them to allow it. Say so in one short sentence, and do not propose it again.`
-              : 'A card is waiting for the person. Nothing has changed.';
+              : preview.step.step === 'refuse'
+                ? `This message is the person pressing the button on the card that says ${preview.label} is blocked, and that press opened the Permissions page, the only place it can be allowed. Nothing has changed. Say in one short sentence that they can allow it there, and propose nothing.`
+                : 'A card is waiting for the person. Nothing has changed.';
   return [
     `Today is ${server.today()}. You are helping ${person.name}.`,
     placeOf(app, path, (kind) => tables.get(kind) ?? []),

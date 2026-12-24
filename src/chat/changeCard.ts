@@ -43,7 +43,7 @@ export interface AppChangeCardCopy {
   /** What each answer leaves on its card. `keepBlocked` is no longer shown. */
   answered: { once: string; always: string; refuse: string; keepBlocked: string };
   /** What each press says, as the person's message. `once` and `refuse` are no longer sent: allowing a change says `confirm`, and Don't allow says `dismiss`. */
-  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };
+  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string; /** The blocked card's button, which goes to the Permissions page. `openPermissions` when not given. */ openPermissions?: string };
   /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;
 }

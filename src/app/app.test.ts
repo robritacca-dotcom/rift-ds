@@ -174,6 +174,13 @@ describe('permission', () => {
     expect((await product('p-1'))?.price).toBe('18.00');
   });
 
+  it('tells the model a press on a blocked card opened the Permissions page, and lifted nothing', async () => {
+    const { server } = start();
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
+    const preview = change(await server.preview(ADA, { ...edit, source: 'assistant' }));
+    expect(await server.chat.lines(ADA, { path: '/permissions', preview })).toContain('opened the Permissions page');
+  });
+
   it('keeps a block until the Permissions page lifts it: no answer to a change does', async () => {
     const { server, product } = start();
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');

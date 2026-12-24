@@ -11,7 +11,8 @@ import './DropdownMenu.css';
 import '../../fonts/material-symbols.css';
 import { MenuIconRight, MenuKeyLabelsContext, MenuShortcutHint } from './ShortcutHint';
 import { shortcutAriaAnyPlatform, type Shortcut, type ShortcutKeyLabels } from '../../behaviors/shortcut-keys';
-import { mirrorClass } from '../../behaviors/direction';
+import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
+import { insideSubMenu, menuKey, menuLevel, onMenuRow } from '../../behaviors/menuKeys';
 
 /* ============================================
    TYPES
@@ -95,20 +96,6 @@ export interface DropdownMenuProps
    HELPERS
    ============================================ */
 
-/** Flatten all actionable items from entries for keyboard navigation */
-function collectItems(entries: DropdownMenuEntry[]): DropdownMenuItem[] {
-  const result: DropdownMenuItem[] = [];
-  for (const entry of entries) {
-    if (entry.type === 'separator') continue;
-    if (entry.type === 'group') {
-      result.push(...collectItems(entry.items));
-    } else {
-      result.push(entry);
-    }
-  }
-  return result;
-}
-
 /** The role and checked state an item is announced with. */
 function itemSemantics(item: DropdownMenuItem) {
   if (item.checked !== undefined) {
@@ -134,8 +121,11 @@ const MenuItemText = ({ baseClass, label, description }: { baseClass: string; la
     <>{label}</>
   );
 
-/** The roles a keyboard-focusable menu row can carry. */
-const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
+/** The menu itself, above every row. */
+const ROOT: readonly number[] = [];
+
+/** A row's id, which `aria-activedescendant` points at. */
+const rowId = (menuId: string, row: readonly number[]) => `${menuId}-item-${row.join('-')}`;
 
 /* ============================================
    SUB-MENU ITEM
@@ -144,14 +134,19 @@ const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"], [role="menuite
 interface SubMenuItemProps {
   item: DropdownMenuItem;
   baseClass: string;
-  itemId: string;
-  focused: boolean;
+  menuId: string;
+  /** This row's place in the menu, one index a level (menuKeys.ts). */
+  row: readonly number[];
+  /** Where the keyboard is. */
+  path: readonly number[];
   size: 'default' | 'compact';
   onActivate: () => void;
 }
 
-const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: SubMenuItemProps) => {
-  const [subOpen, setSubOpen] = useState(false);
+const SubMenuItem = ({ item, baseClass, menuId, row, path, size, onActivate }: SubMenuItemProps) => {
+  /* Open under the pointer, or while the keyboard is inside it. */
+  const [hovered, setHovered] = useState(false);
+  const subOpen = !item.disabled && (hovered || insideSubMenu(path, row));
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
   const subPanelRef = useRef<HTMLUListElement>(null);
@@ -170,11 +165,11 @@ const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: Sub
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setSubOpen(true);
+    setHovered(true);
   };
 
   const handleMouseLeave = () => {
-    timeoutRef.current = setTimeout(() => setSubOpen(false), MOTION_HOVER_HIDE_DELAY_MS);
+    timeoutRef.current = setTimeout(() => setHovered(false), MOTION_HOVER_HIDE_DELAY_MS);
   };
 
   useEffect(() => {
@@ -183,17 +178,9 @@ const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: Sub
     };
   }, []);
 
-  // Open sub-menu when focused via keyboard
-  useEffect(() => {
-    if (focused && item.children && item.children.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing submenu visibility to keyboard focus arriving from the parent menu
-      setSubOpen(true);
-    }
-  }, [focused, item.children]);
-
   const classes = [
     `${baseClass}__item`,
-    focused ? `${baseClass}__item--focused` : '',
+    onMenuRow(path, row) ? `${baseClass}__item--focused` : '',
     item.disabled ? `${baseClass}__item--disabled` : '',
     item.destructive ? `${baseClass}__item--destructive` : '',
     `${baseClass}__item--has-submenu`,
@@ -204,7 +191,7 @@ const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: Sub
   return (
     <li
       ref={rowRef}
-      id={itemId}
+      id={rowId(menuId, row)}
       className={classes}
       role="menuitem"
       aria-haspopup="menu"
@@ -214,7 +201,8 @@ const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: Sub
       onMouseLeave={handleMouseLeave}
       onClick={(e) => {
         e.stopPropagation();
-        if (!item.disabled) setSubOpen((prev) => !prev);
+        /* Opens, never toggles: a tap is a hover and then a click, so a toggle would close what the hover opened. */
+        setHovered(true);
       }}
     >
       <span className={`${baseClass}__item-label`}>
@@ -234,68 +222,56 @@ const SubMenuItem = ({ item, baseClass, itemId, focused, size, onActivate }: Sub
         chevron_right
       </span>
       {subOpen && item.children && (
-        <MenuPanel
-          entries={item.children}
-          baseClass={baseClass}
-          itemIdBase={`${itemId}-sub`}
-          size={size}
-          isSubmenu
-          panelRef={subPanelRef}
-          onItemActivate={onActivate}
-        />
+        <ul
+          ref={subPanelRef}
+          className={[`${baseClass}__panel`, `${baseClass}__submenu`, size === 'compact' ? `${baseClass}__panel--compact` : ''].filter(Boolean).join(' ')}
+          role="menu"
+          aria-label={item.label}
+        >
+          <MenuEntries entries={item.children} baseClass={baseClass} menuId={menuId} row={row} path={path} size={size} onActivate={onActivate} />
+        </ul>
       )}
     </li>
   );
 };
 
 /* ============================================
-   MENU PANEL (reusable for root + sub-menus)
+   MENU ENTRIES (one renderer for the menu and its sub-menus)
    ============================================ */
 
-interface MenuPanelProps {
+interface MenuEntriesProps {
   entries: DropdownMenuEntry[];
   baseClass: string;
-  itemIdBase: string;
+  menuId: string;
+  /** The row whose sub-menu this is; empty for the menu itself. */
+  row: readonly number[];
+  /** Where the keyboard is. */
+  path: readonly number[];
   size: 'default' | 'compact';
-  isSubmenu?: boolean;
-  panelRef?: React.Ref<HTMLUListElement>;
-  onItemActivate: () => void;
+  onActivate: () => void;
 }
 
-const MenuPanel = ({
-  entries,
-  baseClass,
-  itemIdBase,
-  size,
-  isSubmenu = false,
-  panelRef,
-  onItemActivate,
-}: MenuPanelProps) => {
-  const panelClasses = [
-    `${baseClass}__panel`,
-    isSubmenu ? `${baseClass}__submenu` : '',
-    size === 'compact' ? `${baseClass}__panel--compact` : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+const MenuEntries = ({ entries, baseClass, menuId, row, path, size, onActivate }: MenuEntriesProps) => {
+  /* Rows are counted across groups, as the keys count them. */
+  const counter = { count: 0 };
 
-  const renderEntry = (entry: DropdownMenuEntry, index: number, idBase: string) => {
-    const entryId = `${idBase}-${index}`;
-
+  const renderEntry = (entry: DropdownMenuEntry, index: number): React.ReactNode => {
     if (entry.type === 'separator') {
       return <li key={`sep-${index}`} className={`${baseClass}__separator`} role="separator" />;
     }
 
     if (entry.type === 'group') {
       return (
-        <li key={`group-${index}`} className={`${baseClass}__group`} role="group" aria-label={entry.label}>
-          <span className={`${baseClass}__group-label`}>{entry.label}</span>
-          <ul className={`${baseClass}__group-list`} role="group">
-            {entry.items.map((subEntry, subIndex) => renderEntry(subEntry, subIndex, entryId))}
+        <li key={`group-${index}`} className={`${baseClass}__group`} role="none">
+          <span className={`${baseClass}__group-label`} role="presentation">{entry.label}</span>
+          <ul className={`${baseClass}__group-list`} role="group" aria-label={entry.label}>
+            {entry.items.map((subEntry, subIndex) => renderEntry(subEntry, subIndex))}
           </ul>
         </li>
       );
     }
+
+    const myRow = [...row, counter.count++];
 
     // Item with children → sub-menu
     if (entry.children && entry.children.length > 0) {
@@ -304,10 +280,11 @@ const MenuPanel = ({
           key={`submenu-${index}`}
           item={entry}
           baseClass={baseClass}
-          itemId={entryId}
-          focused={false}
+          menuId={menuId}
+          row={myRow}
+          path={path}
           size={size}
-          onActivate={onItemActivate}
+          onActivate={onActivate}
         />
       );
     }
@@ -315,6 +292,7 @@ const MenuPanel = ({
     // Regular item
     const itemClasses = [
       `${baseClass}__item`,
+      onMenuRow(path, myRow) ? `${baseClass}__item--focused` : '',
       entry.disabled ? `${baseClass}__item--disabled` : '',
       entry.destructive ? `${baseClass}__item--destructive` : '',
       entry.selected ? `${baseClass}__item--selected` : '',
@@ -326,7 +304,7 @@ const MenuPanel = ({
     return (
       <li
         key={`item-${index}`}
-        id={entryId}
+        id={rowId(menuId, myRow)}
         className={itemClasses}
         {...itemSemantics(entry)}
         aria-disabled={entry.disabled || undefined}
@@ -335,7 +313,7 @@ const MenuPanel = ({
           e.stopPropagation();
           if (!entry.disabled) {
             entry.onClick?.();
-            if (closesOnSelect(entry)) onItemActivate();
+            if (closesOnSelect(entry)) onActivate();
           }
         }}
       >
@@ -370,11 +348,7 @@ const MenuPanel = ({
     );
   };
 
-  return (
-    <ul ref={panelRef} className={panelClasses} role="menu">
-      {entries.map((entry, index) => renderEntry(entry, index, itemIdBase))}
-    </ul>
-  );
+  return <>{entries.map((entry, index) => renderEntry(entry, index))}</>;
 };
 
 /* ============================================
@@ -405,7 +379,8 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
     },
     [isControlled, onOpenChange],
   );
-  const [focusedIndex, setFocusedIndex] = useState(-1);
+  /* Where the keyboard is, one index a level (menuKeys.ts); empty before it has moved. */
+  const [path, setPath] = useState<readonly number[]>(ROOT);
   const rootRef = useRef<HTMLDivElement>(null);
   const setRootRef = (node: HTMLDivElement | null) => {
     rootRef.current = node;
@@ -442,20 +417,18 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   const baseClass = 'ds-dropdown-menu';
   const classes = [baseClass, className].filter(Boolean).join(' ');
 
-  const flatItems = collectItems(items);
-
   const menuId = `${generatedId}-menu`;
   const activeDescendantId =
-    isOpen && focusedIndex >= 0 ? `${generatedId}-item-${focusedIndex}` : undefined;
+    isOpen && path.length ? rowId(generatedId, path) : undefined;
 
   const handleToggle = () => {
-    if (!isOpen) setFocusedIndex(-1);
+    if (!isOpen) setPath(ROOT);
     setIsOpen(!isOpen);
   };
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
-    setFocusedIndex(-1);
+    setPath(ROOT);
   }, [setIsOpen]);
 
   /* A press outside closes the menu, through the shared layer stack, so it
@@ -471,190 +444,43 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
 
   /* Keyboard navigation */
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // Type-to-find: a letter moves to the next item named with it.
-    const hit = typeahead(e, flatItems.map((item) => (item.disabled ? null : item.label)), focusedIndex);
+    // Type-to-find: a letter moves to the next item named with it, on the level the keyboard is on.
+    const level = menuLevel<DropdownMenuItem>(items, path);
+    const hit = typeahead(e, level.map((item) => (item.disabled ? null : item.label)), path.at(-1) ?? -1);
     if (hit !== null && isOpen) {
       e.preventDefault();
-      setFocusedIndex(hit);
+      setPath([...path.slice(0, -1), hit]);
       return;
     }
-    switch (e.key) {
-      case 'Enter':
-      case ' ':
-        e.preventDefault();
-        if (!isOpen) {
-          setIsOpen(true);
-          setFocusedIndex(0);
-        } else if (focusedIndex >= 0) {
-          const item = flatItems[focusedIndex];
-          if (item && !item.disabled && !item.children) {
-            item.onClick?.();
-            if (closesOnSelect(item)) handleClose();
-          }
-        }
-        break;
-      case 'ArrowDown':
-        e.preventDefault();
-        if (!isOpen) {
-          setIsOpen(true);
-          setFocusedIndex(0);
-        } else {
-          setFocusedIndex((prev) => {
-            let next = prev + 1;
-            while (next < flatItems.length && flatItems[next].disabled) next++;
-            return next < flatItems.length ? next : prev;
-          });
-        }
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        if (isOpen) {
-          setFocusedIndex((prev) => {
-            let next = prev - 1;
-            while (next >= 0 && flatItems[next].disabled) next--;
-            return next >= 0 ? next : prev;
-          });
-        }
-        break;
-      case 'Home':
-        if (isOpen) {
-          e.preventDefault();
-          setFocusedIndex((prev) => {
-            let next = 0;
-            while (next < flatItems.length && flatItems[next].disabled) next++;
-            return next < flatItems.length ? next : prev;
-          });
-        }
-        break;
-      case 'End':
-        if (isOpen) {
-          e.preventDefault();
-          setFocusedIndex((prev) => {
-            let next = flatItems.length - 1;
-            while (next >= 0 && flatItems[next].disabled) next--;
-            return next >= 0 ? next : prev;
-          });
-        }
-        break;
-      case 'Escape':
-        // Handled: the layer stack leaves a prevented Escape alone, so
-        // closing the menu does not also close a Dialog around it.
-        if (isOpen) {
-          e.preventDefault();
-          handleClose();
-        }
-        break;
-      case 'Tab':
-        handleClose();
-        break;
+    if (!isOpen) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      setIsOpen(true);
+      setPath([0]);
+      return;
+    }
+    const next = menuKey<DropdownMenuItem>(logicalArrowKey(e.key, rootRef.current), items, path);
+    if (next) {
+      // Handled: the layer stack leaves a prevented Escape alone, so stepping
+      // out of a sub-menu does not also close the menu or a Dialog around it.
+      e.preventDefault();
+      if ('path' in next) setPath(next.path);
+      else {
+        next.activate.onClick?.();
+        if (closesOnSelect(next.activate)) handleClose();
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      handleClose();
+    } else if (e.key === 'Tab') {
+      handleClose();
     }
   };
 
   /* Scroll focused item into view */
   useEffect(() => {
-    if (isOpen && focusedIndex >= 0 && panelRef.current) {
-      const allItems = panelRef.current.querySelectorAll(ITEM_SELECTOR);
-      const el = allItems[focusedIndex] as HTMLElement | undefined;
-      el?.scrollIntoView({ block: 'nearest' });
-    }
-  }, [focusedIndex, isOpen]);
-
-  /* Render the panel with focus tracking */
-  const renderPanelEntry = (entry: DropdownMenuEntry, index: number, itemCounter: { count: number }) => {
-    if (entry.type === 'separator') {
-      return <li key={`sep-${index}`} className={`${baseClass}__separator`} role="separator" />;
-    }
-
-    if (entry.type === 'group') {
-      return (
-        <li key={`group-${index}`} className={`${baseClass}__group`} role="none">
-          <span className={`${baseClass}__group-label`} role="presentation">{entry.label}</span>
-          <ul className={`${baseClass}__group-list`} role="group" aria-label={entry.label}>
-            {entry.items.map((subEntry, subIndex) =>
-              renderPanelEntry(subEntry, subIndex, itemCounter)
-            )}
-          </ul>
-        </li>
-      );
-    }
-
-    const myIndex = itemCounter.count;
-    itemCounter.count++;
-    const isFocused = myIndex === focusedIndex;
-
-    // Sub-menu item
-    if (entry.children && entry.children.length > 0) {
-      return (
-        <SubMenuItem
-          key={`submenu-${index}`}
-          item={entry}
-          baseClass={baseClass}
-          itemId={`${generatedId}-item-${myIndex}`}
-          focused={isFocused}
-          size={size}
-          onActivate={handleClose}
-        />
-      );
-    }
-
-    // Regular item
-    const itemClasses = [
-      `${baseClass}__item`,
-      isFocused ? `${baseClass}__item--focused` : '',
-      entry.disabled ? `${baseClass}__item--disabled` : '',
-      entry.destructive ? `${baseClass}__item--destructive` : '',
-      entry.selected ? `${baseClass}__item--selected` : '',
-      entry.checked !== undefined ? `${baseClass}__item--checkbox ds-control-host` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    return (
-      <li
-        key={`item-${index}`}
-        id={`${generatedId}-item-${myIndex}`}
-        className={itemClasses}
-        {...itemSemantics(entry)}
-        aria-disabled={entry.disabled || undefined}
-        aria-keyshortcuts={entry.keys ? shortcutAriaAnyPlatform(entry.keys) : undefined}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!entry.disabled) {
-            entry.onClick?.();
-            if (closesOnSelect(entry)) handleClose();
-          }
-        }}
-      >
-        <span className={`${baseClass}__item-label`}>
-          {/* Picked independently: the checkbox's own box leads the row,
-              the convention every multi-select list shares. */}
-          {entry.checked !== undefined && (
-            <CheckboxIndicator
-              className={`${baseClass}__item-check`}
-              checked={entry.checked}
-              size="compact"
-            />
-          )}
-          {entry.icon &&
-            (typeof entry.icon === 'string' ? (
-              <span className={`${baseClass}__item-icon material-symbols-rounded ${mirrorClass(entry.icon)}`} aria-hidden="true">
-                {entry.icon}
-              </span>
-            ) : (
-              <span className={`${baseClass}__item-icon`} aria-hidden="true">
-                {entry.icon}
-              </span>
-            ))}
-          <MenuItemText baseClass={baseClass} label={entry.label} description={entry.description} />
-        </span>
-        <MenuShortcutHint item={entry} className={`${baseClass}__shortcut`} />
-        <MenuIconRight item={entry} baseClass={baseClass} />
-        {entry.selected && (
-          <ChosenMark />
-        )}
-      </li>
-    );
-  };
+    if (activeDescendantId) document.getElementById(activeDescendantId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeDescendantId]);
 
   const panelClasses = [
     `${baseClass}__panel`,
@@ -663,8 +489,6 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   ]
     .filter(Boolean)
     .join(' ');
-
-  const itemCounter = { count: 0 };
 
   // A consumer's own handlers on the trigger element must keep firing —
   // cloneElement replaces props, so compose rather than overwrite.
@@ -731,7 +555,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
               panelRef.current = el;
             }}
           >
-            {items.map((entry, index) => renderPanelEntry(entry, index, itemCounter))}
+            <MenuEntries entries={items} baseClass={baseClass} menuId={generatedId} row={ROOT} path={path} size={size} onActivate={handleClose} />
           </ul>
         )}
       </div>

@@ -2419,4 +2419,9 @@
   padding: 0 var(--padding-300);
 }
 
+/* In the drawer the account's commands are pressed with a thumb: 44px a row. */
+.ds-app-sidebar--mobile-open .ds-app-sidebar__profile-switcher {
+  --ds-entity-switcher-row: calc(var(--control-height-default) + var(--padding-100));
+}
+
 } /* @layer rift.components */

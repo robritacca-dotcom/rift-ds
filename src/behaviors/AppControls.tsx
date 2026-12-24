@@ -53,7 +53,7 @@ export interface AppControlSnapshot {
   label: string;
   does: string;
   values: AppControlValues;
-  /** The values in a line, for a model. */
+  /** The values in a line, for a model, each choice with the name the screen gives it when that differs. */
   accepts: string;
   value: string;
   /** Whether it can be set, or only read. */
@@ -111,7 +111,7 @@ const snapshotOf = (control: AppControl): AppControlSnapshot => ({
   label: control.label,
   does: control.does,
   values: control.values,
-  accepts: describeControlValues(control.values),
+  accepts: describeControlValues(control.values, control.valueLabel),
   value: control.value,
   settable: Boolean(control.set),
   confirm: Boolean(control.confirm),

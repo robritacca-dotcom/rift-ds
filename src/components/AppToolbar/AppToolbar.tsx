@@ -26,7 +26,7 @@ export interface AppToolbarAction {
   icon: string | React.ReactNode;
   /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */
   label: string;
-  /** Runs the action. */
+  /** Runs the action. Not called when the action has a `menu` or a `panel`, which its press opens instead. */
   onSelect?: () => void;
   /**
    * Makes the control a link to this address instead, such as the settings
@@ -41,6 +41,16 @@ export interface AppToolbarAction {
    * cannot open one.
    */
   panel?: React.ReactNode;
+  /**
+   * Choices the button opens in a DropdownMenu below it, for a setting picked
+   * from the bar (the theme, the colour mode, a layout). Folded into the More
+   * menu, they are its row's sub-menu. The bar does not register the choices
+   * for an app's assistant: whatever owns the setting does, with
+   * `useAppControl`. Ignored when the action has a `panel` or an `href`.
+   */
+  menu?: DropdownMenuEntry[];
+  /** Holds the action unavailable, in its seat or as its row in the More menu. */
+  disabled?: boolean;
   /** A count or dot on the button, such as unread notifications. */
   badge?: number | string | true;
 }
@@ -146,8 +156,8 @@ type AppToolbarOwnProps = {
   searchGlass?: boolean;
   /**
    * The icon controls at the end, borderless: notifications, a calendar,
-   * help, settings. On a narrow bar every one after the first moves into a
-   * More menu, except those that open a panel or are links, and except
+   * help, settings. On a narrow bar, or one too narrow for how many there
+   * are, every one after the first moves into a More menu, except those that open a panel or are links, and except
    * when only one could move, which stays in the bar.
    */
   actions?: AppToolbarAction[];
@@ -301,12 +311,55 @@ function useSearchFit(
        the trail's natural width when the answer above lands (a folded search
        lets it shrink) or the end cluster grows, and the clip is read from it. */
     observer.observe(leading);
+    /* And the end, which narrows when its controls fold into the More menu. */
+    observer.observe(end);
     if (column) observer.observe(column);
     return () => observer.disconnect();
     /* `swapKey` re-runs the measure when the bar swaps its placeholders for
        its controls, which remounts the trail's nodes. */
   }, [measure, placement, hasSearch, overflowToPage, swapKey]);
   return { barRef, searchFit, leadingToPage };
+}
+
+/**
+ * Whether the icon controls that can fold have to, because there are more of
+ * them than the bar has room for: the stylesheet folds them on a phone's bar,
+ * and cannot know their number. Worked out from the width the end would take
+ * with every control in it, so the answer is the same whichever form shows.
+ */
+function useControlsFold(barRef: React.RefObject<HTMLDivElement | null>, foldable: number, swapKey: boolean) {
+  const [folded, setFolded] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const bar = barRef.current;
+    const end = bar?.querySelector<HTMLElement>('.ds-app-toolbar__end');
+    const controls = bar?.querySelector<HTMLElement>('.ds-app-toolbar__controls');
+    const first = controls?.querySelector<HTMLElement>('.ds-app-toolbar__control');
+    if (!bar || !end || !controls || !first || foldable === 0) {
+      setFolded(false);
+      return;
+    }
+    const more = controls.querySelector<HTMLElement>('.ds-app-toolbar__more');
+    const search = bar.querySelector<HTMLElement>('.ds-app-toolbar__search');
+    const fit = () => {
+      const step = first.offsetWidth + (parseFloat(getComputedStyle(controls).columnGap) || 0);
+      /* Folded, the More button stands in for all of them. */
+      const whole = end.offsetWidth + (more?.offsetWidth ? (foldable - 1) * step : 0);
+      /* The field at its narrowest; beside a trail it has already folded if it had to. */
+      const field = search?.offsetWidth ? parseFloat(getComputedStyle(search).minInlineSize) || 0 : 0;
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      /* A centred field holds the bar's middle, so the end has only what is past its edge. */
+      const next = search?.offsetWidth && getComputedStyle(search).position === 'absolute'
+        ? whole + gap > (bar.clientWidth - search.offsetWidth) / 2
+        : whole + (field ? field + gap : 0) > bar.clientWidth;
+      setFolded((current) => (current === next ? current : next));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [barRef, foldable, swapKey]);
+  return folded;
 }
 
 const slug = (text: string) => headingSlug(text) || 'action';
@@ -341,7 +394,8 @@ function ToolbarControl({ id, label, open, onOpen, onPress, badge }: { id: strin
  * app's rail, so the bar does not repeat it. It measures its own width and
  * folds in steps: the AI button and the primary action to their icons, then
  * the search (to an icon at the start of the icon controls), then the icon
- * controls after the first into a More menu. Beside a long `leading` trail it
+ * controls after the first into a More menu, sooner when there are more of
+ * them than the bar can hold. Beside a long `leading` trail it
  * measures the trail too, and folds the search as soon as the two would meet. Seat
  * it in AppLayout's `toolbar` slot to pin it over the page; it draws no
  * surface of its own.
@@ -424,6 +478,7 @@ export function AppToolbar({
   const foldsAny = actions.filter(canFold).length > 1;
   const folds = (action: AppToolbarAction, index: number) => foldsAny && canFold(action, index);
   const foldable = actions.filter(folds);
+  const controlsFolded = useControlsFold(barRef, foldable.length, loading);
 
   if (loading) {
     /* Each control's placeholder in the control's own folding seat, so the
@@ -437,7 +492,7 @@ export function AppToolbar({
       />
     );
     return (
-      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-leading={leadingToPage ? 'page' : undefined}>
+      <div role="group" aria-label={toolbarLabel} aria-busy="true" {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-controls={controlsFolded ? 'folded' : undefined} data-leading={leadingToPage ? 'page' : undefined}>
         <span role="status" className="ds-visually-hidden">{loadingLabel}</span>
         <div className={`${baseClass}__start`}>
           {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
@@ -470,11 +525,12 @@ export function AppToolbar({
     id: action.id,
     label: action.label,
     icon: action.icon,
-    onClick: action.onSelect,
+    disabled: action.disabled,
+    ...(action.menu && !action.disabled ? { children: action.menu } : { onClick: action.onSelect }),
   }));
 
   return (
-    <div role="group" aria-label={toolbarLabel} {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-leading={leadingToPage ? 'page' : undefined}>
+    <div role="group" aria-label={toolbarLabel} {...rest} ref={barRef} className={rootClass} data-search-fit={searchFit} data-controls={controlsFolded ? 'folded' : undefined} data-leading={leadingToPage ? 'page' : undefined}>
       <div className={`${baseClass}__start`}>
           {leading != null && leading !== false ? <div className={`${baseClass}__leading`}><span className={`${baseClass}__leading-inner`}>{leading}</span></div> : null}
         {/* Each folding control comes in two forms, one shown at a time; the
@@ -504,9 +560,10 @@ export function AppToolbar({
                   variant="tertiary"
                   size={size}
                   badge={action.badge}
+                  disabled={action.disabled}
                   href={action.href}
                   linkComponent={linkComponent}
-                  onClick={action.onSelect}
+                  onClick={action.menu || action.panel ? undefined : action.onSelect}
                 />
               );
               return (
@@ -514,7 +571,7 @@ export function AppToolbar({
                   key={action.id}
                   className={folds(action, index) ? `${baseClass}__control ${baseClass}__control--foldable` : `${baseClass}__control`}
                 >
-                  <ToolbarControl id={action.id} label={action.label} badge={action.badge} open={openPanel === action.id} onOpen={action.panel ? panelChange(action.id) : undefined} onPress={!action.panel && !action.href ? action.onSelect : undefined} />
+                  <ToolbarControl id={action.id} label={action.label} badge={action.badge} open={openPanel === action.id} onOpen={action.panel && !action.disabled ? panelChange(action.id) : undefined} onPress={!action.panel && !action.href && !action.menu && !action.disabled ? action.onSelect : undefined} />
                   {action.panel ? (
                     <Popover
                       open={openPanel === action.id}
@@ -529,6 +586,8 @@ export function AppToolbar({
                     >
                       {button}
                     </Popover>
+                  ) : action.menu && !action.href && !action.disabled ? (
+                    <DropdownMenu align="end" size={size} items={action.menu} trigger={button} />
                   ) : (
                     button
                   )}

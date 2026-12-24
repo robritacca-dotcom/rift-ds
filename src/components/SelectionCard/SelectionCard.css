@@ -29,6 +29,13 @@
   gap: var(--gap-200); /* 8px */
 }
 
+/* As many across as fit, one to a row where the group is narrower than a card. */
+.ds-selection-card-group--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--gap-400); /* 16px */
+}
+
 /* ============================================
    CARD — single option
    ============================================ */
@@ -156,6 +163,33 @@
   display: inline-flex;
   flex-shrink: 0;
   margin-inline-end: calc(var(--gap-300) - var(--gap-500));
+}
+
+/* ============================================
+   MEDIA — a picture across the card's top, its
+   words and the indicator on the line beneath
+   ============================================ */
+
+.ds-selection-card--media {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: var(--gap-300);
+}
+
+.ds-selection-card__media {
+  flex: 0 0 100%;
+  overflow: hidden;
+  border-radius: var(--radius-200);
+}
+
+.ds-selection-card__media > :where(img) {
+  display: block;
+  inline-size: 100%;
+}
+
+/* Shares the line with the indicator rather than wrapping past it. */
+.ds-selection-card--media .ds-selection-card__content {
+  flex-basis: 0;
 }
 
 /* ============================================

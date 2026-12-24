@@ -196,6 +196,22 @@ export const MobileDrawer: Story = {
   },
 };
 
+/** The account's commands in the phone drawer: a row is 44px tall for a thumb, and pressing one closes the drawer, so the page it leads to is not left under the menu. */
+export const MobileDrawerAccount: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  args: { profile: { ...sampleProfile, actions: [{ id: 'settings', label: 'Account settings', icon: 'manage_accounts', onSelect: () => {} }] } },
+  play: async ({ canvasElement }) => {
+    const trigger = canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__mobile-trigger')!;
+    await userEvent.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.ds-app-sidebar__profile-switcher .ds-entity-switcher__trigger')!);
+    const row = await within(canvasElement).findByRole('menuitem', { name: /Account settings/ });
+    await expect(row.offsetHeight).toBeGreaterThanOrEqual(44);
+    await userEvent.click(row);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+  },
+};
+
 /** Rows that name a thing rather than a place draw a generated pixel avatar
  *  in the icon seat; the sidebar spreads the inks so neighbours differ. */
 export const WithPixelAvatars: Story = {

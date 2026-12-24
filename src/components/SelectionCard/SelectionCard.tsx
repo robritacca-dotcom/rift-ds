@@ -20,6 +20,8 @@ export interface SelectionCardOption {
   description?: string;
   /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */
   icon?: string | React.ReactNode;
+  /** A picture of the choice across the top of the card, above its words: a drawing of a layout, a photograph, an `<img>`. Its corners are clipped to `--radius-200`, one step inside the card's. Decorative: the label names it. */
+  media?: React.ReactNode;
   /**
    * Content at the end of the label's line, set apart from it: a price, a
    * plan's seat count, a figure. Read as part of the card's name.
@@ -37,6 +39,12 @@ type SelectionCardOwnProps = {
   mode?: 'radio' | 'checkbox' | 'toggle';
   /** Available options */
   options: SelectionCardOption[];
+  /**
+   * How the cards are laid out: `list` stacks them, one to a row, and `grid`
+   * puts as many side by side as fit, each at least 240px wide, which suits
+   * cards with a picture (`media`).
+   */
+  layout?: 'list' | 'grid';
   /**
    * Currently selected value(s), controlled: a string for radio, a string[]
    * otherwise. Leave undefined to let the group keep its own selection,
@@ -78,6 +86,7 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
     {
       mode = 'radio',
       options,
+      layout = 'list',
       value: valueProp,
       defaultValue,
       onValueChange,
@@ -159,7 +168,7 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
     const groupRole = mode === 'radio' ? 'radiogroup' : 'group';
     const itemRole = mode === 'radio' ? 'radio' : mode === 'toggle' ? 'switch' : 'checkbox';
 
-    const groupClasses = [`${baseClass}-group`, className].filter(Boolean).join(' ');
+    const groupClasses = [`${baseClass}-group`, layout === 'grid' ? `${baseClass}-group--grid` : '', className].filter(Boolean).join(' ');
 
     return (
       <div
@@ -176,6 +185,7 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
             'ds-control-host',
             selected ? `${baseClass}--selected` : '',
             option.disabled ? `${baseClass}--disabled` : '',
+            option.media ? `${baseClass}--media` : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -193,6 +203,11 @@ export const SelectionCard = React.forwardRef<HTMLDivElement, SelectionCardProps
               onClick={() => handleSelect(option)}
               onKeyDown={(e) => handleKeyDown(e, option)}
             >
+              {option.media && (
+                <div className={`${baseClass}__media`} aria-hidden="true">
+                  {option.media}
+                </div>
+              )}
               {option.icon && (
                 <span className={`${baseClass}__icon`} aria-hidden="true">
                   {typeof option.icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(option.icon)}`}>{option.icon}</span> : option.icon}

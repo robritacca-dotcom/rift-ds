@@ -30,4 +30,8 @@ describe('app control values', () => {
     expect(describeControlValues(['open', 'closed'])).toBe('open | closed');
     expect(describeControlValues({ kind: 'number', min: 1, max: 9 })).toBe('a whole number from 1 to 9');
   });
+  it('gives a choice the name the screen has for it, when that differs', () => {
+    const names: Record<string, string> = { flush: 'Classic', 'full-width': 'Full width', dark: 'Dark' };
+    expect(describeControlValues(['flush', 'full-width', 'dark'], (value) => names[value])).toBe('flush ("Classic") | full-width | dark');
+  });
 });

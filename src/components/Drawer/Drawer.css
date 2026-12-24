@@ -259,9 +259,9 @@
     clip-path: inset(0 100% 0 0);
   }
 
-  /* The title takes the page title's line, so the two headings start level. */
+  /* The title sits centred on the page title's line, so the two headings start level, and one that wraps keeps its own line height. */
   .ds-drawer--docked .ds-drawer__title {
-    line-height: var(--font-heading-1-line-height);
+    padding-block: calc((var(--font-heading-1-line-height) - var(--font-heading-3-line-height)) / 2);
   }
 
   .ds-drawer--docked .ds-drawer__header:not(.ds-drawer__header--trail) :is(.ds-drawer__actions, .ds-drawer__close) {

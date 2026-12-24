@@ -15,6 +15,9 @@ export type AppControlValues =
 /** The longest text or choice any control may carry, whatever it declares. A list is bounded by its `max` items instead, so a selection of every row can be set back. */
 export const APP_CONTROL_MAX_VALUE = 2000;
 
+/** A name with its case, spaces and hyphens set aside: "Full width" and "full-width" are one. */
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
 /** The items of a list value, trimmed, empties dropped. */
 export const listItems = (value: string) =>
   value
@@ -40,9 +43,19 @@ export function checkControlValue(values: AppControlValues, value: unknown): str
   return unknown.length ? `Not one of the items: ${unknown.slice(0, 5).join(', ')}.` : null;
 }
 
-/** A control's values in a line, for a model or an agent: "compact | default", "a number from 1 to 12". */
-export function describeControlValues(values: AppControlValues): string {
-  if (Array.isArray(values)) return values.join(' | ');
+/**
+ * A control's values in a line, for a model or an agent: "compact | default", "a number from 1 to 12".
+ * A choice the screen calls something else carries that name (`inset ("Modern")`), so a person can ask for what they see.
+ */
+export function describeControlValues(values: AppControlValues, valueLabel?: (value: string) => string): string {
+  if (Array.isArray(values)) {
+    return values
+      .map((value: string) => {
+        const name = valueLabel?.(value) ?? value;
+        return plain(name) === plain(value) ? value : `${value} (${JSON.stringify(name)})`;
+      })
+      .join(' | ');
+  }
   const shape = values as Exclude<AppControlValues, readonly string[]>;
   if (shape.kind === 'number') return `a whole number from ${shape.min} to ${shape.max}`;
   if (shape.kind === 'text') return `a text of up to ${shape.maxLength} characters`;

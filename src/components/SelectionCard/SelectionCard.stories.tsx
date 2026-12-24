@@ -3,6 +3,7 @@ import { expect } from 'storybook/test';
 import { SelectionCard } from './SelectionCard';
 import { Badge } from '../Badge/Badge';
 import { Icon } from '../Icon/Icon';
+import { PHOTO_LANDSCAPE, PHOTO_LANDSCAPE_MONO } from '../../stories/attachment-fixtures';
 
 const meta: Meta<typeof SelectionCard> = {
   title: 'Components/SelectionCard',
@@ -248,6 +249,23 @@ export const WithIcons: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('radio', { name: /^Bank transfer/ })).toBeChecked();
+  },
+};
+
+/** A picture of each choice across the card's top, from `media`, for choices told apart by how they look. It is decorative, so the label still names the card. */
+export const WithMedia: Story = {
+  args: {
+    mode: 'radio',
+    'aria-label': 'Photo style',
+    defaultValue: 'colour',
+    layout: 'grid',
+    options: [
+      { value: 'colour', label: 'Colour', description: 'As it was taken.', media: <img src={PHOTO_LANDSCAPE} alt="" /> },
+      { value: 'mono', label: 'Black and white', description: 'The colour taken out.', media: <img src={PHOTO_LANDSCAPE_MONO} alt="" /> },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('radio', { name: /^Colour/ })).toBeChecked();
   },
 };
 

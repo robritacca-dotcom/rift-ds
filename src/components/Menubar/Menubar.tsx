@@ -73,8 +73,17 @@ export function Menubar({
     return enabled[(at + by + enabled.length) % enabled.length];
   };
 
+  /* Whether the open menu takes this arrow itself: into a sub-menu, or back out of one. */
+  const menuTakes = (key: string, trigger: Element) => {
+    const row = document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '');
+    if (!row) return false;
+    return key === 'ArrowRight' ? row.hasAttribute('aria-haspopup') : Boolean(row.closest('[role="menu"]')?.parentElement?.closest('[role="menu"]'));
+  };
+
   const handleKeyDown = (index: number) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    switch (logicalArrowKey(event.key, event.currentTarget)) {
+    const key = logicalArrowKey(event.key, event.currentTarget);
+    if ((key === 'ArrowRight' || key === 'ArrowLeft') && menuTakes(key, event.currentTarget)) return;
+    switch (key) {
       case 'ArrowRight':
         event.preventDefault();
         move(step(index, 1));

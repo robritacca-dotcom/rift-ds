@@ -166,6 +166,26 @@ export const WithSubMenu: Story = {
     trigger: <TriggerButton label="Actions" />,
     items: subMenuItems,
   },
+  /* A sub-menu by keyboard: the arrow enters it, Escape steps out of it alone, and arrowing past its row leaves it closed. */
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: /Actions/ });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const on = () => document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '');
+    while (!on()?.hasAttribute('aria-haspopup')) await userEvent.keyboard('{ArrowDown}');
+    const row = on()!;
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(row.contains(on())).toBe(true);
+    await expect(on()).not.toBe(row);
+    await userEvent.keyboard('{Escape}');
+    await expect(on()).toBe(row);
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  },
 };
 
 /* ============================================

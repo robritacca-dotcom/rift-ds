@@ -223,6 +223,50 @@ export const Phone: Story = {
   },
 };
 
+const pick = (icon: string, label: string, options: string[]) => ({
+  id: label.toLowerCase(),
+  icon,
+  label: `${label}: ${options[0]}`,
+  menu: options.map((option, index) => ({ label: option, selected: index === 0 })),
+});
+const settingMenus = [
+  { id: 'notifications', icon: 'notifications', label: 'Notifications' },
+  pick('dark_mode', 'Mode', ['Dark', 'Light', 'System']),
+  pick('dock_to_right', 'Shell', ['Classic', 'Modern', 'Floating']),
+  pick('density_small', 'Density', ['Compact', 'Default']),
+  pick('width', 'Content', ['Contained', 'Full width']),
+  { ...pick('diamond', 'Background', ['On', 'Off']), disabled: true },
+  { id: 'reset', icon: 'restart_alt', label: 'Reset' },
+];
+
+/** An action with a `menu` opens its choices below it, for the settings an app keeps in its bar. */
+export const WithMenus: Story = {
+  args: { actions: settingMenus },
+  decorators: [(Story) => <div style={{ inlineSize: 1100 }}><Story /></div>],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Background: On' })).toBeDisabled();
+    await userEvent.click(canvas.getByRole('button', { name: 'Mode: Dark' }));
+    await expect(await within(document.body).findByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
+/** More controls than the bar has room for fold into the More menu before they run over, each menu a sub-menu of its row. */
+export const WithMenusFolded: Story = {
+  args: { actions: settingMenus },
+  decorators: [(Story) => <div style={{ inlineSize: 620 }}><Story /></div>],
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('group', { name: 'App toolbar' });
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Mode: Dark' })).toBeNull());
+    await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+    await userEvent.click(canvas.getByRole('button', { name: 'More' }));
+    await userEvent.click(await within(document.body).findByRole('menuitem', { name: /Mode: Dark/ }));
+    // The sub-menu fades in, so wait for it to show.
+    await waitFor(() => expect(within(document.body).getByRole('menuitemradio', { name: 'Light' })).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 /** One control and nothing else: the start stays empty and the end holds its place. */
 export const Minimal: Story = {
   args: {

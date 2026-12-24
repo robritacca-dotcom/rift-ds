@@ -161,6 +161,8 @@
 .ds-context-menu__item-icon {
   --icon-size: var(--icon-size-600);
   color: var(--color-icon-secondary);
+  /* A mark smaller than an icon keeps the icon's column, as in DropdownMenu. */
+  min-inline-size: var(--icon-size);
   flex-shrink: 0;
   display: flex;
   align-items: center;

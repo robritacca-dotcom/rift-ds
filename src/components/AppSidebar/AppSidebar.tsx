@@ -1940,7 +1940,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
           <div className={`${baseClass}__profile-switcher`} data-expanded={showExpanded}>
             <EntitySwitcher
               items={[{ id: 'account', name: profile.name, description: profile.email, logo: profile.avatar ? undefined : profile.avatarUrl, icon: profile.avatar }]}
-              actions={profile.actions}
+              /* A command leaves the drawer behind, as every row in it does. */
+              actions={mobileOpen ? profile.actions.map((action) => ({ ...action, onSelect: () => { action.onSelect?.(); closeMobile(); } })) : profile.actions}
               linkComponent={Link}
               switcherLabel={profileMoreLabel}
             />

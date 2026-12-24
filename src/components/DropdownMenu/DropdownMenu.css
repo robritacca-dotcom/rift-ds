@@ -252,6 +252,8 @@
 .ds-dropdown-menu__item-icon {
   --icon-size: var(--icon-size-600);
   color: var(--color-icon-secondary);
+  /* A mark smaller than an icon (a colour swatch) keeps the icon's column, so the labels line up. */
+  min-inline-size: var(--icon-size);
   flex-shrink: 0;
   display: flex;
   align-items: center;

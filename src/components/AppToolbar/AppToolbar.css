@@ -233,6 +233,16 @@
   }
 }
 
+/* More icon controls than the bar has room for (measured; see
+   useControlsFold): they move into the More menu at any width. */
+.ds-app-toolbar[data-controls="folded"] .ds-app-toolbar__control--foldable {
+  display: none;
+}
+
+.ds-app-toolbar[data-controls="folded"] .ds-app-toolbar__more {
+  display: inline-flex;
+}
+
 /* Last, every icon control after the first moves into the More menu. */
 @container ds-app-toolbar (max-width: 420px) {
   .ds-app-toolbar__control--foldable {

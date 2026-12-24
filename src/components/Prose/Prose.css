@@ -155,6 +155,9 @@
   background-color: var(--color-bg-container-secondary);
   border-radius: var(--radius-050);
   padding-inline: var(--padding-050);
+  /* A file path is one long word: it breaks where it would run out of the
+     column. break-word, so a table's columns keep their natural width. */
+  overflow-wrap: break-word;
 }
 
 /* ============================================

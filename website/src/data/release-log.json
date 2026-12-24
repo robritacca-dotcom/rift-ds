@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.62.0",
+      "date": "2026-12-23",
+      "title": "One permission for each action",
+      "body": [
+        "What an assistant may do now has one setting for each action: Blocked, Ask first or Always allow. Ask first shows the change on its own card, and Always allow makes it at once. The card then says what changed, with Undo wherever the action can be undone. `impact` on an action sets where its permission starts, and several changes can sit on one ActionCard.",
+        "Dropdown and the table filters take several values. Table holds its header and totals on screen as the page scrolls with `stickyToPage`, and keeps its first column in view with `pinFirstColumn`. TableToolbar gains `pickers` and a More menu, a long Breadcrumb folds onto one line, and Icon draws a logo from its own path.",
+        "No prop or export is removed or renamed, but the permission rules behave differently. Always allow no longer confirms each change, including for actions already set to it, and `nextActionStep` returns `apply` where it returned `confirm`. Check both if your app uses them."
+      ]
+    },
+    {
       "version": "1.61.0",
       "date": "2026-12-22",
       "title": "Whole pages to start from",

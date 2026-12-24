@@ -170,6 +170,8 @@ const CHARS_PER_TOKEN = 2.85;
  * full text of the RECENT_RELEASES newest entries and only the version,
  * date and title of the rest (the /releases page still prints every word).
  * The budget stays where it was, so the freed room is headroom.
+ * RECENT_RELEASES went from 12 to 10 on 2026-12-23, on the same rule, when
+ * the 1.62.0 entry took it about 130 tokens over.
  */
 const TOKEN_BUDGET = 173_000;
 
@@ -1554,7 +1556,7 @@ ${groups.join('\n\n')}`;
 }
 
 /** How many of the newest releases the corpus carries in full; older ones keep their version, date and title. */
-const RECENT_RELEASES = 12;
+const RECENT_RELEASES = 10;
 
 function sectionReleases() {
   const data = JSON.parse(read(join(repoRoot, 'website', 'src', 'data', 'release-log.json')));

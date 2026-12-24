@@ -335,6 +335,7 @@ interface AppChangeCardCopy {
   blockedByDetail: (other: string) => string;
   /** Its foot: the read-out, and the way to the Permissions page (`permissionsPath` in `defineApp`). */
   blocked: string;
+  /** The button's label, and what its press says as the person's message. */
   openPermissions: string;
   /** What the card of a change made with nothing asked says where the answer would stand. */
   made: string;
@@ -356,7 +357,7 @@ interface AppChangeCardCopy {
   /** What each answer leaves on its card. `keepBlocked` is no longer shown. */
   answered: { once: string; always: string; refuse: string; keepBlocked: string };
   /** What each press says, as the person's message. `once` and `refuse` are no longer sent: allowing a change says `confirm`, and Don't allow says `dismiss`. */
-  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };
+  say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string; };
   /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;
 }

@@ -51,6 +51,8 @@ Each agent has permissions of its own. Only the person changes them, and only a 
 
 A change on Ask first is shown before it is made, from what it was to what it will be. Once made, every change is shown, whoever made it, with Undo. Pressing the card's button is the yes. A typed "yes" never applies anything.
 
+Every button on a card is the person speaking, whether it makes a change, takes one back or only goes to a page. The press is sent as their own message and gets a real reply, which opens with what moved. The app does it first and says so with the message, so the assistant never does it twice.
+
 Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ.
 
 ### 6. Record every action

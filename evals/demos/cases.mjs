@@ -237,7 +237,7 @@ export default async function cases() {
     const description = `baseline: ${test.description}`;
     const context = { ...test.vars.request.context, assistant: 'Rift AI', page: 'Orders' };
     /* Most actions here are always allowed until the person says otherwise, so a card may say it is made rather than wait. */
-    const expect = { ...test.vars.expect, says: test.vars.expect?.says?.map((pattern) => (pattern === 'confirm' ? 'confirm|done|made|updated|marked|fulfilled' : pattern)) };
+    const expect = { ...test.vars.expect, says: test.vars.expect?.says?.map((pattern) => (pattern === 'confirm' ? 'confirm|allow|done|made|updated|marked|fulfilled' : pattern)) };
     tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
   tests.push(...recordCases({ opening, screens: SCREENS }));

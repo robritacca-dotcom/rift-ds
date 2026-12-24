@@ -111,9 +111,15 @@ export interface TableToolbarPicker {
   /** The choices, as Dropdown takes them. */
   options: DropdownOption[];
   /** The choice in force. */
-  value: string;
+  value?: string;
   /** Fires with the value picked. */
-  onValueChange: (value: string) => void;
+  onValueChange?: (value: string) => void;
+  /** Takes several choices, through `values` and `onValuesChange`. Mark the one that means all of them `exclusive`, so the picker always holds a value. */
+  multiple?: boolean;
+  /** With `multiple`, the choices in force. */
+  values?: string[];
+  /** With `multiple`, fires with every choice in force. */
+  onValuesChange?: (values: string[]) => void;
   /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */
   changed?: boolean;
 }
@@ -1026,7 +1032,9 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
     /* The pickers that fit, measured the same way; the rest are behind the Filter icon. */
     const [pickerFit, setPickerFit] = useState(Number.MAX_SAFE_INTEGER);
     const pickerCount = pickers.length;
-    const resettable = Boolean(onPickersReset);
+    /* While a picker is open the reset stays as it was, or its arrival at the first tick would fold the open list away. */
+    const [heldReset, setHeldReset] = useState<boolean | null>(null);
+    const resettable = heldReset ?? Boolean(onPickersReset);
     const filterIds = filters.map((filter) => filter.id + filter.operator + JSON.stringify(filter.value)).join('|');
     useLayoutEffect(() => {
       const start = startRef.current;
@@ -1343,7 +1351,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
     const activeFilters = filters.filter(isComplete).length + foldedPickers.filter((picker) => picker.changed).length;
     const hasFilterActions = showFilters || filters.length > 0 || (narrow && foldedPickers.length > 0 && resettable);
     const pickerField = (picker: TableToolbarPicker) => (
-      <Dropdown aria-label={picker.label} size={size} options={picker.options} value={picker.value} onValueChange={picker.onValueChange} />
+      <Dropdown aria-label={picker.label} size={size} onOpenChange={(open) => setHeldReset(open ? Boolean(onPickersReset) : null)} options={picker.options} {...(picker.multiple ? { multiple: true, values: picker.values ?? [], onValuesChange: picker.onValuesChange } : { value: picker.value, onValueChange: picker.onValueChange })} />
     );
 
     const addFilterMenu = (trigger: React.ReactElement) => (
@@ -1409,7 +1417,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
     const filterActions = (
       <div className="ds-table-toolbar__menu-actions">
         {showFilters && addFilterMenu(menuItem(labels.addFilter, 'add'))}
-        {narrow && foldedPickers.length > 0 && onPickersReset && menuItem(labels.resetPickers, 'undo', onPickersReset)}
+        {narrow && foldedPickers.length > 0 && resettable && onPickersReset && menuItem(labels.resetPickers, 'undo', onPickersReset)}
         {filters.length > 0 && menuItem(filterLabels.clearAll, 'filter_list_off', () => setFilters([]))}
       </div>
     );
@@ -2107,7 +2115,7 @@ export const TableToolbar = React.forwardRef<HTMLDivElement, TableToolbarProps>(
                   </span>
                 ))}
               {!narrow && foldedPickers.length > 0 && <span data-picker-more="">{filterPanel}</span>}
-              {!narrow && onPickersReset && (
+              {!narrow && resettable && (
                 <IconButton icon="undo" variant="tertiary" tone="neutral" size={size} label={labels.resetPickers} tooltip={labels.resetPickers} onClick={onPickersReset} />
               )}
               {/* Filter sits with what it makes: after search, before the chips it adds. */}

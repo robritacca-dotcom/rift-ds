@@ -30,7 +30,7 @@
  *      `__checkbox`, `__check-icon`, `__toggle`, `__toggle-thumb`,
  *      `__toggle-icon`) or in a per-component chosen mark (`__check`,
  *      `__option-check`) fails outside the owning modules: the chosen mark
- *      is ChosenMark, from the Dropdown module.
+ *      is ChosenMark, from the Dropdown folder.
  *   4. One visually-hidden recipe. `clip: rect(0, 0, 0, 0)` and
  *      `clip-path: inset(50%)` live in src/behaviors/visually-hidden.css
  *      and nowhere else; components use `ds-visually-hidden`.

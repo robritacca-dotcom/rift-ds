@@ -5439,67 +5439,6 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "deprecated": "Use `onValuesChange` instead."
           }
         ]
-      },
-      {
-        "component": "CheckboxIndicator",
-        "props": [
-          {
-            "name": "checked",
-            "type": "boolean",
-            "required": false,
-            "description": "Whether the box shows its check.",
-            "defaultValue": "false"
-          },
-          {
-            "name": "indeterminate",
-            "type": "boolean",
-            "required": false,
-            "description": "Whether the box shows the minus of an indeterminate state (ignored when `checked`).",
-            "defaultValue": "false"
-          },
-          {
-            "name": "size",
-            "type": "\"default\" | \"compact\"",
-            "required": false,
-            "description": "Box size: `default` is 24px, `compact` 20px.",
-            "values": [
-              "compact",
-              "default"
-            ],
-            "defaultValue": "'default'"
-          },
-          {
-            "name": "className",
-            "type": "string",
-            "required": false,
-            "description": "Additional CSS classes",
-            "defaultValue": "''"
-          }
-        ]
-      },
-      {
-        "component": "CheckIcon",
-        "props": [
-          {
-            "name": "className",
-            "type": "string",
-            "required": false,
-            "description": "Additional CSS classes; the default is the checkbox icon's, which sizes and colours it.",
-            "defaultValue": "'ds-checkbox__icon'"
-          }
-        ]
-      },
-      {
-        "component": "MinusIcon",
-        "props": [
-          {
-            "name": "className",
-            "type": "string",
-            "required": false,
-            "description": "Additional CSS classes; the default is the checkbox icon's, which sizes and colours it.",
-            "defaultValue": "'ds-checkbox__icon'"
-          }
-        ]
       }
     ]
   },
@@ -10428,6 +10367,31 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Selected value on first render when uncontrolled (`value` undefined)."
           },
           {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "description": "Lets several options be chosen: each row leads with a checkbox, the list stays open while they are ticked, and the closed field names them all. Use `values`, `defaultValues` and `onValuesChange` in place of the single trio",
+            "defaultValue": "false"
+          },
+          {
+            "name": "values",
+            "type": "string[]",
+            "required": false,
+            "description": "With `multiple`, the chosen values, controlled"
+          },
+          {
+            "name": "defaultValues",
+            "type": "string[]",
+            "required": false,
+            "description": "With `multiple`, the chosen values on first render when uncontrolled"
+          },
+          {
+            "name": "onValuesChange",
+            "type": "((values: string[]) => void)",
+            "required": false,
+            "description": "With `multiple`, fires with every chosen value, in the options' order, as one is ticked or let go"
+          },
+          {
             "name": "options",
             "type": "DropdownOption[]",
             "required": true,
@@ -10540,18 +10504,6 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "string",
             "required": false,
             "description": "Form field name. When set, the selected option's `value` submits with an\nenclosing form through a hidden input (nothing while no value is set,\nnothing while disabled), as Combobox does. Also the fallback for the\nelement id (`id || name || label`)."
-          }
-        ]
-      },
-      {
-        "component": "ChosenMark",
-        "props": [
-          {
-            "name": "className",
-            "type": "string",
-            "required": false,
-            "description": "Additional CSS classes",
-            "defaultValue": "''"
           }
         ]
       }

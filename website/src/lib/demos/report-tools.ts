@@ -19,7 +19,11 @@ const MEASURE_FIELDS: readonly ReportField[] = ["measure", "measure2", "measure3
 /** The settings an assistant names, as a JSON schema's properties: each a closed choice, with the measures as one list. */
 export const REPORT_PROPERTIES = {
   ...Object.fromEntries(
-    REPORT_FIELD_IDS.filter((field) => field !== "naming" && !MEASURE_FIELDS.includes(field)).map((field) => [field, { type: "string", enum: REPORT_FIELDS[field].options.map(({ value }) => value), description: REPORT_FIELDS[field].description }]),
+    REPORT_FIELD_IDS.filter((field) => field !== "naming" && !MEASURE_FIELDS.includes(field)).map((field) => {
+      const { options, description } = REPORT_FIELDS[field];
+      const one = { type: "string", enum: options.map(({ value }) => value) };
+      return [field, "multiple" in REPORT_FIELDS[field] ? { type: "array", minItems: 1, items: one, description } : { ...one, description }];
+    }),
   ),
   measures: { type: "array", maxItems: MOST_MEASURES, items: { type: "string", enum: MEASURE_IDS }, description: `A custom report's measures, the most important first: ${MEASURE_IDS.map((id) => `${id} (${MEASURES[id].about})`).join("; ")}.` },
   saved: { type: "string", description: "A saved report by its exact name, in place of report. Any other setting given is laid over it." },
@@ -73,4 +77,4 @@ export function savedReportsText(edits: FlatEdits): string {
 }
 
 /** What a report can be grouped by, for an agent's guide. */
-export const REPORT_GUIDE = `report is profit-and-loss, receivables-aging, sales-by-product, sales-by-storefront, returns, delivery-performance or custom (measures: ${MEASURE_IDS.join(", ")}; group and then: ${GROUP_IDS.join(", ")}), with dates, compare, storefront, category, region and segment`;
+export const REPORT_GUIDE = `report is profit-and-loss, receivables-aging, sales-by-product, sales-by-storefront, returns, delivery-performance or custom (measures: ${MEASURE_IDS.join(", ")}; group and then: ${GROUP_IDS.join(", ")}), with dates, compare, storefront, category, product, region and segment (each of those five one or more of its values, as a list)`;

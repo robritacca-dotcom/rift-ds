@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { TableToolbar } from 'rift-ds';`
 - Deep import: `import { TableToolbar } from 'rift-ds/components/TableToolbar/TableToolbar';`
 - Rendering: client component (declares 'use client')
-- Size: 50.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 51.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/table-toolbar
 - Schema: https://rift-ds.com/schema/components/table-toolbar.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -460,9 +460,15 @@ interface TableToolbarPicker {
   /** The choices, as Dropdown takes them. */
   options: DropdownOption[];
   /** The choice in force. */
-  value: string;
+  value?: string;
   /** Fires with the value picked. */
-  onValueChange: (value: string) => void;
+  onValueChange?: (value: string) => void;
+  /** Takes several choices, through `values` and `onValuesChange`. Mark the one that means all of them `exclusive`, so the picker always holds a value. */
+  multiple?: boolean;
+  /** With `multiple`, the choices in force. */
+  values?: string[];
+  /** With `multiple`, fires with every choice in force. */
+  onValuesChange?: (values: string[]) => void;
   /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */
   changed?: boolean;
 }

@@ -538,7 +538,7 @@
     },
     "TableToolbarPicker": {
       "kind": "interface",
-      "definition": "interface TableToolbarPicker {\n  /** Stable id for the picker. */\n  id: string;\n  /** What is picked, as its accessible name in the bar and its heading in the Filter panel. */\n  label: string;\n  /** The choices, as Dropdown takes them. */\n  options: DropdownOption[];\n  /** The choice in force. */\n  value: string;\n  /** Fires with the value picked. */\n  onValueChange: (value: string) => void;\n  /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */\n  changed?: boolean;\n}",
+      "definition": "interface TableToolbarPicker {\n  /** Stable id for the picker. */\n  id: string;\n  /** What is picked, as its accessible name in the bar and its heading in the Filter panel. */\n  label: string;\n  /** The choices, as Dropdown takes them. */\n  options: DropdownOption[];\n  /** The choice in force. */\n  value?: string;\n  /** Fires with the value picked. */\n  onValueChange?: (value: string) => void;\n  /** Takes several choices, through `values` and `onValuesChange`. Mark the one that means all of them `exclusive`, so the picker always holds a value. */\n  multiple?: boolean;\n  /** With `multiple`, the choices in force. */\n  values?: string[];\n  /** With `multiple`, fires with every choice in force. */\n  onValuesChange?: (values: string[]) => void;\n  /** Whether it is set away from where it started, which the Filter icon's count adds up while the picker is folded behind it. */\n  changed?: boolean;\n}",
       "description": "One choice the bar always holds a value for: a report's dates, what it is compared with. Never empty and never removed, unlike a filter.",
       "refs": [
         "DropdownOption"
@@ -586,7 +586,7 @@
     "note": "Alt and the up or down arrow reorder a column or a sort row, and Escape closes a panel."
   },
   "size": {
-    "gzip": 50806
+    "gzip": 51207
   },
   "alternatives": [
     {

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CheckboxIndicator } from '../Checkbox/Checkbox';
+import { CheckboxIndicator } from '../Checkbox/CheckboxIndicator';
 import { RadioIndicator } from '../RadioButton/RadioButton';
 import { SwitchIndicator } from '../ToggleSwitch/ToggleSwitch';
 import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';

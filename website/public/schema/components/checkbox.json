@@ -253,73 +253,6 @@
           "deprecated": "Use `onValuesChange` instead."
         }
       ]
-    },
-    {
-      "component": "CheckboxIndicator",
-      "props": [
-        {
-          "name": "checked",
-          "type": "boolean",
-          "typeKind": "primitive",
-          "required": false,
-          "description": "Whether the box shows its check.",
-          "default": false
-        },
-        {
-          "name": "indeterminate",
-          "type": "boolean",
-          "typeKind": "primitive",
-          "required": false,
-          "description": "Whether the box shows the minus of an indeterminate state (ignored when `checked`).",
-          "default": false
-        },
-        {
-          "name": "size",
-          "type": "\"default\" | \"compact\"",
-          "typeKind": "enum",
-          "values": [
-            "compact",
-            "default"
-          ],
-          "required": false,
-          "description": "Box size: `default` is 24px, `compact` 20px.",
-          "default": "default"
-        },
-        {
-          "name": "className",
-          "type": "string",
-          "typeKind": "primitive",
-          "required": false,
-          "description": "Additional CSS classes",
-          "default": ""
-        }
-      ]
-    },
-    {
-      "component": "CheckIcon",
-      "props": [
-        {
-          "name": "className",
-          "type": "string",
-          "typeKind": "primitive",
-          "required": false,
-          "description": "Additional CSS classes; the default is the checkbox icon's, which sizes and colours it.",
-          "default": "ds-checkbox__icon"
-        }
-      ]
-    },
-    {
-      "component": "MinusIcon",
-      "props": [
-        {
-          "name": "className",
-          "type": "string",
-          "typeKind": "primitive",
-          "required": false,
-          "description": "Additional CSS classes; the default is the checkbox icon's, which sizes and colours it.",
-          "default": "ds-checkbox__icon"
-        }
-      ]
     }
   ],
   "externalTypes": {
@@ -341,7 +274,7 @@
     }
   ],
   "size": {
-    "gzip": 1828
+    "gzip": 1853
   },
   "alternatives": [
     {

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button } from '../Button/Button';
-import { CheckboxIndicator } from '../Checkbox/Checkbox';
+import { CheckboxIndicator } from '../Checkbox/CheckboxIndicator';
 import { IconButton } from '../IconButton/IconButton';
 import { RadioIndicator } from '../RadioButton/RadioButton';
 import './QuestionCard.css';

@@ -306,3 +306,39 @@ export const StatusOptions: Story = {
     await expect(Math.abs(centre(icon) - centre(trigger))).toBeLessThan(0.5);
   },
 };
+
+/** Several choices: a checkbox leads each row, the list stays open while they are ticked, and the field names them all. The option that means every one stands alone. */
+export const Multiple: Story = {
+  args: {
+    label: 'Storefronts',
+    multiple: true,
+    defaultValues: ['all'],
+    onValuesChange: fn(),
+    options: [
+      { label: 'Every storefront', value: 'all', exclusive: true },
+      { label: 'Website', value: 'website', icon: 'language' },
+      { label: 'Market stall', value: 'stall', icon: 'storefront' },
+      { label: 'Phone', value: 'phone', icon: 'call' },
+    ],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('combobox');
+    await userEvent.click(trigger);
+    await expect(canvas.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+    /* In the options' order, whichever was ticked first, and the one that means all of them lets go. */
+    await userEvent.click(canvas.getByRole('option', { name: 'Phone' }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Website' }));
+    await expect(args.onValuesChange).toHaveBeenLastCalledWith(['website', 'phone']);
+    await expect(trigger).toHaveTextContent('Website, Phone');
+    await expect(canvas.getByRole('option', { name: 'Every storefront' })).toHaveAttribute('aria-selected', 'false');
+    /* The keyboard ticks as the pointer does, and the list stays open. */
+    await userEvent.keyboard('{ArrowDown} ');
+    await expect(args.onValuesChange).toHaveBeenLastCalledWith(['website', 'stall', 'phone']);
+    for (const name of ['Website', 'Market stall', 'Phone']) await userEvent.click(canvas.getByRole('option', { name }));
+    await expect(args.onValuesChange).toHaveBeenLastCalledWith(['all']);
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+    await expect(trigger).toHaveTextContent('Every storefront');
+  },
+};

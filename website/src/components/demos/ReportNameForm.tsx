@@ -17,7 +17,8 @@ export function ReportNameForm({ title, verb, start, own, onName, onClose }: { t
   const { edits } = useOrderEdits();
   const [name, setName] = useState(start);
   const [tried, setTried] = useState(false);
-  const checked = validateParams({ name: { ...REPORT_NAME, optional: false } }, { name });
+  /* The name it opened with is the app's own or already its name, so it stands as it is, however long its filters make it. */
+  const checked = name === start ? ({ ok: true, params: { name } } as const) : validateParams({ name: { ...REPORT_NAME, optional: false } }, { name });
   const taken = checked.ok && name !== start ? reportNameProblem(String(checked.params.name), edits, own) : null;
   const problems = checked.ok ? (taken ? [taken] : []) : checked.problems;
   return (

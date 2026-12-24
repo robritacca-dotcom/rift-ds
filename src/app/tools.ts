@@ -51,7 +51,7 @@ const ASK_WAIT_MS = 20_000;
 const paramText = (name: string, kind: ParamKind): string => {
   const takes =
     kind.kind === 'choice'
-      ? kind.options.map((option) => option.value).join(' | ')
+      ? `${kind.multiple ? 'a list of any of ' : ''}${kind.options.map((option) => option.value).join(' | ')}`
       : kind.kind === 'amount'
         ? 'decimal string, as "250.00"'
         : kind.kind === 'date'

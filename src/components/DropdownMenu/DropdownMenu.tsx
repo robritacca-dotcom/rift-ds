@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
-import { ChosenMark } from '../Dropdown/Dropdown';
-import { CheckboxIndicator } from '../Checkbox/Checkbox';
+import { ChosenMark } from '../Dropdown/ChosenMark';
+import { CheckboxIndicator } from '../Checkbox/CheckboxIndicator';
 import { useLayer } from '../../behaviors/useLayer';
 import { useTypeahead } from '../../behaviors/typeahead';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';

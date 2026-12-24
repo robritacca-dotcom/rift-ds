@@ -48,6 +48,14 @@ const invoice = { status: "sent", total: "4200.00", balance: "4200.00" };
 
 /* The demos' stores keep an action's params, and /privacy names the one typed thing among them. */
 describe("what a demo keeps of a person's own words", () => {
+  it("takes several of a choice as a list in its order, and one alone as a list of one", () => {
+    const some: ParamSpec = { places: { kind: "choice", multiple: true, label: "Places", description: "Where it sells.", options: [{ value: "all", label: "Every place", exclusive: true }, { value: "a", label: "A" }, { value: "b", label: "B" }] } };
+    expect(validateParams(some, { places: ["b", "a", "b"] })).toEqual({ ok: true, params: { places: ["a", "b"] } });
+    expect(validateParams(some, { places: "b" })).toEqual({ ok: true, params: { places: ["b"] } });
+    for (const places of [["a", "c"], ["all", "a"], []]) expect(validateParams(some, { places }).ok).toBe(false);
+    expect(paramsSchema(some)).toMatchObject({ properties: { places: { type: "array", items: { enum: ["all", "a", "b"] } } } });
+  });
+
   it("is a saved report's name and nothing else", () => {
     expect(DEMOS.map(({ id }) => id).sort()).toEqual(["rift", "studio"]);
     const typed = [...Object.entries(RIFT_ACTIONS), ...Object.entries(STUDIO_ACTIONS)].flatMap(([id, { params }]) =>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ChosenMark } from '../Dropdown/Dropdown';
+import { ChosenMark } from '../Dropdown/ChosenMark';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
 import { useLayer } from '../../behaviors/useLayer';

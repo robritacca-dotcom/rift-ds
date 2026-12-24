@@ -23,6 +23,8 @@ type Bound<T> = T | ((values: Values) => T);
 export interface ParamOption {
   value: string;
   label: string;
+  /** On a choice that takes several, the option that stands alone, such as "Every region". */
+  exclusive?: boolean;
 }
 
 interface ParamBase {
@@ -38,7 +40,7 @@ interface ParamBase {
 export type ParamKind =
   | (ParamBase & { kind: 'amount'; /** Inclusive bounds, as decimal strings. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'date'; /** Inclusive bounds, as YYYY-MM-DD. */ min?: Bound<string>; max?: Bound<string> })
-  | (ParamBase & { kind: 'choice'; options: readonly ParamOption[] })
+  | (ParamBase & { kind: 'choice'; options: readonly ParamOption[]; /** Takes several of the options, as a list in their order. One value alone is read as a list of one. */ multiple?: boolean })
   | (ParamBase & { kind: 'minutes'; min?: number; max?: number })
   | (ParamBase & { kind: 'time'; /** Inclusive bounds, as HH:MM on the 24-hour clock. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'number'; min?: Bound<number>; max?: Bound<number> })
@@ -71,6 +73,8 @@ type ValueOf<K extends ParamKind> = K extends { kind: 'minutes' | 'number' }
   ? number
   : K extends { kind: 'flag' }
     ? boolean
+    : K extends { kind: 'choice'; multiple: true; options: readonly { value: infer V }[] }
+      ? V[]
     : K extends { kind: 'choice'; options: readonly { value: infer V }[] }
       ? V
       : K extends { kind: 'lines'; fields: infer F extends Readonly<Record<string, ParamKind>> }
@@ -125,6 +129,14 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
     }
     case 'choice': {
       /* A choice that reads as a number (60 days) is often sent as one: the same choice, not a wrong one. */
+      if (spec.multiple) {
+        const given = (Array.isArray(raw) ? raw : [raw]).map((each) => (typeof each === 'number' ? String(each) : each));
+        const picks = spec.options.filter((entry) => given.includes(entry.value));
+        if (!given.length || given.some((each) => !picks.some((entry) => entry.value === each))) return { refusal: `${spec.label} must be one or more of ${spec.options.map((entry) => entry.value).join(', ')}.` };
+        const alone = picks.length > 1 && picks.find((entry) => entry.exclusive);
+        if (alone) return { refusal: `${spec.label} cannot be ${alone.value} with anything else.` };
+        return { value: picks.map((entry) => entry.value) };
+      }
       const picked = typeof raw === 'number' ? String(raw) : raw;
       const option = spec.options.find((entry) => entry.value === picked);
       if (!option) return { refusal: `${spec.label} must be one of ${spec.options.map((entry) => entry.value).join(', ')}.` };
@@ -236,8 +248,10 @@ function scalarSchema(kind: Exclude<ParamKind, { kind: 'lines' }>): Record<strin
       return { ...base, type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
     case 'time':
       return { ...base, type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' };
-    case 'choice':
-      return { ...base, type: 'string', enum: kind.options.map((option) => option.value) };
+    case 'choice': {
+      const one = { type: 'string', enum: kind.options.map((option) => option.value) };
+      return kind.multiple ? { ...base, type: 'array', minItems: 1, items: one } : { ...base, ...one };
+    }
     case 'number':
       return { ...base, type: 'number', ...(typeof kind.min === 'number' ? { minimum: kind.min } : {}), ...(typeof kind.max === 'number' ? { maximum: kind.max } : {}) };
     case 'flag':

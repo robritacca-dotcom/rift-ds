@@ -98,6 +98,50 @@ export const Pickers: Story = {
   },
 };
 
+const SEVERAL_BAR = () => {
+  const [places, setPlaces] = useState(['all']);
+  return (
+    <TableToolbar
+      searchable={false}
+      filterable={false}
+      columnsPanel={false}
+      densitySwitch={false}
+      pickers={[
+        ...['Dates', 'Compare with', 'Region'].map((label) => ({ id: label, label, options: [{ value: 'any', label: 'Any' }], value: 'any', onValueChange: () => {} })),
+        {
+          id: 'places',
+          label: 'Storefront',
+          multiple: true,
+          options: [{ value: 'all', label: 'Every storefront', exclusive: true }, { value: 'web', label: 'Website' }, { value: 'stall', label: 'Market stall' }],
+          values: places,
+          onValuesChange: setPlaces,
+          changed: !places.includes('all'),
+        },
+      ]}
+      onPickersReset={places.includes('all') ? undefined : () => setPlaces(['all'])}
+      labels={{ toolbar: 'Report controls' }}
+    />
+  );
+};
+
+/** A picker that takes several, in a bar with just the room for its pickers: it stays put while its list is open, and the reset joins once it closes. */
+export const PickersSeveral: Story = {
+  render: () => <SEVERAL_BAR />,
+  decorators: [(Story) => <div style={{ width: 612 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picker = await canvas.findByRole('combobox', { name: 'Storefront' });
+    await userEvent.click(picker);
+    await userEvent.click(canvas.getByRole('option', { name: 'Market stall' }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Website' }));
+    await expect(picker).toHaveTextContent('Website, Market stall');
+    await expect(canvas.queryByRole('button', { name: 'Reset' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await canvas.findByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(canvas.getByRole('combobox', { name: 'Storefront' })).toHaveTextContent('Every storefront'));
+  },
+};
+
 /** The same bar with no room: every picker is behind the Filter icon and every action behind More. */
 export const PickersFolded: Story = {
   render: () => <REPORT_BAR />,

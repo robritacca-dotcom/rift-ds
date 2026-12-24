@@ -124,7 +124,7 @@ describe("grouped reports", () => {
   });
 
   it("opens exactly the orders a line counts", () => {
-    for (const settings of [{ report: "sales-by-storefront" }, { group: "month", then: "region", measure: "orders", storefront: "Direct sales" }, { group: "customer", measure: "orders", segment: "Enterprise" }]) {
+    for (const settings of [{ report: "sales-by-storefront" }, { group: "storefront", measure: "orders", storefront: ["TikTok Shop", "Instagram"] }, { group: "category", measure: "orders", storefront: ["eBay", "Direct sales"] }, { group: "month", measure: "orders", product: ["Work boots", "Hi-vis vest"] }, { group: "month", then: "region", measure: "orders", storefront: "Direct sales" }, { group: "customer", measure: "orders", segment: "Enterprise" }]) {
       const report = runReport(rows, { ...settings });
       const column = "orders";
       for (const line of report.rows.filter(({ filters }) => filters).slice(0, 12)) expect(matching(line.filters!).length, line.label).toBe(line.values[column]);
@@ -154,7 +154,7 @@ describe("grouped reports", () => {
 
 describe("a report's settings", () => {
   it("come back from the line that writes them", () => {
-    for (const given of [...REPORT_IDS.map((report) => ({ report })), { measure: "units", group: "region", then: "month", storefront: "eBay", dates: "12-months", naming: "dated" }, { measure: "net-sales" }, {}]) {
+    for (const given of [...REPORT_IDS.map((report) => ({ report })), { measure: "units", group: "region", then: "month", storefront: ["eBay", "Direct sales"], dates: "12-months", naming: "dated" }, { measure: "net-sales" }, {}]) {
       const settings = reportSettings(given);
       expect(readReport(writeReport(settings))).toEqual({ settings });
     }
@@ -178,6 +178,19 @@ describe("a report's settings", () => {
   it("name what they narrow to, and their dates only when asked", () => {
     expect(reportName(reportSettings({ report: "sales-by-product", category: "Furniture" }))).toBe("Sales by product, Furniture");
     expect(reportName(reportSettings({ measure: "net-sales", group: "region", then: "month", storefront: "eBay", naming: "dated" }))).toBe("Net sales by region and month, eBay, last 3 months");
+  });
+
+  it("take several of a filter, and hold only those", () => {
+    const settings = reportSettings({ group: "storefront", measure: "net-sales", storefront: ["Instagram", "TikTok Shop"] });
+    expect(settings.storefront).toEqual(["TikTok Shop", "Instagram"]);
+    expect(reportName(settings)).toBe("Net sales by storefront, TikTok Shop and Instagram");
+    expect(runReport(rows, settings).rows.filter(({ kind }) => kind === "line").map(({ label }) => label).sort()).toEqual(["Instagram", "TikTok Shop"]);
+    /* One value, or a line of them, reads the same: what an older save or a control holds. */
+    expect(reportSettings({ storefront: "TikTok Shop, Instagram" }).storefront).toEqual(settings.storefront);
+    expect(reportSettings({ storefront: "eBay" }).storefront).toEqual(["eBay"]);
+    expect(reportName(reportSettings({ report: "returns", category: ["Apparel", "Software", "Grocery", "Industrial"] }))).toBe("Returns, 4 categories");
+    expect(reportProblems({ storefront: ["Etsy"] })).toHaveLength(1);
+    expect(reportProblems({ storefront: ["all", "eBay"] })).toHaveLength(1);
   });
 
   it("drop what makes no sense together", () => {

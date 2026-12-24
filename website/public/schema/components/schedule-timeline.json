@@ -431,7 +431,7 @@
     "note": "On a focused event, Alt+Left or Alt+Right moves it a step, Alt+Shift with them changes its end, Alt+Up or Alt+Down hands it to the person above or below, and Delete removes it, unless the timeline is read-only."
   },
   "size": {
-    "gzip": 13520
+    "gzip": 13534
   },
   "alternatives": [
     {

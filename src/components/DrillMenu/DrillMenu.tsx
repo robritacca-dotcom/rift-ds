@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { mirrorClass } from '../../behaviors/direction';
-import { ChosenMark } from '../Dropdown/Dropdown';
+import { ChosenMark } from '../Dropdown/ChosenMark';
 import '../../behaviors/direction.css';
 import { holdsCurrent, idOf, isSection, drillMenuPathTo, rowsOf } from './path';
 import './DrillMenu.css';

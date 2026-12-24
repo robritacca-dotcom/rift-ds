@@ -5,8 +5,9 @@ import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
 import { useLayer } from '../../behaviors/useLayer';
 import { useTypeahead } from '../../behaviors/typeahead';
 import { Field } from '../Field/Field';
+import { ChosenMark } from './ChosenMark';
+import { CheckboxIndicator } from '../Checkbox/CheckboxIndicator';
 import './Dropdown.css';
-import './ChosenMark.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
 
@@ -44,6 +45,8 @@ export interface DropdownOption {
   trailing?: React.ReactNode;
   /** Whether this option is disabled */
   disabled?: boolean;
+  /** With `multiple`, an option that stands alone, such as "Every region": picking it lets the others go, picking another lets it go, and it comes back when the last one is let go */
+  exclusive?: boolean;
 }
 
 export interface DropdownOptionGroup {
@@ -66,6 +69,14 @@ type DropdownOwnProps = {
   value?: string;
   /** Selected value on first render when uncontrolled (`value` undefined). */
   defaultValue?: string;
+  /** Lets several options be chosen: each row leads with a checkbox, the list stays open while they are ticked, and the closed field names them all. Use `values`, `defaultValues` and `onValuesChange` in place of the single trio */
+  multiple?: boolean;
+  /** With `multiple`, the chosen values, controlled */
+  values?: string[];
+  /** With `multiple`, the chosen values on first render when uncontrolled */
+  defaultValues?: string[];
+  /** With `multiple`, fires with every chosen value, in the options' order, as one is ticked or let go */
+  onValuesChange?: (values: string[]) => void;
   /** Available options (flat list) */
   options: DropdownOption[];
   /** Optional grouped options — when provided, renders groups with labels and separators */
@@ -123,7 +134,7 @@ const fontStyle = (font?: string) =>
   font ? ({ '--ds-dropdown-font': font } as React.CSSProperties) : undefined;
 
 /**
- * Static single-select dropdown. Renders a `<div role="combobox">` paired with a
+ * Static dropdown for one choice, or several with `multiple`. Renders a `<div role="combobox">` paired with a
  * `role="listbox"` menu; supports flat and grouped options with full keyboard
  * navigation.
  *
@@ -138,6 +149,10 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       placeholder = 'Select an option',
       value: valueProp,
       defaultValue,
+      multiple = false,
+      values: valuesProp,
+      defaultValues,
+      onValuesChange,
       options,
       groups,
       size = 'default',
@@ -176,12 +191,15 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
     const [focusedIndex, setFocusedIndex] = useState(() => {
       if (!defaultOpen) return -1;
       const flat = groups && groups.length > 0 ? groups.flatMap((g) => g.options) : options;
-      return flat.findIndex((opt) => opt.value === (valueProp ?? defaultValue));
+      return flat.findIndex((opt) => multiple ? (valuesProp ?? defaultValues ?? []).includes(opt.value) : opt.value === (valueProp ?? defaultValue));
     });
     const autoId = useId();
     const [internalValue, setInternalValue] = useState(defaultValue);
     const isControlled = valueProp !== undefined;
     const value = isControlled ? valueProp : internalValue;
+    const [internalValues, setInternalValues] = useState<string[]>(defaultValues ?? []);
+    const values = valuesProp ?? internalValues;
+    const isChosen = (optionValue: string) => (multiple ? values.includes(optionValue) : optionValue === value);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
     const listRef = useRef<HTMLUListElement>(null);
     const triggerRef = useRef<HTMLDivElement>(null);
@@ -227,11 +245,13 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
     // Flatten all options for keyboard navigation (groups or flat)
     const flatOptions: DropdownOption[] = isGrouped ? groups.flatMap((g) => g.options) : options;
 
-    const selectedOption = flatOptions.find((opt) => opt.value === value);
+    const chosen = flatOptions.filter((opt) => isChosen(opt.value));
+    /* The one option the closed field wears the mark and colour of; several are named in words alone. */
+    const selectedOption = chosen.length === 1 || !multiple ? chosen[0] : undefined;
     const inputId = id || name || label?.toLowerCase().replace(/\s+/g, '-') || autoId;
     /* Opening the list puts the keyboard on the chosen option (the select
        pattern), so ArrowDown moves on from the current value. */
-    const selectedIndex = flatOptions.findIndex((opt) => opt.value === value);
+    const selectedIndex = flatOptions.findIndex((opt) => isChosen(opt.value));
 
     const handleToggle = () => {
       if (!disabled) {
@@ -240,7 +260,24 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       }
     };
 
+    const toggle = (option: DropdownOption) => {
+      const alone = flatOptions.find((opt) => opt.exclusive);
+      const kept = isChosen(option.value)
+        ? values.filter((each) => each !== option.value)
+        : option.exclusive
+          ? [option.value]
+          : [...values.filter((each) => each !== alone?.value), option.value];
+      const next = kept.length || !alone ? flatOptions.map((opt) => opt.value).filter((each) => kept.includes(each)) : [alone.value];
+      if (valuesProp === undefined) setInternalValues(next);
+      onValuesChange?.(next);
+    };
+
     const handleSelect = (optionValue: string) => {
+      if (multiple) {
+        toggle(flatOptions.find((opt) => opt.value === optionValue)!);
+        setFocusedIndex(flatOptions.findIndex((opt) => opt.value === optionValue));
+        return;
+      }
       if (!isControlled) setInternalValue(optionValue);
       onValueChange?.(optionValue);
       onChange?.(optionValue);
@@ -263,7 +300,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
 
       // Type-to-find, as a native select has it: a letter moves to the next
       // option named with it. Open, it moves the highlight; closed, it
-      // chooses the option.
+      // chooses the option, or with several to choose opens on it.
       const hit = typeahead(
         e,
         flatOptions.map((option) => (option.disabled ? null : option.label)),
@@ -271,7 +308,10 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       );
       if (hit !== null) {
         e.preventDefault();
-        if (isOpen) setFocusedIndex(hit);
+        if (isOpen || multiple) {
+          setFocusedIndex(hit);
+          setIsOpen(true);
+        }
         else if (flatOptions[hit].value !== value) handleSelect(flatOptions[hit].value);
         return;
       }
@@ -353,6 +393,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
     const renderOptionBody = (option: DropdownOption) => (
       <>
         <span className={`${baseClass}__option-content`}>
+          {multiple && <CheckboxIndicator className={`${baseClass}__option-box`} checked={isChosen(option.value)} size="compact" />}
           {option.icon &&
             (typeof option.icon === 'string' ? (
               <span
@@ -378,7 +419,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
         {option.trailing != null && option.trailing !== false && (
           <span className={`${baseClass}__option-trailing`}>{option.trailing}</span>
         )}
-        {option.value === value && <ChosenMark />}
+        {!multiple && option.value === value && <ChosenMark />}
       </>
     );
 
@@ -446,7 +487,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
           onKeyDown={handleKeyDown}
         >
           <span
-            className={`${baseClass}__value ${!selectedOption ? `${baseClass}__value--placeholder` : ''}`}
+            className={`${baseClass}__value ${!chosen.length ? `${baseClass}__value--placeholder` : ''}`}
             style={fontStyle(selectedOption?.font)}
           >
             {selectedOption?.icon &&
@@ -462,14 +503,15 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                   {selectedOption.icon}
                 </span>
               ))}
-            {selectedOption ? selectedOption.label : placeholder}
+            {chosen.length ? chosen.map((option) => option.label).join(', ') : placeholder}
           </span>
           <span className={`${baseClass}__chevron material-symbols-rounded`} aria-hidden="true">
             expand_more
           </span>
         </div>
         {/* The selection, not the trigger text, is what a form submits. */}
-        {name && value !== undefined && (
+        {name && multiple && values.map((each) => <input key={each} type="hidden" name={name} value={each} disabled={disabled} />)}
+        {name && !multiple && value !== undefined && (
           <input type="hidden" name={name} value={value} disabled={disabled} />
         )}
         {isOpen && (
@@ -480,6 +522,9 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
             role="listbox"
             id={`${inputId}-listbox`}
             ref={listRef}
+            // A press on an option leaves focus on the trigger, which owns the keys.
+            onMouseDown={(event) => event.preventDefault()}
+            aria-multiselectable={multiple || undefined}
             aria-labelledby={label ? `${inputId}-label` : undefined}
           >
             {isGrouped
@@ -503,7 +548,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                               id={`${inputId}-option-${myIndex}`}
                               className={[
                                 `${baseClass}__option`,
-                                option.value === value ? `${baseClass}__option--selected` : '',
+                                isChosen(option.value) ? `${baseClass}__option--selected` : '',
                                 option.variant ? `${baseClass}__option--status ${baseClass}__status--${option.variant}` : '',
                                 option.disabled ? `${baseClass}__option--disabled` : '',
                                 myIndex === focusedIndex ? `${baseClass}__option--focused` : '',
@@ -512,7 +557,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                                 .join(' ')}
                               style={fontStyle(option.font)}
                               role="option"
-                              aria-selected={option.value === value}
+                              aria-selected={isChosen(option.value)}
                               aria-disabled={option.disabled}
                               onClick={() => !option.disabled && handleSelect(option.value)}
                             >
@@ -533,7 +578,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                     id={`${inputId}-option-${index}`}
                     className={[
                       `${baseClass}__option`,
-                      option.value === value ? `${baseClass}__option--selected` : '',
+                      isChosen(option.value) ? `${baseClass}__option--selected` : '',
                                 option.variant ? `${baseClass}__option--status ${baseClass}__status--${option.variant}` : '',
                       option.disabled ? `${baseClass}__option--disabled` : '',
                       index === focusedIndex ? `${baseClass}__option--focused` : '',
@@ -542,7 +587,7 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                       .join(' ')}
                     style={fontStyle(option.font)}
                     role="option"
-                    aria-selected={option.value === value}
+                    aria-selected={isChosen(option.value)}
                     aria-disabled={option.disabled}
                     onClick={() => !option.disabled && handleSelect(option.value)}
                   >
@@ -558,46 +603,6 @@ export const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
 
 Dropdown.displayName = 'Dropdown';
 
-/* ============================================
-   CHOSEN MARK — the selected row's check
-   ============================================ */
-
-/** Props owned by ChosenMark itself — everything else falls through to the <span>. */
-type ChosenMarkOwnProps = {
-  /** Additional CSS classes */
-  className?: string;
-};
-
-export interface ChosenMarkProps
-  extends ChosenMarkOwnProps,
-    Omit<React.ComponentPropsWithoutRef<'span'>, keyof ChosenMarkOwnProps | 'children'> {}
-
-/**
- * The chosen mark: the trailing check a list or menu row shows on the item
- * that is currently selected. One glyph, one colour and one size for every
- * listbox and menu in the library (Dropdown, Combobox, RichDropdown,
- * TimePicker, ModelPicker, DropdownMenu, ContextMenu, FilterBar's
- * single-select), so a chosen row reads the same wherever it appears. The
- * row renders it only when its item is selected; the row's `aria-selected`
- * or `aria-checked` carries the state, so the mark itself is hidden from
- * assistive technology.
- *
- * It is a mark, not a control: a row whose items are picked independently
- * (a multi-select) shows a CheckboxIndicator instead, and a row that is a
- * control in its own right (SelectionCard, QuestionCard) carries the real
- * indicator.
- */
-export const ChosenMark = React.forwardRef<HTMLSpanElement, ChosenMarkProps>(
-  ({ className = '', ...rest }, ref) => (
-    <span
-      aria-hidden="true"
-      {...rest}
-      ref={ref}
-      className={['ds-chosen-mark', 'material-symbols-rounded', className].filter(Boolean).join(' ')}
-    >
-      check
-    </span>
-  ),
-);
-
-ChosenMark.displayName = 'ChosenMark';
+/* The selected row's check, in a module of its own so a menu that only draws it does not carry this field. */
+export { ChosenMark } from './ChosenMark';
+export type { ChosenMarkProps } from './ChosenMark';

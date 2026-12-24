@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Checkbox } from 'rift-ds';`
 - Deep import: `import { Checkbox } from 'rift-ds/components/Checkbox/Checkbox';`
 - Rendering: client component (declares 'use client')
-- Size: 1.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/checkbox
 - Schema: https://rift-ds.com/schema/components/checkbox.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -56,27 +56,6 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | onValuesChange | `((values: string[]) => void)` | no |  | Called with the next selected values |
 | className | `string` | no | `''` | Additional CSS classes |
 | onChange | `((values: string[]) => void)` | no |  | Legacy change handler, kept for backwards compatibility. Deprecated: Use `onValuesChange` instead. |
-
-## CheckboxIndicator props
-
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| checked | `boolean` | no | `false` | Whether the box shows its check. |
-| indeterminate | `boolean` | no | `false` | Whether the box shows the minus of an indeterminate state (ignored when `checked`). |
-| size | `"default" \| "compact"` | no | `'default'` | Box size: `default` is 24px, `compact` 20px. |
-| className | `string` | no | `''` | Additional CSS classes |
-
-## CheckIcon props
-
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| className | `string` | no | `'ds-checkbox__icon'` | Additional CSS classes; the default is the checkbox icon's, which sizes and colours it. |
-
-## MinusIcon props
-
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| className | `string` | no | `'ds-checkbox__icon'` | Additional CSS classes; the default is the checkbox icon's, which sizes and colours it. |
 
 ## Keyboard
 

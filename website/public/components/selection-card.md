@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { SelectionCard } from 'rift-ds';`
 - Deep import: `import { SelectionCard } from 'rift-ds/components/SelectionCard/SelectionCard';`
 - Rendering: client component (declares 'use client')
-- Size: 4.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/selection-card
 - Schema: https://rift-ds.com/schema/components/selection-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -35,7 +35,7 @@ import { RIFT_ACTIONS } from "@/lib/order-actions";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { recordIdNamed, reportNameProblem, savingAs, slugOf, suggestedReportName } from "@/lib/demos/rift-catalogue";
-import { CUSTOM, REPORTS_PATH, REPORT_FIELDS, REPORT_FIELD_IDS, REPORT_SHAPE, DRAFT, NO_ROOM, REPORT_DEFAULTS, UNSAVED_NAME, isAsOfToday, isSavedId, reportAbout, reportName, reportPath, reportSettings, settingLabel, type ReportField, type ReportSettings } from "@/lib/demos/report-settings";
+import { CUSTOM, REPORTS_PATH, REPORT_FIELDS, REPORT_FIELD_IDS, REPORT_FILTERS, REPORT_SHAPE, DRAFT, NO_ROOM, REPORT_DEFAULTS, UNSAVED_NAME, isAsOfToday, isSavedId, reportAbout, reportName, reportPath, reportSettings, sameSetting, settingLabel, type ReportField, type ReportSettings } from "@/lib/demos/report-settings";
 import { cellText, figureMove, figureText, reportCsv, runReport, type ReportChart, type ReportFigure, type ReportResult } from "@/lib/demos/rift-reports";
 import { axisDollars } from "@/lib/demos/rollups";
 import type { ParamSpec } from "@/lib/demos/engine/params";
@@ -65,9 +65,11 @@ const HELD_LINES = 8;
 const FILTERS_SHOWN = ["dates", "compare", "storefront"] as const satisfies readonly ReportField[];
 
 /** One of the settings in the report's bar, registered as a control so Rift AI and an agent set it as a person does, folded away or not. It draws nothing: the bar draws the dropdown. */
-function ReportControl({ field, value, onChange }: { field: (typeof FILTERS_SHOWN)[number]; value: string; onChange: (value: string) => void }) {
+function ReportControl({ field, value, onChange }: { field: (typeof FILTERS_SHOWN)[number]; value: string | string[]; onChange: (value: string) => void }) {
   const { label, options, description } = REPORT_FIELDS[field];
-  useAppControl({ id: `report.${field}`, label: `Report: ${label.toLowerCase()}`, does: description, values: options.map((option) => option.value), value, valueLabel: (next) => settingLabel(field, next), set: onChange });
+  const choices = options.map((option) => option.value as string);
+  const several = Array.isArray(value);
+  useAppControl({ id: `report.${field}`, label: `Report: ${label.toLowerCase()}`, does: description, values: several ? { kind: "list", max: choices.length, of: choices } : choices, value: String(value), valueLabel: (next) => settingLabel(field, several ? next.split(",") : next), set: onChange });
   return null;
 }
 
@@ -157,7 +159,7 @@ function ReportForm({ start, isNew, onApply, onClose }: { start: ReportSettings;
         spec={specFor(settings)}
         values={settings as unknown as Record<string, unknown>}
         /* A report picked by name opens as it always does, under the filters already set. */
-        onValuesChange={(next) => setGiven(next.report === settings.report ? next : { report: next.report, storefront: settings.storefront, category: settings.category, region: settings.region, segment: settings.segment })}
+        onValuesChange={(next) => setGiven(next.report === settings.report ? next : { report: next.report, ...Object.fromEntries(REPORT_FILTERS.map((field) => [field, settings[field]])) })}
         decorate={withMark}
         locale={LOCALE}
         size={size}
@@ -278,7 +280,7 @@ export function RiftReport({ id }: { id: string }) {
   /* One named already, when Rift AI asked what to call it, is saved under that name; any other is asked for one. */
   const askName = () => (called && !reportNameProblem(called, edits) ? save(called) : recordIdNamed("reports", UNSAVED_NAME, edits) ? setNaming("save") : toast({ variant: "info", description: NO_ROOM }));
   const update = () => {
-    act("edit-report", [id], Object.fromEntries(REPORT_FIELD_IDS.filter((field) => settings[field] !== opens[field]).map((field) => [field, settings[field]])));
+    act("edit-report", [id], Object.fromEntries(REPORT_FIELD_IDS.filter((field) => !sameSetting(settings[field], opens[field])).map((field) => [field, settings[field]])));
     setReportView(id, null);
   };
 
@@ -293,7 +295,7 @@ export function RiftReport({ id }: { id: string }) {
 
   const fresh = id === DRAFT;
   const shown = FILTERS_SHOWN.filter((field) => field === "storefront" || !isAsOfToday(settings.report));
-  const setField = (field: ReportField, value: string) => set(reportSettings({ ...settings, [field]: value }));
+  const setField = (field: ReportField, value: string | string[]) => set(reportSettings({ ...settings, [field]: value }));
   const against = settings.compare === "year" ? "the year before" : "the dates before";
   const figures = waiting ? Array.from({ length: HELD_FIGURES }, () => undefined) : result.figures;
   const cards = figures.map((figure, at) => (
@@ -319,9 +321,8 @@ export function RiftReport({ id }: { id: string }) {
             id: field,
             label: REPORT_FIELDS[field].label,
             options: REPORT_FIELDS[field].options.map((option) => withMark({ ...option })),
-            value: settings[field],
-            changed: settings[field] !== opens[field],
-            onValueChange: (value) => setField(field, value),
+            changed: !sameSetting(settings[field], opens[field]),
+            ...(field === "storefront" ? { multiple: true, values: settings[field], onValuesChange: (values: string[]) => setField(field, values) } : { value: settings[field], onValueChange: (value: string) => setField(field, value) }),
           }))}
           onPickersReset={changed ? () => setReportView(id, null) : undefined}
           secondaryActions={[

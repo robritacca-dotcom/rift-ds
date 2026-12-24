@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { Dropdown } from 'rift-ds';`
 - Deep import: `import { Dropdown } from 'rift-ds/components/Dropdown/Dropdown';`
 - Rendering: client component (declares 'use client')
-- Size: 5.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/dropdown
 - Schema: https://rift-ds.com/schema/components/dropdown.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -28,6 +28,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | placeholder | `string` | no | `'Select an option'` | Placeholder when no value selected |
 | value | `string` | no |  | Currently selected value, controlled. Leave undefined to let the dropdown keep its own selection, seeded from `defaultValue`. |
 | defaultValue | `string` | no |  | Selected value on first render when uncontrolled (`value` undefined). |
+| multiple | `boolean` | no | `false` | Lets several options be chosen: each row leads with a checkbox, the list stays open while they are ticked, and the closed field names them all. Use `values`, `defaultValues` and `onValuesChange` in place of the single trio |
+| values | `string[]` | no |  | With `multiple`, the chosen values, controlled |
+| defaultValues | `string[]` | no |  | With `multiple`, the chosen values on first render when uncontrolled |
+| onValuesChange | `((values: string[]) => void)` | no |  | With `multiple`, fires with every chosen value, in the options' order, as one is ticked or let go |
 | options | `DropdownOption[]` | yes |  | Available options (flat list) |
 | groups | `DropdownOptionGroup[]` | no |  | Optional grouped options — when provided, renders groups with labels and separators |
 | size | `"default" \| "compact"` | no | `'default'` | Component size |
@@ -44,12 +48,6 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | onChange | `((value: string) => void)` | no |  | Legacy change handler, kept for backwards compatibility. Deprecated: Use `onValueChange` instead. |
 | ariaLabel | `string` | no |  | Legacy accessible-name prop. Deprecated: Pass the native `aria-label` attribute instead. |
 | name | `string` | no |  | Form field name. When set, the selected option's `value` submits with an enclosing form through a hidden input (nothing while no value is set, nothing while disabled), as Combobox does. Also the fallback for the element id (`id \|\| name \|\| label`). |
-
-## ChosenMark props
-
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard
 
@@ -103,6 +101,8 @@ interface DropdownOption {
   trailing?: React.ReactNode;
   /** Whether this option is disabled */
   disabled?: boolean;
+  /** With `multiple`, an option that stands alone, such as "Every region": picking it lets the others go, picking another lets it go, and it comes back when the last one is let go */
+  exclusive?: boolean;
 }
 ```
 

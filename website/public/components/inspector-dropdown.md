@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { InspectorDropdown } from 'rift-ds';`
 - Deep import: `import { InspectorDropdown } from 'rift-ds/components/Inspector/InspectorDropdown';`
 - Rendering: client component (declares 'use client')
-- Size: 5.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/inspector-dropdown
 - Schema: https://rift-ds.com/schema/components/inspector-dropdown.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -83,6 +83,8 @@ interface DropdownOption {
   trailing?: React.ReactNode;
   /** Whether this option is disabled */
   disabled?: boolean;
+  /** With `multiple`, an option that stands alone, such as "Every region": picking it lets the others go, picking another lets it go, and it comes back when the last one is let go */
+  exclusive?: boolean;
 }
 ```
 

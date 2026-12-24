@@ -21,7 +21,7 @@ import { isOneMonth, monthAt, monthsFrom, periodName, statsPeriod, type StatsPer
 import { catalogueRecord, editsOf, listedRecords, seededRecord, slugOf } from "./rift-catalogue";
 import { isSpending, moneyBehind } from "./rift-money";
 import { axisDollars } from "./rollups";
-import { DIRECT, EVERY, GROUPS, MEASURES, NONE, filterLabels, isAsOfToday, measuresOf, reportAbout, reportName, reportSettings, type GroupId, type MeasureFormat, type MeasureId, type ReportSettings } from "./report-settings";
+import { DIRECT, GROUPS, MEASURES, NONE, REPORT_FILTERS, filterLabels, isAsOfToday, leavesAll, measuresOf, reportAbout, reportName, reportSettings, type GroupId, type MeasureFormat, type MeasureId, type ReportFilter, type ReportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
 type Row = { values: Values };
@@ -174,28 +174,29 @@ const monthLabel = (month: string, years = false) => (years ? YEARED : MONTH).fo
 
 const kept = (values: Values) => values.status !== "Cancelled";
 /** Whether an order passes the report's filters. */
-function matcher({ storefront, category, region, segment }: ReportSettings) {
+function matcher(settings: ReportSettings) {
+  const passes = (field: ReportFilter, value: unknown) => leavesAll(settings[field]) || settings[field].includes(String(value));
   return (values: Values) =>
     kept(values) &&
-    (storefront === EVERY || (storefront === DIRECT ? !values.storefront : values.storefront === storefront)) &&
-    (category === EVERY || values.category === category) &&
-    (region === EVERY || values.region === region) &&
-    (segment === EVERY || values.segment === segment);
+    passes("storefront", values.storefront || DIRECT) &&
+    passes("category", values.category) &&
+    passes("product", values.product) &&
+    passes("region", values.region) &&
+    passes("segment", values.segment);
 }
 
 let rule = 0;
 const filter = (column: string, operator: FilterRule["operator"], value: FilterRule["value"]): FilterRule => ({ id: `report-${(rule += 1)}`, column, operator, value });
+/* The orders of some storefronts, for the Orders table, where a direct sale has none: with it among them, they are the orders of no other storefront. */
+const onStorefronts = (picked: readonly string[]) =>
+  !picked.includes(DIRECT) ? filter("storefront", "isAnyOf", [...picked]) : picked.length === 1 ? filter("storefront", "isEmpty", null) : filter("storefront", "isNoneOf", STOREFRONTS.filter((name) => !picked.includes(name)));
 /** The Orders table's filters for the orders a report counts. */
 function drill(settings: ReportSettings, span: Span | null, more: FilterRule[] = []): FilterRule[] {
-  const { storefront, category, region, segment } = settings;
   const taken = new Set(more.map(({ column }) => column));
   return [
     ...(span && !taken.has("placedOn") ? [filter("placedOn", "between", [`${monthAt(span.from)}-01`, `${monthAt(span.to - 1)}-31`])] : []),
     ...(taken.has("status") ? [] : [filter("status", "isNoneOf", ["Cancelled"])]),
-    ...(storefront === EVERY || taken.has("storefront") ? [] : [storefront === DIRECT ? filter("storefront", "isEmpty", null) : filter("storefront", "isAnyOf", [storefront])]),
-    ...(category === EVERY || taken.has("category") ? [] : [filter("category", "isAnyOf", [category])]),
-    ...(region === EVERY || taken.has("region") ? [] : [filter("region", "isAnyOf", [region])]),
-    ...(segment === EVERY || taken.has("segment") ? [] : [filter("segment", "isAnyOf", [segment])]),
+    ...REPORT_FILTERS.filter((field) => !leavesAll(settings[field]) && !taken.has(field)).map((field) => (field === "storefront" ? onStorefronts(settings.storefront) : filter(field, "isAnyOf", settings[field]))),
     ...more,
   ];
 }
@@ -401,7 +402,7 @@ function profitAndLoss(rows: readonly Row[], settings: ReportSettings): Omit<Rep
           line("net", "Net sales", { kind: "subtotal", filters: orders }),
           line("cost", "Cost of goods", { filters: drill(settings, span, [filter("payment", "isNoneOf", ["Refunded"])]) }),
           line("profit", "Gross profit", { kind: "subtotal" }),
-          line("fees", "Storefront fees", settings.storefront === EVERY ? { filters: drill(settings, span, [filter("storefront", "isNotEmpty", null)]) } : {}),
+          line("fees", "Storefront fees", leavesAll(settings.storefront) ? { filters: drill(settings, span, [filter("storefront", "isNotEmpty", null)]) } : {}),
           line("shipping", "Shipping"),
           ...(filtered ? [] : [...categories.map((category) => line(`spent-${category}`, category)), line("operating", "Operating expenses", { kind: "subtotal" })]),
           line("left", last, { kind: "total" }),

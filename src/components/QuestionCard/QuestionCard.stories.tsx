@@ -103,9 +103,13 @@ export const Default: Story = {
 export const SomethingElse: Story = {
   render: (args) => <Controlled {...args} />,
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Something else' }));
+    const row = await canvas.findByRole('button', { name: 'Something else' });
+    const height = row.offsetHeight;
+    await userEvent.click(row);
     const field = canvas.getByRole('textbox', { name: 'Something else' });
     await expect(field).toHaveFocus();
+    /* The row keeps its shape as it opens, empty or written in. */
+    await expect(field.closest('form')!.offsetHeight).toBe(height);
     await userEvent.type(field, 'Astro{Enter}');
     await expect(args.onValuesChange).toHaveBeenCalledWith([
       { questionId: 'framework', values: [], other: 'Astro' },
@@ -129,6 +133,21 @@ export const MultiSelect: Story = {
     await expect(args.onValuesChange).toHaveBeenCalledWith([
       { questionId: 'surfaces', values: ['components', 'tokens'] },
     ]);
+  },
+};
+
+/** The same row among several answers keeps its shape too, where it ends in a mark rather than Send. */
+export const MultiSelectSomethingElse: Story = {
+  args: { questions: [{ ...SURFACES, other: true }] },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const row = await canvas.findByRole('button', { name: 'Something else' });
+    const height = row.offsetHeight;
+    await userEvent.click(row);
+    const field = canvas.getByRole('textbox', { name: 'Something else' });
+    await expect(field.closest('form')!.offsetHeight).toBe(height);
+    await userEvent.type(field, 'Icons');
+    await expect(field.closest('form')!.offsetHeight).toBe(height);
   },
 };
 

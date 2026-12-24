@@ -5,7 +5,7 @@ import { Popover } from '../Popover/Popover';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { MOTION_HOVER_QUICK_SHOW_DELAY_MS } from '../../tokens/motion';
 import { Input } from '../Input/Input';
-import { ChosenMark } from '../Dropdown/Dropdown';
+import { ChosenMark } from '../Dropdown/ChosenMark';
 import type { AvatarFill } from '../Avatar/avatarFill';
 import { logicalArrowKey, mirrorClass } from '../../behaviors/direction';
 import { useTypeahead } from '../../behaviors/typeahead';

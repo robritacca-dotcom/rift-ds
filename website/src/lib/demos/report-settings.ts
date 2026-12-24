@@ -89,7 +89,9 @@ export const GROUP_IDS = Object.keys(GROUPS) as GroupId[];
 const choices = (rows: Readonly<Record<string, { label: string }>>) => Object.entries(rows).map(([value, { label }]) => ({ value, label }));
 const named = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 const nothing = { value: NONE, label: "None" };
-const every = (label: string) => ({ value: EVERY, label });
+const every = (label: string) => ({ value: EVERY, label, exclusive: true });
+/* A filter: one or more of its choices, or every one. */
+const filterField = (label: string, description: string, all: string, values: readonly string[]) => ({ kind: "choice", multiple: true, label, description, options: [every(all), ...named(values)], optional: true }) as const;
 
 /** The kinds of report: the six that come with the demo, and one built from measures and groups. */
 export const REPORT_IDS = ["profit-and-loss", "receivables-aging", "sales-by-product", "sales-by-storefront", "returns", "delivery-performance"] as const;
@@ -120,10 +122,11 @@ export const REPORT_FIELDS = {
   then: { kind: "choice", label: "Then by", description: "What each line is broken into, or none. Reports by month then something else read down the months.", options: [nothing, ...choices(GROUPS)], optional: true },
   dates: { kind: "choice", label: "Dates", description: "The dates the orders were placed in. A receivables report is as of today, whatever this says.", options: STATS_PERIODS.map(({ id, label }) => ({ value: id as string, label })), optional: true },
   compare: { kind: "choice", label: "Compare with", description: "none, the dates just before (before), or the same dates a year earlier (year).", options: COMPARISONS, optional: true },
-  storefront: { kind: "choice", label: "Storefront", description: `Only what was bought on one storefront, or ${DIRECT} for orders by phone, partner and field.`, options: [every("Every storefront"), ...named([...STOREFRONTS, DIRECT])], optional: true },
-  category: { kind: "choice", label: "Category", description: "Only one product category.", options: [every("Every category"), ...named(Object.keys(CATEGORIES))], optional: true },
-  region: { kind: "choice", label: "Region", description: "Only orders shipped to one region.", options: [every("Every region"), ...named(Object.keys(REGIONS))], optional: true },
-  segment: { kind: "choice", label: "Segment", description: "Only one kind of customer.", options: [every("Every segment"), ...named(SEGMENTS)], optional: true },
+  storefront: filterField("Storefront", `Only what was bought on these storefronts, one or several, or ${DIRECT} for orders by phone, partner and field.`, "Every storefront", [...STOREFRONTS, DIRECT]),
+  category: filterField("Category", "Only these product categories, one or several.", "Every category", Object.keys(CATEGORIES)),
+  product: filterField("Product", "Only these products, one or several.", "Every product", Object.values(CATEGORIES).flatMap(({ products }) => products)),
+  region: filterField("Region", "Only orders shipped to these regions, one or several.", "Every region", Object.keys(REGIONS)),
+  segment: filterField("Segment", "Only these kinds of customer, one or several.", "Every segment", SEGMENTS),
   chart: { kind: "choice", label: "Chart", description: "Whether a chart is drawn over the table.", options: [{ value: "shown", label: "Shown" }, { value: "hidden", label: "Hidden" }], optional: true },
   naming: { kind: "choice", label: "Suggested name", description: "How a report nobody has named is named from its settings: short, or with its dates.", options: [{ value: "short", label: "Short" }, { value: "dated", label: "With its dates" }], optional: true },
 } as const satisfies ParamSpec;
@@ -155,16 +158,18 @@ export interface ReportSettings {
   then: GroupId | typeof NONE;
   dates: string;
   compare: "none" | "before" | "year";
-  storefront: string;
-  category: string;
-  region: string;
-  segment: string;
+  storefront: string[];
+  category: string[];
+  product: string[];
+  region: string[];
+  segment: string[];
   chart: "shown" | "hidden";
   naming: "short" | "dated";
 }
 
 /** The filters, which narrow the orders any report counts. */
-export const REPORT_FILTERS = ["storefront", "category", "region", "segment"] as const satisfies readonly ReportField[];
+export const REPORT_FILTERS = ["storefront", "category", "product", "region", "segment"] as const satisfies readonly ReportField[];
+export type ReportFilter = (typeof REPORT_FILTERS)[number];
 /** What only a custom report takes: a seeded one's lines are its own. */
 export const REPORT_SHAPE = ["measure", "measure2", "measure3", "measure4", "group", "then"] as const satisfies readonly ReportField[];
 /** The reports whose lines are a statement of their own, not groups of orders. */
@@ -173,7 +178,7 @@ export const isStatement = (report: ReportKind) => STATEMENTS.includes(report);
 /** A report of what is owed now: no dates, and nothing to compare it with. */
 export const isAsOfToday = (report: ReportKind) => report === "receivables-aging";
 
-const base: ReportSettings = { report: CUSTOM, measure: "net-sales", measure2: "gross-profit", measure3: "margin", measure4: NONE, group: "category", then: NONE, dates: "3-months", compare: "before", storefront: EVERY, category: EVERY, region: EVERY, segment: EVERY, chart: "shown", naming: "short" };
+const base: ReportSettings = { report: CUSTOM, measure: "net-sales", measure2: "gross-profit", measure3: "margin", measure4: NONE, group: "category", then: NONE, dates: "3-months", compare: "before", storefront: [EVERY], category: [EVERY], product: [EVERY], region: [EVERY], segment: [EVERY], chart: "shown", naming: "short" };
 
 /** How each report opens. */
 export const REPORT_DEFAULTS: Readonly<Record<ReportKind, ReportSettings>> = {
@@ -187,17 +192,30 @@ export const REPORT_DEFAULTS: Readonly<Record<ReportKind, ReportSettings>> = {
 };
 
 const optionsOf = (field: ReportField) => REPORT_FIELDS[field].options as readonly { value: string; label: string }[];
-/** Whether a value is one of a setting's choices. */
-const fits = (field: ReportField, value: unknown): value is string => optionsOf(field).some((option) => option.value === value);
+const isFilter = (field: ReportField): field is ReportFilter => (REPORT_FILTERS as readonly ReportField[]).includes(field);
+/** Whether a filter leaves every record in. */
+export const leavesAll = (picked: readonly string[]) => picked.includes(EVERY);
+/** A filter's picks from a list or a line of them, each once and in its choices' order, or null when one is no choice of its. */
+function picksOf(field: ReportField, given: unknown): string[] | null {
+  const list = (Array.isArray(given) ? given : typeof given === "string" ? given.split(",") : []).map((each) => String(each).trim()).filter(Boolean);
+  const picked = optionsOf(field).map(({ value }) => value).filter((value) => list.includes(value));
+  return picked.length && picked.length === new Set(list).size && !(leavesAll(picked) && picked.length > 1) ? picked : null;
+}
+/** A setting's value, when it is one of its choices. */
+const read = (field: ReportField, value: unknown): string | string[] | null => (isFilter(field) ? picksOf(field, value) : optionsOf(field).some((option) => option.value === value) ? (value as string) : null);
+const fits = (field: ReportField, value: unknown): value is string => read(field, value) !== null;
+const listed = (labels: readonly string[]) => labels.join(", ").replace(/, ([^,]*)$/, " and $1");
 /** A setting's value as a person reads it. */
-export const settingLabel = (field: ReportField, value: unknown) => optionsOf(field).find((option) => option.value === value)?.label ?? String(value);
+export const settingLabel = (field: ReportField, value: unknown): string => (Array.isArray(value) ? listed(value.map((each) => settingLabel(field, each))) : (optionsOf(field).find((option) => option.value === value)?.label ?? String(value)));
+/** Whether two readings of a setting are the same. */
+export const sameSetting = (a: ReportSettings[ReportField], b: ReportSettings[ReportField]) => String(a) === String(b);
 
 /** Settings made whole: what was given over how its report opens, each held to its own choices, and what the report does not take put back. */
 export function reportSettings(given: Values = {}): ReportSettings {
   const report = (fits("report", given.report) ? given.report : CUSTOM) as ReportKind;
   const start = REPORT_DEFAULTS[report];
   const whole = { ...start } as Values;
-  for (const field of REPORT_FIELD_IDS) if (field !== "report" && fits(field, given[field])) whole[field] = given[field];
+  for (const field of REPORT_FIELD_IDS) if (field !== "report") whole[field] = read(field, given[field]) ?? start[field];
   if (report !== CUSTOM) for (const field of REPORT_SHAPE) whole[field] = start[field];
   if (isAsOfToday(report)) Object.assign(whole, { dates: start.dates, compare: NONE });
   /* A custom report asked for one measure has that one, not the opening ones beside it. */
@@ -216,7 +234,7 @@ export function reportProblems(given: Values): string[] {
     if (value === undefined || value === null) return [];
     if (!(name in REPORT_FIELDS)) return [`There is no ${name} setting. The settings are ${REPORT_FIELD_IDS.join(", ")}.`];
     const field = name as ReportField;
-    return fits(field, value) ? [] : [`${field} cannot be ${JSON.stringify(value)}. It is one of ${optionsOf(field).map((option) => option.value).join(", ")}.`];
+    return fits(field, value) ? [] : [`${field} cannot be ${JSON.stringify(value)}. It is ${isFilter(field) ? "one or more" : "one"} of ${optionsOf(field).map((option) => option.value).join(", ")}.`];
   });
   const report = given.report;
   if (fits("report", report) && report !== CUSTOM) {
@@ -238,10 +256,12 @@ export function spreadMeasures(given: Values): Values {
 /* ------------------------------------------------------------ words */
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-const filtersIn = (settings: ReportSettings) => REPORT_FILTERS.filter((field) => settings[field] !== EVERY);
+const filtersIn = (settings: ReportSettings) => REPORT_FILTERS.filter((field) => !leavesAll(settings[field]));
 
+/* The most of a filter's picks a name spells out; past it, how many there are. */
+const NAMED_PICKS = 3;
 /** The filters in force, as a person reads them. */
-export const filterLabels = (settings: ReportSettings) => filtersIn(settings).map((field) => ({ field, label: settingLabel(field, settings[field]) }));
+export const filterLabels = (settings: ReportSettings) => filtersIn(settings).map((field) => ({ field, label: settings[field].length > NAMED_PICKS ? `${settings[field].length} ${GROUPS[field].many}` : settingLabel(field, settings[field]) }));
 
 /** What a report is before its filters and dates: "Profit and loss", "Net sales by region and month". */
 export function reportTitle(settings: ReportSettings): string {
@@ -300,7 +320,7 @@ export function reportAt(path: string): string | null {
 /** A report in one line of text, for the control that opens one: `report=custom; group=region; measure=net-sales`. Only what differs from how it opens is written, and the name a person gave it comes last, since a name can hold anything but markup. */
 export function writeReport(settings: ReportSettings, name?: string | null): string {
   const start = REPORT_DEFAULTS[settings.report];
-  return [`report=${settings.report}`, ...REPORT_FIELD_IDS.filter((field) => field !== "report" && (settings[field] !== start[field] || (settings.report === CUSTOM && field.startsWith("measure")))).map((field) => `${field}=${settings[field]}`), ...(name ? [`name=${name}`] : [])].join("; ");
+  return [`report=${settings.report}`, ...REPORT_FIELD_IDS.filter((field) => field !== "report" && (!sameSetting(settings[field], start[field]) || (settings.report === CUSTOM && field.startsWith("measure")))).map((field) => `${field}=${settings[field]}`), ...(name ? [`name=${name}`] : [])].join("; ");
 }
 
 /** That line read back: the settings, with the name it was given, or what is wrong with it. */

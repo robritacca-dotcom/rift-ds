@@ -5,7 +5,7 @@
  * param, of the kind it declares, so the page asks for exactly what Rift AI's
  * tool and an agent's demo_preview take, checked by the same validator. A
  * choice is a Dropdown, whatever its length, so a list can grow (more people,
- * more services) without the form changing shape; a record a Combobox of the ones the host lists for it, searchable by name
+ * more services) without the form changing shape, with a tick per row where it takes several; a record a Combobox of the ones the host lists for it, searchable by name
  * (`records`, read from the ledger as it stands); a time of day a TimePicker in
  * quarter hours; an amount a CurrencyInput, a number a NumberInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
@@ -59,6 +59,20 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
         const common = { label: kind.label, error: Boolean(errorText), errorText };
         switch (kind.kind) {
           case "choice":
+            if (kind.multiple)
+              return (
+                <Dropdown
+                  key={name}
+                  /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                  size={size}
+                  {...common}
+                  name={name}
+                  multiple
+                  options={kind.options.map((option) => decorate({ ...option }))}
+                  values={Array.isArray(values[name]) ? (values[name] as string[]) : []}
+                  onValuesChange={(value) => set(name, value)}
+                />
+              );
             return (
               <Dropdown
                 key={name}

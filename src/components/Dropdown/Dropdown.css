@@ -244,6 +244,15 @@
   gap: var(--gap-200);
 }
 
+/* With several to choose, the checkbox leads the row and keeps its size. */
+.ds-dropdown__option-box {
+  flex-shrink: 0;
+}
+
+.ds-dropdown__option-content:has(.ds-dropdown__option-box) {
+  gap: var(--gap-200);
+}
+
 .ds-dropdown__option-text {
   display: flex;
   flex-direction: column;
@@ -431,7 +440,7 @@
   padding-inline-start: var(--padding-200);
 }
 
-.ds-dropdown__option:has(.ds-dropdown__option-icon) {
+.ds-dropdown__option:has(.ds-dropdown__option-icon, .ds-dropdown__option-box) {
   padding-inline-start: var(--padding-200);
 }
 

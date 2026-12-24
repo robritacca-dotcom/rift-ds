@@ -172,6 +172,27 @@ export default function DropdownPage() {
         </div>
       </section>
 
+      {/* Several choices */}
+      <section className={styles.section}>
+        <SectionTitle title="Several choices" />
+        <div className={styles.variantRow}>
+          <div className={styles.variantItem}>
+            <Dropdown
+              label="Regions"
+              multiple
+              defaultValues={["europe", "asia"]}
+              options={[
+                { label: "Every region", value: "all", exclusive: true },
+                { label: "Europe", value: "europe" },
+                { label: "Asia Pacific", value: "asia" },
+                { label: "North America", value: "north-america" },
+              ]}
+              helperText="The list stays open while you tick. An exclusive option stands alone."
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Status options */}
       <section className={styles.section}>
         <SectionTitle title="Status options" />

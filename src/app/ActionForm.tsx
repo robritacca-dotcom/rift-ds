@@ -82,6 +82,7 @@ function ParamField(props: FieldProps) {
   const common = { size, name, label: kind.label, error: Boolean(error), errorText: error, required: !kind.optional };
   switch (kind.kind) {
     case 'choice':
+      if (kind.multiple) return <Dropdown {...common} multiple options={[...kind.options]} values={Array.isArray(value) ? value : []} onValuesChange={onValueChange} />;
       return <Dropdown {...common} options={kind.options.map((option) => ({ value: option.value, label: option.label }))} value={typeof value === 'string' ? value : undefined} onValueChange={onValueChange} />;
     case 'amount':
       return <CurrencyInput {...common} currency={currency} value={typeof value === 'string' && value !== '' ? value : null} onValueChange={(next) => onValueChange(next ?? '')} />;

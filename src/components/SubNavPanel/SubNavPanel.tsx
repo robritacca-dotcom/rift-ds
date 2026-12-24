@@ -5,7 +5,7 @@ import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
 import { useAppShellSize, type AppShellSize } from '../../behaviors/AppShellSize';
 import './SubNavPanel.css';
-import { ChosenMark } from '../Dropdown/Dropdown';
+import { ChosenMark } from '../Dropdown/ChosenMark';
 import { IconButton } from '../IconButton/IconButton';
 import { mirrorClass } from '../../behaviors/direction';
 import '../../fonts/material-symbols.css';

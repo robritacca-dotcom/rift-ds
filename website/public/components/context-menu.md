@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { ContextMenu } from 'rift-ds';`
 - Deep import: `import { ContextMenu } from 'rift-ds/components/ContextMenu/ContextMenu';`
 - Rendering: client component (declares 'use client')
-- Size: 8.2 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 4.5 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/context-menu
 - Schema: https://rift-ds.com/schema/components/context-menu.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

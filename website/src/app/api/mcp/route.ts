@@ -56,6 +56,7 @@ import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
+import { REPORT_FILTERS } from "@/lib/demos/report-settings";
 
 /** The bare host, for prose that names the site rather than links it. */
 const SITE_HOST = new URL(SITE_URL).host;
@@ -377,7 +378,8 @@ const handler = createMcpHandler(
               report: z.string().max(40).optional().describe("One that comes with the demo, such as profit-and-loss, or custom"),
               saved: z.string().max(200).optional().describe("A saved report by its name, in place of report"),
               measures: z.array(z.string().max(30)).min(1).max(4).optional().describe("A custom report's measures, the first charted and sorted by"),
-              ...Object.fromEntries(["group", "then", "dates", "compare", "storefront", "category", "region", "segment"].map((name) => [name, z.string().max(40).optional()])),
+              ...Object.fromEntries(["group", "then", "dates", "compare"].map((name) => [name, z.string().max(40).optional()])),
+              ...Object.fromEntries(REPORT_FILTERS.map((name) => [name, z.union([z.string().max(200), z.array(z.string().max(40)).max(40)]).optional()])),
             })
             .optional()
             .describe("Return a report instead of a figure, by its settings, as demo_overview's guide lists them; every figure is worked out from the records as they are now"),

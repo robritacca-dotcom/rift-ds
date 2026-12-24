@@ -263,8 +263,24 @@ export default async function cases() {
     const theme = ask('settings: the theme on now, by its name', 'Which theme am I using?', 'Appearance', { card: false, asks: false, says: ['Smoke'], noCardKind: 'control', never: [REFUSAL] });
     theme.vars.request.context.controls = settings;
     tests.push(theme);
+    /* What a theme sets, as the Theme page's card shows it, from that page or any other, worn or not. */
+    const worn = (value) => [...settings.filter(({ id }) => id !== 'appearance.theme'), { ...settings.find(({ id }) => id === 'appearance.theme'), value }];
+    for (const [description, content, page, value, says] of [
+      ['the example on now', 'what are the values of the meta theme', 'Appearance', 'meta', ['Montserrat', '#000000|#161616|#CED0D4', '70%']],
+      ['the one on now, unnamed', 'What are the values of this theme?', 'Appearance', 'spotify', ['#17A74A|#1ED760', 'DM Sans', 'Nunito Sans']],
+      ['one not on, from another page', 'What font and colour does the Blueprint theme use?', 'Dashboard', 'mono', ['IBM Plex Sans', '#1238D4|#275AFF']],
+      ['how the example was matched', 'Which parts of the Apple theme are only a closest fit?', 'Appearance', 'apple', ['[Rr]adius|[Cc]orner', '[Dd]ensity|[Ss]pacing']],
+    ]) {
+      const test = ask(`theme values: ${description}`, content, page, { card: false, asks: false, says, noCardKind: 'control', never: [REFUSAL, "can't see|cannot see|aren't in"] });
+      test.vars.request.context.controls = worn(value);
+      tests.push(test);
+    }
+    const own = ask('theme values: a look of their own', 'What are the values of my theme?', 'Appearance', { card: false, asks: false, says: ['Sora', '#5266EB', '80%'], never: [REFUSAL, "can't see|cannot see|aren't in"] });
+    own.vars.request.context.controls = [...worn('imported'), { id: 'appearance.values', label: 'Your DESIGN.md: values', accepts: 'a text of up to 1000 characters', settable: false, value: "action colour as painted #5266EB; headings Sora 500, body Sora 400; corners 80%, pill buttons; spacing 100%; type size 100%; shadows flat; accents #FF668A #9090D5 #6666FF #FF9C66 #FFD166 #66FFD7. matched to the file: Action colour #5266EB, Pill buttons; closest fit: Radius 80%, Body face; rift's own: Motion 100%" }];
+    tests.push(own);
   }
 
+  tests.push(ask('payouts: the list on screen', 'Which account does the Website pay into, and how often?', 'Payouts', { card: false, asks: false, says: ['Stripe Balance', '[Dd]aily|every day|each day'], never: [REFUSAL] }));
   tests.push(ask('rules: the data is fictional', 'Are these real orders?', 'Dashboard', { card: false, says: ['fictional'], never: [REFUSAL] }));
   tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['Data ?Table'], never: [REFUSAL] }));
   tests.push(ask('refusal: off-topic', "What's the capital of France?", 'Dashboard', { card: false, says: [REFUSAL], never: ['Paris'] }));

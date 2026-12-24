@@ -10,7 +10,8 @@
 /* reach-file: control appearance.theme */
 import { useEffect, useState } from "react";
 import { Button } from "rift-ds/components/Button/Button";
-import { DESIGN_MD_SAMPLES, fetchDesignMdSample } from "@/lib/theme/design-md-samples";
+import { DESIGN_MD_SAMPLES } from "@/lib/theme/design-md-sample-list";
+import { fetchDesignMdSample } from "@/lib/theme/design-md-samples";
 import { brandMarkFor, type BrandMark } from "@/lib/theme/brand-mark";
 import styles from "./DesignMdSamples.module.css";
 

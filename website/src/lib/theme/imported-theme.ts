@@ -25,13 +25,15 @@ export interface ImportedTheme {
   id: string;
   /** Which example it is, for one that ships with the site; absent on the visitor's own file. */
   sample?: string;
-  /** What the file calls itself. The visitor's own words: shown on the page, never sent to a chat or an agent. */
+  /** What the file calls itself. The visitor's own words: shown on the page, never sent to a chat or an agent, which are told `values` instead. */
   name: string;
   /** The action colour, for its swatch. */
   swatch: string;
   css: string;
   /** Google Fonts stylesheets for its faces. */
   fonts: string[];
+  /** Its values and how they were matched, in words an assistant may read (theme-values.ts): colours, numbers and listed faces, never the file's own text. Absent on a look kept before this was. */
+  values?: string;
   /** The file as it was read, its lever positions and match report: what the card shows and the export is written from. Never its text. */
   source: DesignMdSource;
 }

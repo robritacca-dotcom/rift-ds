@@ -6,7 +6,8 @@ import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar
 import { themeSegments, useThemeSetting } from "@/components/ThemeToggle/ThemeToggle";
 import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
-import { DESIGN_MD_SAMPLES, isDesignMdSample, wearDesignMdSample } from "@/lib/theme/design-md-samples";
+import { DESIGN_MD_SAMPLES, isDesignMdSample } from "@/lib/theme/design-md-sample-list";
+import { wearDesignMdSample } from "@/lib/theme/design-md-samples";
 import { useImportedTheme, wearImportedTheme } from "@/lib/theme/imported-theme";
 import {
   applyBrand,
@@ -141,6 +142,12 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
     /* Never the file's own name: what a control is called reaches the chat and an agent. */
     valueLabel: (value) => (value === "imported" ? "Your DESIGN.md" : value === "custom" ? "Custom" : label([...tiles.map((t) => ({ value: String(t.value), label: String(t.label) })), ...samples.map(({ id, label: name }) => ({ value: id, label: name }))])(value)),
   });
+  /* The values of a look the visitor made, which live in this browser alone; the shipped themes' and the examples' are the server's to tell (lib/demos/rift-reading.ts). */
+  useAppControl(
+    registered && worn && !worn.sample && worn.values
+      ? { id: "appearance.values", label: "Your DESIGN.md: values", does: "What the look read from the reader's own DESIGN.md sets, and how closely each part was matched, as the Theme page's table shows it.", values: { kind: "text", maxLength: 1000 }, value: worn.values }
+      : null,
+  );
   useAppControl(
     registered && worn
       ? {

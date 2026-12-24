@@ -49,6 +49,7 @@ import { demoManifest } from "@/lib/demos/manifest";
 import { ORDERS_CATALOGUE, demoCatalogue } from "@/lib/demos/catalogues";
 import { demoApp } from "@/lib/demos/apps";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
+import { THEMES_TEXT } from "@/lib/demos/rift-reading";
 import { controlsText, isControlId, MAX_CONTROL_VALUE, type ControlReading } from "@/lib/demos/controls";
 import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, resetTableSchemaFor, resetViewOf, setTableSchemaFor, tableViewProblems } from "@/lib/demos/table-capabilities";
 import { STUDIO_TABLES, STUDIO_DRAWN_TABLE_IDS, STUDIO_TABLE_IDS, type StudioTableId } from "@/lib/demos/studio/tables";
@@ -120,7 +121,7 @@ const appPrompt = (demo: string) => {
       "The app you sit in, which you may explain when asked about it, its pages or its controls. Answer from this alone, in a sentence or two (or the list shape when it has several parts), and link a page by its markdown link when it says more.",
       manifestText(visibleManifest(demo)),
       /* The Rift demo's tables prompt describes the orders; Fernwork Studio's prompt lists its own tables. */
-      ...(demo === STUDIO_DEMO ? [] : [RECORDS_PROMPT, TABLES_PROMPT, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
+      ...(demo === STUDIO_DEMO ? [] : [RECORDS_PROMPT, TABLES_PROMPT, `${THEMES_TEXT}\nAsked for a theme's values, list them from here under short labels, in the list shape; a theme's values are never something you cannot see.`, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
     ].join("\n\n"));
   return appPrompts.get(key)!;
 };
@@ -129,7 +130,8 @@ const appPrompt = (demo: string) => {
 function readingsLine(demo: string, onScreen: string[], controls: ControlReading[] | null): string {
   const app = demoApp(demo);
   const lines = visibleManifest(demo)
-    .parts.filter((part) => onScreen.includes(part.id))
+    /* The themes' values are in the standing prompt, for a question from any page. */
+    .parts.filter((part) => onScreen.includes(part.id) && part.id !== "appearance")
     .flatMap((part) => {
       const now = app?.reading?.(part.id, controls);
       return now ? [`- ${part.label}: ${now}`] : [];

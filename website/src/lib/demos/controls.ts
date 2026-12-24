@@ -21,6 +21,8 @@ const MAX_CONTROLS = 120;
 const MAX_REQUESTS = 10;
 /** The longest value a request may carry: a message to the chat is the longest a control takes. */
 export const MAX_CONTROL_VALUE = 500;
+/** The longest value a control is read at: the values of a look made from a DESIGN.md are the longest. */
+export const MAX_CONTROL_READING = 1000;
 /** The control that sends the page's chat a message (rift-ds/chat's ChatProvider registers it): an agent's is kept with its reply in the store. */
 export const CHAT_MESSAGE_CONTROL = "chat.message";
 
@@ -36,7 +38,7 @@ export function sanitiseControls(raw: unknown): ControlReading[] | null {
     if (!entry || typeof entry !== "object") return [];
     const { id, label, accepts, value, settable } = entry as Record<string, unknown>;
     if (!isControlId(id)) return [];
-    return [{ id, label: text(label, 80), accepts: text(accepts, 800), value: text(value, 300), settable: settable === true }];
+    return [{ id, label: text(label, 80), accepts: text(accepts, 800), value: text(value, MAX_CONTROL_READING), settable: settable === true }];
   });
 }
 

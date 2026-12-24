@@ -12,6 +12,8 @@ import { demoLog } from "./log";
 import { demoCatalogue } from "./catalogues";
 import { DEMO_APP_IDS, demoApp } from "./apps";
 import { demoManifest } from "./manifest";
+import { DESIGN_MD_SAMPLES } from "@/lib/theme/design-md-sample-list";
+import { shippedThemeValues } from "@/lib/theme/theme-values";
 import { sanitiseTableContext } from "@/lib/merchant-chat-context";
 
 describe("every demo has its working parts", () => {
@@ -64,5 +66,27 @@ describe("what the Rift demo's figures read now", () => {
     expect(reading("order-kpis", [{ id: "orders.dates", value: "last-month" }])).toMatch(/^Orders by storefront for September 2026/);
     expect(reading("order-page-kpis", [{ id: "orders.storefront", value: "eBay" }])).toContain("eBay orders only");
     expect(reading("no-such-part")).toBeUndefined();
+  });
+
+  it("tells a theme's values, the examples' too, as the Theme page shows them", () => {
+    const themes = reading("appearance")!;
+    for (const { label } of [...shippedThemeValues(), ...DESIGN_MD_SAMPLES]) expect(themes).toContain(`- ${label}`);
+    expect(themes).toContain("Action colour #000000");
+  });
+
+  /* agent-ready.md, rule 1: what a person can read on a page, Rift AI and an agent can too. A part with no reading is a part they are blind to. */
+  it("reads every part a page shows, or says what does", () => {
+    const elsewhere: Record<string, string> = {
+      "activity-log": "the changes, which every message to Rift AI and demo_overview carry",
+      layout: "its three settings, each a control with its value",
+      "report": "the report open on the page, which its control names",
+    };
+    const app = demoApp("rift")!;
+    const blind = demoManifest("rift").parts
+      .map((part) => part.id)
+      .filter((id) => !elsewhere[id] && !app.tables.ids.some((table) => id === `${table}-table`) && !reading(id));
+    expect(blind).toEqual([]);
+    expect(reading("sales-into")).toMatch(/Shopify: .+, into .+Sales paid in by month/);
+    expect(reading("sales-into")).not.toMatch(/undefined|NaN|null/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { controlRequestsOf, controlsText, sanitiseControls } from "./controls";
+import { controlRequestsOf, controlsText, MAX_CONTROL_READING, sanitiseControls } from "./controls";
 
 /* What crosses the wire about the page's controls: held to a shape and a size, never to a list, so a new control needs no change here. */
 describe("the page's controls on the wire", () => {
@@ -19,11 +19,11 @@ describe("the page's controls on the wire", () => {
   });
 
   it("caps a report's length and each field", () => {
-    const many = Array.from({ length: 500 }, (_, index) => ({ id: `c.n${index}`, label: "L".repeat(400), accepts: "", value: "v".repeat(900), settable: true }));
+    const many = Array.from({ length: 500 }, (_, index) => ({ id: `c.n${index}`, label: "L".repeat(400), accepts: "", value: "v".repeat(1900), settable: true }));
     const clean = sanitiseControls(many)!;
     expect(clean.length).toBe(120);
     expect(clean[0].label.length).toBe(80);
-    expect(clean[0].value.length).toBe(300);
+    expect(clean[0].value.length).toBe(MAX_CONTROL_READING);
   });
 
   it("holds an agent's requests to ids and text values", () => {

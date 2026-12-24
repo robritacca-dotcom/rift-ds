@@ -14,6 +14,7 @@ import { MCP_ENDPOINT } from "@/lib/mcp-clients";
 import { brandNameOf, themeFromDesignMd, designMdRejectionText, type DesignMdTheme } from "./design-md";
 import type { ImportedTheme } from "./imported-theme";
 import { presetOverrides, type ThemePreset } from "./presets";
+import { themeMatch, themeValues } from "./theme-values";
 import { buildThemedAgentsMd } from "./theme-export";
 import {
   addSessionFont,
@@ -88,7 +89,7 @@ export async function importDesignMd(file: File): Promise<{ theme: ImportedTheme
   if (t.report.every((row) => row.status === "kept")) return { error: "No colours, type or spacing were found in that file, so the theme is as it was." };
   const id = `imported-${Date.now().toString(36)}`;
   const faces = [t.bodyFont, t.headingFont].flatMap((face) => (face?.option.googleParam ? [googleFontHref(face.option.googleParam)] : []));
-  return { theme: { id, name: brandNameOf(t.title) || source.name, swatch: t.brand ?? DEFAULT_BRAND, css: importedThemeCss(t, id), fonts: [...new Set(faces)], source } };
+  return { theme: { id, name: brandNameOf(t.title) || source.name, swatch: t.brand ?? DEFAULT_BRAND, css: importedThemeCss(t, id), fonts: [...new Set(faces)], values: `${themeValues(presetFrom(t))}. ${themeMatch(t.report)}`, source } };
 }
 
 /** The look as the playground exports one: the agent starter with the theme and its CSS set in. */

@@ -14,21 +14,6 @@
 import { readBrand } from "./brand";
 import { keepImportedTheme, readImported } from "./imported-theme";
 
-export interface DesignMdSample {
-  id: string;
-  label: string;
-  /** Its action colour, for a swatch before the file is read; held to the file by import-design-md.test.ts. */
-  swatch: string;
-}
-
-export const DESIGN_MD_SAMPLES: readonly DesignMdSample[] = [
-  { id: "apple", label: "Apple", swatch: "#0066CC" },
-  { id: "spotify", label: "Spotify", swatch: "#17A74A" },
-  { id: "meta", label: "Meta", swatch: "#000000" },
-];
-
-export const isDesignMdSample = (id: string) => DESIGN_MD_SAMPLES.some((sample) => sample.id === id);
-
 /** A sample as the file a visitor would drop, under the name the brand-mark match reads. Null when it could not be fetched. */
 export async function fetchDesignMdSample(id: string): Promise<File | null> {
   try {

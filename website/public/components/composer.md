@@ -163,13 +163,13 @@ One thing a person can reference: a teammate, a file, a skill.
 type MentionItem = {
   /** Stable identity, unique within its source. */
   id: string;
-  /** The name shown in the menu and written into the text after the trigger character. */
+  /** The name shown in the menu and written after the trigger. */
   label: string;
-  /** A quieter second phrase on the same row: a role, a path, what a skill does. */
+  /** A quieter second phrase on the row: a role, a path. */
   description?: string;
-  /** Leading mark: a Material Symbol name, or any node (an Avatar). Decorative. */
+  /** Leading mark, decorative: a Material Symbol name or any node. */
   icon?: string | React.ReactNode;
-  /** Extra words the filter matches on besides the label. */
+  /** Extra words the filter matches. */
   keywords?: string[];
   /** Listed but not choosable. */
   disabled?: boolean;
@@ -186,7 +186,11 @@ type MentionSource = {
   trigger: string;
   /** The items it offers. */
   items: MentionItem[];
-  /** Accessible name for this source's menu ("People", "Skills"). */
+  /** Finds items for what is typed, spaces included, when `items` would be too long. */
+  search?: (query: string) => MentionItem[];
+  /** Reads an unlisted item off the start of a text. */
+  match?: (text: string) => MentionItem | null | undefined;
+  /** Accessible name for this source's menu. */
   label?: string;
   /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
   button?: { icon?: string | React.ReactNode; label?: string };

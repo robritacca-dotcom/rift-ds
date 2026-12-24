@@ -521,7 +521,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "A widget slot on the welcome screen, under the composer and its\nstarters. It takes any content and keeps its natural height, laid out\nby `widgetsLayout`, so the empty chat reads as a home page rather than\na blank prompt. It leaves\nwith the first message, like the rest of the welcome dressing."
+          "description": "Any content on the welcome screen, under the composer and its starters, laid out by `widgetsLayout`. It leaves with the first message."
         },
         {
           "name": "widgetsLayout",
@@ -1792,7 +1792,7 @@
     },
     "ChatContext": {
       "kind": "interface",
-      "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
+      "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function, called at the send, draws what it returns. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
       "description": "What the chat is looking at, as the composer's context note shows it. One\nobject, so a host whose context follows the reader changes the label, the\nline, the icon, the way back and what each sent message carries together."
     },
     "ChatEvent": {
@@ -1982,7 +1982,7 @@
     },
     "MentionSource": {
       "kind": "type",
-      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
+      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Finds items for what is typed, spaces included, when `items` would be too long. */\n  search?: (query: string) => MentionItem[];\n  /** Reads an unlisted item off the start of a text. */\n  match?: (text: string) => MentionItem | null | undefined;\n  /** Accessible name for this source's menu. */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
       "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
       "refs": [
         "MentionItem"

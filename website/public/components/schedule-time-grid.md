@@ -29,6 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 | step | `number` | no | `15` | The minutes a drag, a press or a key snaps an event to. |
 | defaultMinutes | `number` | no | `30` | How long an event a plain press on empty time makes, in minutes. |
 | scrollToHour | `number` | no | `8` | The hour the grid opens at, with half an hour showing above it so the hour's label reads whole. |
+| hours | `boolean` | no | `true` | Draws the hours. Set `false` for a schedule of whole days (deadlines, deliveries): the days take the grid's height and their events stack in them, a title over two lines and its description under it where there is room. A timed event then leads with its time and moves by whole days, and drawing on empty time is off. |
 | fit | `boolean` | no | `false` | Fills the height its container gives it; otherwise the grid is as tall as the smaller of `48rem` and most of the screen. |
 | openEventId | `string \| null` | no |  | The event whose details are open, by id, for a host that owns it. Pair it with `onOpenEventIdChange`. |
 | defaultOpenEventId | `string \| null` | no | `null` | The event open first, when the grid owns which one is open. |
@@ -113,6 +114,8 @@ interface ScheduleEvent {
   guests?: ScheduleGuest[];
   /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */
   tentative?: boolean;
+  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */
+  locked?: boolean;
 }
 ```
 

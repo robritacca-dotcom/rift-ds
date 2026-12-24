@@ -1107,12 +1107,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "MentionItem": {
         "kind": "type",
-        "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written into the text after the trigger character. */\n  label: string;\n  /** A quieter second phrase on the same row: a role, a path, what a skill does. */\n  description?: string;\n  /** Leading mark: a Material Symbol name, or any node (an Avatar). Decorative. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches on besides the label. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
+        "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written after the trigger. */\n  label: string;\n  /** A quieter second phrase on the row: a role, a path. */\n  description?: string;\n  /** Leading mark, decorative: a Material Symbol name or any node. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
         "description": "One thing a person can reference: a teammate, a file, a skill."
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Finds items for what is typed, spaces included, when `items` would be too long. */\n  search?: (query: string) => MentionItem[];\n  /** Reads an unlisted item off the start of a text. */\n  match?: (text: string) => MentionItem | null | undefined;\n  /** Accessible name for this source's menu. */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"
@@ -2344,12 +2344,12 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "MentionItem": {
         "kind": "type",
-        "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written into the text after the trigger character. */\n  label: string;\n  /** A quieter second phrase on the same row: a role, a path, what a skill does. */\n  description?: string;\n  /** Leading mark: a Material Symbol name, or any node (an Avatar). Decorative. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches on besides the label. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
+        "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written after the trigger. */\n  label: string;\n  /** A quieter second phrase on the row: a role, a path. */\n  description?: string;\n  /** Leading mark, decorative: a Material Symbol name or any node. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
         "description": "One thing a person can reference: a teammate, a file, a skill."
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Finds items for what is typed, spaces included, when `items` would be too long. */\n  search?: (query: string) => MentionItem[];\n  /** Reads an unlisted item off the start of a text. */\n  match?: (text: string) => MentionItem | null | undefined;\n  /** Accessible name for this source's menu. */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"
@@ -2842,7 +2842,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -2904,7 +2904,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -2982,7 +2982,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -3020,7 +3020,8 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       }
     },
     "externalTypes": {
-      "Exclude": "typescript"
+      "Exclude": "typescript",
+      "ReactNode": "react"
     }
   },
   "schedule-month": {
@@ -3054,7 +3055,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -3126,7 +3127,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -3206,7 +3207,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -3325,7 +3326,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ScheduleEvent": {
         "kind": "interface",
-        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+        "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
         "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
         "refs": [
           "DayString",
@@ -4656,7 +4657,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "ChatContext": {
         "kind": "interface",
-        "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
+        "definition": "interface ChatContext {\n  /** What it is called: a page title, \"ORD-1000116\", \"3 orders\", a passage. The note says it, and a sent message's chip names it. */\n  label: string;\n  /** The note's whole line, for a host that words it itself. Defaults to `Looking at “<label>”`. */\n  note?: string;\n  /** The note's icon: a Material Symbol name, or your own element. Defaults to `description`. */\n  icon?: string | ReactNode;\n  /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */\n  onClear?: () => void;\n  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function, called at the send, draws what it returns. A message sent with files keeps its files there instead. */\n  sent?: boolean | (() => ReactNode);\n}",
         "description": "What the chat is looking at, as the composer's context note shows it. One\nobject, so a host whose context follows the reader changes the label, the\nline, the icon, the way back and what each sent message carries together."
       },
       "ChatEvent": {
@@ -4846,7 +4847,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "MentionSource": {
         "kind": "type",
-        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
+        "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Finds items for what is typed, spaces included, when `items` would be too long. */\n  search?: (query: string) => MentionItem[];\n  /** Reads an unlisted item off the start of a text. */\n  match?: (text: string) => MentionItem | null | undefined;\n  /** Accessible name for this source's menu. */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
         "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
         "refs": [
           "MentionItem"

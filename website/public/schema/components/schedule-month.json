@@ -263,7 +263,7 @@
     },
     "ScheduleEvent": {
       "kind": "interface",
-      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n}",
+      "definition": "interface ScheduleEvent {\n  id: string;\n  title: string;\n  /** `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for an all-day event. */\n  start: StampString | DayString;\n  /** End, exclusive: `YYYY-MM-DDTHH:mm`, or for an all-day event the last day, inclusive. */\n  end: StampString | DayString;\n  allDay?: boolean;\n  calendarId: string;\n  /** Overrides the calendar's colour for this one event. */\n  color?: ScheduleColor;\n  location?: string;\n  description?: string;\n  guests?: ScheduleGuest[];\n  /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */\n  tentative?: boolean;\n  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */\n  locked?: boolean;\n}",
       "description": "One event. Times are wall-clock strings; `allDay` events give days only.",
       "refs": [
         "DayString",

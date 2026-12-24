@@ -19262,6 +19262,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "description": "Drawn under the details, past a rule: where the event leads, as a link or a button."
+          },
+          {
             "name": "editLabel",
             "type": "string",
             "required": false,
@@ -19634,6 +19640,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "The hour the grid opens at, with half an hour showing above it so the hour's label reads whole.",
             "defaultValue": "8"
+          },
+          {
+            "name": "hours",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the hours. Set `false` for a schedule of whole days (deadlines,\ndeliveries): the days take the grid's height and their events stack in\nthem, a title over two lines and its description under it where there is\nroom. A timed event then leads with its time and moves by whole days, and\ndrawing on empty time is off.",
+            "defaultValue": "true"
           },
           {
             "name": "fit",
@@ -27880,7 +27893,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "widgets",
             "type": "ReactNode",
             "required": false,
-            "description": "A widget slot on the welcome screen, under the composer and its\nstarters. It takes any content and keeps its natural height, laid out\nby `widgetsLayout`, so the empty chat reads as a home page rather than\na blank prompt. It leaves\nwith the first message, like the rest of the welcome dressing."
+            "description": "Any content on the welcome screen, under the composer and its starters, laid out by `widgetsLayout`. It leaves with the first message."
           },
           {
             "name": "widgetsLayout",

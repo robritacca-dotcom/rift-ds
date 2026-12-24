@@ -78,7 +78,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 | artifactPanelTitle | `string` | no | `'Artifacts'` | The artifact panel's title while nothing is on stage. Defaults to "Artifacts". |
 | artifactEmptyTitle | `string` | no | `'Nothing here yet'` | The artifact panel's empty-state heading. Defaults to "Nothing here yet". |
 | artifactEmptyDescription | `string` | no | `'What the chat makes for you, like a dashboard or a page, opens in this panel.'` | The artifact panel's empty-state description. Defaults to "What the chat makes for you, like a dashboard or a page, opens in this panel." |
-| widgets | `ReactNode` | no |  | A widget slot on the welcome screen, under the composer and its starters. It takes any content and keeps its natural height, laid out by `widgetsLayout`, so the empty chat reads as a home page rather than a blank prompt. It leaves with the first message, like the rest of the welcome dressing. |
+| widgets | `ReactNode` | no |  | Any content on the welcome screen, under the composer and its starters, laid out by `widgetsLayout`. It leaves with the first message. |
 | widgetsLayout | `"scroll" \| "fit"` | no | `'fit'` | How the widget slot takes its room: `fit` keeps the welcome to one viewport, the composer centred and the widgets below it (scrolling if taller than the widget); `scroll` makes the welcome a page whose widgets run on below the fold. |
 | widgetsWidth | `"wide" \| "column"` | no | `'column'` | How wide the widget slot runs. `column` holds it to the composer's bounding box; `wide` lets it run past them, for a dashboard. |
 | disclaimer | `ReactNode` | no | `'Answers may be wrong.'` | The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it. |
@@ -624,7 +624,7 @@ interface ChatContext {
   icon?: string | ReactNode;
   /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */
   onClear?: () => void;
-  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */
+  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function, called at the send, draws what it returns. A message sent with files keeps its files there instead. */
   sent?: boolean | (() => ReactNode);
 }
 ```
@@ -1004,7 +1004,11 @@ type MentionSource = {
   trigger: string;
   /** The items it offers. */
   items: MentionItem[];
-  /** Accessible name for this source's menu ("People", "Skills"). */
+  /** Finds items for what is typed, spaces included, when `items` would be too long. */
+  search?: (query: string) => MentionItem[];
+  /** Reads an unlisted item off the start of a text. */
+  match?: (text: string) => MentionItem | null | undefined;
+  /** Accessible name for this source's menu. */
   label?: string;
   /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */
   button?: { icon?: string | React.ReactNode; label?: string };

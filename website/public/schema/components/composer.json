@@ -402,12 +402,12 @@
     },
     "MentionItem": {
       "kind": "type",
-      "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written into the text after the trigger character. */\n  label: string;\n  /** A quieter second phrase on the same row: a role, a path, what a skill does. */\n  description?: string;\n  /** Leading mark: a Material Symbol name, or any node (an Avatar). Decorative. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches on besides the label. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
+      "definition": "type MentionItem = {\n  /** Stable identity, unique within its source. */\n  id: string;\n  /** The name shown in the menu and written after the trigger. */\n  label: string;\n  /** A quieter second phrase on the row: a role, a path. */\n  description?: string;\n  /** Leading mark, decorative: a Material Symbol name or any node. */\n  icon?: string | React.ReactNode;\n  /** Extra words the filter matches. */\n  keywords?: string[];\n  /** Listed but not choosable. */\n  disabled?: boolean;\n};",
       "description": "One thing a person can reference: a teammate, a file, a skill."
     },
     "MentionSource": {
       "kind": "type",
-      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Accessible name for this source's menu (\"People\", \"Skills\"). */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
+      "definition": "type MentionSource = {\n  /** The single character that opens this source. */\n  trigger: string;\n  /** The items it offers. */\n  items: MentionItem[];\n  /** Finds items for what is typed, spaces included, when `items` would be too long. */\n  search?: (query: string) => MentionItem[];\n  /** Reads an unlisted item off the start of a text. */\n  match?: (text: string) => MentionItem | null | undefined;\n  /** Accessible name for this source's menu. */\n  label?: string;\n  /** A Composer button opening this list with a search; `icon` defaults to the trigger, `label` to the source's. */\n  button?: { icon?: string | React.ReactNode; label?: string };\n};",
       "description": "Everything one trigger character opens: `@` for entities, `/` for skills.",
       "refs": [
         "MentionItem"

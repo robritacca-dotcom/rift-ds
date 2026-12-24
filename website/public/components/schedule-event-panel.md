@@ -31,6 +31,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 | onDelete | `(() => void)` | no |  | Called by the Delete button. Left out, the panel draws no Delete. |
 | onClose | `(() => void)` | no |  | Called by the Close button. Left out, the panel draws no Close (a Popover still closes on Escape and outside presses). |
 | onRespond | `((response: ScheduleResponse) => void)` | no |  | Called with the viewer's reply. Left out, the reply row shows nothing to press. |
+| footer | `ReactNode` | no |  | Drawn under the details, past a rule: where the event leads, as a link or a button. |
 | editLabel | `string` | no | `'Edit event'` | The Edit button's name and tooltip. |
 | duplicateLabel | `string` | no | `'Duplicate event'` | The Duplicate button's name and tooltip. |
 | colorLabel | `string` | no | `'Colour'` | The Colour menu's name and tooltip. |
@@ -124,6 +125,8 @@ interface ScheduleEvent {
   guests?: ScheduleGuest[];
   /** Shown as tentative: a dashed edge, like GanttChart's projected bars. */
   tentative?: boolean;
+  /** Fixed where it is: no drag or key moves, stretches or deletes it, in any view. It still opens. */
+  locked?: boolean;
 }
 ```
 
@@ -183,4 +186,4 @@ A wall-clock moment, `YYYY-MM-DDTHH:mm`.
 type StampString = string;
 ```
 
-Types from other packages: `Exclude` (typescript).
+Types from other packages: `Exclude` (typescript), `ReactNode` (react).

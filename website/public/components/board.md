@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 - Import: `import { Board } from 'rift-ds';`
 - Deep import: `import { Board } from 'rift-ds/components/Board/Board';`
 - Rendering: client component (declares 'use client')
-- Size: 12.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 11.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/board
 - Schema: https://rift-ds.com/schema/components/board.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

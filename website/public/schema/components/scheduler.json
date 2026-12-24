@@ -765,7 +765,7 @@
     "note": "With focus inside it, T goes to today, J or N and K or P step forward and back, C creates an event, and D, X, W, M, Y and A switch views; each view’s own event keys apply."
   },
   "size": {
-    "gzip": 46088
+    "gzip": 45946
   },
   "alternatives": [
     {

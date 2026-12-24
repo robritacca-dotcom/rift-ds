@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 - Import: `import { ScheduleEventPanel } from 'rift-ds';`
 - Deep import: `import { ScheduleEventPanel } from 'rift-ds/components/ScheduleEventPanel/ScheduleEventPanel';`
 - Rendering: client component (declares 'use client')
-- Size: 13.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 13.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/schedule-event-panel
 - Schema: https://rift-ds.com/schema/components/schedule-event-panel.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

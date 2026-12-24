@@ -29,6 +29,13 @@
  * A file whose every press is one of the last two says it once, in
  * `/* reach-file: … *\/` or `/* person-only-file: <reason> *\/`.
  *
+ * And every button on a chat card is something the reader says (design.md, "The
+ * action cycle", step 1). In the files that draw the demos' chat cards (CARDS
+ * below), a pressable element in the foot of an ActionCard, a MessageCard or a
+ * ChatReceipt is a `CardAction` (templates/MerchantSales/cardPress.tsx), which
+ * sends the press as the reader's message, or says how it is said:
+ * `/* says: once it is named *\/`.
+ *
  * Not looked at: `onOpenChange` and `onClose`, and a button whose whole
  * handler is one of them (closing what an opener opened); handlers passed to
  * the demo's own components, which are read where they land on a control; and
@@ -147,8 +154,44 @@ for (const file of files) {
   visit(source);
 }
 
+/* The chat's cards: whatever is pressed in a card's foot, written there or in a constant the foot shows. */
+const CARDS = [...walk(site('components', 'demos'), isSource), ...walk(site('components', 'templates', 'MerchantSales'), isSource)].filter((file) => /<(ActionCard|MessageCard|ChatReceipt)\b/.test(read(file)));
+const CARD = /^(ActionCard|MessageCard|ChatReceipt)$/;
+const SAYS = /\/\*\s*says:\s*([^*]{12,}?)\s*\*\//;
+let cardPresses = 0;
+for (const file of CARDS) {
+  const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const constants = new Map();
+  const seen = new Set();
+  const collect = (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) constants.set(node.name.text, [...(constants.get(node.name.text) ?? []), node.initializer]);
+    ts.forEachChild(node, collect);
+  };
+  collect(source);
+  const foot = (node) => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText();
+      if (tag === 'CardAction') cardPresses += 1;
+      else if (node.attributes.properties.some((one) => ts.isJsxAttribute(one) && (HANDLER.test(one.name.getText()) || one.name.getText() === 'href')) && !SAYS.test(node.getText()))
+        errors.push(`${display(file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: <${tag}> on a chat card is pressed without a word: every press on a card is the reader's own message. Draw it with CardAction (templates/MerchantSales/cardPress.tsx), or say how it is said: /* says: <how> */.`);
+    }
+    if (ts.isIdentifier(node) && constants.has(node.text) && !ts.isJsxAttribute(node.parent)) constants.get(node.text).forEach((made) => (ts.isArrowFunction(made) ? null : foot(made)));
+    ts.forEachChild(node, foot);
+  };
+  const cards = (node) => {
+    if (ts.isJsxElement(node) && CARD.test(node.openingElement.tagName.getText())) node.children.forEach(foot);
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && CARD.test(node.tagName.getText()))
+      for (const one of node.attributes.properties) if (ts.isJsxAttribute(one) && one.name.getText() === 'actions' && one.initializer) foot(one.initializer);
+    ts.forEachChild(node, cards);
+  };
+  cards(source);
+}
+if (!cardPresses) errors.push('No CardAction found on any chat card: this check has lost what it reads.');
+
 finish(
   '✗ Demo reach validation failed:',
   errors,
-  () => `✓ Demo reach: ${looked} presses and settings on the Rift demo are reached by Rift AI and an agent, or marked the person's alone with a reason (${personOnly} marks)`,
+  () => `✓ Demo reach: ${looked} presses and settings on the Rift demo are reached by Rift AI and an agent, or marked the person's alone with a reason (${personOnly} marks); ${cardPresses} card buttons each send the reader's words`,
 );

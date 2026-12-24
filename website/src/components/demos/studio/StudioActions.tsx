@@ -37,6 +37,7 @@ import { demoById } from "@/data/demos";
 import { approvalKey } from "@/lib/demos/engine/permissions";
 import type { AgentAsk } from "@/lib/demos/client";
 import { nextView } from "@/lib/demos/engine/table-change";
+import { CardAction, useSay } from "@/components/templates/MerchantSales/cardPress";
 import { useChatChanges, type ChatRenderers, type OpenPage } from "@/components/templates/MerchantSales/MerchantChat";
 import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
 import { ParamForm } from "../ParamForm";
@@ -58,11 +59,11 @@ const named = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} ${k
 const factsOf = (readout: StudioReadout) => readout.facts.map(([label, value]) => ({ label, value }));
 
 /* The records a change touched: one opens its own page; several, their table filtered to them. */
-function showRecords(openPage: OpenPage | null | undefined, ids: string[]) {
+function showRecords(openPage: OpenPage | null | undefined, ids: string[]): boolean | void {
   if (!openPage || !ids.length) return;
   const { page, column } = kindOf(ids[0]);
   if (ids.length === 1) return openPage(`${STUDIO_PATH}/${page}/${ids[0]}`);
-  openPage(
+  return openPage(
     `${STUDIO_PATH}/${page}`,
     (table) => table.applyView(nextView(table.view, { search: "", filters: [{ column, operator: "isAnyOf", value: ids }], sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })),
     page,
@@ -227,24 +228,6 @@ export function StudioActionDialog({
 
 export type StudioCardData = { id: string; action: StudioActionId; ids: string[]; params: ParamValues; skipped?: Record<string, number>; open?: { title: string; path: string }; /** The reader always allows this action: the card makes the change as it arrives, then shows what changed. */ atOnce?: boolean };
 
-/** Sends a card's press as the reader's message. */
-function useSay() {
-  const { send, streaming } = useChatWidget();
-  /* A press made while the reply carrying this card still arrives waits for it to end: a press is never left unsaid. */
-  const queued = React.useRef<string | null>(null);
-  const say = (text: string) => {
-    if (streaming) queued.current = text;
-    else send(text);
-  };
-  React.useEffect(() => {
-    if (streaming || queued.current === null) return;
-    const text = queued.current;
-    queued.current = null;
-    send(text);
-  }, [streaming, send]);
-  return say;
-}
-
 /**
  * Rift AI's proposal of a studio change, as the library's ActionCard: planned
  * again over the page as it is now, so a change made in between is counted;
@@ -306,7 +289,7 @@ function ChangeCard({ id, action, ids, params, record: asRecord = false, open, a
 
   const goTo =
     open && confirmed && !asRecord && chat?.openPage ? (
-      <Button variant="primary" /* density: compact by design, an action on a chat card */ size="compact" label={`Go to ${open.title}`} onClick={() => (confirmed.ids.length === 1 ? showRecords(chat.openPage, confirmed.ids) : showRecords(chat.openPage, ids))} />
+      <CardAction variant="primary" label={`Go to ${open.title}`} says={`Take me to ${open.title}`} press={() => chat.goTo(open, () => showRecords(chat.openPage, confirmed.ids.length === 1 ? confirmed.ids : ids))} />
     ) : undefined;
 
   return (
@@ -365,7 +348,7 @@ export function StudioActionCard(props: StudioCardData) {
   const { cards } = useStudioRecords();
   const chat = useChatChanges();
   return (
-    <PermissionGate actions={[props.action]} settled={Boolean(cards[props.id])} openPage={chat?.openPage}>
+    <PermissionGate actions={[props.action]} settled={Boolean(cards[props.id])} goTo={chat?.goTo}>
       <ChangeCard {...props} />
     </PermissionGate>
   );

@@ -38,7 +38,7 @@ import { currentRows, LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, STOREFRONT_COLUMN_TEXT,
 import { CHARTS_PROMPT, CHART_TOOL_DESCRIPTION, chartFacts as drawnFacts, type ChartAsk } from "@/lib/demos/engine/chart";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
-import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
+import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitisePressed, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, permissionsFor, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, withEdit, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
 import { normaliseCode, readStore } from "@/lib/demos/store";
@@ -1563,13 +1563,19 @@ const withMentions = (sent: unknown): string | null => {
 };
 
 /* One handler per assistant, alike but for their tools: the page names its assistant from a closed list (MERCHANT_ASSISTANT_NAMES). */
+/* A press on a card is carried out by the page before its message goes (cardPress.tsx), so no tool has anything left to do for it: held here, since a press reads like a request ("Take me back to Orders"). */
+const onceForPress = (tool: ChatTool): ChatTool => ({
+  ...tool,
+  execute: (args, at) => ((contextOf(at) as { pressed?: string | null }).pressed ? JSON.stringify({ done: true, next: "The page already did what the reader pressed. Say so in one short sentence, and call no tool." }) : tool.execute(args, at)),
+});
+
 const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = ASK_READER) => createChatHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
   system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
   sanitiseContext: withMentions,
   contextBlock: (context) => {
-    const { assistant, demo, page, connected, onScreen, focus, also, editedOrders, changes, confirmation, undo, kpis, tables, controls, controlChanges, record, ticked, agentMessage, mentions = null, ...view } = JSON.parse(context) as {
+    const { assistant, demo, page, connected, onScreen, focus, also, editedOrders, changes, confirmation, undo, pressed, kpis, tables, controls, controlChanges, record, ticked, agentMessage, mentions = null, ...view } = JSON.parse(context) as {
       mentions?: SentMentions | null;
       agentMessage: { from: string | null } | null;
       record: { kind: string; id: string } | null;
@@ -1588,6 +1594,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       editedOrders: number;
       confirmation: { action: RiftActionId; count: number; ids: string[]; steps?: { action: RiftActionId; count: number; ids: string[] }[] } | null;
       undo: { action: RiftActionId; count: number; dismissed: boolean } | null;
+      pressed: string | null;
       changes: LoggedChange[];
     };
     /* Whether this demo has the orders (the template and the Rift demo do; Fernwork Studio has records of its own). */
@@ -1671,6 +1678,9 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       ...(demo === STUDIO_DEMO && confirmation
         ? [`The reader's last message is not a request: it is their press on the card you proposed, and this press made the change just now (${confirmedSteps(confirmation).map((step) => `${step.ids.slice(0, 5).join(", ")}: ${catalogue.action(step.action)?.done ?? "changed"}`).join("; then ")}). If you said earlier that it was blocked, that has since been lifted. It is in the changes above because of this press, not from before it. Tell them in one sentence that it is done, as news. Never say it was already done, or that you have not done it again.`]
         : []),
+      ...(pressed
+        ? [`The reader's last message is not a request: it is their press on a button of a card in this chat, and the page has already done it: ${pressed} Say so in one short sentence, with what is there for them now when it is a page. Call no tool, change nothing, and propose nothing.`]
+        : []),
       /* Always allow, pressed on the card, does both. */
       ...(() => {
         const rows = (confirmation && demo ? confirmedSteps(confirmation) : []).flatMap((step) => (demo === STUDIO_DEMO ? STUDIO_ACTIONS[step.action as keyof typeof STUDIO_ACTIONS] : RIFT_ACTIONS[step.action as RiftActionId]) ?? []);
@@ -1698,7 +1708,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
   models: MERCHANT_CHAT_MODELS,
   defaultModel: MERCHANT_DEFAULT_MODEL,
   budgetModel: MERCHANT_BUDGET_MODEL,
-  tools,
+  tools: tools.map(onceForPress),
   /* The package's ask_user tool, with this page's own guidance: a question
      about which orders, period or reading is meant ends in answers to pick,
      and picking one is the reader's next message. It never stands in for a
@@ -1769,14 +1779,14 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
     const passes = Array.isArray(context.passes) ? studio.features.map((feature) => approvalKey.read(feature.id)).filter((key) => (context.passes as unknown[]).includes(key)) : [];
-    const viewer: StudioViewer = { settings, who: "assistant", passes, pressed: Boolean(context.confirmation), said };
+    const viewer: StudioViewer = { settings, who: "assistant", passes, pressed: Boolean(context.confirmation || sanitisePressed(context.pressed)), said };
     return withStudioEvents(events ?? sanitiseStudioEvents(context.records, utcToday()), () => studioHandler(accessOf(STUDIO_DEMO, settings, "assistant"))(request), viewer);
   }
   /* On a demo page paired with a store (lib/demos/store.ts), the store's edits are the ledger's, so an agent's
      changes count too; the page's own copy of them is not trusted. Anywhere else, the edits the page sent. */
   const code = normaliseCode(context.store);
   /* What the reader lets Rift AI do on the demo: the store's word for it once there is one, otherwise the page's, rebuilt from the catalogue. */
-  const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], RIFT_ACTION_IDS), pressed: Boolean(context.confirmation) };
+  const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], RIFT_ACTION_IDS), pressed: Boolean(context.confirmation || sanitisePressed(context.pressed)) };
   const viewing = <T,>(assistant: ActorSettings, run: () => T) => (demo ? withDemoViewer({ ...sent, said: sent.assistant.always ?? [], assistant }, run) : run());
   if (code) {
     try {

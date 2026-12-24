@@ -46,6 +46,8 @@ Each agent has permissions of its own. Only the person changes them, and only a 
 
 A change on Ask first is shown before it is made, from what it was to what it will be. Once made, every change is shown, whoever made it, with Undo. Pressing the card's button is the yes. A typed "yes" never applies anything.
 
+Every button on a card is the person speaking, whether it makes a change, takes one back or only goes to a page. The press is sent as their own message and gets a real reply, which opens with what moved. The app does it first and says so with the message, so the assistant never does it twice.
+
 Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ.
 
 ### 6. Record every action
@@ -146,6 +148,7 @@ How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the
 | 1, everything can be reached | `scripts/validate-demo-reach.mjs`, on every build of the Rift demo; `website/src/lib/demos/apps.test.ts`, for what can be read |
 | 2 and 3, written once, few tools | the action row's type, `website/src/lib/demos/manifest.test.ts`, `website/src/lib/demos/table-capabilities.test.ts` |
 | 4, one permission | `nextActionStep` in `src/chat/permissions.ts`, the one place that decides, and its tests |
+| 5, every press on a card is said | `scripts/validate-demo-reach.mjs`, which refuses a card button that sends no message |
 | 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
 | 7 and 8, where the person is, and asking | `npm run eval:demos` and `npm run eval:merchant` |
 | 9, no written figures | `website/src/lib/demos/chart.test.ts` |

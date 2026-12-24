@@ -16,7 +16,7 @@
 import React from "react";
 import type { ActionPermissions, ActionStep } from "rift-ds/chat/actions";
 import { useTurnAwaiting } from "rift-ds/chat";
-import { Button } from "rift-ds/components/Button/Button";
+import { CardAction, type Pressed } from "@/components/templates/MerchantSales/cardPress";
 import { ActionCard, type ActionCardProps, type ActionCardStep } from "rift-ds/components/ActionCard/ActionCard";
 import { InterruptCard, type InterruptCardOption } from "rift-ds/components/InterruptCard/InterruptCard";
 import { allowQuestion, namesOf, type ActorSettings } from "@/lib/demos/engine/permissions";
@@ -99,7 +99,7 @@ export function PermissionAsk({ id, title, description, words, onAllow, say }: {
  * lifted. Read from the settings as they are, so once lifted there the card becomes the
  * change, to confirm.
  */
-export function PermissionGate({ actions, steps, settled, openPage, children }: { /** What each change does: an action, or every action whose permission it takes. */ actions: readonly (string | readonly string[])[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo. */ openPage: ((path: string) => void) | null | undefined; children: React.ReactNode }) {
+export function PermissionGate({ actions, steps, settled, goTo, children }: { /** What each change does: an action, or every action whose permission it takes. */ actions: readonly (string | readonly string[])[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo, as a card's press does. */ goTo: ((to: { title: string; path: string }, go?: () => boolean | void) => Promise<Pressed>) | null | undefined; children: React.ReactNode }) {
   const gate = useDemoPermissions();
   if (!gate || settled) return children;
   const { step, labelOf, permissionsPath, permissionsTitle } = gate;
@@ -116,7 +116,10 @@ export function PermissionGate({ actions, steps, settled, openPage, children }: 
   const several = steps && actions.length > 1;
   const included = by[at] === held[at] || several ? "" : `It includes ${labelOf(by[at]!)}, which you blocked. `;
   /* Already on that page, only the view moves: a router does not tell the page about a hash. */
-  const open = () => (window.location.pathname === permissionsPath ? openView(ASSISTANT_VIEW) : openPage?.(`${permissionsPath}#${ASSISTANT_VIEW}`));
+  const open = async (): Promise<Pressed> => {
+    const to = { title: permissionsTitle, path: `${permissionsPath}#${ASSISTANT_VIEW}` };
+    return (await goTo?.(to, window.location.pathname === permissionsPath ? () => openView(ASSISTANT_VIEW) : undefined)) ?? { did: "" };
+  };
   return (
     <ActionCard
       status="blocked"
@@ -124,7 +127,7 @@ export function PermissionGate({ actions, steps, settled, openPage, children }: 
       title={!several ? `${labelOf(held[at]!)} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
       detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the ${permissionsTitle} page.`}
       steps={several ? steps.map((one, index) => (by[index] ? { title: one.title, blocked: true } : one)) : undefined}
-      actions={<Button /* reach: tool open_page */ variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label={`Open ${permissionsTitle}`} onClick={open} />}
+      actions={<CardAction label={`Open ${permissionsTitle}`} says={`Open ${permissionsTitle}`} press={open} />}
     />
   );
 }

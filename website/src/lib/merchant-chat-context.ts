@@ -294,6 +294,9 @@ function sanitiseUndo(value: unknown, demo?: string) {
   return { action: action as RiftActionId, count: Math.floor(count), dismissed: dismissed === true };
 }
 
+const MAX_PRESSED = 400;
+export const sanitisePressed = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.replace(/\s+/g, " ").trim().slice(0, MAX_PRESSED) : null);
+
 /* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */
 function sanitiseTicked(value: unknown, demo: string | undefined) {
   if (demo !== "studio") return null;
@@ -447,6 +450,8 @@ export function sanitiseTableContext(value: unknown): string | null {
     changes: sanitiseChanges(view.changes),
     confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
     undo: sanitiseUndo(view.undo, demo?.id),
+    /* What a card's press just did on the page (cardPress.tsx), as one line about the reader; typed words have none. */
+    pressed: sanitisePressed(view.pressed),
     /* The record the reader has open (an order, an invoice, a client), so "this invoice" has a referent; null elsewhere. */
     record: sanitiseRecord(view.record, demo?.id),
     /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */

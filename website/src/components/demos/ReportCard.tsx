@@ -15,7 +15,8 @@ import { useAppControls } from "rift-ds/behaviors/AppControls";
 import { Button } from "rift-ds/components/Button/Button";
 import { MessageCard } from "rift-ds/components/MessageCard/MessageCard";
 import { useToast } from "rift-ds/components/Toast/Toast";
-import { useConfirmChange, type ChatRenderers } from "@/components/templates/MerchantSales/MerchantChat";
+import { CardAction } from "@/components/templates/MerchantSales/cardPress";
+import { useChatChanges, useConfirmChange, type ChatRenderers } from "@/components/templates/MerchantSales/MerchantChat";
 import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { recordIdNamed, reportNameProblem, savingAs, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { CUSTOM, DRAFT, NO_ROOM, UNSAVED_NAME, reportName, reportPath, reportSettings, writeReport, type ReportSettings } from "@/lib/demos/report-settings";
@@ -33,8 +34,14 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
   const router = useRouter();
   const saved = useSavedReports().find((report) => sameReport(report.settings, settings) && (!name || report.name === name));
   const [naming, setNaming] = useState(false);
-  const here = usePathname() === reportPath(saved?.id ?? (settings.report === CUSTOM ? DRAFT : settings.report));
-  const go = () => (saved ? router.push(reportPath(saved.id)) : controls?.set("report.open", writeReport(settings, name)));
+  const chat = useChatChanges();
+  const to = { title: name ?? reportName(settings), path: reportPath(saved?.id ?? (settings.report === CUSTOM ? DRAFT : settings.report)) };
+  const go = () => {
+    if (saved) router.push(to.path);
+    else controls?.set("report.open", writeReport(settings, name));
+    return true;
+  };
+  const here = usePathname() === to.path;
   const save = (as: string) => {
     const free = recordIdNamed("reports", UNSAVED_NAME, edits);
     if (!free) toast({ variant: "info", description: NO_ROOM });
@@ -49,11 +56,11 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
       meta={covers}
       actions={
         <>
-          {here ? null : <Button /* reach: tool open_page */ variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Go to report" onClick={go} />}
+          {here ? null : <CardAction label="Go to report" says="Take me to that report" press={async () => (await chat?.goTo(to, go)) ?? { did: "" }} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (
-            <Button /* reach: action add-report */ variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={askName} />
+            <Button /* reach: action add-report */ /* says: once it is named, in the words of the change it makes */ variant="primary" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark_add" label="Save report" onClick={askName} />
           )}
         </>
       }

@@ -213,7 +213,9 @@ export function StudioDemoProviders({ today, children }: { today: string; childr
       /* A record opens beside the page, from a toast's Show and a chat card's button as from a link. */
       if (!run && openRecord(path)) return;
       if (run && table) setPendingRun({ table, run });
-      if (path !== pathname) router.push(path);
+      if (path === pathname) return;
+      router.push(path);
+      return true;
     },
     [pathname, router, openRecord],
   );

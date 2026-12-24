@@ -314,11 +314,14 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       const plan = planAt(path);
       if (plan) {
         updateCalendar((was) => ({ ...was, open: plan, date: null, hidden: was.hidden.filter((layer) => layer !== "plans") }));
-        if (pathname !== CALENDAR_PATH) router.push(CALENDAR_PATH);
-        return;
+        if (pathname === CALENDAR_PATH) return;
+        router.push(CALENDAR_PATH);
+        return true;
       }
       if (run) setPendingRun({ table, run });
-      if (path !== pathname) router.push(path);
+      if (path === pathname) return;
+      router.push(path);
+      return true;
     },
     [pathname, router, setPendingRun, openRecord],
   );

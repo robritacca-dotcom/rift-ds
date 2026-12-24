@@ -88,5 +88,6 @@ describe("what the Rift demo's figures read now", () => {
     expect(blind).toEqual([]);
     expect(reading("sales-into")).toMatch(/Shopify: .+, into .+Sales paid in by month/);
     expect(reading("sales-into")).not.toMatch(/undefined|NaN|null/);
-  });
+    /* Every part's figures are worked out over the whole ledger, which a busy machine takes its time over. */
+  }, 30_000);
 });

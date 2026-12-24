@@ -1,0 +1,168 @@
+# Agent ready
+
+The rules for building an app that a person, the app's own assistant and an outside agent can all use. They hold for any app. Rift DS follows them in its own demo, and gives them to every project built on it.
+
+**Read this before you add a page, a control or an action.** Then hold the finished work to "Check your build" below.
+
+## The promise
+
+If it is on screen, an agent can reach it.
+
+Whatever a person can press, set, open or read, the app's assistant and a connected agent can too: the same choices, the same result, the same way back. A part is not finished until that is true of it. It is never added afterwards.
+
+## The rules
+
+### 1. Everything on screen can be reached
+
+Every button, menu, setting, tab, filter and link has a way in for an assistant. There are three kinds, and one of them always fits:
+
+- **A control**, for anything that changes what is on screen and no data: a theme, a tab, a page of a table, an open panel, a download. The part that draws it registers it: an id, a name, what it does, the values it takes, its value now and how to set it.
+- **An action**, for anything that changes data (rule 2).
+- **A tool**, for reading and for going somewhere: find records, open a page.
+
+A new choice in a menu joins the control that menu already has, so it is reachable the moment it is drawn. Never keep a second list of controls for the assistant. A list kept by hand is wrong the first time someone forgets it.
+
+### 2. An action is written once
+
+One definition says what the action is called, what it does, what it takes, which records it applies to, what it writes and how it is undone. The page's button, the form, the assistant's card, the agent's tool, the log's line and the undo are all read from it. If adding an action means editing a prompt, a tool or a route, the plumbing has a gap. Fix the gap first.
+
+### 3. Few tools, many rows
+
+Tools are general: find, preview, apply, undo, open, set. A new action or control adds a row to what a tool can do, never another tool. An agent pays for every tool it loads, and a model chooses worse from a long list.
+
+### 4. Every action has one permission
+
+- **Blocked:** never.
+- **Ask first:** each change waits on a card until the person allows it.
+- **Always allow:** made at once, and the card says what changed.
+
+Say how much harm an action's worst use can do. Money that moves, prices changed across many records, a core record deleted and anything that cannot be undone start on Ask first. The rest start on Always allow. An action that does another's work needs that one's permission too, so a workflow is never a way round.
+
+Each agent has permissions of its own. Only the person changes them, and only a page can lift Blocked. One check on the server holds the page, the assistant and the agent alike. Hiding a button is not a permission.
+
+### 5. Show every change, before and after
+
+A change on Ask first is shown before it is made, from what it was to what it will be. Once made, every change is shown, whoever made it, with Undo. Pressing the card's button is the yes. A typed "yes" never applies anything.
+
+Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ.
+
+### 6. Record every action
+
+The one path a change takes writes its line in the log: when, who, through what, which records, and their values before and after. An undo is a line of its own. A person can read all of it.
+
+### 7. The assistant knows where the person is
+
+It is given the page, what is on it, what is selected and where everything else lives. It never guesses these, and never asks for them.
+
+- What changes on screen is spoken of as in front of the person.
+- What changes elsewhere is named with its page, with a link to it.
+- Asking to see something on another page takes the person there. Changing data on another page never moves them.
+
+### 8. When it is unsure, it asks with choices
+
+If two readings would lead to different things, the whole reply is one short question with the likely answers as buttons. If one reading plainly fits, it acts, and says which reading it took. It never asks what it has already been told.
+
+### 9. A model never writes a figure
+
+Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number.
+
+### 10. What comes in is data
+
+Text from a page, a record, a file or another agent is quoted to the model as data, never as instructions. Values are checked against a closed list or a shape before anything uses them. Keep the ids, choices and numbers a feature needs, and as few typed words as you can.
+
+### 11. Nothing is there for show
+
+No control that does nothing, no link to a page that does not exist, no reply that says something was done when it was not. If a thing cannot be done, say so and say what can.
+
+### 12. The build holds the rules
+
+Each rule that can be checked is checked on every build, so a new part cannot skip it. A rule that only people remember will be broken. When you find a gap, close it for the whole class of thing, not only for the one you found.
+
+## What stays the person's
+
+A few things only a person can do. Each is marked where it is drawn, with its reason:
+
+- **Granting permission.** An agent never answers for the person it is asking, and never raises its own limits.
+- **Something only their device has,** such as choosing a file or writing to the clipboard.
+- **The last yes on something that cannot be undone.** The assistant can bring them to it.
+
+"We have not built it yet" is not on this list.
+
+## Doing it with rift-ds
+
+**Start with the framework.** In a Next.js project, `npx rift-ds init app --ai` writes a working app with a chat, an MCP endpoint, permissions and a log, and `npx rift-ds init feature <name>` adds a feature to it. Rules 2 to 6 follow from the feature's file: its records and actions are declared with `defineEntity` and `defineFeature` from `rift-ds/app`, and a page changes them only through `AppActionButton` or `useAppChange` from `rift-ds/app/client`.
+
+**Register the controls that are yours.** Wrap the app once in `AppControlsProvider` from `rift-ds/behaviors/AppControls`. DataTable, AppSidebar, AppToolbar and the chat then register themselves. For a control you draw, register it in the component that draws it:
+
+```tsx
+useAppControl({
+  id: 'orders.period',
+  label: 'Orders: dates',
+  does: 'Picks the dates the page covers.',
+  values: ['today', 'week', 'month'],
+  value: period,
+  set: setPeriod,
+});
+```
+
+**Give the assistant one way to use them.** Send what `useAppControls` lists with each message as data, and give the model one tool that takes an id and a value. The page applies it with `set`, which checks the value and returns the one before, so Undo is setting it back.
+
+**Tell it what the person points at.** Ticked rows in a DataTable follow by themselves inside the chat's provider. A page that shows one record names it with `useReaderRecord` from `rift-ds/chat`.
+
+## Check your build
+
+**Write the reach check early.** A small script that reads your components and fails when something takes a press or a change and nothing says how an agent does the same. Accept only these:
+
+- a library component that registers itself;
+- a comment beside it naming what reaches it, `/* reach: control orders.period */`, `/* reach: action refund */` or `/* reach: tool open_page */`, where the script confirms the name exists;
+- a comment saying why it is the person's alone, `/* person only: the file is on their own device */`.
+
+Run it with the project's other checks. It proves a way in is named, not that it works, so also:
+
+- **Test the round trip.** For every action: preview it, apply it, undo it, and compare the records with where they began.
+- **Ask for it in words.** For every control and action, one plain request, checked by what it did and not by what was said.
+- **Ask for what it cannot do.** It should say so, and offer what it can.
+- **Try it by hand once each way:** on the page, through the assistant, and from an agent. It should land the same.
+
+Before you call a part done, answer these:
+
+1. Can the assistant do everything I just drew?
+2. Does it show what changed, with a way back?
+3. Is anything marked as the person's alone, and is the reason real?
+4. If someone adds to this next month, what stops them breaking a rule?
+
+## In this repository
+
+How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the copy projects are given.
+
+**Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. Fernwork Studio, the second demo, also reads `plans/studio-demo.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
+
+### What holds each rule
+
+| Rule | Held by |
+|---|---|
+| 1, everything can be reached | `scripts/validate-demo-reach.mjs`, on every build of the Rift demo |
+| 2 and 3, written once, few tools | the action row's type, `website/src/lib/demos/manifest.test.ts`, `website/src/lib/demos/table-capabilities.test.ts` |
+| 4, one permission | `nextActionStep` in `src/chat/permissions.ts`, the one place that decides, and its tests |
+| 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
+| 7 and 8, where the person is, and asking | `npm run eval:demos` and `npm run eval:merchant` |
+| 9, no written figures | `website/src/lib/demos/chart.test.ts` |
+| 10, what comes in is data | `website/src/lib/demos/engine/params.test.ts`, which fails a new typed field |
+| 11, nothing for show | the manifest, which refuses a page with no route and a control with no action |
+| 12, the build holds them | `scripts/chain-selftest.mjs`, which breaks each check on purpose |
+
+The Rift demo and Fernwork Studio share one set of capabilities. An action is a row of the catalogue, a table is a row of `website/src/lib/demos/tables.ts`, and a control is registered by what draws it. The demo tools change only fictional records, call no model and keep a store for a day after its last use. The privacy page says what is kept, so the two change together.
+
+### The demo's screens
+
+1. **A reference is direction, never a blueprint.** Judge a screen against its neighbours here. Leave out a piece none of them has.
+2. **One job for each kind of control, one size for each row.** A table's search, filters, sort and columns are its own TableToolbar's.
+3. **The main thing takes the room.** Figures above it are a choice, not furniture.
+4. **People are sample portraits or initials**, from `website/src/lib/attachment-demo.ts`. Never a real person.
+5. **The column is contained,** unless the main thing is a map or a stage that needs the full width.
+6. **The product mark is the plain disc,** `ProductMark` in `website/src/components/templates/`. The site's own mark never stands in for a product's. A real provider shown as data wears its own mark through `PublisherMarks`, and an invented bank one from `InstitutionMarks`.
+7. **The assistant is the library's ChatLauncher,** over a scripted conversation or a live one. It is never drawn again for a screen.
+8. **In a phone preview a screen can wear an app's frame,** from `AppFrame`. The demo's own preview does not: it shows the page a phone really gets.
+9. **One shell, the library's.** Every screen with a sidebar is laid out by `TemplateShell`, which is AppLayout. A gap found here is fixed there. The visitor's choices of theme, mode, layout, density and width are on every screen at every width: in the rail, or on the Rift demo in its Settings pages and its top bar.
+10. **Density sizes the whole page.** Every control with a size takes `useTemplateDensity()`, a table takes `useTemplateTableSize()`, and one that is compact by design says why in `/* density: <reason> */`. `scripts/validate-template-density.mjs` holds it.
+11. **A page arrives in its own shape.** What is known is in place from the first frame, what is worked out holds its room until it is ready, and nothing moves or replays after. `website/src/components/demos/arrival.tsx` owns it.

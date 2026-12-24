@@ -197,6 +197,7 @@ export const AGENT_SKILLS = [
   { role: 'apply-theme', name: 'rift-apply-theme' },
   { role: 'style-audit', name: 'rift-style-audit' },
   { role: 'shader-scene', name: 'rift-shader-scene' },
+  { role: 'agent-ready', name: 'rift-agent-ready' },
 ];
 
 /** The package's bin name (the `npx` entry). */

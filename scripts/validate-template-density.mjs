@@ -10,7 +10,7 @@
  * the page's own controls take it from the screen, which reads
  * `useTemplateDensity()` and passes it as `size`, or, for a DataTable, the
  * pair `useTemplateTableSize()` returns (the table's density is the
- * reader's state too). design.md's Demo screens rule 10 owns the rule.
+ * reader's state too). agent-ready.md, The demo's screens rule 10, owns the rule.
  * A control a screen leaves at its default size stays at the default when
  * the reader picks Compact, and nothing on the page says why.
  *

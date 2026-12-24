@@ -28,7 +28,9 @@
  * breakpoint). Every fact
  * derives from an existing source of truth: the component registry and
  * prop JSDoc via assembleComponentApi(), the token registry, the token
- * CSS (resolved values, through token-values.mjs), the generated preset
+ * CSS (resolved values, through token-values.mjs), the root agent-ready.md
+ * (the agent-ready skill is that file up to its "In this repository"
+ * section, so the rules a consumer gets are the rules this repo keeps), the generated preset
  * stylesheets, the package manifest, and the site origin. The
  * instructional prose is hand-written here, but every token and component
  * it names passes through token() or component(), which throw on a name
@@ -231,6 +233,7 @@ const SUMMARIES = {
   'apply-theme': 'Restyles existing screens onto the tokens and components.',
   'style-audit': "Audits a project's styles for hardcoded values that should be tokens.",
   'shader-scene': 'Writes a WebGL shader scene of your own for the Shader scene component.',
+  'agent-ready': 'The rules for an app a person, its assistant and an outside agent can all use, with a check to run.',
 };
 
 /** One markdown table cell: pipes escaped. */
@@ -412,6 +415,8 @@ A feature is one file, \`features/<name>.ts\`: \`defineEntity\` (its words, its 
 - Permissions are per connection: the app's own assistant (named by \`defineApp\`'s \`assistant\`) and each connected agent has its own, and a new one starts from each action's \`impact\`.
 - A page reads records with \`useAppRecords(kind)\` and runs an action with \`<AppActionButton action records label />\`, both from \`${PACKAGE_NAME}/app/client\`. Never write to the data from a page another way, or the change has no undo and no line in the log.
 - \`server/app.ts\` is the one place that joins the app to a real one: \`person\` (the session), \`data\` (\`read\` and \`write\`), \`store\`, and \`handlers\` for an action your own code must make. Never trust a person, a permission or a confirmation from the request body.
+
+The rules such an app keeps, and how to check them, are the \`${skillName('agent-ready')}\` skill. Read it before adding a page, a control or an action.
 
 All of it is optional: the components, the chat widget over your own transport, and \`createChatHandler\` with your own tools each work without it. ${origin}/docs/ai-actions has the guide.
 
@@ -765,6 +770,22 @@ ${catalogSections.join('\n\n')}
     '',
   ].join('\n');
 
+  /* The rules are written once, in the root agent-ready.md. What follows its
+     "In this repository" heading is about this repo and stays here. */
+  const RULES_END = '\n## In this repository\n';
+  const rules = readFileSync(join(repoRoot, 'agent-ready.md'), 'utf8').replace(/\r\n/g, '\n');
+  if (!rules.includes(RULES_END)) {
+    throw new Error('generate-agent-skill.mjs: agent-ready.md has no "## In this repository" heading, which is where the consumer copy ends.');
+  }
+  const agentReadyMd = [
+    '---',
+    `name: ${skillName('agent-ready')}`,
+    'description: The rules for building an app that a person, its own assistant and an outside agent can all use. Read it before adding a page, a control or an action to an app with an assistant or an MCP endpoint, and use it when asked to make an app agent ready, to check whether an agent can reach everything on screen, or to review an action, a permission or an undo.',
+    '---',
+    '',
+    `${rules.slice(0, rules.indexOf(RULES_END)).trim()}\n`,
+  ].join('\n');
+
   const built = {
     library: [
       { path: 'SKILL.md', content: skillMd },
@@ -774,6 +795,7 @@ ${catalogSections.join('\n\n')}
     'apply-theme': [{ path: 'SKILL.md', content: applyMd }],
     'style-audit': [{ path: 'SKILL.md', content: auditMd }],
     'shader-scene': [{ path: 'SKILL.md', content: sceneMd }],
+    'agent-ready': [{ path: 'SKILL.md', content: agentReadyMd }],
   };
 
   // The table and the builders must agree in both directions.
@@ -918,7 +940,7 @@ npx ${BIN_NAME} init app --ai
 npx ${BIN_NAME} init feature orders
 \`\`\`
 
-The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/ai-actions is the guide.
+The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/ai-actions is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in ${origin}/skill/${skillName('agent-ready')}/SKILL.md. Read them before you add a page, a control or an action.
 
 ## AI chat
 

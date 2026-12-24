@@ -240,20 +240,27 @@ const STORY_MODULES = [
   'src/chat/ChatArtifactPane.tsx',
   'src/chat/demo-artifacts.tsx',
   'website/src/app/playground/views/TypeView.tsx',
+  // The Rift demo's Theme and Layout pages, and the DESIGN.md import they
+  // share with the playground: its refusals and its three example files.
+  'website/src/components/demos/RiftAppearance.tsx',
+  'website/src/components/ThemeSource/DesignMdSamples.tsx',
+  'website/src/lib/theme/design-md-samples.ts',
+  'website/src/lib/theme/import-design-md.ts',
   // The theme rail's control labels and the export dialog's description sit in
   // component files beside the playground's page.tsx, and the export's
   // THEME.md and agent prompt are templates in a lib module: copy a
   // visitor reads, or carries into their own repo, that the page scan
   // never opens.
   'website/src/app/playground/PlaygroundControls.tsx',
-  'website/src/app/playground/ExportThemeDialog.tsx',
+  'website/src/components/ThemeSource/ExportThemeDialog.tsx',
   'website/src/lib/theme/theme-export.ts',
   // The theme-source import: the dropzone's invitation and its states, the
   // source cards' buttons, and the DESIGN.md match report, whose every row
   // note a visitor reads on the stage.
-  'website/src/app/playground/ThemeSourceInvite.tsx',
+  'website/src/components/ThemeSource/ThemeSourceInvite.tsx',
   'website/src/app/playground/ImageThemeDrop.tsx',
-  'website/src/app/playground/DesignMdCard.tsx',
+  'website/src/components/ThemeSource/DesignMdCard.tsx',
+  'website/src/components/ThemeSource/ThemeSourceFrame.tsx',
   'website/src/lib/theme/design-md.ts',
   // The lever words (LEVER_VOCABULARY) print beside each slider in the
   // rail and describe the look in the exported THEME.md.

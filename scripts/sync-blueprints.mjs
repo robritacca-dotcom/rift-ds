@@ -44,6 +44,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  */
 export const FILES = ['CLAUDE.md', 'design.md', 'content-design.md'];
 
+/** Copied the same way, and read on a page of its own instead of /blueprints: agent-ready.md on the demo's /demo/how-it-works/build-rules. */
+export const SHOWN_ELSEWHERE = ['agent-ready.md'];
+
 /** The /blueprints route segment for a spec file. */
 export const blueprintSlug = (name) => name.replace(/\.md$/, '').toLowerCase();
 
@@ -52,7 +55,7 @@ export const blueprintSlug = (name) => name.replace(/\.md$/, '').toLowerCase();
 /** Write the generated files. The chain runner calls this; run alone, the script does. */
 export async function main() {
   let synced = 0;
-  for (const name of FILES) {
+  for (const name of [...FILES, ...SHOWN_ELSEWHERE]) {
     const src = path.join(root, name);
     const dest = path.join(root, 'website', 'public', name);
     const content = fs.readFileSync(src, 'utf-8');
@@ -65,7 +68,7 @@ export async function main() {
   }
 
   if (synced === 0) {
-    console.log(`✓ Blueprints in sync — website/public copies match the root ${FILES.join(', ')}.`);
+    console.log(`✓ Blueprints in sync — website/public copies match the root ${[...FILES, ...SHOWN_ELSEWHERE].join(', ')}.`);
   }
 }
 

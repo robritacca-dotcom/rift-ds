@@ -7,7 +7,11 @@ import { Table } from "rift-ds/components/Table/Table";
 import { PACKAGE_NAME } from "@/config/brand.generated";
 import { blockPreviewPath } from "@/data/blocks";
 import { BlockPreview } from "@/app/blocks/BlockPreview";
+import { AGENT_SKILLS } from "@/data/agent-skills";
 import s from "./page.module.css";
+
+/** The skill the rules ship as. */
+const RULES_SKILL = AGENT_SKILLS.find(({ name }) => name.endsWith("agent-ready"))!.name;
 
 /* The guide to rift-ds/app: declare a feature, and the chat, MCP, permissions and
    the activity log follow. The screens, the live example and the table of cases come
@@ -258,10 +262,25 @@ export default function AiActionsPage() {
           Changes are listed under Today, Yesterday, This week, Last week and so on, the same words
           the Date filter uses. A line opens with who made the change: initials
           for a person, the assistant&apos;s mark, or an outside agent&apos;s own logo. The log is
-          read only, and an undo is a line of its own.
+          read only, and an undo is a line of its own. Press a line to open its facts in a panel beside
+          the page.
         </p>
         <BlockPreview pages={[{ key: "activity", label: "Activity log", src: blockPreviewPath("activity") }]} title="Activity log" />
         <CodeBlock code={`npx ${PACKAGE_NAME} init block activity`} language="bash" showCopy />
+      </section>
+
+      <section id="rules" className={s.section}>
+        <SectionTitle title="Rules to build by" />
+        <p className={s.sectionNote}>
+          An app stays usable by an assistant when each new part keeps the same few rules:
+          everything on screen can be reached, every change is shown with a way back, and a check
+          fails when a part is left out. They are one file, written for your coding agent.{" "}
+          <code>{`npx ${PACKAGE_NAME} init`}</code> installs it as the <code>{RULES_SKILL}</code> skill.
+        </p>
+        <p className={s.sectionNote}>
+          <Link href="/demo/how-it-works/build-rules" className={s.inlineLink}>The build rules</Link> explains
+          each one with the demo it came from, and shows the whole file.
+        </p>
       </section>
 
       <section id="levels" className={s.section}>

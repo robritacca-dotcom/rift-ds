@@ -43,6 +43,7 @@ const sources = [
     'CLAUDE.md',
     'README.md',
     'design.md',
+    'agent-ready.md',
     'content-design.md',
     'SECURITY.md',
     // Non-root instruction docs: CLAUDE.md sends readers to the evals README

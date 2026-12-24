@@ -25,6 +25,8 @@ Every button, menu, setting, tab, filter and link has a way in for an assistant.
 - **An action**, for anything that changes data (rule 2).
 - **A tool**, for reading and for going somewhere: find records, open a page.
 
+What a person can read counts as much as what they can press. A table of values, a chart, a report or a list has a reading: the same facts in words, worked out from the same data the page draws. An assistant that says "I can't see that" about something on screen has found a part nobody gave one.
+
 A new choice in a menu joins the control that menu already has, so it is reachable the moment it is drawn. Never keep a second list of controls for the assistant. A list kept by hand is wrong the first time someone forgets it.
 
 ### 2. An action is written once

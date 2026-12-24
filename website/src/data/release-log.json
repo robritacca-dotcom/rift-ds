@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.62.1",
+      "date": "2026-12-23",
+      "title": "A chat that stays put as the reply arrives",
+      "body": [
+        "A message you send now holds its place at the top of ChatThread and ChatWidget while the reply arrives. Before, it could slip down as the thinking steps folded away and the answer came in. Scrolling still moves the thread as usual, and nothing pulls you back.",
+        "A Button’s icon on MessageCard, ActionCard, InterruptCard and NotificationCenter keeps the button’s own colour. On a primary button it could take the card’s text colour and disappear."
+      ]
+    },
+    {
       "version": "1.62.0",
       "date": "2026-12-23",
       "title": "One permission for each action",

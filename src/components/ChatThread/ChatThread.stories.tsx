@@ -209,3 +209,85 @@ export const FoldOnSendBottomUp: Story = {
   render: () => <FoldingDemo flow="bottom-up" />,
   play: foldingPlay,
 };
+
+/* A sent turn pinned at the top, over a reply whose thinking block folds
+   while its text arrives. The block and the text are sized by the play. */
+const HoldingDemo = () => {
+  const [sent, setSent] = useState(false);
+  return (
+    <div style={stage}>
+      <ChatThread style={{ flex: 1 }}>
+        {EXCHANGES.flatMap(({ q, a }) => [
+          <ChatMessage key={q} role="user">
+            {q}
+          </ChatMessage>,
+          <ChatMessage key={a} role="assistant">
+            {a}
+          </ChatMessage>,
+        ])}
+        {sent && (
+          <ChatMessage role="user" data-testid="pinned">
+            Cancel any unsent order
+          </ChatMessage>
+        )}
+        {sent && (
+          <ChatMessage role="assistant">
+            <div data-testid="thinking" style={{ height: '160px' }}>
+              Looking it up
+            </div>
+            <div data-testid="reply" style={{ height: '0px', overflow: 'hidden' }}>
+              Here they are.
+            </div>
+          </ChatMessage>
+        )}
+      </ChatThread>
+      <Button variant="secondary" size="compact" label="Send" onClick={() => setSent(true)} />
+    </div>
+  );
+};
+
+/**
+ * Regression guard. A reply's thinking block folds as its text lands: the
+ * fold pulls the scroll position up, and the text has filled the room again
+ * before the thread can look, so the thread is no longer at its end. The
+ * sent turn must stay where it was pinned all the same, and a reader who
+ * scrolls away must be left where they went.
+ */
+export const HoldsWhileTheReplyArrives: Story = {
+  render: () => <HoldingDemo />,
+  play: async ({ canvasElement, canvas, userEvent }) => {
+    const thread = canvasElement.querySelector<HTMLElement>('.ds-chat-thread')!;
+    await userEvent.click(await canvas.findByRole('button', { name: 'Send' }));
+    const pinned = await canvas.findByTestId('pinned');
+    const thinking = canvas.getByTestId('thinking');
+    const reply = canvas.getByTestId('reply');
+    const top = () => Math.round(pinned.getBoundingClientRect().top - thread.getBoundingClientRect().top);
+    const inset = parseFloat(getComputedStyle(thread.firstElementChild!).paddingTop);
+    await waitFor(() => expect(Math.abs(top() - inset)).toBeLessThanOrEqual(1), { timeout: 3000 });
+    // The glide's own last steps would put a lost position right by themselves.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    /* The fold laid out, then the text, inside one frame. */
+    const foldThenFill = async (folded: number, filled: number) => {
+      thinking.style.height = `${folded}px`;
+      void thread.scrollTop;
+      reply.style.height = `${filled}px`;
+      await nextFrame();
+      await nextFrame();
+      await nextFrame();
+    };
+    await foldThenFill(20, 220);
+    await expect(Math.abs(top() - inset)).toBeLessThanOrEqual(1);
+
+    /* A reader who scrolls up is left there while the reply goes on. */
+    thread.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, bubbles: true }));
+    thread.scrollTo({ top: thread.scrollTop - 60, behavior: 'instant' });
+    await nextFrame();
+    await nextFrame();
+    const read = thread.scrollTop;
+    reply.style.height = '600px';
+    await nextFrame();
+    await nextFrame();
+    await expect(Math.abs(thread.scrollTop - read)).toBeLessThanOrEqual(1);
+  },
+};

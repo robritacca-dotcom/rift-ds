@@ -9,6 +9,9 @@ import '../../fonts/material-symbols.css';
    scroll to" — the scroll-to-bottom control hides inside it. */
 const JUMP_THRESHOLD_PX = 24;
 
+/* The keys that scroll a focused thread, or move focus to somewhere it scrolls to. */
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab']);
+
 /** Props owned by ChatThread itself — everything else falls through to the root element. */
 type ChatThreadOwnProps = {
   /**
@@ -91,6 +94,14 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
     /* The scroll offset the newest turn is anchored at, kept reachable by
        the spacer for the whole exchange — not just at send time. */
     const anchorTop = useRef<number | null>(null);
+    /* Whether the view is resting on that offset. True from the moment the
+       send's glide arrives until the reader scrolls away, and again when
+       they come back to it. While it is, anything else that moves the
+       position is undone. */
+    const holding = useRef(false);
+    /* Whether the reader has reached for the scroll since the view last
+       rested on the anchor: what tells their scroll from a clamp. */
+    const readerScrolls = useRef(false);
     /* Bottom-up only: whether the view is holding the newest content in
        sight. Let go when the reader scrolls up; taken again at the bottom
        or on send. A ref, read by the observer and the layout effect alike. */
@@ -157,19 +168,22 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
            the browser clamps the scroll POSITION during the same layout pass
            that shrank the content, and a ResizeObserver only runs afterwards.
            So the anchored turn sags by whatever height the content just gave
-           up — most visibly when the reasoning disclosure unmounts at the
-           thinking-to-streaming handoff, taking its row out from under a
-           pinned turn.
+           up: most visibly when the thinking block folds as the reply lands.
 
-           Put the position back as well. Only when the scroll was sitting at
-           the very bottom of the range, which is the signature of a clamp: a
-           reader who scrolled up on purpose is somewhere inside the range,
-           and is left where they are. */
+           Put the position back as well, whenever the view was resting on the
+           anchor. Where it is now cannot say so by itself: a reply that lands
+           in the same frame as the fold has filled the range again by the
+           time this runs, and the clamped position then looks like a reader
+           partway up.
+
+           A reader who left the anchor, or a glide still on its way, is
+           somewhere inside the range and stays there, except at the very
+           bottom of it, which is the signature of a clamp. */
         const top = anchorTop.current;
         const wasClamped =
           top != null &&
           container.scrollTop < top &&
-          container.scrollTop >= container.scrollHeight - container.clientHeight - 1;
+          (holding.current || container.scrollTop >= container.scrollHeight - container.clientHeight - 1);
         sizeSpacer();
         // Instant: this is undoing a jump, not performing one.
         if (top != null && wasClamped) container.scrollTo({ top, behavior: 'instant' });
@@ -181,7 +195,29 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
       });
       observer.observe(container);
       observer.observe(content);
-      return () => observer.disconnect();
+      /* Only an input can say a scroll is the reader's: the scroll event of a
+         clamp looks the same. A press counts on the thread itself, which is
+         its scrollbar, and not on what is in it. */
+      const reach = () => {
+        readerScrolls.current = true;
+      };
+      const reachByPress = (event: PointerEvent) => {
+        if (event.target === container) reach();
+      };
+      const reachByKey = (event: KeyboardEvent) => {
+        if (SCROLL_KEYS.has(event.key)) reach();
+      };
+      container.addEventListener('wheel', reach, { passive: true });
+      container.addEventListener('touchmove', reach, { passive: true });
+      container.addEventListener('pointerdown', reachByPress);
+      container.addEventListener('keydown', reachByKey);
+      return () => {
+        observer.disconnect();
+        container.removeEventListener('wheel', reach);
+        container.removeEventListener('touchmove', reach);
+        container.removeEventListener('pointerdown', reachByPress);
+        container.removeEventListener('keydown', reachByKey);
+      };
     }, []);
 
     const [scrolling, setScrolling] = useState(false);
@@ -241,6 +277,13 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
       if (container.scrollTop < before - 1) container.scrollTo({ top: before, behavior: 'instant' });
     };
 
+    /** A new offset to anchor at, or none: the view rests on it once it arrives there. */
+    const anchorAt = (top: number | null) => {
+      anchorTop.current = top;
+      holding.current = false;
+      readerScrolls.current = false;
+    };
+
     useLayoutEffect(() => {
       const container = scrollRef.current;
       const content = contentRef.current;
@@ -257,7 +300,7 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
       /* Bottom-up has no anchor and no spacer: a new turn lands at the
          bottom, and the view goes to meet it. */
       if (bottomUp) {
-        anchorTop.current = null;
+        anchorAt(null);
         spacer.style.height = '0px';
         if (childCount < previous) {
           container.scrollTo({ top: 0 });
@@ -274,7 +317,7 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
 
       if (childCount < previous) {
         // Conversation reset — collapse the spacer and return to the top.
-        anchorTop.current = null;
+        anchorAt(null);
         spacer.style.height = '0px';
         container.scrollTo({ top: 0 });
         return;
@@ -286,9 +329,10 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
            restores the spacer's clamp protection for a still-live stream. */
         if (childCount > 0 && anchor) {
           const target = Math.max(0, content.offsetHeight - container.clientHeight);
-          anchorTop.current = target;
+          anchorAt(target);
           sizeSpacer();
           container.scrollTo({ top: target, behavior: 'instant' });
+          holding.current = true;
           updateJump();
         }
         return;
@@ -305,7 +349,7 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
            The transition lives in the CSS; reduced motion zeroes it. */
         const target = content.children[0] as HTMLElement | undefined;
         if (!target) return;
-        anchorTop.current = 0;
+        anchorAt(0);
         sizeSpacer();
         const paddingBottom = parseFloat(contentStyle.paddingBottom) || 0;
         const rise = Math.max(
@@ -328,7 +372,7 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
          scroll position upward for the start of the glide — a flash of
          the earlier conversation before the new turn scrolls up. */
       const targetTop = target.offsetTop - paddingTop;
-      anchorTop.current = targetTop;
+      anchorAt(targetTop);
       sizeSpacer();
       // After sizing, so the range reaches back to where the reader was.
       restoreClamp(container);
@@ -346,6 +390,17 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
       onScroll?.(e);
       settledTop.current = e.currentTarget.scrollTop;
+      const top = anchorTop.current;
+      if (top != null) {
+        const past = e.currentTarget.scrollTop - top;
+        if (Math.abs(past) <= 1) {
+          holding.current = true;
+          readerScrolls.current = false;
+        } else if (past > 0 || readerScrolls.current) {
+          // A clamp only ever pulls up, so anything past the anchor is a scroll.
+          holding.current = false;
+        }
+      }
       if (bottomUp) {
         const container = e.currentTarget;
         const atEnd =

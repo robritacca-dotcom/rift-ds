@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.63.0",
+      "date": "2026-12-24",
+      "title": "Menus in the toolbar, pictures on cards",
+      "body": [
+        "An AppToolbar action can open a menu of choices, for a setting picked from the bar, and a bar with more controls than it has room for folds them into its More menu. SelectionCard can show a picture on each option and set them side by side. DropdownMenu, ContextMenu and Menubar now share one set of keys for sub-menus.",
+        "Mention sources take a search, so @ can find a record among thousands, by a name of several words. Schedule events can be locked, a time grid can leave out its hours, and the event panel takes a footer.",
+        "The new rift-agent-ready skill gives coding agents the rules for an app that a person, its assistant and an outside agent all use. npx rift-ds init installs it. The button on a blocked action’s card now sends its label as the person’s message.",
+        "No prop, export or file is removed or renamed."
+      ]
+    },
+    {
       "version": "1.62.1",
       "date": "2026-12-23",
       "title": "A chat that stays put as the reply arrives",

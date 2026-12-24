@@ -258,7 +258,8 @@ export const WithMenusFolded: Story = {
   play: async ({ canvas }) => {
     const bar = canvas.getByRole('group', { name: 'App toolbar' });
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Mode: Dark' })).toBeNull());
-    await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+    // Waited for, since a loaded machine can read the bar before its fold lands. One that never fits still fails.
+    await waitFor(() => expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth));
     await userEvent.click(canvas.getByRole('button', { name: 'More' }));
     await userEvent.click(await within(document.body).findByRole('menuitem', { name: /Mode: Dark/ }));
     // The sub-menu fades in, so wait for it to show.

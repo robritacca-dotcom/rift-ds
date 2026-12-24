@@ -9,7 +9,8 @@
    device stage on the site uses. The phone is drawn as one (PhoneMock), and a block built on
    the app shell wears the iOS dressing in it (BlockPhone). The scale follows
    the stage's width through a ResizeObserver: one state update per resize,
-   never per pointer move. */
+   never per pointer move. A touch-first device runs the page only while the
+   stage crosses the middle of the screen (lib/use-touch-first.ts). */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "rift-ds/components/Button/Button";
@@ -19,6 +20,7 @@ import { FrameShimmer } from "@/components/FrameShimmer/FrameShimmer";
 import { PHONE_SCREEN, PhoneMock } from "@/components/PhoneMock/PhoneMock";
 import { syncFrameTheme } from "@/components/TemplateFrame/TemplateFrame";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
+import { TOUCH_FRAME_MARGIN, useTouchFirst } from "@/lib/use-touch-first";
 import s from "./page.module.css";
 
 const DEVICES = [
@@ -58,6 +60,22 @@ export function BlockPreview({ pages, title }: { pages: BlockPreviewPage[]; titl
     return () => observer.disconnect();
   }, []);
 
+  const touch = useTouchFirst();
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !touch) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setNear(entry.isIntersecting);
+        if (!entry.isIntersecting) setLoaded(null);
+      },
+      { rootMargin: TOUCH_FRAME_MARGIN }
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [touch]);
+
   const phone = device === "phone";
   const dress = useCallback(() => {
     const doc = frameRef.current?.contentDocument;
@@ -79,19 +97,21 @@ export function BlockPreview({ pages, title }: { pages: BlockPreviewPage[]; titl
   const frameKey = `${phone ? "phone" : "wide"} ${src}`;
   const frame = (style: React.CSSProperties) => (
     <>
-      <iframe
-        key={frameKey}
-        ref={frameRef}
-        src={src}
-        title={`${label}, ${device} width`}
-        loading="lazy"
-        className={s.frameDoc}
-        style={style}
-        onLoad={() => {
-          dress();
-          setLoaded(frameKey);
-        }}
-      />
+      {(!touch || near) && (
+        <iframe
+          key={frameKey}
+          ref={frameRef}
+          src={src}
+          title={`${label}, ${device} width`}
+          loading="lazy"
+          className={s.frameDoc}
+          style={style}
+          onLoad={() => {
+            dress();
+            setLoaded(frameKey);
+          }}
+        />
+      )}
       <FrameShimmer loading={loaded !== frameKey} />
     </>
   );

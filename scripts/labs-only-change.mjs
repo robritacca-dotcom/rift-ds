@@ -12,8 +12,8 @@
  * What still runs on the labs path, and why it is enough: lint, the library
  * type check (whose prebuild is the full validate-registry chain, so the
  * corpus, the dependency graph and every source scanner still hold), the
- * drift guard, the website build and its built-HTML checks, and the
- * hydration smoke. `npm run verify:labs` is the local mirror of that path.
+ * drift guard, the website build and its built-HTML checks, the
+ * hydration smoke and the phone frame sweep. `npm run verify:labs` is the local mirror of that path.
  *
  * Two modes:
  *

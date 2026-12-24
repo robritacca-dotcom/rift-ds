@@ -540,6 +540,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Serves the build in a real browser: hydration succeeds and every sampled page shows real content."
       },
       {
+        "name": "validate-phone-frames",
+        "text": "Scrolls every page that can hold a live preview as a phone: never more than one framed app at once, and none left running off screen."
+      },
+      {
         "name": "validate-gestures",
         "text": "Drives every drag grip with a fast pointer flood under CPU throttling, and fails if the page breaks."
       },

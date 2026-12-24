@@ -17,7 +17,8 @@
  *   `npm run verify:site`, the local run, drops those two as well, and the
  *   library's lint and type check with them (the library is untouched by
  *   definition). It keeps the whole validate-registry chain, the website's
- *   lint and build, the built-HTML checks and the hydration smoke. That is
+ *   lint and build, the built-HTML checks, the hydration smoke and the phone
+ *   frame sweep. That is
  *   the `send` skill's quick tier: CI still runs the two sweeps after the
  *   push, beside the deploy, so a break only they catch shows up minutes
  *   after it is live rather than before. The skill's triage step owns the

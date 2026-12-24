@@ -21,4 +21,11 @@ const subscribe = (onChange: () => void) => {
 
 export const isTouchFirst = () => window.matchMedia(TOUCH_FIRST).matches;
 
+/**
+ * The IntersectionObserver margin a touch-first device mounts a live frame by:
+ * the frame that crosses the middle of the screen runs, so two in view never
+ * run together. scripts/validate-phone-frames.mjs holds every page to it.
+ */
+export const TOUCH_FRAME_MARGIN = "-50% 0px";
+
 export const useTouchFirst = () => useSyncExternalStore(subscribe, isTouchFirst, () => false);

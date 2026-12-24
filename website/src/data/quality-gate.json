@@ -167,6 +167,7 @@
     "validate-route-budget": { "group": "verify", "text": "Each page's gzipped scripts, stylesheets and document, and each picture, stay under their ceilings, and no ceiling sits far above its measure." },
     "validate-site-icons": { "group": "verify", "text": "Every icon the built pages draw is in the website's cut of the icon font, and the pages load that cut." },
     "smoke-hydration": { "group": "verify", "text": "Serves the build in a real browser: hydration succeeds and every sampled page shows real content." },
+    "validate-phone-frames": { "group": "verify", "text": "Scrolls every page that can hold a live preview as a phone: never more than one framed app at once, and none left running off screen." },
     "validate-gestures": { "group": "verify", "text": "Drives every drag grip with a fast pointer flood under CPU throttling, and fails if the page breaks." },
     "validate-website-a11y": { "group": "verify", "text": "axe over the served pages in light, dark and forced colours." },
 

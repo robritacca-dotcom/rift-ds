@@ -188,6 +188,11 @@ jobs:
       # unreachable and so failed this job before a single test ran.
       - run: npx playwright install chromium
       - run: node scripts/smoke-hydration.mjs
+      # Scrolls every page that can hold a live frame as a phone would and
+      # fails when more than one app runs at once or one runs on off screen:
+      # on 2026-12-24 /demo ran iOS Safari out of memory with every other
+      # check green, since no desktop browser runs out.
+      - run: node scripts/validate-phone-frames.mjs
       # Drives every drag grip on the served site with a 250Hz pointer flood
       # under CPU throttling and fails on a page error, an empty body or a
       # run of React commits that ends with work still pending. A rendered

@@ -23,7 +23,7 @@ import type React from "react";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
 import { FrameShimmer } from "@/components/FrameShimmer/FrameShimmer";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
-import { useTouchFirst } from "@/lib/use-touch-first";
+import { TOUCH_FRAME_MARGIN, useTouchFirst } from "@/lib/use-touch-first";
 import styles from "./TemplateFrame.module.css";
 
 /* The design viewports a template can be drawn at before scaling into
@@ -114,7 +114,7 @@ export function TemplateFrame({
   const pictured = picture !== undefined;
 
   /* Mount the frame as it nears the viewport (or its scroller's), unless a picture
-     stands in for it. A touch-first device with no picture waits until it is on screen, and releases it once the slide is far again, because that is where
+     stands in for it. A touch-first device with no picture waits until it reaches the middle of the screen, and releases it once the slide is far again, because that is where
      memory is tight; elsewhere a loaded preview stays, so scrolling back
      never shows it reloading. */
   useEffect(() => {
@@ -128,7 +128,7 @@ export function TemplateFrame({
           setLoaded(false);
         }
       },
-      { root: rootRef?.current ?? null, rootMargin: touch ? "0px" : LIVE_MARGIN }
+      { root: rootRef?.current ?? null, rootMargin: touch ? TOUCH_FRAME_MARGIN : LIVE_MARGIN }
     );
     observer.observe(shell);
     return () => observer.disconnect();

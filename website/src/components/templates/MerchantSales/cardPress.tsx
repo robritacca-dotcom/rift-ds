@@ -16,6 +16,21 @@ import { Button, type ButtonProps } from "rift-ds/components/Button/Button";
 /** What a press did, for its reply: `did` tells the model, as a fact about the reader, and `card` opens the reply. */
 export type Pressed = { did: string; card?: { kind: string; data: unknown } };
 
+/** What the last press did, held until the message it sends goes, and told once. */
+export function createPressSlot() {
+  let did: string | null = null;
+  return {
+    put: (next: string) => {
+      did = next;
+    },
+    take: () => {
+      const last = did;
+      did = null;
+      return last;
+    },
+  };
+}
+
 type Presses = { say: (text: string) => void; speak: (text: string, done: Pressed) => void };
 const PressContext = React.createContext<Presses | null>(null);
 

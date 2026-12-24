@@ -49,7 +49,7 @@ import { confirmSequence } from "rift-ds/chat/actions";
 import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from "@/components/demos/permissionGate";
 import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
-import { CardAction, CardPresses, arrivedAt, useSay, type Pressed } from "./cardPress";
+import { CardAction, CardPresses, arrivedAt, createPressSlot, useSay, type Pressed } from "./cardPress";
 import { ChatReceipt } from "./ChatReceipt";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
@@ -764,16 +764,14 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   const stagedReadout = React.useRef<ActionReadout | null>(null);
   const stagedCard = React.useRef<{ kind: string; data: unknown } | null>(null);
   /* What a card's press just did, told with the message it sends (cardPress.tsx). */
-  const pressed = React.useRef<string | null>(null);
-  const takePressed = React.useCallback(() => {
-    const did = pressed.current;
-    pressed.current = null;
-    return did;
-  }, []);
-  const stagePress = React.useCallback((done: Pressed) => {
-    pressed.current = done.did;
-    stagedCard.current = done.card ?? null;
-  }, []);
+  const press = React.useMemo(() => createPressSlot(), []);
+  const stagePress = React.useCallback(
+    (done: Pressed) => {
+      press.put(done.did);
+      stagedCard.current = done.card ?? null;
+    },
+    [press],
+  );
   /* The message going now, when an agent sent it (lib/demos/agentMessage.ts): the request says so, and the reply goes back to the agent. */
   const agentMessage = React.useMemo(() => createAgentMessageSlot(), []);
 
@@ -806,7 +804,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         const host = context?.(said);
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), pressed: takePressed() ?? undefined, store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -922,7 +920,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, takePressed, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const whereNow = React.useCallback((): OpenTarget => ({ title: pageTitle?.() ?? "the page", path: window.location.pathname }), [pageTitle]);
   const changes = React.useMemo(

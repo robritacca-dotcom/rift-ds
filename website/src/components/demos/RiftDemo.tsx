@@ -169,13 +169,13 @@ const sectionsFor = (pages: DemoPage[]) =>
       : {}),
   }));
 
-/** The rail with what a person makes in Reports: the ones saved, after the list of them all. */
-const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof useSavedReports>): AppSidebarSection[] =>
+/** The rail with what a person makes in Reports, after the list of them all: the one being built, by its name (`draft`), while it is not saved, then the ones saved. */
+const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof useSavedReports>, draft: string | null): AppSidebarSection[] =>
   sections.map((section) => ({
     ...section,
     items: section.items.map((item) =>
       item.key === "reports" && item.children
-        ? { ...item, children: [item.children[0], ...saved.map(({ id, name }) => ({ key: id, label: name, group: "Saved", icon: "bookmark", href: reportPath(id) })), ...item.children.slice(1)] }
+        ? { ...item, children: [item.children[0], ...(draft === null ? [] : [{ key: DRAFT, label: draft, group: "Not saved", icon: "edit_note", href: reportPath(DRAFT) }]), ...saved.map(({ id, name }) => ({ key: id, label: name, group: "Saved", icon: "bookmark", href: reportPath(id) })), ...item.children.slice(1)] }
         : item,
     ),
   }));
@@ -475,8 +475,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const permissions = useDemoPermissions()!;
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
-  /* One still being built is not in the list yet, so the way back to it is marked. */
-  const activeSubKey = report === DRAFT ? "reports-index" : report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
+  const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
   const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
@@ -563,6 +562,11 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   });
   const shown = useReport(report ?? DRAFT, reportViews);
   const saved = useSavedReports();
+  /* The panel marks the report on screen: its own row, or the saved one it became while the reader stayed on it. */
+  const activeSubKey = (report ? shown.savedAs : undefined) ?? sectionKey;
+  /* The one being built has a row from the moment it is anything until it is saved. */
+  const draft = useReport(DRAFT, reportViews);
+  const draftName = (report === DRAFT || reportViews[DRAFT]) && !draft.savedAs ? draft.name : null;
   const beforeReport = useRef<string | null>(null);
   /* Any report from anywhere, by its settings: what a report's card (ReportCard.tsx) and an agent's demo_show open one with. */
   useAppControl({
@@ -615,7 +619,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     const changed = Object.keys(edits).some((id) => kindOfId(id) === "storefronts");
     return changed ? listedRecords("storefronts", edits).map(({ values }) => String(values.name)) : STOREFRONTS;
   }, [edits]);
-  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved), [storefronts, pickStorefront, saved]);
+  const sections = useMemo(() => withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, draftName), [storefronts, pickStorefront, saved, draftName]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   /* Closing hands focus back to whatever opened it. */

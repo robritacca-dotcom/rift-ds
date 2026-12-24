@@ -36,6 +36,7 @@ export function useReport(id: string, views: ReportViews) {
     const called = views[id]?.called;
     const changed = !sameReport(settings, opens);
     const missing = isSavedId(id) && !kept;
+    const twin = saved.find((report) => report.id !== id && sameReport(report.settings, settings) && (!called || report.name === called));
     return {
       called,
       settings,
@@ -44,8 +45,10 @@ export function useReport(id: string, views: ReportViews) {
       missing,
       /** Its name where it is listed; a report still being built is "New report" until it is anything. */
       name: called ? called : isSeeded(id) ? reportWords(id).title : (kept?.name ?? (id === DRAFT && !views[id] ? UNSAVED_NAME : reportName(settings))),
-      /** One already saved with these very settings, when this is not it. */
-      twin: called ? undefined : saved.find((report) => report.id !== id && sameReport(report.settings, settings)),
+      /** One already saved with these very settings, when this is not it: under the same name, if this one was given a name. */
+      twin,
+      /** That one, when it is what this became: saved while still on screen, from its card in the chat. */
+      savedAs: views[id] && (called || id === DRAFT) ? twin?.id : undefined,
     };
   }, [id, views, saved]);
 }

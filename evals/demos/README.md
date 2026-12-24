@@ -1,6 +1,6 @@
 # Rift demo assistant eval
 
-The eval for Rift AI, the assistant of the Rift demo and of Fernwork Studio, through the real route
+The eval for Rift AI, the assistant of the Rift demo, through the real route
 (`/api/merchant-chat`). Most of its cases are generated: `cases.mjs` builds
 them from the demo's app manifest, read the way an agent reads it
 (`demo_overview` on the site's MCP endpoint). A page, control or action on
@@ -41,7 +41,7 @@ replies are sampled, so read a failure before calling it a regression.
   run as Rift AI on the Orders page, held to the same expectations
   (`../merchant-chat/assert-merchant.mjs`).
 
-- **Charts on the fly:** a trend, a ranking and a studio table each draw a chart of a kind that suits;
+- **Charts on the fly:** a trend and a ranking each draw a chart of a kind that suits;
   a kind that cannot show the measure is swapped for one that can; a plain figure is said, never drawn.
 - **Where the reader is:** each case is asked from a page, its screen as that
   page's components report it (the manifest's `shows`). "What am I looking

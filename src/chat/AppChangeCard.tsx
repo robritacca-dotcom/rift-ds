@@ -104,7 +104,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
         icon={change.icon}
         status="blocked"
         blockedLabel={words.blocked}
-        actions={path ? <Button variant="secondary" tone="neutral" size="compact" label={words.openPermissions} href={path} onClick={() => say(words.say.openPermissions ?? words.openPermissions)} /> : undefined}
+        actions={path ? <Button variant="secondary" tone="neutral" size="compact" label={words.openPermissions} href={path} onClick={() => say(words.openPermissions)} /> : undefined}
       />
     );
   }

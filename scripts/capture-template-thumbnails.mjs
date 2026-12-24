@@ -28,6 +28,7 @@
  * own scale, so each file is near the size it is shown at rather than a full
  * shot the browser shrinks.
  */
+/* global document */
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';

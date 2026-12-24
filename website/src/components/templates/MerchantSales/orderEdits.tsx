@@ -31,7 +31,10 @@ export type Confirmation = ActionConfirmation<RiftActionId>;
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. The action and how many orders, for the message that says so. */
 export type UndoMark = { action: RiftActionId; count: number; dismissed?: boolean };
 
-export type CardState = { status: "confirmed"; undo: () => void; readout: ActionReadout; /** How it was let through, in a demo. */ answered?: "once" | "always" } | { status: "cancelled" } | { status: "undone" };
+export type CardState = { status: "confirmed"; /** The changes it made, by id: undone anywhere (Activity, the chat, an agent), the card says so. */ changes: string[]; undo: () => void; readout: ActionReadout; /** How it was let through, in a demo. */ answered?: "once" | "always" } | { status: "cancelled" } | { status: "undone" };
+
+/** Takes a change back; `change` is its id. */
+export type ChangeUndo = (() => void) & { change: string };
 
 type EditsValue = {
   edits: OrderEdits;
@@ -41,7 +44,7 @@ type EditsValue = {
   /** An order's values now, edits included. */
   valuesOf: (id: string) => Record<string, unknown> | undefined;
   /** Makes the change and returns its undo. `approved`: how the person let Rift AI use it, for a change made on its card in a demo. */
-  run: (plan: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always", group?: string) => () => void;
+  run: (plan: ActionPlan, source: ChangeLogEntry["source"], approved?: "once" | "always", group?: string) => ChangeUndo;
   getLog: () => ChangeLogEntry[];
   /** The changes and undos made on this page, in order: what a store opened now starts from. */
   getEvents: () => ChangeEvent[];
@@ -97,7 +100,7 @@ const CLOCK_SKEW_MS = 5000;
 
 export function OrderEditsProvider({ children, store }: { children: React.ReactNode; store?: OrderEditsStore }) {
   const [edits, setEditsState] = React.useState<OrderEdits>({});
-  const [cards, setCards] = React.useState<Record<string, CardState>>({});
+  const [held, setCards] = React.useState<Record<string, CardState>>({});
   /* The transport reads the edits at send time, so they ride a ref beside the state the table draws from. */
   const editsRef = React.useRef<OrderEdits>({});
   const setEdits = React.useCallback((next: OrderEdits) => {
@@ -176,13 +179,14 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
       setEdits(applied.edits);
       store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(group ? { group } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
-      return () => {
+      const undo = () => {
         /* Drawn at once and sent, like the change itself, so it holds when the store cannot be reached. */
         setEdits(revertChange(editsRef.current, applied).edits);
         storeRef.current?.undo(id, source);
         logRef.current = [...logRef.current, { id, action: next.action, count: next.ids.length, source, undone: true }];
         setEvents([...eventsRef.current, { kind: "undo", id: newChangeId(), change: id, source, at: Date.now() }]);
       };
+      return Object.assign(undo, { change: id });
     },
     [setEdits, setEvents, store],
   );
@@ -209,6 +213,14 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     setEdits({});
     setCards({});
   }, [setEdits, setEvents]);
+  /* A confirmed card whose changes were all undone somewhere else is undone too, so no card offers to undo them again. */
+  const cards = React.useMemo(() => {
+    const undone = new Set(events.flatMap((event) => (event.kind === "undo" ? [event.change] : [])));
+    if (!undone.size) return held;
+    /* An agent undoes a sequence by its group. */
+    for (const event of events) if (event.kind === "change" && event.group && undone.has(event.group)) undone.add(event.id);
+    return Object.fromEntries(Object.entries(held).map(([id, state]): [string, CardState] => [id, state.status === "confirmed" && state.changes.every((change) => undone.has(change)) ? { status: "undone" } : state]));
+  }, [held, events]);
   const setCard = React.useCallback((id: string, state: CardState) => setCards((current) => ({ ...current, [id]: state })), []);
 
   const value = React.useMemo(

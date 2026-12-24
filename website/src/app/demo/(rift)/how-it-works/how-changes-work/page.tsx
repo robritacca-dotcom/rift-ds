@@ -37,7 +37,7 @@ export default function Page() {
           { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the Permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
           { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports.", aside: <LogPicture /> },
           { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
-          { id: "undo", title: "Undo", text: "An undo, from anywhere, takes back the change it names, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
+          { id: "undo", title: "Undo", text: "Press Undo on the card, or tell Rift AI to undo it. An undo takes back the change you name, or the latest one, and is logged the same way. Anything changed again since is left as it is.", aside: <UndonePicture /> },
         ]}
       />
       <GuideSection id="flow" title="Every path a change can take" lead="The same refund, on each setting. Changes that could do harm, like a refund, start on Ask first. The rest start on Always allow. Nothing starts Blocked.">
@@ -72,6 +72,7 @@ export default function Page() {
         />
         <Prose>
           <p>Rift AI and each agent have settings of their own, so allowing one never allows another.</p>
+          <p>A setting covers every way of making a change. Editing a product to set its price follows Change prices, and editing a storefront to pay into another account follows Choose where sales go. Cancelling a paid order refunds it, so blocking Refund blocks Cancel orders too.</p>
         </Prose>
       </GuideSection>
       <GuideSection id="several" title="Several changes at once" lead="Ask for two or more things in one message, like cancelling an order and changing a price, and you get one card with a section for each, in the order they are made.">

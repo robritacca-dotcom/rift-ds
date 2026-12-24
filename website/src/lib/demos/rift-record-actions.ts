@@ -51,6 +51,9 @@ export const KIND_WORDS: Readonly<Record<CatalogueKind, { one: string; many: str
   reports: { one: "report", many: "reports" },
 };
 
+/** A name as an owner: "eBay's", "Work boots'". */
+export const possessive = (name: string) => `${name}${name.endsWith("s") ? "'" : "'s"}`;
+
 /** The lowest and highest percentage a price can be moved by at once. */
 const PERCENT = { min: -90, max: 500 };
 const PRICE = { min: 0.01, max: 100_000 };
@@ -60,7 +63,7 @@ export const FEATURE_OF: Readonly<Record<CatalogueKind, string>> = { products: "
 
 const gone = (values: Values) => (values.listed ? null : "not in the list");
 
-function row(kind: CatalogueKind, input: { id: RecordActionId; label: string; description: string; done: string; verb: string; icon: string; confirm: (these: string) => string; effect: (count: number) => string; destructive?: boolean; /** High only for money that moves, prices across many, or a record deleted: those start with Require confirm on. */ impact: ActionImpact; params?: ParamSpec; skip?: (values: Values) => string | null; apply: (values: Values, params?: ParamValues) => Values }): RecordAction {
+function row(kind: CatalogueKind, input: { id: RecordActionId; label: string; description: string; done: string; verb: string; icon: string; confirm: (these: string) => string; effect: (count: number) => string; destructive?: boolean; /** High only for money that moves, prices across many, or a record deleted: those start on Ask first. */ impact: ActionImpact; params?: ParamSpec; skip?: (values: Values) => string | null; apply: (values: Values, params?: ParamValues) => Values }): RecordAction {
   const { destructive = false, impact, skip = gone, ...rest } = input;
   return defineAppAction<Values, Values>({ ...rest, skip, entity: kind, needs: { [FEATURE_OF[kind]]: "write" }, impact, risk: destructive ? "destructive" : "safe", undo: "revert" }) as RecordAction;
 }
@@ -118,7 +121,7 @@ const placesOf = (values: Values) => (values.storefronts as string[] | undefined
 
 export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
   "add-product": adding("products", "add-product", "medium", "from your supplier's list"),
-  "edit-product": editing("products", "edit-product", "medium"),
+  "edit-product": { ...editing("products", "edit-product", "medium"), also: (params) => (params.price === undefined ? [] : ["adjust-price"]) },
   "adjust-price": row("products", {
     id: "adjust-price",
     label: "Change prices",
@@ -165,8 +168,8 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
   "add-customer": adding("customers", "add-customer", "low", "from your prospects"),
   "edit-customer": editing("customers", "edit-customer", "medium"),
   "delete-customer": deleting("customers", "delete-customer", "Their past orders stay."),
-  "add-storefront": { ...adding("storefronts", "add-storefront", "medium", "you can connect"), skip: (values) => (values.direct ? "not a storefront" : values.listed ? "already there" : null) },
-  "edit-storefront": editing("storefronts", "edit-storefront", "medium"),
+  "add-storefront": { ...adding("storefronts", "add-storefront", "medium", "you can connect"), also: (params) => (params.into === undefined ? [] : ["route-sales"]), skip: (values) => (values.direct ? "not a storefront" : values.listed ? "already there" : null) },
+  "edit-storefront": { ...editing("storefronts", "edit-storefront", "medium"), also: (params) => (params.into === undefined ? [] : ["route-sales"]) },
   "delete-storefront": deleting("storefronts", "delete-storefront", "Its past orders stay, and products stop selling there."),
   "route-sales": row("storefronts", {
     id: "route-sales",
@@ -257,17 +260,30 @@ export function fieldFacts(kind: CatalogueKind, before: readonly Values[], after
   return changed.map((name) => [labelOf(kind, name), `${span(kind, name, before)} → ${span(kind, name, after)}`]);
 }
 
+/** What was asked for before what came with it. */
+const askedFirst = (kind: CatalogueKind, facts: [string, string][], params: ParamValues) => {
+  const asked = new Set(kind === "reports" ? [] : Object.keys(params).map((name) => labelOf(kind, name)));
+  return [...facts.filter(([label]) => asked.has(label)), ...facts.filter(([label]) => !asked.has(label))];
+};
+
 /** Every field of a record as it is, for one about to be added or deleted. */
 const allFields = (kind: CatalogueKind, values: Values): [string, string][] => kind === "reports" ? reportFacts(reportSettings(values)) : [...Object.keys(CATALOGUE_FIELDS[kind]), ...(kind === "products" ? ["storefronts"] : [])].map((name) => [labelOf(kind, name), fieldText(kind, name, values[name])]);
 
+/** How many of a change's facts the person asked for: every field it edits or a report is saved with, or those an add was given. A card that shortens its facts never drops one of these. */
+export function factsAsked(id: RecordActionId, before: readonly Values[], params: ParamValues = {}): number {
+  const kind = RECORD_ACTIONS[id].entity;
+  if (before.length !== 1 || RECORD_ACTIONS[id].destructive) return 0;
+  return kind === "reports" ? Infinity : Object.keys(CATALOGUE_FIELDS[kind]).filter((name) => params[name] !== undefined).length;
+}
+
 /** What a change to records did, or will do, in facts. */
-export function recordFacts(id: RecordActionId, before: readonly Values[], after: readonly Values[]): [string, string][] {
+export function recordFacts(id: RecordActionId, before: readonly Values[], after: readonly Values[], params: ParamValues = {}): [string, string][] {
   const kind = RECORD_ACTIONS[id].entity;
   if (before.every((values, index) => Boolean(values.listed) === Boolean(after[index].listed))) {
     const facts = fieldFacts(kind, before, after);
     return before.length > SPELLED_OUT ? [[`${KIND_WORDS[kind].many[0].toUpperCase()}${KIND_WORDS[kind].many.slice(1)}`, before.length.toLocaleString("en-US")], ...facts] : before.length > 1 && facts[0]?.[0] !== before[0].name ? [...facts, ["Changed", before.map((values) => values.name).join(", ")]] : facts;
   }
-  return before.length === 1 ? allFields(kind, after[0]) : [["Names", before.map((values) => values.name).slice(0, SPELLED_OUT).join(", ") + (before.length > SPELLED_OUT ? ` and ${before.length - SPELLED_OUT} more` : "")]];
+  return before.length === 1 ? askedFirst(kind, allFields(kind, after[0]), params) : [["Names", before.map((values) => values.name).slice(0, SPELLED_OUT).join(", ") + (before.length > SPELLED_OUT ? ` and ${before.length - SPELLED_OUT} more` : "")]];
 }
 
 /** What a change to records did, as a sentence: "Raised the price of 12 products by 10%". */
@@ -298,7 +314,7 @@ export function recordSummary(id: RecordActionId, before: readonly Values[], aft
   if (facts.length === 1) {
     const name = facts[0];
     const label = labelOf(kind, name).toLowerCase();
-    return before.length === 1 ? `Changed ${which}'s ${label} from ${fieldText(kind, name, before[0][name])} to ${value(name)}` : `Set the ${label} of ${which} to ${value(name)}`;
+    return before.length === 1 ? `Changed ${possessive(which)} ${label} from ${fieldText(kind, name, before[0][name])} to ${value(name)}` : `Set the ${label} of ${which} to ${value(name)}`;
   }
   const labels = facts.map((name) => labelOf(kind, name).toLowerCase());
   return `Updated ${which}${labels.length ? `: ${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}` : ""}`;

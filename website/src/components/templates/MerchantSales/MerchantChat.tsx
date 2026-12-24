@@ -44,11 +44,11 @@ import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabe
 import { newChangeId, useOrderEdits } from "./orderEdits";
 import type { MerchantAssistantName } from "@/lib/merchant-chat-context";
 import type { ParamValues } from "@/lib/demos/engine/params";
-import { RIFT_ACTIONS, countOf, isOrderAction, planOrderSequence, planTitle, whichRecords, readoutFor, recordWord, sequenceSteps, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type ActionStepReadout, type RiftActionId } from "@/lib/order-actions";
+import { RIFT_ACTIONS, countOf, isOrderAction, planOrderSequence, permissionsFor, planTitle, whichRecords, readoutFor, recordWord, sequenceSteps, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type ActionStepReadout, type RiftActionId } from "@/lib/order-actions";
 import { confirmSequence } from "rift-ds/chat/actions";
 import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from "@/components/demos/permissionGate";
-import { standingApproval } from "@/lib/demos/engine/permissions";
+import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
 import { ChatReceipt } from "./ChatReceipt";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
@@ -320,7 +320,7 @@ function useSay() {
 /** How a change on Rift AI's card was let through, where the page keeps permissions; nothing on the template, which has none. */
 function useApproval() {
   const gate = useDemoPermissions();
-  return (action: RiftActionId) => (gate ? (standingApproval(gate.assistant, RIFT_ACTIONS[action]) ?? "once") : undefined);
+  return (action: RiftActionId, params?: ActionPlan["params"]) => (gate ? (permissionsFor(action, params).every((id) => standingApproval(gate.assistant, RIFT_ACTIONS[id])) ? "always" : "once") : undefined);
 }
 
 /** An order change Rift AI proposes, behind what the reader blocked; on the template, the card alone. */
@@ -329,7 +329,7 @@ function OrderActionCard(props: OrderCardData & { record?: boolean }) {
   const changes = useChanges();
   if (props.record) return <OrderChangeCard {...props} />;
   return (
-    <PermissionGate actions={[props.action]} settled={Boolean(cards[props.id])} openPage={changes?.openPage}>
+    <PermissionGate actions={[permissionsFor(props.action, props.params)]} settled={Boolean(cards[props.id])} openPage={changes?.openPage}>
       <OrderChangeCard {...props} />
     </PermissionGate>
   );
@@ -341,7 +341,7 @@ function OrderSequenceCard(props: SequenceCardData) {
   const changes = useChanges();
   const plans = plansOf(props.steps);
   return (
-    <PermissionGate actions={props.steps.map((step) => step.action)} steps={drawnSteps(sequenceSteps(plans, valuesOf, "will"))} settled={Boolean(cards[props.id])} openPage={changes?.openPage}>
+    <PermissionGate actions={props.steps.map((step) => permissionsFor(step.action, step.params))} steps={drawnSteps(sequenceSteps(plans, valuesOf, "will"))} settled={Boolean(cards[props.id])} openPage={changes?.openPage}>
       <OrderStepsCard {...props} />
     </PermissionGate>
   );
@@ -356,6 +356,7 @@ function OrderSequenceCard(props: SequenceCardData) {
  */
 export function useConfirmChange() {
   const approvedFor = useApproval();
+  const gate = useDemoPermissions();
   const { plan, run, valuesOf, setCard, markConfirmation, markUndo } = useOrderEdits();
   const say = useSay();
   const changes = useChanges();
@@ -365,15 +366,17 @@ export function useConfirmChange() {
     if (unsaid && !now.ids.length) return setCard(id, { status: "cancelled" });
     /* Read before the change lands: the readout says what the orders were and what they became. */
     const readout = readoutFor(now, now.ids.map((orderId) => valuesOf(orderId) ?? {}));
-    const undo = run(now, "chat", approvedFor(action));
-    setCard(id, { status: "confirmed", undo, readout, answered: always ? "always" : "once" });
+    const undo = run(now, "chat", approvedFor(action, params));
+    setCard(id, { status: "confirmed", changes: [undo.change], undo, readout, answered: always ? "always" : "once" });
     changes?.showOrders(now.ids);
     if (!unsaid) {
       /* The confirmation is the reader's own message, so the reply answers it, opening with the record. */
       changes?.stageRecord({ id, action, ids, ...(params ? { params } : {}), skipped, ...(open ? { open } : {}) });
       /* The request says this message was confirmed on its card; a typed "yes" never is. */
       markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
-      say(`${RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action))}${always ? `, and always allow ${RIFT_ACTIONS[action].label}` : ""}`);
+      /* Always allow is kept for what asked, which an edit that sets a price is not alone in. */
+      const asked = permissionsFor(action, params).filter((id) => !gate || !standingApproval(gate.assistant, RIFT_ACTIONS[id]));
+      say(`${RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action))}${always ? `, and always allow ${namesOf(asked, (one) => RIFT_ACTIONS[one as RiftActionId].label)}` : ""}`);
     }
     /* The same toast the bar's and an agent's order changes land with (ai-layer principle 8): Show, then Undo, which takes the card's own Undo path. */
     showOrderToast({
@@ -451,7 +454,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
         yes: definition.confirm(whichRecords({ action, ids, params }, ids.map((one) => valuesOf(one) ?? {}))),
         waiting: status === "proposed",
         detail: definition.effect?.(ids.length),
-        action,
+        action: permissionsFor(action, params),
         answered: confirmed?.answered,
         onAlways: () => make({ id, action, ids, params, skipped }, { always: true }),
       })}
@@ -550,8 +553,8 @@ function OrderStepsCard({ id, steps, open, atOnce = false }: SequenceCardData) {
       return index === 0 ? yes : yes.replace(/^Yes, /, "");
     });
     const group = newChangeId();
-    const undos = now.map((plan) => run(plan, "chat", approvedFor(plan.action), group));
-    setCard(id, { status: "confirmed", undo: () => [...undos].reverse().forEach((undo) => undo()), readout, answered: always ? "always" : "once" });
+    const undos = now.map((plan) => run(plan, "chat", approvedFor(plan.action, plan.params), group));
+    setCard(id, { status: "confirmed", changes: undos.map((undo) => undo.change), undo: () => [...undos].reverse().forEach((undo) => undo()), readout, answered: always ? "always" : "once" });
     changes?.showOrders([...new Set(now.flatMap((plan) => plan.ids))]);
     if (!unsaid) {
       changes?.stageReadout(readout);
@@ -589,7 +592,7 @@ function OrderStepsCard({ id, steps, open, atOnce = false }: SequenceCardData) {
           ) : undefined
         }
         icon="playlist_play"
-        {...allowCard({ yes: `Yes, make these ${plans.length} changes`, waiting: status === "proposed", action: steps.map((step) => step.action), answered: confirmed?.answered, onAlways: () => makeAll({ always: true }) })}
+        {...allowCard({ yes: `Yes, make these ${plans.length} changes`, waiting: status === "proposed", action: steps.flatMap((step) => permissionsFor(step.action, step.params)), answered: confirmed?.answered, onAlways: () => makeAll({ always: true }) })}
         undoLabel={made === 1 ? "Undo" : made === 2 ? "Undo both" : "Undo all"}
         {...(atOnce ? { confirmedLabel: "Done" } : {})}
         tone={destructive ? "destructive" : "default"}
@@ -709,7 +712,28 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
   const readOnScreen = useAppContextReader();
   /* The before of a change applied on another page, kept once that page has drawn the table. */
   const befores = React.useRef(new Map<string, TableView>());
-  const { getEdits, getLog, takeConfirmation, takeUndo } = useOrderEdits();
+  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo } = useOrderEdits();
+  /* The latest changes and undos, each named in words, so "undo the price change" can be matched to the one it means. */
+  const loggedChanges = React.useCallback(() => {
+    const events = getEvents();
+    return getLog().slice(-MAX_LOGGED).map((entry) => {
+      const made = events.find((event) => event.kind === "change" && event.id === entry.id);
+      return made?.kind === "change" ? { ...entry, ...(made.group ? { group: made.group } : {}), title: planTitle(made, made.ids.map((id) => valuesOf(id) ?? {})) } : entry;
+    });
+  }, [getEvents, getLog, valuesOf]);
+  /* A change taken back by the words of the chat: undone as its card's own Undo does it, and answered with the same readout. */
+  const undoById = React.useCallback(
+    (id: string): ActionReadout | null => {
+      /* One change, or every one made together on a card, by its group. */
+      const records = [...new Set(getEvents().flatMap((event) => (event.kind === "change" && (event.id === id || event.group === id) ? event.ids : [])))];
+      if (!records.length) return null;
+      const read = () => records.map((record) => valuesOf(record) ?? {});
+      const before = read();
+      undoChange(id, "chat");
+      return undoReadoutFor(before, read());
+    },
+    [getEvents, valuesOf, undoChange],
+  );
   const { toast, dismiss } = useToast();
   const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
   /* Any control on screen, set by its registration with the same toast and Undo an agent's gets (controlChange.tsx). */
@@ -759,7 +783,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         const host = context?.();
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: getLog().slice(-MAX_LOGGED), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -826,6 +850,9 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
             const result = controlChange.apply(control, value, { key, quiet: true });
             if (result.ok) controlLog.push({ key, label: result.control.label, change: controlFact(result).value });
             yield event;
+          } else if (event.type === "card" && event.card.kind === "undo-change") {
+            const readout = undoById((event.card.data as { change: string }).change);
+            if (readout) yield { type: "card", card: { kind: "action-readout", data: readout } };
           } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
             const to = event.card.data as OpenTarget;
             /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
@@ -871,7 +898,7 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, getLog, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, toast, dismiss, undo, storeCode, assistant, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const changes = React.useMemo(
     () => ({

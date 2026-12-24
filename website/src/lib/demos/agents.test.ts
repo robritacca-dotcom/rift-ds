@@ -129,7 +129,7 @@ describe("the Rift demo asks before an agent uses a function", () => {
     await carryPermissions(store, { always: ["fulfil", "everything"], blocked: ["refund", 4] });
     const { permissions } = await demoServerFor(store).state(personOf(store));
     const set = permissions.assistant.map((row) => [row.id, row.permission]);
-    expect(set.slice(0, 3)).toEqual([["fulfil", "always"], ["cancel", "ask"], ["refund", "blocked"]]);
+    expect(set.slice(0, 3)).toEqual([["fulfil", "always"], ["cancel", "blocked"], ["refund", "blocked"]]);
     expect(set).toHaveLength(RIFT_ACTION_IDS.length);
     for (const [id, permission] of set.slice(3)) expect(permission, id).toBe(RIFT_ACTIONS[id as (typeof RIFT_ACTION_IDS)[number]].impact === "high" ? "ask" : "always");
   });

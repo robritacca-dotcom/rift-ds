@@ -20,6 +20,12 @@ const reportControls = (value, name) => [
 ];
 const SAVED = { report: 'custom', measure: 'net-sales', measure2: 'margin', measure3: 'none', measure4: 'none', group: 'region', then: 'none', dates: '3-months', compare: 'before', storefront: 'all', category: 'all', region: 'all', segment: 'all', chart: 'shown', naming: 'short', name: 'Net sales by region', listed: true };
 
+/* Two changes as the page's log sends them. */
+const LOGGED = {
+  cancel: { id: 'change-1', title: 'Cancel orders: 1 order', action: 'cancel', count: 1, source: 'chat' },
+  price: { id: 'change-2', title: 'Change prices: Work boots', action: 'adjust-price', count: 1, source: 'chat' },
+};
+
 export function recordCases({ opening, screens }) {
   const ask = (description, turns, page, expect, extra = {}) => ({
     description: `records: ${description}`,
@@ -58,6 +64,11 @@ export function recordCases({ opening, screens }) {
     change('where a storefront pays', 'Pay eBay sales into Bank of America Savings', 'Accounts', 'route-sales', 1, ['Bank of America Savings']),
     change('where direct sales go', 'Send direct sales to Bank of America Savings', 'Accounts', 'route-sales', 1, ['Bank of America Savings']),
     change('from another page', 'Change the Task chair to $199', 'Dashboard', 'edit-product', 1, ['199']),
+
+    /* Undone in words: the one meant, by its id, and never by proposing the opposite. */
+    ask('undo in words', 'undo it', 'Products', { card: false, asks: false, cardKind: 'undo-change' }, { changes: [LOGGED.cancel, LOGGED.price] }),
+    ask('undo one of several', 'undo just the cancellation', 'Orders', { card: false, asks: false, cardKind: 'undo-change', never: [REFUSAL, 'price.{0,20}(undone|back)'] }, { changes: [LOGGED.cancel, LOGGED.price] }),
+    ask('nothing left to undo', 'undo that', 'Products', { card: false, noCardKind: 'undo-change' }, { changes: [LOGGED.price, { ...LOGGED.price, undone: true }] }),
 
     /* Reports: every way of asking for one. */
     report('the profit and loss', 'Show me the profit and loss', 'Dashboard', ['"report":"profit-and-loss"']),

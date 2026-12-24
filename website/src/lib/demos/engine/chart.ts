@@ -161,6 +161,8 @@ export interface ChartRules {
   leaveOut?: { measures: readonly string[]; column: string; values: readonly string[]; note: string; included: string };
   /** What a yes or no column's rate is a share of, when not every row has its answer yet (an order not delivered is neither on time nor late). */
   rates?: { of: string; column: string; values: readonly string[]; note: string };
+  /** What a column left empty is called, where that means something (an order bought on no storefront is a direct sale). */
+  blanks?: Readonly<Record<string, string>>;
   /** The stages of a status column in order, and which stage any other status had reached, for a funnel. */
   stages?: { column: string; order: readonly string[]; reached?: Readonly<Record<string, string>> };
 }
@@ -379,7 +381,7 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
 
   /* The groups. */
   const key = ask.group_by ?? "";
-  const text = (column: string, raw: unknown) => (raw == null || raw === "" ? NONE : typeof raw === "boolean" ? (raw ? "Yes" : "No") : (columns.get(column)?.options?.find((option) => option.value === raw)?.label ?? String(raw)));
+  const text = (column: string, raw: unknown) => (raw == null || raw === "" ? (source.rules?.blanks?.[column] ?? NONE) : typeof raw === "boolean" ? (raw ? "Yes" : "No") : (columns.get(column)?.options?.find((option) => option.value === raw)?.label ?? String(raw)));
   const groupBy = (rows: DataTableRow[], column: string): Map<string, DataTableRow[]> => {
     const groups = new Map<string, DataTableRow[]>();
     for (const row of rows) {

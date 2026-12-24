@@ -249,13 +249,17 @@ export function focusLine(focus: Record<string, unknown> | null, where = "the me
 }
 
 /* The visit's change log, latest last: only real actions, counts the ledger could hold. */
+/** A change's id, as the page gives each one. */
+export const isChangeId = (value: unknown): value is string => typeof value === "string" && /^[\w-]{1,80}$/.test(value);
+const MAX_CHANGE_TITLE = 120;
+
 function sanitiseChanges(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.slice(-10).flatMap((entry) => {
-    const { action, count, source, undone } = (entry ?? {}) as Record<string, unknown>;
+    const { action, count, source, undone, id, title, group } = (entry ?? {}) as Record<string, unknown>;
     if (!isRiftAction(action) || typeof count !== "number" || count < 0 || count > ROW_COUNT) return [];
     const client = source === "mcp" && typeof (entry as Record<string, unknown>).client === "string" ? String((entry as Record<string, unknown>).client).replace(/[^\w .-]/g, "").slice(0, 40) : undefined;
-    return [{ action, count: Math.floor(count), source: source === "chat" || source === "mcp" ? source : "bar", ...(client ? { client } : {}), undone: undone === true }];
+    return [{ action, count: Math.floor(count), source: source === "chat" || source === "mcp" ? source : "bar", ...(client ? { client } : {}), ...(isChangeId(id) ? { id } : {}), ...(isChangeId(group) ? { group } : {}), ...(typeof title === "string" && title ? { title: title.replace(/\s+/g, " ").slice(0, MAX_CHANGE_TITLE) } : {}), undone: undone === true }];
   });
 }
 

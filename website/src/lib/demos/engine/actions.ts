@@ -39,10 +39,12 @@ export interface AppActionInput<Values, Edit> extends Omit<ChatAction<Values, Ed
   undo: ActionUndo;
   /** The permission it takes (engine/permissions.ts): `write` on every feature it changes, `read` on any other whose data it shows. Required, so an action cannot exist without one. */
   needs: AccessNeeds;
-  /** The most harm one use of it can do, which sets whether an assistant's change waits for Confirm until the person says otherwise (engine/permissions.ts). Required, so no action goes unrated. */
+  /** The most harm one use of it can do, which sets whether an assistant's change asks to be allowed until the person says otherwise (engine/permissions.ts). Required, so no action goes unrated. */
   impact: ActionImpact;
   /** Other actions whose work this one also does (a workflow that sends an invoice uses `send`), so blocking one of them blocks this. */
   uses?: readonly string[];
+  /** Other actions this change also is, by what its params say (an edit that sets a price is also a price change), so it takes each one's permission too and a setting is never got round by another action. Read by the Rift demo (`permissionsFor` in lib/order-actions.ts). */
+  also?: (params: ParamValues) => readonly string[];
 }
 
 /** The row as the library's action, with its required fields kept. */
@@ -54,7 +56,7 @@ export function defineAppAction<Values, Edit = Partial<Values>>(input: AppAction
   if (typeof input.undo === "object" && !input.undo.irreversible.trim()) throw new Error(`The action "${input.id}" cannot be undone but gives no reason.`);
   if (!Object.values(input.needs).includes("write")) throw new Error(`The action "${input.id}" changes something, so it needs write on a feature.`);
   if (input.params) checkParamSpec(input.id, input.params);
-  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, needs: input.needs, impact: input.impact, description: input.description, destructive: input.risk === "destructive", apply: input.apply, ...(input.params ? { params: input.params } : {}), ...(input.uses ? { uses: input.uses } : {}) };
+  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, needs: input.needs, impact: input.impact, description: input.description, destructive: input.risk === "destructive", apply: input.apply, ...(input.params ? { params: input.params } : {}), ...(input.uses ? { uses: input.uses } : {}), ...(input.also ? { also: input.also } : {}) };
 }
 
 /** Whether a row's change can be taken back. */

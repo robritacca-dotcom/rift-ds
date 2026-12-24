@@ -215,7 +215,7 @@ export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; 
       open
       onOpenChange={(open) => !open && reply("no")}
       title={several ? allowQuestion(who, `make these ${several} changes`) : action ? `Allow ${who} to use ${action.label}?` : `Allow ${who} to read ${feature}?`}
-      description={several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${action.label}.` : "Allow once lets it read them now. Always allow stops it asking."}
+      description={several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : "Allow once lets it read them now. Always allow stops it asking."}
       footer={
         <>
           <Button variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />

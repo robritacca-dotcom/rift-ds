@@ -29,11 +29,26 @@ export const REPORT_PROPERTIES = {
   saved: { type: "string", description: "A saved report by its exact name, in place of report. Any other setting given is laid over it." },
 };
 
+/* A choice as a model may write it: its label for its value ("This year"), or one value in a list of its own. */
+const plain = (text: string) => text.trim().toLowerCase().replace(/^["']+|["']+$/g, "").replace(/[\s_]+/g, "-");
+function asWritten(given: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(given).map(([name, value]) => {
+      const field = REPORT_FIELD_IDS.find((id) => id === name);
+      if (!field) return [name, value];
+      const options = REPORT_FIELDS[field].options as readonly { value: string; label: string }[];
+      const one = (each: unknown) => (typeof each === "string" ? (options.find((option) => option.value === each) ?? options.find((option) => plain(option.value) === plain(each) || plain(option.label) === plain(each)))?.value ?? each : each);
+      if ("multiple" in REPORT_FIELDS[field]) return [name, Array.isArray(value) ? value.map(one) : one(value)];
+      return [name, one(Array.isArray(value) && value.length === 1 ? value[0] : value)];
+    }),
+  );
+}
+
 /** The settings asked for, or what is wrong with them in words. */
 export function askedReport(given: Record<string, unknown>, edits: FlatEdits): { settings: ReportSettings; saved: string | null } | { problem: string } {
   const { saved, ...rest } = given;
   if (Array.isArray(rest.measures) && rest.measures.length > MOST_MEASURES) return { problem: `A report shows at most ${MOST_MEASURES} measures. Pick the ${MOST_MEASURES} that matter most, or build two reports.` };
-  const asked = spreadMeasures(rest);
+  const asked = spreadMeasures(asWritten(rest));
   let start: Record<string, unknown> = {};
   let id: string | null = null;
   if (typeof saved === "string" && saved.trim()) {

@@ -17,7 +17,7 @@ import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { replayRecords, takenBack } from "@/lib/demos/engine/records";
 import { cleanEdit, kindOfId, slugOf, type RiftEntity } from "@/lib/demos/rift-catalogue";
-import { RECORD_ACTIONS, KIND_WORDS, changeNamed, fieldFacts, isRecordAction, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
+import { RECORD_ACTIONS, KIND_WORDS, changeNamed, factsAsked, fieldFacts, isRecordAction, possessive, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 
 /** The fields an order action may write, and only these. The index is a product's, a customer's or a storefront's own fields (lib/demos/rift-catalogue.ts), which the Rift demo keeps in the same map, by an id no order has. */
 export type OrderEdit = { status?: string; payment?: string; shippedOn?: string; refund?: number; [field: string]: unknown };
@@ -56,6 +56,8 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     description: "Cancels orders that are Placed or Picking. A paid order is also refunded for its full amount. Skips orders already cancelled or shipped.",
     label: "Cancel orders",
     done: "cancelled",
+    /* Cancelling refunds what was paid, so blocking refunds blocks this. */
+    uses: ["refund"],
     confirm: (these) => `Yes, cancel ${these}`,
     verb: "Cancel",
     effect: (count) => (count === 1 ? "If it was paid, it is refunded." : "Any that were paid are refunded."),
@@ -97,6 +99,9 @@ export const RIFT_ACTIONS: Record<RiftActionId, RiftAction> = { ...ORDER_ACTIONS
 export const RIFT_ACTION_IDS = Object.keys(RIFT_ACTIONS) as RiftActionId[];
 export const isRiftAction = (id: unknown): id is RiftActionId => typeof id === "string" && Object.hasOwn(RIFT_ACTIONS, id);
 export const isOrderAction = (id: unknown): id is OrderActionId => typeof id === "string" && Object.hasOwn(ORDER_ACTIONS, id);
+
+/** Every action whose permission a change takes: its own, and any other its params make it (an edit that sets a price is also a price change). */
+export const permissionsFor = (action: RiftActionId, params?: ParamValues): RiftActionId[] => [action, ...((RIFT_ACTIONS[action].also?.(params ?? {}) ?? []) as RiftActionId[])];
 
 /** The kind of record an action is on. */
 export const entityOf = (action: RiftActionId) => RIFT_ACTIONS[action].entity as RiftEntity;
@@ -178,7 +183,7 @@ export function sequenceSteps(plans: readonly ActionPlan[], valuesOf: (id: strin
     const { title, facts } = readouts[at];
     const words = RIFT_ACTIONS[plan.action].confirm(whichRecords(plan, plan.ids.map((id) => valuesOf(id) ?? {}))).replace(/^Yes, /, "");
     const isLeft = ([label]: [string, string]) => label === "Left alone";
-    return { title: tense === "did" ? (isOrderAction(plan.action) && plan.ids.length === 1 ? `${plan.ids[0]} ${RIFT_ACTIONS[plan.action].done}` : title) : `${words[0].toUpperCase()}${words.slice(1)}`, facts: [...facts.filter((fact) => !isLeft(fact)).slice(0, STEP_FACTS), ...facts.filter(isLeft)] };
+    return { title: tense === "did" ? (isOrderAction(plan.action) && plan.ids.length === 1 ? `${plan.ids[0]} ${RIFT_ACTIONS[plan.action].done}` : title) : `${words[0].toUpperCase()}${words.slice(1)}`, facts: [...facts.filter((fact) => !isLeft(fact)).slice(0, isRecordAction(plan.action) ? Math.max(STEP_FACTS, factsAsked(plan.action, plan.ids.map((id) => valuesOf(id) ?? {}), plan.params)) : STEP_FACTS), ...facts.filter(isLeft)] };
   });
 }
 
@@ -328,7 +333,7 @@ const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${na
 
 /* Which orders: one by what it was for and whose it was, several by what they hold ("6 apparel and grocery orders"). */
 function whichOrders(orders: readonly Values[]) {
-  if (orders.length === 1) return `${String(orders[0].customer)}'s order of ${String(orders[0].product)}`;
+  if (orders.length === 1) return `${possessive(String(orders[0].customer))} order of ${String(orders[0].product)}`;
   const categories = [...new Set(orders.map((values) => String(values.category).toLowerCase()))];
   return `${orders.length.toLocaleString("en-US")} ${categories.length <= 2 ? `${listed(categories)} ` : ""}orders${categories.length > 2 ? ` across ${categories.length} categories` : ""}`;
 }
@@ -372,7 +377,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
     return {
       title: plan.action === "edit-report" && plan.params?.name && before.length === 1 ? `${String(before[0].name)} renamed` : `${changeNamed(plan.action, before, plan.params)} ${action.done}`,
       summary: recordSummary(plan.action, before, after, plan.params),
-      facts: [...recordFacts(plan.action, before, after), ...(left ? ([["Left alone", left]] as [string, string][]) : [])],
+      facts: [...recordFacts(plan.action, before, after, plan.params), ...(left ? ([["Left alone", left]] as [string, string][]) : [])],
     };
   }
   const refunded = after.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(before[index].refund) || 0), 0);

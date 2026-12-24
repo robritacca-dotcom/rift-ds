@@ -8,7 +8,7 @@ import { DIRECT_SALES_ID, CATALOGUE_KINDS, UNLISTED, catalogueIds, catalogueReco
 import { moneyBehind } from "./rift-money";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, type RecordActionId } from "./rift-record-actions";
 import { readStore } from "./store";
-import { allowEverything } from "./studio/testing";
+import { allowEverything, setPermission } from "./studio/testing";
 
 /*
  * Every action on a product, customer, storefront or account through the MCP
@@ -69,6 +69,30 @@ describe("a change to a record, over MCP", () => {
       expect(storeEdits(await readStore(store)).edits).toEqual({});
     });
   }
+});
+
+describe("a change that is also another action's", () => {
+  const PRICE = { records: ["Task chair"], params: { price: "219.00" } };
+
+  it("is stopped by a block on that action, for an agent and for Rift AI", async () => {
+    const store = await open();
+    await setPermission(store, "Test agent", "adjust-price", "blocked");
+    const preview = (params: Record<string, string>) => demoPreview({ store, action: "edit-product", record_ids: PRICE.records, params, agent_name: "Test agent" } as never);
+    expect(read(await preview(PRICE.params)).body.error).toMatch(/Change prices is blocked/);
+    expect(read(await preview({ category: "Office supplies" })).error).toBe(false);
+    await setPermission(store, "assistant", "adjust-price", "blocked");
+    const change = (id: string, params: Record<string, string>) => pageChange(store, { id, action: "edit-product", ids: ["task-chair"], params, source: "chat", once: true });
+    await expect(change("page-change-0001", PRICE.params)).rejects.toThrow(/Change prices is blocked/);
+    await expect(change("page-change-0002", { category: "Office supplies" })).resolves.toBeDefined();
+  });
+
+  it("asks first where that action does, though its own is always allowed", async () => {
+    const store = read(await demoStart({ demo: "rift", agent_name: "Test agent" })).body.store as string;
+    const { body } = read(await demoPreview({ store, action: "edit-storefront", record_ids: ["eBay"], params: { into: "Bank of America Savings" }, agent_name: "Test agent" } as never));
+    expect(read(await demoApply({ store, plan_id: body.plan_id, agent_name: "Test agent" })).body).toMatchObject({ applied: false, needs_approval: true });
+    const asks = Object.values((await readStore(store)).asks ?? {});
+    expect(asks).toMatchObject([{ action: "edit-storefront", actions: ["route-sales"] }]);
+  });
 });
 
 describe("a report, over MCP", () => {

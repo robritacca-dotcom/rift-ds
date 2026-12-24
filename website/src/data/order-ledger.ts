@@ -164,6 +164,8 @@ export const LEDGER_COLUMNS = [
  */
 export const LEDGER_CHART = {
   leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out', included: 'Cancelled orders are counted too' },
+  /* Bought on no storefront: by phone, through a partner or in the field. */
+  blanks: { storefront: 'Direct sales' },
   rates: { of: 'onTime', column: 'status', values: ['Delivered', 'Returned'], note: 'Finished orders only' },
   stages: { column: 'status', order: ['Placed', 'Picking', 'Shipped', 'Delivered'], reached: { Delayed: 'Shipped', Returned: 'Delivered' } },
 } as const;

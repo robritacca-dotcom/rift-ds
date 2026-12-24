@@ -39,7 +39,7 @@ import { CHARTS_PROMPT, CHART_TOOL_DESCRIPTION, chartFacts as drawnFacts, type C
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
 import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitiseTableContext } from "@/lib/merchant-chat-context";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, withEdit, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, permissionsFor, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, withEdit, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
 import { normaliseCode, readStore } from "@/lib/demos/store";
 import { allDemoPages, demoById } from "@/data/demos";
@@ -97,6 +97,8 @@ const RECORDS_PROMPT = [
   "To add, edit, reprice or delete one of them, to put products on a storefront or take them off, or to choose the account a storefront's sales are paid into (route-sales; \"Direct sales\" are the phone, partner and field orders), call propose_record_change, at most once a reply, by the same rules as a change to orders: it raises a card, nothing changes until the reader allows it there, and typed words never do. The same change to several records of one kind is one propose_record_change naming them all. Different changes asked for together, whatever records they are on, go in one propose_order_sequence call, a step each, never one now and a promise of the rest. A change and a report asked for together: propose the change and build the report in the same reply. Any field an action lists can be changed, a product's price included. A word that could mean a field an action lists or one it does not means the listed one: a card's limit is its monthly spending limit, so propose that and say which it is, never ask. A change to a whole group (every product sold on eBay) names each by its exact name, read with list_records first. An order's own price or address still cannot be changed.",
   "Shipping, refunding and cancelling happen to orders, never to a product or a customer. When one of those is asked of a product or a customer by its name alone, with no word on which of its orders (no dates, no status, no order number, no \"every\" or \"all\"), which orders is still open: count them with query_data, then ask which with ask_user, offering this month's and every one, and propose nothing until they pick.",
   "A report the reader asks for without saying what it shows (\"make a report\", \"build me a report on sales\", \"I need a report for my boss\") is theirs to shape: build nothing yet. Write one short sentence, such as \"A few questions so it shows what you need.\", then call ask_user once with these questions, leaving out any the reader has already answered: \"What should it look at?\" (mode multi: Net sales, Gross profit, Orders, Returns, Late deliveries, with other true; when they named the subject, the measures of that subject), \"What should it compare?\" (mode single: Product categories, Storefronts, Regions, Customers, Months, with other true), \"Include a chart?\" (mode single: Chart and table, Table only) and always, last, \"What should it be called?\" (mode single, with the one option Name it for me and other true, always both: other is where they type their own name, and without it the question is not shown). Typed answers are the reader's own brief, whichever question they were typed under, and outrank what they picked: what they name there sets the filters, dates, groups and measures (\"compare instagram to tiktok only\" is storefront [\"TikTok Shop\", \"Instagram\"], grouped by storefront). When their answers come, call build_report once with all of them, the name they typed or picked as name (none for Name it for me, or no answer), and never ask again: a question left with no answer is yours to choose. A request that already names one of the six reports, or a measure and what to break it down by, is clear: build it at once and ask nothing.",
+  "Leave your earlier replies as they are: never correct one or apologise for it unless a figure in it was wrong or the reader asks about it.",
+  "Asked in words to undo a change (\"undo it\", \"take that back\"), call undo_change with that change's id from the changes made on this page: the last one still standing unless they say which, and all of what was made together with it (the id after \"together\") unless they name one part. Those listed as made before this visit cannot be undone.",
   "A report shows only what was asked for. Naming some storefronts, categories, products, regions or segments (\"X against Y\", \"just X\", \"X and Y only\") filters it to exactly those: every one named, in that filter, never the whole business with them somewhere in it. When they narrow it by something no filter holds (one customer, a country, a carrier), say so in your first sentence and what the report covers instead.",
   "When a report is on the reader's screen (the report.open control has a value) or was just built in this chat (report.built has one, which then comes first), a request to narrow it, group it another way, compare it, change its dates or measures, or show or hide its chart (\"only Europe\", \"by month instead\", \"add margin\") is about that report, never the orders table: call build_report with every setting that control gives, changed as asked, and its name too when it gives one.",
   "It keeps reports too: six that come with it (profit and loss, receivables aging, sales by product, sales by storefront, returns, delivery performance), any built from measures and groups, and the ones the reader saved. For a report, a statement or a breakdown of several measures, call build_report: it answers with every figure, so quote those and never work one out yourself, and its card has Go to report. Building or saving one never moves the reader; they go when they press it. A question a report answers can be read with open false. A report keeps its settings and never its figures. To save one, save changes to one, or delete one, call propose_record_change with add-report, edit-report or delete-report; a new one is saved under the name the reader gave it, so give their exact words as name in params; when they have given none, the tool tells you to ask, and to rename a saved one use edit-report with name. A name is refused only when the tool says so, and then say why.",
@@ -433,11 +435,14 @@ const ALREADY_MADE = JSON.stringify({ proposed: 0, next: "The reader's message i
 const blockedLine = (label: string) => `Nothing has changed. The reader blocked ${label} for you, and the card says so, with a button to the Permissions page, the only place it can be allowed. Say in one short sentence that it is blocked and they can allow it on the Permissions page, and nothing else about the change. Never offer to allow it yourself.`;
 
 /** The same for a proposal, where the reader blocked one of its actions; null when its card shows the change. */
-function blockedNext(actions: readonly RiftActionId[]): string | null {
+function blockedNext(actions: readonly RiftActionId[], several = false): string | null {
   const viewer = currentDemoViewer();
-  const blocked = viewer ? [...new Set(actions.filter((id) => blockedBy(viewer.assistant, RIFT_ACTIONS[id])).map((id) => RIFT_ACTIONS[id].label))] : [];
+  const blocked = viewer ? [...new Set(actions.flatMap((id) => {
+    const by = blockedBy(viewer.assistant, RIFT_ACTIONS[id]) as RiftActionId | null;
+    return by === null ? [] : [by === id ? RIFT_ACTIONS[id].label : `${RIFT_ACTIONS[by].label}, which ${RIFT_ACTIONS[id].label} includes,`];
+  }))] : [];
   if (!blocked.length) return null;
-  return `${blockedLine(blocked.join(" and "))}${actions.length > 1 ? " None of the changes on this card was made or is waiting: one that is blocked stops them all. Say that too, and that they can ask for the others on their own." : ""}`;
+  return `${blockedLine(blocked.join(" and "))}${several ? " None of the changes on this card was made or is waiting: one that is blocked stops them all. Say that too, and that they can ask for the others on their own." : ""}`;
 }
 /* Whether a proposal's card makes the change itself as it arrives: the reader always allows every action in it. */
 const madeAtOnce = (actions: readonly RiftActionId[]): boolean => {
@@ -597,7 +602,7 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
     return {
       text: JSON.stringify({
         steps: plans.map((plan) => ({ action: RIFT_ACTIONS[plan.action].label, changes: plan.ids.length, skipped: skippedText(plan.skipped) || "none" })),
-        next: blockedNext(actions) ?? (atOnce ? MADE_NEXT : null) ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to ${allowing()} once, whole, on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
+        next: blockedNext(actions, true) ?? (atOnce ? MADE_NEXT : null) ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to ${allowing()} once, whole, on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
       }),
       card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ action, ids, skipped }) => ({ action, ids, skipped })), ...(open ? { open } : {}), ...(atOnce ? { atOnce: true } : {}) } },
     };
@@ -730,6 +735,9 @@ const ANY_RESET_TABLE: ChatTool = {
   tracePoint: (args) => `Reset the ${(args as { table?: string }).table ?? "orders"} table`,
 };
 
+/* One line of the page's change log, as the browser sends it (sanitiseChanges). */
+type LoggedChange = { id?: string; /** The card it was made on with others, which one undo takes back whole. */ group?: string; title?: string; action: RiftActionId; count: number; source: "bar" | "chat" | "mcp"; client?: string; undone: boolean };
+
 /*
  * Any control on the reader's screen, by the id its registration gave it
  * (rift-ds/behaviors/AppControls: the library's controls register themselves,
@@ -771,6 +779,29 @@ const USE_CONTROL: ChatTool = {
     };
   },
   tracePoint: (args) => `Set ${(args as { control?: string }).control ?? "a control"}`,
+};
+
+/* A change made on the page, taken back when the reader asks in words: the same undo as its card's button and an agent's demo_undo. */
+const UNDO_CHANGE: ChatTool = {
+  definition: {
+    name: "undo_change",
+    description: "Undoes one change that still stands, by the id in brackets on its line of the changes made on this page: one Rift AI, the reader or an agent made in this visit. Use it when the reader asks to undo, reverse or take back a change (\"undo it\", \"put the price back\"), and never propose the opposite change for that. It is made at once. For several, call it once for each, the latest first.",
+    strict: false,
+    input_schema: { type: "object", additionalProperties: false, required: ["change"], properties: { change: { type: "string", description: "The change's id, exactly as its line gives it; or, for every change made on one card, the id after \"together\"" } } } as never,
+  },
+  execute: (args, tool) => {
+    const { change } = args as { change: string };
+    const { changes } = contextOf(tool) as unknown as { changes: LoggedChange[] };
+    const gone = new Set(changes.flatMap((entry) => (entry.undone && entry.id ? [entry.id] : [])));
+    const standing = changes.filter((entry) => entry.id && !entry.undone && !gone.has(entry.id));
+    const found = standing.find((entry) => entry.id === change || entry.group === change);
+    if (!found) return `No change ${JSON.stringify(change)} stands. ${standing.length ? `Those that do: ${standing.map((entry) => `[${entry.id}] ${entry.title ?? entry.action}`).join("; ")}.` : "None made in this visit does, so say there is nothing to undo."}`;
+    return {
+      text: JSON.stringify({ undone: found.title ?? found.action, next: "It is undone, and a card above your words shows what went back. Say so in one sentence." }),
+      card: { kind: "undo-change", data: { change } },
+    };
+  },
+  tracePoint: () => "Undid a change",
 };
 
 /* Every table of the Rift demo, the orders with them. */
@@ -847,8 +878,9 @@ function proposal(action: RecordActionId, found: { id: string; values: Record<st
   const plan = planAction(action, found, given);
   const skipped = skippedText(plan.skipped);
   if (!plan.ids.length) return JSON.stringify({ proposed: 0, skipped, next: `None of these can be ${done}. Say why in a sentence.` });
-  const first = blockedNext([action]);
-  const atOnce = madeAtOnce([action]);
+  const taking = permissionsFor(action, given);
+  const first = blockedNext(taking);
+  const atOnce = madeAtOnce(taking);
   const readout = readoutFor(plan, plan.ids.map((id) => found.find((record) => record.id === id)!.values), "will");
   return {
     text: JSON.stringify({
@@ -1079,8 +1111,10 @@ const DEMO_SEQUENCE: ChatTool = {
     if (!plans.some((plan) => plan.ids.length)) return JSON.stringify({ proposed: 0, next: "None of the steps would change anything. Say why in a sentence." });
     const orders = plans.some((plan) => !isRecordAction(plan.action));
     const open = orders ? offScreen(tool, "orders-table") : null;
-    const actions = plans.map((plan) => plan.action);
-    const first = blockedNext(actions);
+    /* A step with nothing to change is said in words, and is no part of the card. */
+    const doing = plans.flatMap((plan, at) => (plan.ids.length ? [{ action: plan.action, ids: plan.ids, skipped: plan.skipped, ...(steps[at].params ? { params: steps[at].params } : {}) }] : []));
+    const actions = doing.flatMap((step) => permissionsFor(step.action, step.params));
+    const first = blockedNext(actions, doing.length > 1);
     const atOnce = madeAtOnce(actions);
     const readouts = sequenceReadouts(plans, (id) => records.get(id)?.values, "will");
     return {
@@ -1088,7 +1122,7 @@ const DEMO_SEQUENCE: ChatTool = {
         steps: plans.map((plan, at) => ({ action: RIFT_ACTIONS[plan.action].label, changes: plan.ids.length, ...(first ? {} : { [atOnce ? "changed" : "will"]: Object.fromEntries(readouts[at].facts) }), skipped: skippedText(plan.skipped) || "none" })),
         next: first ?? (atOnce ? MADE_NEXT : null) ?? `Nothing has changed yet. Say in a sentence or two what each step will change, in order, and that it waits for the reader to allow them all once on the card.${open ? ` The orders table is on the ${open.title} page, not this one: once confirmed, the card links there.` : ""}`,
       }),
-      card: { kind: "order-sequence", data: { id: randomUUID(), steps: plans.map(({ ids, skipped }, at) => ({ action: steps[at].action, ids, skipped, ...(steps[at].params ? { params: steps[at].params } : {}) })), ...(open ? { open } : {}), ...(atOnce ? { atOnce: true } : {}) } },
+      card: doing.length === 1 ? { kind: "order-action", data: { id: randomUUID(), ...doing[0], ...(open ? { open } : {}), ...(atOnce ? { atOnce: true } : {}) } } : { kind: "order-sequence", data: { id: randomUUID(), steps: doing, ...(open ? { open } : {}), ...(atOnce ? { atOnce: true } : {}) } },
     };
   },
   tracePoint: () => "Planned the changes in order",
@@ -1122,7 +1156,7 @@ const DEMO_FIND_ORDERS: ChatTool = {
 };
 
 /* A demo's assistant's tools: the template's, with its own pages to open and the demo-wide ones. */
-const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart", "find_orders"].includes(tool.definition.name)), DEMO_FIND_ORDERS, ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, DEMO_SEQUENCE, LIST_RECORDS, BUILD_REPORT, proposeRecordChange(), openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
+const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart", "find_orders"].includes(tool.definition.name)), DEMO_FIND_ORDERS, ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, UNDO_CHANGE, DEMO_SEQUENCE, LIST_RECORDS, BUILD_REPORT, proposeRecordChange(), openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
 
 /* ------------------------------------------------------------ Fernwork Studio */
 
@@ -1497,7 +1531,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       editedOrders: number;
       confirmation: { action: RiftActionId; count: number; ids: string[]; steps?: { action: RiftActionId; count: number; ids: string[] }[] } | null;
       undo: { action: RiftActionId; count: number; dismissed: boolean } | null;
-      changes: { action: RiftActionId; count: number; source: "bar" | "chat" | "mcp"; client?: string; undone: boolean }[];
+      changes: LoggedChange[];
     };
     /* Whether this demo has the orders (the template and the Rift demo do; Fernwork Studio has records of its own). */
     const hasOrders = !demo || (demoApp(demo)?.tables.ids ?? []).includes("orders");
@@ -1509,7 +1543,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
     /* A demo of several kinds of record (Fernwork Studio) logs its own changes, read through the request's records (lib/demos/studio/current.ts); the orders' come from the page. */
     const logged = hasOrders ? changes : studioChangeLog(utcToday(), currentStudioEvents()).filter((entry) => isStudioAction(entry.action) && canSee(currentStudioAccess(), STUDIO_ACTIONS[entry.action].needs)).map((entry) => ({ ...entry, action: entry.action as RiftActionId, undone: Boolean(entry.undone) }));
     const log = logged.map((change) =>
-      `${change.undone ? "Undid" : "Confirmed"}: ${"text" in change ? change.text : `${catalogue.noun(change.count, change.action)} ${catalogue.action(change.action)?.done ?? change.action}`} (${change.source === "chat" ? "from your card" : change.source === "mcp" ? `by ${change.client ?? "an agent"}, connected over MCP` : "from the page"})`,
+      `${change.undone ? "Undid" : "Confirmed"}${demo === "rift" && change.id ? ` [${change.id}${"group" in change && change.group ? `, together ${change.group}` : ""}]` : ""}: ${"text" in change ? change.text : `${"title" in change && change.title ? `${change.title}, ` : ""}${catalogue.noun(change.count, change.action)} ${catalogue.action(change.action)?.done ?? change.action}`} (${change.source === "chat" ? "from your card" : change.source === "mcp" ? `by ${change.client ?? "an agent"}, connected over MCP` : "from the page"})`,
     );
     /* What still stands, said outright where the log has ids: a change and its undo are two lines of it, which a model asked "what changed?" miscounts. */
     const undoneIds = new Set(logged.flatMap((change) => (change.undone && "id" in change ? [change.id] : [])));
@@ -1573,7 +1607,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       ...(hasOrders ? nextSteps(confirmation?.ids.length ? confirmation.ids : focusOrderIds(focus).length || record?.kind !== "order" ? focusOrderIds(focus) : [record.id], confirmation ? confirmedSteps(confirmation).map((step) => step.action) : []) : []),
       /* Last, so nothing above it outweighs it: a press reads like a typed request otherwise. */
       ...(demo && demo !== STUDIO_DEMO && confirmation
-        ? [`The reader's last message is not a request: it is their press on the card you proposed, and this press made the change just now (${confirmedSteps(confirmation).map((step) => `${step.ids.slice(0, 5).join(", ")}: ${catalogue.action(step.action)?.done ?? "changed"}`).join("; then ")}). If you said earlier that it was blocked, that has since been lifted. The changes above list it because of this press, not from before it. Open with "Done" and tell them in one sentence what changed, as news. Never say it was already done, that nothing new was changed, or that there is nothing to confirm.`]
+        ? [`The reader's last message is not a request: it is their press on the card you proposed, and this press made the change just now (${confirmedSteps(confirmation).map((step) => `${step.ids.slice(0, 5).join(", ")}: ${catalogue.action(step.action)?.done ?? "changed"}`).join("; then ")}). If you said earlier that it was blocked, that has since been lifted. The changes above list it because of this press, not from before it. Open with "Done" and tell them in one sentence what changed, as news. Never say it was already done, that nothing new was changed, or that there is nothing to confirm. What you said before the press was true then, so never correct it or apologise for it.`]
         : []),
       ...(demo === STUDIO_DEMO && confirmation
         ? [`The reader's last message is not a request: it is their press on the card you proposed, and this press made the change just now (${confirmedSteps(confirmation).map((step) => `${step.ids.slice(0, 5).join(", ")}: ${catalogue.action(step.action)?.done ?? "changed"}`).join("; then ")}). If you said earlier that it was blocked, that has since been lifted. It is in the changes above because of this press, not from before it. Tell them in one sentence that it is done, as news. Never say it was already done, or that you have not done it again.`]
@@ -1587,7 +1621,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
       })(),
       ...(() => {
         const held = demo && demo !== STUDIO_DEMO ? RIFT_ACTION_IDS.filter((id) => blockedBy(currentDemoViewer()?.assistant ?? DEFAULT_ACTOR, RIFT_ACTIONS[id])) : [];
-        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => RIFT_ACTIONS[id].label).join(", ")}. Asked for one, still propose it: nothing happens, and its card says it is blocked and leads to the Permissions page, the only place they can allow it. Never refuse it yourself, and never offer to allow it.`] : [];
+        return held.length ? [`The reader has blocked you from these on the Permissions page: ${held.map((id) => RIFT_ACTIONS[id].label).join(", ")}. Asked for one, still propose it, as the change they asked for: never reach for another action that comes to the same thing. Nothing happens, and its card says it is blocked and leads to the Permissions page, the only place they can allow it. Never refuse it yourself, and never offer to allow it.`] : [];
       })(),
       ...(() => {
         const settings = demo === STUDIO_DEMO ? currentActorSettings() : demo ? currentDemoViewer()?.assistant : null;

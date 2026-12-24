@@ -97,27 +97,29 @@ export function PermissionAsk({ id, title, description, words, onAllow, say }: {
  * lifted. Read from the settings as they are, so once lifted there the card becomes the
  * change, to confirm.
  */
-export function PermissionGate({ actions, steps, settled, openPage, children }: { actions: readonly string[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo. */ openPage: ((path: string) => void) | null | undefined; children: React.ReactNode }) {
+export function PermissionGate({ actions, steps, settled, openPage, children }: { /** What each change does: an action, or every action whose permission it takes. */ actions: readonly (string | readonly string[])[]; /** Several changes asked for together, one for each of `actions`: the card stacks them, and marks which is blocked. */ steps?: ActionCardStep[]; /** The change was already made or put away, so no block bears on it. */ settled: boolean; /** Takes the reader to a page of the demo. */ openPage: ((path: string) => void) | null | undefined; children: React.ReactNode }) {
   const gate = useDemoPermissions();
   if (!gate || settled) return children;
   const { step, labelOf, permissionsPath } = gate;
   /* For each action, the one that is blocked: itself, or one it includes. */
-  const by = actions.map((action) => {
-    const next = step(action);
-    return next.step === "refuse" ? next.by : null;
+  const each = actions.map((action) => [action].flat() as string[]);
+  const held = each.map((all) => all.find((one) => step(one).step === "refuse"));
+  const by = held.map((one) => {
+    const next = one === undefined ? null : step(one);
+    return next?.step === "refuse" ? next.by : null;
   });
   const count = by.filter(Boolean).length;
   if (!count) return children;
   const at = by.findIndex(Boolean);
   const several = steps && actions.length > 1;
-  const included = by[at] === actions[at] || several ? "" : `It includes ${labelOf(by[at]!)}, which you blocked. `;
+  const included = by[at] === held[at] || several ? "" : `It includes ${labelOf(by[at]!)}, which you blocked. `;
   /* Already on that page, only the view moves: a router does not tell the page about a hash. */
   const open = () => (window.location.pathname === permissionsPath ? openView(ASSISTANT_VIEW) : openPage?.(`${permissionsPath}#${ASSISTANT_VIEW}`));
   return (
     <ActionCard
       status="blocked"
       icon="shield_person"
-      title={!several ? `${labelOf(actions[at])} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
+      title={!several ? `${labelOf(held[at]!)} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
       detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the Permissions page.`}
       steps={several ? steps.map((one, index) => (by[index] ? { title: one.title, blocked: true } : one)) : undefined}
       actions={<Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" label="Open Permissions" onClick={open} />}

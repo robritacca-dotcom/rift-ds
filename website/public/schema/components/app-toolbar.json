@@ -87,7 +87,7 @@
           "type": "AppToolbarAction[]",
           "typeKind": "array",
           "required": false,
-          "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
+          "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar, or one too narrow for how many there\nare, every one after the first moves into a More menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
           "defaultExpression": "[]",
           "typeRefs": [
             "AppToolbarAction"
@@ -233,8 +233,11 @@
     },
     "AppToolbarAction": {
       "kind": "interface",
-      "definition": "interface AppToolbarAction {\n  /** Stable id for the action. */\n  id: string;\n  /** Material Symbol name (string) or custom element. */\n  icon: string | React.ReactNode;\n  /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */\n  label: string;\n  /** Runs the action. */\n  onSelect?: () => void;\n  /**\n   * Makes the control a link to this address instead, such as the settings\n   * page. A link never folds into the More menu, since a menu row is not a\n   * link.\n   */\n  href?: string;\n  /**\n   * A panel the button opens below it, such as a NotificationCenter. The\n   * panel draws its own surface; the bar gives it the floating edge. An\n   * action with a panel never folds into the More menu, since a menu row\n   * cannot open one.\n   */\n  panel?: React.ReactNode;\n  /** A count or dot on the button, such as unread notifications. */\n  badge?: number | string | true;\n}",
-      "description": "One of the bar's icon controls, drawn as a borderless IconButton."
+      "definition": "interface AppToolbarAction {\n  /** Stable id for the action. */\n  id: string;\n  /** Material Symbol name (string) or custom element. */\n  icon: string | React.ReactNode;\n  /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */\n  label: string;\n  /** Runs the action. Not called when the action has a `menu` or a `panel`, which its press opens instead. */\n  onSelect?: () => void;\n  /**\n   * Makes the control a link to this address instead, such as the settings\n   * page. A link never folds into the More menu, since a menu row is not a\n   * link.\n   */\n  href?: string;\n  /**\n   * A panel the button opens below it, such as a NotificationCenter. The\n   * panel draws its own surface; the bar gives it the floating edge. An\n   * action with a panel never folds into the More menu, since a menu row\n   * cannot open one.\n   */\n  panel?: React.ReactNode;\n  /**\n   * Choices the button opens in a DropdownMenu below it, for a setting picked\n   * from the bar (the theme, the colour mode, a layout). Folded into the More\n   * menu, they are its row's sub-menu. The bar does not register the choices\n   * for an app's assistant: whatever owns the setting does, with\n   * `useAppControl`. Ignored when the action has a `panel` or an `href`.\n   */\n  menu?: DropdownMenuEntry[];\n  /** Holds the action unavailable, in its seat or as its row in the More menu. */\n  disabled?: boolean;\n  /** A count or dot on the button, such as unread notifications. */\n  badge?: number | string | true;\n}",
+      "description": "One of the bar's icon controls, drawn as a borderless IconButton.",
+      "refs": [
+        "DropdownMenuEntry"
+      ]
     },
     "AppToolbarAgent": {
       "kind": "interface",
@@ -256,6 +259,11 @@
       "refs": [
         "AppToolbarAgent"
       ]
+    },
+    "DropdownMenuEntry": {
+      "kind": "component-props",
+      "component": "DropdownMenu",
+      "see": "get_component(\"DropdownMenu\")"
     },
     "LinkComponent": {
       "kind": "type",

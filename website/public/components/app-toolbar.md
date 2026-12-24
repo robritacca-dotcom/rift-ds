@@ -29,7 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 | searchLabel | `string` | no | `'Search or ask anything'` | The search field's prompt and accessible name. Default "Search or ask anything". |
 | searchKeys | `string` | no | `'mod+k'` | The shortcut the search field shows, in the shortcut grammar. The palette owns the key itself; this only draws it. |
 | searchGlass | `boolean` | no | `false` | Frosts the search field, in both its forms, for a bar that rides over a busy ground (a map or a shader under the top of the page), so its prompt reads over it. The other controls are ghost buttons and draw no fill. |
-| actions | `AppToolbarAction[]` | no | `[]` | The icon controls at the end, borderless: notifications, a calendar, help, settings. On a narrow bar every one after the first moves into a More menu, except those that open a panel or are links, and except when only one could move, which stays in the bar. |
+| actions | `AppToolbarAction[]` | no | `[]` | The icon controls at the end, borderless: notifications, a calendar, help, settings. On a narrow bar, or one too narrow for how many there are, every one after the first moves into a More menu, except those that open a panel or are links, and except when only one could move, which stays in the bar. |
 | onChat | `MouseEventHandler<HTMLButtonElement>` | no |  | Opens the app's AI chat. When given, an AiButton follows the icon controls, folded to its icon when the bar is narrow. |
 | chatLabel | `string` | no | `'Ask AI'` | The AI chat button's label. Default "Ask AI". |
 | chatIcon | `string \| ReactNode` | no |  | The AI chat button's icon: a Material Symbol name or a node, such as the product's own mark. Default `auto_awesome`. |
@@ -75,7 +75,7 @@ interface AppToolbarAction {
   icon: string | React.ReactNode;
   /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */
   label: string;
-  /** Runs the action. */
+  /** Runs the action. Not called when the action has a `menu` or a `panel`, which its press opens instead. */
   onSelect?: () => void;
   /**
    * Makes the control a link to this address instead, such as the settings
@@ -90,6 +90,16 @@ interface AppToolbarAction {
    * cannot open one.
    */
   panel?: React.ReactNode;
+  /**
+   * Choices the button opens in a DropdownMenu below it, for a setting picked
+   * from the bar (the theme, the colour mode, a layout). Folded into the More
+   * menu, they are its row's sub-menu. The bar does not register the choices
+   * for an app's assistant: whatever owns the setting does, with
+   * `useAppControl`. Ignored when the action has a `panel` or an `href`.
+   */
+  menu?: DropdownMenuEntry[];
+  /** Holds the action unavailable, in its seat or as its row in the More menu. */
+  disabled?: boolean;
   /** A count or dot on the button, such as unread notifications. */
   badge?: number | string | true;
 }
@@ -155,6 +165,10 @@ interface AppToolbarSecondaryAction {
   agent?: AppToolbarAgent;
 }
 ```
+
+### DropdownMenuEntry
+
+Declared by DropdownMenu: `get_component("DropdownMenu")`.
 
 ### LinkComponent
 

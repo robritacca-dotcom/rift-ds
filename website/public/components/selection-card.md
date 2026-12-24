@@ -23,6 +23,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same dat
 | --- | --- | --- | --- | --- |
 | mode | `"checkbox" \| "radio" \| "toggle"` | no | `'radio'` | Selection mode — radio (single), checkbox (multi), or toggle (each card is an on/off switch) |
 | options | `SelectionCardOption[]` | yes |  | Available options |
+| layout | `"grid" \| "list"` | no | `'list'` | How the cards are laid out: `list` stacks them, one to a row, and `grid` puts as many side by side as fit, each at least 240px wide, which suits cards with a picture (`media`). |
 | value | `string \| string[]` | no |  | Currently selected value(s), controlled: a string for radio, a string[] otherwise. Leave undefined to let the group keep its own selection, seeded from `defaultValue`. |
 | defaultValue | `string \| string[]` | no |  | Selected value(s) on first render when uncontrolled (`value` undefined). |
 | onValueChange | `((value: string \| string[]) => void)` | no |  | Called with the next selection — a string in radio mode, an array otherwise |
@@ -64,6 +65,8 @@ interface SelectionCardOption {
   description?: string;
   /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */
   icon?: string | React.ReactNode;
+  /** A picture of the choice across the top of the card, above its words: a drawing of a layout, a photograph, an `<img>`. Its corners are clipped to `--radius-200`, one step inside the card's. Decorative: the label names it. */
+  media?: React.ReactNode;
   /**
    * Content at the end of the label's line, set apart from it: a price, a
    * plan's seat count, a figure. Read as part of the card's name.

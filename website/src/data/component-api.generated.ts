@@ -2163,7 +2163,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "AppToolbarAction[]",
             "required": false,
-            "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar every one after the first moves into a\nMore menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
+            "description": "The icon controls at the end, borderless: notifications, a calendar,\nhelp, settings. On a narrow bar, or one too narrow for how many there\nare, every one after the first moves into a More menu, except those that open a panel or are links, and except\nwhen only one could move, which stays in the bar.",
             "defaultValue": "[]",
             "typeRefs": [
               "AppToolbarAction"
@@ -21122,6 +21122,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "SelectionCardOption"
             ]
+          },
+          {
+            "name": "layout",
+            "type": "\"grid\" | \"list\"",
+            "required": false,
+            "description": "How the cards are laid out: `list` stacks them, one to a row, and `grid`\nputs as many side by side as fit, each at least 240px wide, which suits\ncards with a picture (`media`).",
+            "values": [
+              "grid",
+              "list"
+            ],
+            "defaultValue": "'list'"
           },
           {
             "name": "value",

@@ -40,6 +40,18 @@
           ]
         },
         {
+          "name": "layout",
+          "type": "\"grid\" | \"list\"",
+          "typeKind": "enum",
+          "values": [
+            "grid",
+            "list"
+          ],
+          "required": false,
+          "description": "How the cards are laid out: `list` stacks them, one to a row, and `grid`\nputs as many side by side as fit, each at least 240px wide, which suits\ncards with a picture (`media`).",
+          "default": "list"
+        },
+        {
           "name": "value",
           "type": "string | string[]",
           "typeKind": "other",
@@ -89,7 +101,7 @@
   "types": {
     "SelectionCardOption": {
       "kind": "interface",
-      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+      "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /** A picture of the choice across the top of the card, above its words: a drawing of a layout, a photograph, an `<img>`. Its corners are clipped to `--radius-200`, one step inside the card's. Decorative: the label names it. */\n  media?: React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
     }
   },
   "externalTypes": {

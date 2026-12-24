@@ -90,6 +90,8 @@ A feature is one file, `features/<name>.ts`: `defineEntity` (its words, its fiel
 - A page reads records with `useAppRecords(kind)` and runs an action with `<AppActionButton action records label />`, both from `rift-ds/app/client`. Never write to the data from a page another way, or the change has no undo and no line in the log.
 - `server/app.ts` is the one place that joins the app to a real one: `person` (the session), `data` (`read` and `write`), `store`, and `handlers` for an action your own code must make. Never trust a person, a permission or a confirmation from the request body.
 
+The rules such an app keeps, and how to check them, are the `rift-agent-ready` skill. Read it before adding a page, a control or an action.
+
 All of it is optional: the components, the chat widget over your own transport, and `createChatHandler` with your own tools each work without it. https://rift-ds.com/docs/ai-actions has the guide.
 
 ## Timings in JavaScript
@@ -139,3 +141,4 @@ The other skills `npx rift-ds init` installs beside this one read this skill's r
 - `rift-apply-theme`: Restyles existing screens onto the tokens and components.
 - `rift-style-audit`: Audits a project's styles for hardcoded values that should be tokens.
 - `rift-shader-scene`: Writes a WebGL shader scene of your own for the Shader scene component.
+- `rift-agent-ready`: The rules for an app a person, its assistant and an outside agent can all use, with a check to run.

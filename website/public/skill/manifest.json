@@ -30,6 +30,13 @@
       "files": [
         "SKILL.md"
       ]
+    },
+    {
+      "name": "rift-agent-ready",
+      "summary": "The rules for an app a person, its assistant and an outside agent can all use, with a check to run.",
+      "files": [
+        "SKILL.md"
+      ]
     }
   ]
 }

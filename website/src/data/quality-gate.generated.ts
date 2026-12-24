@@ -301,6 +301,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "validate-template-density",
         "text": "On every template screen with a Density row, each control with a size takes the row's density, stays compact by design, or says where its size comes from."
+      },
+      {
+        "name": "validate-demo-reach",
+        "text": "Everything a person can press or set on the Rift demo is reached by its assistant and an outside agent, through a control, action or tool that exists, or says why it is the person's alone."
       }
     ]
   },

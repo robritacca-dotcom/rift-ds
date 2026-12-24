@@ -72,7 +72,7 @@ npx rift-ds init app --ai
 npx rift-ds init feature orders
 ```
 
-The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under `features/` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/ai-actions is the guide.
+The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under `features/` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/ai-actions is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in https://rift-ds.com/skill/rift-agent-ready/SKILL.md. Read them before you add a page, a control or an action.
 
 ## AI chat
 

@@ -444,8 +444,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppToolbarAction": {
         "kind": "interface",
-        "definition": "interface AppToolbarAction {\n  /** Stable id for the action. */\n  id: string;\n  /** Material Symbol name (string) or custom element. */\n  icon: string | React.ReactNode;\n  /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */\n  label: string;\n  /** Runs the action. */\n  onSelect?: () => void;\n  /**\n   * Makes the control a link to this address instead, such as the settings\n   * page. A link never folds into the More menu, since a menu row is not a\n   * link.\n   */\n  href?: string;\n  /**\n   * A panel the button opens below it, such as a NotificationCenter. The\n   * panel draws its own surface; the bar gives it the floating edge. An\n   * action with a panel never folds into the More menu, since a menu row\n   * cannot open one.\n   */\n  panel?: React.ReactNode;\n  /** A count or dot on the button, such as unread notifications. */\n  badge?: number | string | true;\n}",
-        "description": "One of the bar's icon controls, drawn as a borderless IconButton."
+        "definition": "interface AppToolbarAction {\n  /** Stable id for the action. */\n  id: string;\n  /** Material Symbol name (string) or custom element. */\n  icon: string | React.ReactNode;\n  /** What the action does: the button's accessible name, its tooltip, and its row in the More menu. */\n  label: string;\n  /** Runs the action. Not called when the action has a `menu` or a `panel`, which its press opens instead. */\n  onSelect?: () => void;\n  /**\n   * Makes the control a link to this address instead, such as the settings\n   * page. A link never folds into the More menu, since a menu row is not a\n   * link.\n   */\n  href?: string;\n  /**\n   * A panel the button opens below it, such as a NotificationCenter. The\n   * panel draws its own surface; the bar gives it the floating edge. An\n   * action with a panel never folds into the More menu, since a menu row\n   * cannot open one.\n   */\n  panel?: React.ReactNode;\n  /**\n   * Choices the button opens in a DropdownMenu below it, for a setting picked\n   * from the bar (the theme, the colour mode, a layout). Folded into the More\n   * menu, they are its row's sub-menu. The bar does not register the choices\n   * for an app's assistant: whatever owns the setting does, with\n   * `useAppControl`. Ignored when the action has a `panel` or an `href`.\n   */\n  menu?: DropdownMenuEntry[];\n  /** Holds the action unavailable, in its seat or as its row in the More menu. */\n  disabled?: boolean;\n  /** A count or dot on the button, such as unread notifications. */\n  badge?: number | string | true;\n}",
+        "description": "One of the bar's icon controls, drawn as a borderless IconButton.",
+        "refs": [
+          "DropdownMenuEntry"
+        ]
       },
       "AppToolbarAgent": {
         "kind": "interface",
@@ -467,6 +470,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "refs": [
           "AppToolbarAgent"
         ]
+      },
+      "DropdownMenuEntry": {
+        "kind": "component-props",
+        "component": "DropdownMenu",
+        "see": "get_component(\"DropdownMenu\")"
       },
       "LinkComponent": {
         "kind": "type",
@@ -3530,7 +3538,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
     "types": {
       "SelectionCardOption": {
         "kind": "interface",
-        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
+        "definition": "interface SelectionCardOption {\n  /** Unique value for this option */\n  value: string;\n  /** Primary label */\n  label: string;\n  /** Optional description text below the label */\n  description?: string;\n  /** A mark at the card's start: a Material Symbol by name, or a node such as an `Icon`, an `Avatar`, a company's logo. Decorative: the label names it. */\n  icon?: string | React.ReactNode;\n  /** A picture of the choice across the top of the card, above its words: a drawing of a layout, a photograph, an `<img>`. Its corners are clipped to `--radius-200`, one step inside the card's. Decorative: the label names it. */\n  media?: React.ReactNode;\n  /**\n   * Content at the end of the label's line, set apart from it: a price, a\n   * plan's seat count, a figure. Read as part of the card's name.\n   */\n  meta?: React.ReactNode;\n  /** A mark beside the label, such as a `Badge` saying \"Current\". Read as part of the card's name. */\n  badge?: React.ReactNode;\n  /** Whether this option is disabled */\n  disabled?: boolean;\n}"
       }
     },
     "externalTypes": {

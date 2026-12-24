@@ -8,10 +8,10 @@ import { IconButton } from '../IconButton/IconButton';
 import {
   MentionMenu,
   MentionText,
-  filterMentionItems,
-  getMentionQuery,
+  findMentionItems,
   insertMention,
   mentionListboxId,
+  openMentionQuery,
   mentionOptionId,
 } from '../Mention/Mention';
 import type { MentionItem, MentionSource } from '../Mention/Mention';
@@ -407,18 +407,14 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     const mentionQuery =
       mentionsArmed && focused && !disabled && caret !== null
-        ? getMentionQuery(
-            currentValue,
-            caret,
-            mentionSources.map((source) => source.trigger),
-          )
+        ? openMentionQuery(currentValue, caret, mentionSources)
         : null;
     const mentionSource = mentionQuery
       ? mentionSources.find((source) => source.trigger === mentionQuery.trigger)
       : undefined;
     const mentionMatches =
       mentionQuery && mentionSource
-        ? filterMentionItems(mentionSource.items, mentionQuery.query)
+        ? findMentionItems(mentionSource, mentionQuery.query)
         : [];
     const choosable = mentionMatches.filter((item) => !item.disabled);
     const mentionOpen =
@@ -544,7 +540,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
     const typedOnce = useRef(false);
     const pickerSource = buttonSources.find((source) => source.trigger === pickerTrigger);
     const pickerOpen = Boolean(pickerSource) && !disabled;
-    const pickerMatches = pickerSource ? filterMentionItems(pickerSource.items, pickerQuery) : [];
+    const pickerMatches = pickerSource ? findMentionItems(pickerSource, pickerQuery) : [];
     const pickerChoosable = pickerMatches.filter((item) => !item.disabled);
     const pickerItem = pickerChoosable[Math.min(pickerActive, pickerChoosable.length - 1)];
     const pickerButton = () => (pickerTrigger ? pickerButtons.current.get(pickerTrigger) : null);
@@ -762,11 +758,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       setCaret(next);
       // Leaving the dismissed word forgets the dismissal
       if (dismissedAt !== null && next !== null) {
-        const query = getMentionQuery(
-          e.currentTarget.value,
-          next,
-          mentionSources.map((source) => source.trigger),
-        );
+        const query = openMentionQuery(e.currentTarget.value, next, mentionSources);
         if (query?.start !== dismissedAt) setDismissedAt(null);
       }
     };
@@ -1067,7 +1059,18 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
 
         <div className={`${baseClass}__footer`}>
           {(actions || (armed && attachButton) || buttonSources.length > 0) && (
-            <div className={`${baseClass}__actions`}>
+            <div
+              className={[
+                `${baseClass}__actions`,
+                // One of its own icon buttons leads: its mark, not its box, starts on the text's rail
+                !inline && ((armed && attachButton) || buttonSources.length > 0)
+                  ? `${baseClass}__actions--icon-first`
+                  : '',
+                size === 'compact' ? `${baseClass}__actions--compact` : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               {armed && attachButton && (
                 <IconButton
                   icon="add"

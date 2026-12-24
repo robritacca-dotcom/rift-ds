@@ -766,6 +766,30 @@
   gap: var(--gap-100);
 }
 
+/* What leads the bar starts on the text's rail, by its ink rather than by its
+   box: an icon button is moved in by whatever its own even padding and its
+   mark's side bearing (the plus and the at-sign ink from about a quarter of
+   the icon's box) leave between them and the rail. */
+.ds-composer__actions--icon-first {
+  --ds-composer-lead-size: var(--control-height-default);
+  --ds-composer-lead-icon: var(--icon-size-600);
+  margin-inline-start: calc(
+    var(--ds-composer-text-inset) - var(--padding-200) -
+      (var(--ds-composer-lead-size) - var(--ds-composer-lead-icon)) / 2 - var(--ds-composer-lead-icon) / 4
+  );
+}
+
+.ds-composer__actions--icon-first.ds-composer__actions--compact {
+  --ds-composer-lead-size: var(--control-height-compact);
+  --ds-composer-lead-icon: var(--icon-size-500);
+}
+
+/* A model picker's words sit on the rail at the default size; the compact
+   one's shorter inset makes up the step. */
+.ds-composer:not(.ds-composer--inline) .ds-composer__actions > .ds-model-picker--compact:first-child {
+  margin-inline-start: calc(var(--ds-composer-text-inset) - var(--padding-200) - var(--padding-300));
+}
+
 .ds-composer__trailing {
   display: flex;
   align-items: center;

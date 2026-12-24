@@ -101,7 +101,7 @@ export interface ChatContext {
   icon?: string | ReactNode;
   /** Called by the note's clear button, which appears only when this is set: for a context that can go back to the whole page. Its name is `contextClearLabel`. */
   onClear?: () => void;
-  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function draws what it returns, called at the send, for a chip that does more, such as bringing its context back. A message sent with files keeps its files there instead. */
+  /** Repeat the context above each message sent while it is set, so the thread keeps what each question was about. `true` draws `label` as a compact DocumentChip wearing `icon`; a function, called at the send, draws what it returns. A message sent with files keeps its files there instead. */
   sent?: boolean | (() => ReactNode);
 }
 
@@ -280,11 +280,7 @@ export interface ChatWidgetProps {
   artifactEmptyTitle?: string;
   /** The artifact panel's empty-state description. Defaults to "What the chat makes for you, like a dashboard or a page, opens in this panel." */
   artifactEmptyDescription?: string;
-  /** A widget slot on the welcome screen, under the composer and its
-      starters. It takes any content and keeps its natural height, laid out
-      by `widgetsLayout`, so the empty chat reads as a home page rather than
-      a blank prompt. It leaves
-      with the first message, like the rest of the welcome dressing. */
+  /** Any content on the welcome screen, under the composer and its starters, laid out by `widgetsLayout`. It leaves with the first message. */
   widgets?: ReactNode;
   /** How the widget slot takes its room: `fit` keeps the welcome to one
       viewport, the composer centred and the widgets below it (scrolling if

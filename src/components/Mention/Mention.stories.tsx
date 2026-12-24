@@ -294,3 +294,44 @@ export const SourceButtons: Story = {
     field.blur();
   },
 };
+
+/* Thousands of orders: searched rather than listed, and read off the text by the shape of their ids. */
+const orderNamed = (id: string) => ({ id, label: id, icon: 'receipt_long' });
+const ORDERS: MentionSource[] = [
+  {
+    trigger: '@',
+    label: 'Orders',
+    items: [],
+    search: (query) =>
+      Array.from({ length: 5 }, (_, at) => orderNamed(`ORD-${1000 + at}`)).filter(({ label }) =>
+        label.toLowerCase().includes(query.toLowerCase()),
+      ),
+    match: (text) => {
+      const id = text.match(/^ORD-\d{4}/)?.[0];
+      return id ? orderNamed(id) : null;
+    },
+  },
+];
+
+/**
+ * A list too long to hand over whole: `search` finds the items as the person
+ * types, and `match` reads one back off the text, so an order that was never
+ * listed is still drawn as a mention.
+ */
+export const SearchedSource: Story = {
+  parameters: { layout: 'padded' },
+  render: () => <ComposerDemo sources={ORDERS} placeholder="Type @ for an order" onSubmit={fn()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+    await userEvent.type(field, '@1003');
+    await expect(await canvas.findAllByRole('option')).toHaveLength(1);
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(field).toHaveValue('@ORD-1003 '));
+    // One it never listed is a mention too
+    await userEvent.type(field, 'and @ORD-4821 ');
+    await waitFor(() => expect(canvasElement.querySelectorAll('.ds-mention')).toHaveLength(2));
+    await userEvent.clear(field);
+    field.blur();
+  },
+};

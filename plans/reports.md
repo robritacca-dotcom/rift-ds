@@ -11,9 +11,9 @@ A **Reports** page under Accounts in the rail's Money section, with its own sect
 ## The page
 
 - **Sub nav:** the library's `SubNavPanel`, in groups: Saved (only once there is one), Financial, Sales, Operations. "All reports" sits at its head: the index, a table of every report with New report in its bar (2026-12-23). On a phone it is the first screen, and a report opens over it, as the site's menus do.
-- **Report head:** the name, one line saying what it answers, a dates filter (the demo's own periods, `STATS_PERIODS`), a comparison (the period before, the year before, none), a storefront filter, and Customise, Export CSV and Save.
+- **Report head:** the name, one line saying what it answers, a dates filter (the demo's own periods, `STATS_PERIODS`), a comparison (the period before, the year before, none), a storefront filter that takes several (category, product, region and segment do too, under Customise), and Customise, Export CSV and Save.
 - **Report body:** up to four key figures, one chart where a chart helps, then the table with totals. A line's number opens the orders behind it.
-- **Address:** `/demo/reports/<report>`, so each is a link. `/demo/reports` opens Profit and loss.
+- **Address:** `/demo/reports/<report>`, so each is a link. `/demo/reports` opens All reports, the index.
 
 ## The seeded reports
 

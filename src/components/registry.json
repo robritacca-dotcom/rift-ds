@@ -107,7 +107,8 @@
       "client": false,
       "partPatterns": [{ "pattern": "button", "part": "buttons" }],
       "alternatives": [
-        { "name": "DecisionRow", "when": "the item sits in a list on the page, waiting on the reader’s yes or no" }
+        { "name": "DecisionRow", "when": "the item sits in a list on the page, waiting on the reader’s yes or no" },
+        { "name": "InterruptCard", "when": "the run is paused on a tool call and there is no change to show" }
       ]
     },
     {
@@ -1292,7 +1293,8 @@
       "client": false,
       "partPatterns": [{ "pattern": "button", "part": "buttons" }],
       "alternatives": [
-        { "name": "QuestionCard", "when": "the answer keeps the conversation going, sent as the next message" }
+        { "name": "QuestionCard", "when": "the answer keeps the conversation going, sent as the next message" },
+        { "name": "ActionCard", "when": "it asks to make one change it can show, with Undo after" }
       ]
     },
     {

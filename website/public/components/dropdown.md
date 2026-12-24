@@ -47,7 +47,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | className | `string` | no | `''` | Additional CSS classes |
 | onChange | `((value: string) => void)` | no |  | Legacy change handler, kept for backwards compatibility. Deprecated: Use `onValueChange` instead. |
 | ariaLabel | `string` | no |  | Legacy accessible-name prop. Deprecated: Pass the native `aria-label` attribute instead. |
-| name | `string` | no |  | Form field name. When set, the selected option's `value` submits with an enclosing form through a hidden input (nothing while no value is set, nothing while disabled), as Combobox does. Also the fallback for the element id (`id \|\| name \|\| label`). |
+| name | `string` | no |  | Form field name. When set, the selected option's `value` submits with an enclosing form through a hidden input, one for each when `multiple` (nothing while no value is set, nothing while disabled), as Combobox does. Also the fallback for the element id (`id \|\| name \|\| label`). |
 
 ## Keyboard
 

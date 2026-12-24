@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 - Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard } from 'rift-ds/chat';`
 - Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the provider that makes it follow what the reader ticks, highlights and opens, and the hooks that write starters for what they picked. Optional peers: react-markdown, remark-gfm.
 - Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, and the checks for what a reader points at, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
-- Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask or confirm, and the activity log's line. It has no dependencies.
+- Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
@@ -355,7 +355,7 @@ interface AppChangeCardCopy {
   keepBlocked: string;
   /** What each answer leaves on its card. `keepBlocked` is no longer shown. */
   answered: { once: string; always: string; refuse: string; keepBlocked: string };
-  /** What each press says, as the person's message. */
+  /** What each press says, as the person's message. `once` and `refuse` are no longer sent: allowing a change says `confirm`, and Don't allow says `dismiss`. */
   say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string };
   /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;

@@ -10,7 +10,6 @@
  *   confirmation  "Allow “Edit product: Mug”?", with what moves, from → to: an
  *                 action on Ask first. Allow once makes it, Always allow makes it
  *                 and stops the asking, Don't allow leaves things as they are.
- *                 Always allow there makes this one and stops the asking.
  *   the record    what was done, with Undo. Its line is in Activity. It always
  *                 comes, confirmed first or made at once.
  *

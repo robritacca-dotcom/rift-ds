@@ -762,9 +762,9 @@ export default function ChatInstallPage() {
               the reply, so a filter one tool sets is the one a later tool acts on.
             </p>
             <p className={s.sectionNote}>
-              Confirming checks one change. Whether the assistant may use a function at all is a
-              separate question, asked first and kept on a page of its own:{" "}
-              <Link href="/docs/ai-actions">AI actions</Link> does all of this for you from a
+              This flow confirms every change. To let a person set each action to Blocked, Ask first
+              or Always allow, use{" "}
+              <Link href="/docs/ai-actions">AI actions</Link>, which does all of this for you from a
               feature&apos;s declaration: the tool, both cards, the Permissions and Activity pages, and
               the same actions over MCP.
             </p>

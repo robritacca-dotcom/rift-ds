@@ -317,8 +317,8 @@
       "chips": [
         {
           "id": "difference",
-          "label": "Permission or confirmation?",
-          "prompt": "What is the difference between permission and confirmation for an AI action?"
+          "label": "What does Ask first do?",
+          "prompt": "What happens when an assistant is asked for an action on Ask first?"
         },
         {
           "id": "blocked",
@@ -329,7 +329,7 @@
       "starters": [
         {
           "id": "difference",
-          "label": "Permission or confirmation?"
+          "label": "What does Ask first do?"
         },
         {
           "id": "blocked",

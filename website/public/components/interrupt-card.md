@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 ## Alternatives
 
 - Use [Question card](https://rift-ds.com/components/question-card.md) instead when the answer keeps the conversation going, sent as the next message.
+- Use [Action card](https://rift-ds.com/components/action-card.md) instead when it asks to make one change it can show, with Undo after.
 
 ## InterruptCard props
 

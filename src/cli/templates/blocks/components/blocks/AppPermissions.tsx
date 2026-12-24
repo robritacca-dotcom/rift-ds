@@ -45,13 +45,13 @@ export function usePermissionsPage({ table, mark, connect = (agent) => <ConnectA
   const agent = state?.agents.find((row) => row.id === asked);
   /* An agent that is gone, or never was, is the list. */
   if (!state || (!agent && asked !== HOST))
-    return { title: 'Permissions', crumb: null, description: 'What each agent may do for you, and which changes wait for you to confirm.', actions: connect(), content: <AgentsTable mark={mark} size={size} {...table} /> };
+    return { title: 'Permissions', crumb: null, description: 'What each agent may do for you, and which changes wait for you to allow them.', actions: connect(), content: <AgentsTable mark={mark} size={size} {...table} /> };
   const name = agent?.name ?? state.assistant;
   const off = agent?.status === 'disconnected';
   return {
     title: name,
     crumb: name,
-    description: off ? 'Disconnected. It can do nothing here until you connect it again.' : 'What it may do for you. Every change it makes is shown on a card, where you can undo it.',
+    description: off ? 'Disconnected. It can do nothing here until you connect it again.' : 'What it may do for you. Every change it makes is shown to you, with Undo where it can be undone.',
     actions: agent ? (
       <>
         {off ? (

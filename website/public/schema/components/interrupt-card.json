@@ -150,6 +150,11 @@
       "name": "QuestionCard",
       "when": "the answer keeps the conversation going, sent as the next message",
       "schemaUrl": "https://rift-ds.com/schema/components/question-card.json"
+    },
+    {
+      "name": "ActionCard",
+      "when": "it asks to make one change it can show, with Undo after",
+      "schemaUrl": "https://rift-ds.com/schema/components/action-card.json"
     }
   ]
 }

@@ -23,8 +23,8 @@ export interface CheckboxIndicatorProps
 
 /**
  * The checkbox's box, as a presentational piece for a host that is itself
- * the control: SelectionCard's checkbox mode, QuestionCard's multi rows and
- * FilterBar's multi-select options draw it, so a checkbox looks the same
+ * the control: SelectionCard's checkbox mode, QuestionCard's multi rows,
+ * Dropdown's `multiple` rows and FilterBar's multi-select options draw it, so a checkbox looks the same
  * wherever a choice is offered. Hidden from assistive technology; the host
  * carries `role="checkbox"` or `aria-selected` and the state. A host that
  * adds the `ds-control-host` class to its interactive root lights the box

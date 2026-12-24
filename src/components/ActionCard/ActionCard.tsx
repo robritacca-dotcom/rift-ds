@@ -22,7 +22,7 @@ type ActionCardOwnProps = {
   title: React.ReactNode;
   /** A quiet line under the title: what the change leaves alone, and why ("Left as they are: 2 already shipped"). */
   detail?: React.ReactNode;
-  /** What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in. */
+  /** What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in. */
   facts?: ActionReadoutFact[];
   /** Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. */
   steps?: ActionCardStep[];
@@ -42,7 +42,7 @@ type ActionCardOwnProps = {
   onAlwaysAllow?: () => void;
   /** Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. */
   onUndo?: () => void;
-  /** The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none. */
+  /** The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card and shown by a blocked one; a dismissed or undone card is one row and shows none. */
   children?: React.ReactNode;
   /** More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
   actions?: React.ReactNode;

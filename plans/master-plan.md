@@ -256,7 +256,7 @@ Each page and action is a one-line ask through the recipes, on the published pac
   - Settings, the block with the preset picker.
 - **Record pages:** an order with its document, a customer, and a product. Each has a stable URL, breadcrumbs, and previous and next within its list. Rift AI's focus follows the open record.
 - **The shopper's view:** "Preview as customer" opens the order status page under a `Banner`.
-- **New actions, each on a card and applied only by Confirm:** restock, approve or decline a return, store credit, and named workflows (which ones is the owner's call).
+- **New actions, each on a card, waiting or made at once as its permission says:** restock, approve or decline a return, store credit, and named workflows (which ones is the owner's call).
 - **Finance** (if Northlight): an overview, transactions, accounts and cards, bills, and a team page with payroll, in CAD with GST/HST. Real bank logos appear only as counterparties.
 - **Quality bar, for every page:**
   - no console errors;
@@ -308,6 +308,6 @@ Held until the phases above are done (owner, 2026-12-18). The site becomes one m
 - **Public API only:** the demo is built only on public `rift-ds` exports. When it needs more, publish a deliberate slice.
 - **Lean and real:** every control on the demo does something real, and there are no dead links or placeholder nav.
 - **Page and context awareness:** Rift AI knows the page and what is on it. When unsure, it asks on a question card and never guesses.
-- **The action cycle on every write:** a proposal on a card, Confirm, the readout, and Undo. A typed "yes" never applies a change.
+- **The action cycle on every write:** a proposal on a card, the reader's answer where its permission asks for one, the readout, and Undo. A typed "yes" never applies a change.
 - **Brand-neutral at the consumer end:** Claude is first-class and the default, and the contracts are neutral.
 - **CI stays lean:** new guards go outside rift's CI and `verify`.

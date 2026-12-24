@@ -35,7 +35,7 @@
           "type": "ActionReadoutFact[]",
           "typeKind": "array",
           "required": false,
-          "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+          "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in.",
           "typeRefs": [
             "ActionReadoutFact"
           ]
@@ -127,7 +127,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+          "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card and shown by a blocked one; a dismissed or undone card is one row and shows none."
         },
         {
           "name": "actions",
@@ -269,6 +269,11 @@
       "name": "DecisionRow",
       "when": "the item sits in a list on the page, waiting on the reader’s yes or no",
       "schemaUrl": "https://rift-ds.com/schema/components/decision-row.json"
+    },
+    {
+      "name": "InterruptCard",
+      "when": "the run is paused on a tool call and there is no change to show",
+      "schemaUrl": "https://rift-ds.com/schema/components/interrupt-card.json"
     }
   ]
 }

@@ -30,9 +30,9 @@ Add a change to the Rift demo's orders, or to any of its other records (products
 
 A param that names another record (a project, a client) is a `record` param in `website/src/lib/demos/studio/actions.ts`, never a list of ids: its choices are read from the ledger as it stands, so a record added this visit can be named. An action whose callers in words may send something its form never does (a length of time in place of an end) says so in `shorthand`, whose doc comment in the same file owns the rule. An action that makes a record gives its kind a row in `website/src/lib/demos/studio/kinds.ts`, which owns the shape of its id and its page.
 
-## What follows with no edit
+An action that does another's work (makes the record another action makes, or runs its row in `then`) names it in `uses`, so blocking that one blocks this one too. An action that is another one only when some value is given (an edit that sets a price is also a price change) names it in `also` (read by the Rift demo; Fernwork Studio's rows have no such case yet), a function of its params, so it takes that action's permission as well: asked where that one asks, blocked where it is blocked. Add its row to the "a change that is also another action's" tests in `website/src/lib/demos/record-round-trip.test.ts`.
 
-An action that does another's work (makes the record another action makes, or runs its row in `then`) names it in `uses`, so blocking that one blocks this one too.
+## What follows with no edit
 
 Its permission: the button, Rift AI's proposal and an agent's preview are offered and refused by `needs`, each change asks to be allowed or is made at once as its permission says, and the Permissions page lists it (`website/src/lib/demos/app.ts` declares them to the app framework, `rift-ds/app`). What happens next, refuse, ask, confirm or make it at once, is one decision, `nextActionStep` in `src/chat/permissions.ts`, read by the card, the server and an agent alike: never work it out a second way. Its line in the activity log, with who, through what, when and what it changed.
 

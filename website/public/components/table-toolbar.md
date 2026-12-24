@@ -63,7 +63,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | primaryAction | `TableToolbarAction` | no |  | The page's main action (New project, Invite), drawn as the primary button at the bar's end. |
 | secondaryActions | `TableToolbarAction[]` | no | `[]` | Actions beside the primary one (Export, Import), drawn as icon buttons before it, each named and tooltipped by its label; folded, they move into the More panel. |
 | moreActions | `TableToolbarAction[]` | no | `[]` | Actions kept in the More panel at every width (Rename, Delete), for ones too rare or too heavy for an icon in the bar. |
-| pickers | `TableToolbarPicker[]` | no | `[]` | Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last. |
+| pickers | `TableToolbarPicker[]` | no | `[]` | Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last; beside column filters, they fold together with the bar. |
 | onPickersReset | `(() => void)` | no |  | Puts the pickers back where they started. Its presence shows the reset button after them, so leave it out while nothing is changed. |
 | actions | `ReactNode` | no |  | Any other controls at the bar's end, after the actions. Give them the bar's size, so they stand as tall as its own controls: the default size, or `compact` on a compact bar. For actions, `primaryAction` and `secondaryActions` draw bar-sized controls on their own. |
 | command | `TableToolbarCommand` | no |  | The AI command: a button at the bar's start that turns the whole row into a one-off composer, as selecting rows turns it into the bulk bar, whose text your handler turns into a whole table setup. It reaches everything a view holds (filters, sorts, search, columns, pinning, grouping, density), so it can do in a sentence what the bar's other controls do one at a time. A long request grows the composer to three rows, pushing the table down. The library calls no model; your handler does. A change or an error lands in a toast, in the surrounding ToastProvider's stack if there is one, else in the bar's own at the bottom-right. Shows only inside a DataTable. |
@@ -364,9 +364,9 @@ interface TableToolbarLabels {
   resetPickers: string;
   /** The chip the filters that do not fit fold into, given how many. */
   moreFilters: (count: number) => string;
-  /** The More button, shown when the bar is folded, whose panel holds the secondary actions and the density switch. */
+  /** The More button, shown when the bar is folded or `moreActions` are set, whose panel holds those, and the secondary actions and the density switch once folded. */
   more: string;
-  /** The More panel's heading over the secondary actions it holds when the bar is folded. */
+  /** The More panel's heading over the actions it holds. */
   actionsSection: string;
   /** The Sort button, given how many sorts are set. */
   sort: (count: number) => string;

@@ -4,6 +4,7 @@
    The box is CheckboxIndicator, a presentational
    piece every host that offers a checkbox draws
    (Checkbox itself, SelectionCard, QuestionCard,
+   Dropdown's `multiple` rows,
    FilterBar's multi-select rows): its state is
    keyed on the box's own modifiers, so a host
    needs no classes of its own to show it, and a

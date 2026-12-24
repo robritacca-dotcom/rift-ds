@@ -89,7 +89,7 @@ const FOLLOWS = [
 const PROMISES = [
   { id: "shown", promise: "What you saw is what is written", how: "Allowing it names a preview the server kept. If a record has moved since, nothing is written." },
   { id: "once", promise: "A change happens once", how: "Press twice, retry after a dropped connection, or both at once: one change, and the same answer." },
-  { id: "undo", promise: "Undo takes back the right change", how: "An undo names its change, so a retry never reverses a second one. An action that cannot be undone says so before you confirm." },
+  { id: "undo", promise: "Undo takes back the right change", how: "An undo names its change, so a retry never reverses a second one. An action that cannot be undone says so before you allow it." },
   { id: "log", promise: "No change without its line", how: "Making a change and logging it are one step." },
   { id: "trust", promise: "The browser is never believed", how: "Permissions, previews and the log stay on the server, and an agent’s key cannot reach the page that grants permission." },
 ];
@@ -245,7 +245,7 @@ export default function AiActionsPage() {
         <SectionTitle title="The Permissions page" />
         <p className={s.sectionNote}>
           A list of agents: your own, under the name you give it, and each one you connect. Open one to
-          see every action, its setting and whether its changes wait for you. An action can add <code>details</code> when its name
+          see every action and its setting. An action can add <code>details</code> when its name
           is not enough to decide by; with none, there is no column for them.
         </p>
         <BlockPreview pages={[{ key: "permissions", label: "AI permissions", src: blockPreviewPath("permissions") }]} title="AI permissions" />

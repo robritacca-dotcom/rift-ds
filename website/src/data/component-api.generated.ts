@@ -196,7 +196,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "facts",
             "type": "ActionReadoutFact[]",
             "required": false,
-            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in.",
             "typeRefs": [
               "ActionReadoutFact"
             ]
@@ -278,7 +278,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "children",
             "type": "ReactNode",
             "required": false,
-            "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none."
+            "description": "The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card and shown by a blocked one; a dismissed or undone card is one row and shows none."
           },
           {
             "name": "actions",
@@ -10503,7 +10503,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "name",
             "type": "string",
             "required": false,
-            "description": "Form field name. When set, the selected option's `value` submits with an\nenclosing form through a hidden input (nothing while no value is set,\nnothing while disabled), as Combobox does. Also the fallback for the\nelement id (`id || name || label`)."
+            "description": "Form field name. When set, the selected option's `value` submits with an\nenclosing form through a hidden input, one for each when `multiple` (nothing while no value is set,\nnothing while disabled), as Combobox does. Also the fallback for the\nelement id (`id || name || label`)."
           }
         ]
       }
@@ -24122,7 +24122,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "pickers",
             "type": "TableToolbarPicker[]",
             "required": false,
-            "description": "Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last.",
+            "description": "Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last; beside column filters, they fold together with the bar.",
             "defaultValue": "[]",
             "typeRefs": [
               "TableToolbarPicker"

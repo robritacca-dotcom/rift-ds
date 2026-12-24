@@ -15,6 +15,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 ## Alternatives
 
 - Use [Decision row](https://rift-ds.com/components/decision-row.md) instead when the item sits in a list on the page, waiting on the reader’s yes or no.
+- Use [Interrupt card](https://rift-ds.com/components/interrupt-card.md) instead when the run is paused on a tool call and there is no change to show.
 
 ## ActionCard props
 
@@ -22,7 +23,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | --- | --- | --- | --- | --- |
 | title | `ReactNode` | yes |  | What the change is, with how much it touches: "Cancel orders: 69 orders". Collides with the native `title` tooltip attribute on purpose: the card shows it. |
 | detail | `ReactNode` | no |  | A quiet line under the title: what the change leaves alone, and why ("Left as they are: 2 already shipped"). |
-| facts | `ActionReadoutFact[]` | no |  | What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A dismissed or undone card is one row and shows none. Write them for the state the card is in. |
+| facts | `ActionReadoutFact[]` | no |  | What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in. |
 | steps | `ActionCardStep[]` | no |  | Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. |
 | icon | `string \| ReactNode` | no |  | The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. |
 | status | `ActionCardStatus` | no | `'proposed'` | Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. |
@@ -32,7 +33,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.61.0. The same dat
 | onDismiss | `(() => void)` | no |  | Called by Dismiss. The host sets `status` to `dismissed`; nothing changed. |
 | onAlwaysAllow | `(() => void)` | no |  | Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question ("Allow Rift AI to refund ORD-1000201?"), `confirmLabel` "Allow once", `dismissLabel` "Don't allow". |
 | onUndo | `(() => void)` | no |  | Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. |
-| children | `ReactNode` | no |  | The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card; a dismissed or undone card is one row and shows none. |
+| children | `ReactNode` | no |  | The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card and shown by a blocked one; a dismissed or undone card is one row and shows none. |
 | actions | `ReactNode` | no |  | More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. |
 | confirmLabel | `string` | no | `'Confirm'` | The Confirm button's words. Defaults to "Confirm". |
 | dismissLabel | `string` | no | `'Dismiss'` | The Dismiss button's words. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Dismiss". |

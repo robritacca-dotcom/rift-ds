@@ -325,7 +325,7 @@ export default function ChatDirector({
       events: [
         {
           id: "action-first",
-          label: "Ask first, shown to confirm",
+          label: "Ask first, shown to allow",
           icon: "front_hand",
           disabled: streaming,
           run: () => void ask({ "void-invoice": "ask" }, "Void invoice 1042"),

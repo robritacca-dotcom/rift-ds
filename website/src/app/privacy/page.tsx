@@ -98,9 +98,9 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             The Rift demo&apos;s orders, products, customers, storefronts,
             bank accounts and reports are fictional, and no bank is connected. Until you connect an
-            agent, the changes you make to them live in your browser tab and
-            nowhere else, and your messages to its assistant go to Anthropic and are not
-            stored. With your messages it sends the page you are on, the record you have open (an order, a customer, a product, a
+            agent, the changes you make to them are kept only in your
+            browser tab, and your messages to its assistant go to Anthropic and are not
+            stored. With your messages it sends the page you are on, the changes made on it, the record you have open (an order, a customer, a product, a
             storefront, an account or a report), the text you highlight, the
             rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which

@@ -117,7 +117,7 @@ type DropdownOwnProps = {
   ariaLabel?: string;
   /**
    * Form field name. When set, the selected option's `value` submits with an
-   * enclosing form through a hidden input (nothing while no value is set,
+   * enclosing form through a hidden input, one for each when `multiple` (nothing while no value is set,
    * nothing while disabled), as Combobox does. Also the fallback for the
    * element id (`id || name || label`).
    */

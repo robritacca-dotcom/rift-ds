@@ -183,9 +183,9 @@ export interface TableToolbarLabels {
   resetPickers: string;
   /** The chip the filters that do not fit fold into, given how many. */
   moreFilters: (count: number) => string;
-  /** The More button, shown when the bar is folded, whose panel holds the secondary actions and the density switch. */
+  /** The More button, shown when the bar is folded or `moreActions` are set, whose panel holds those, and the secondary actions and the density switch once folded. */
   more: string;
-  /** The More panel's heading over the secondary actions it holds when the bar is folded. */
+  /** The More panel's heading over the actions it holds. */
   actionsSection: string;
   /** The Sort button, given how many sorts are set. */
   sort: (count: number) => string;
@@ -414,7 +414,7 @@ type TableToolbarOwnProps = {
   secondaryActions?: TableToolbarAction[];
   /** Actions kept in the More panel at every width (Rename, Delete), for ones too rare or too heavy for an icon in the bar. */
   moreActions?: TableToolbarAction[];
-  /** Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last. */
+  /** Choices that always hold a value, drawn as dropdowns at the bar's start, for a bar over a report or a chart. What does not fit folds behind the Filter icon, one at a time from the last; beside column filters, they fold together with the bar. */
   pickers?: TableToolbarPicker[];
   /** Puts the pickers back where they started. Its presence shows the reset button after them, so leave it out while nothing is changed. */
   onPickersReset?: () => void;

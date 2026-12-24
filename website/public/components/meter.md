@@ -2,7 +2,7 @@
 
 Level indicator for a known quantity, with a status-coloured fill, or cut into shares of a whole, and an optional value readout.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: feedback
 - Import: `import { Meter } from 'rift-ds';`

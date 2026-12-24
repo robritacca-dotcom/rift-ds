@@ -121,7 +121,7 @@ const appPrompt = (demo: string) => {
       "The app you sit in, which you may explain when asked about it, its pages or its controls. Answer from this alone, in a sentence or two (or the list shape when it has several parts), and link a page by its markdown link when it says more.",
       manifestText(visibleManifest(demo)),
       /* The Rift demo's tables prompt describes the orders; Fernwork Studio's prompt lists its own tables. */
-      ...(demo === STUDIO_DEMO ? [] : [RECORDS_PROMPT, TABLES_PROMPT, `${THEMES_TEXT}\nAsked for a theme's values, list them from here under short labels, in the list shape; a theme's values are never something you cannot see.`, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
+      ...(demo === STUDIO_DEMO ? [] : [RECORDS_PROMPT, TABLES_PROMPT, `${THEMES_TEXT}\nAsked for a theme's values, list them from here under short labels, in the list shape. When the action colour a file gives and the one painted differ, give both and say which is which. A theme's values are never something you cannot see.`, `Orders have one more column, the storefront an online order was bought on (empty on a phone, partner or field sales order):\n${STOREFRONT_COLUMN_TEXT}`]),
     ].join("\n\n"));
   return appPrompts.get(key)!;
 };

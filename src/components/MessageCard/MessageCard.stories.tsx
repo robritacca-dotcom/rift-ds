@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { MessageCard } from './MessageCard';
 import { Button } from '../Button/Button';
 import { ChatMessage } from '../ChatMessage/ChatMessage';
@@ -103,6 +104,21 @@ export const WithBody: Story = {
         <Button variant="tertiary" size="compact" label="Edit" />
       </>
     ),
+  },
+};
+
+/** A primary action with an icon: the icon is the button's own colour, as its label is, and never the card's. */
+export const ActionWithIcon: Story = {
+  args: {
+    icon: 'description',
+    title: 'Net sales by region',
+    meta: 'Last 6 months',
+    actions: <Button variant="primary" size="compact" iconLeft="bookmark_add" label="Save report" />,
+  },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Save report' });
+    const colourOf = (part: string) => getComputedStyle(button.querySelector(part)!).color;
+    await expect(colourOf('.ds-button__icon')).toBe(colourOf('.ds-button__text'));
   },
 };
 

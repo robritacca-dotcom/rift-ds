@@ -138,8 +138,8 @@
   gap: var(--gap-200);
 }
 
-.ds-action-card .material-symbols-rounded {
-  color: inherit;
-}
+/* The card's own icons take their colour by inheritance, with no rule over
+   every icon in it: that reached the icons of the Buttons in its actions,
+   and drew a primary one's in the page's text colour. */
 
 } /* @layer rift.components */

@@ -423,8 +423,9 @@
    inherited by default: a consumer stylesheet that sets a colour on
    .material-symbols-rounded itself (a common global default) would
    otherwise override inheritance and detach the icon from the state
-   colours this component sets on its parents. */
-.ds-notification-center .material-symbols-rounded {
+   colours this component sets on its parents. A Button in a row's actions
+   keeps the colour of its own icon. */
+.ds-notification-center .material-symbols-rounded:where(:not(.ds-button__icon)) {
   color: inherit;
 }
 

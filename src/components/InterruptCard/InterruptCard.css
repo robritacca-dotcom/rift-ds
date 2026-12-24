@@ -220,13 +220,8 @@
    readers only.
    ============================================ */
 
-/* Icons take the colour of the text around them. Explicit, not just
-   inherited by default: a consumer stylesheet that sets a colour on
-   .material-symbols-rounded itself (a common global default) would
-   otherwise override inheritance and detach the icon from the state
-   colours this component sets on its parents. */
-.ds-interrupt-card .material-symbols-rounded {
-  color: inherit;
-}
+/* The card's own icons take their colour by inheritance, with no rule over
+   every icon in it: that reached the icons of the Buttons in its actions,
+   and drew a primary one's in the page's text colour. */
 
 } /* @layer rift.components */

@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-action
 
-**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Fernwork Studio's work also reads `plans/studio-demo.md`, which owns that demo's order of work and status. Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change, stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan's current phase freezes this kind of change, stop and say so before writing anything.
 
 Add a change to the Rift demo's orders, or to any of its other records (products, customers, storefronts, accounts, saved reports, calendar plans), written once. The row is the whole feature: if a step below asks for an edit to a route, a tool, the store, the chat's prompt or the MCP server, stop: that is a gap in the plumbing, fixed in the engine first, never worked around in the action.
 
@@ -34,7 +34,7 @@ An action that does another's work (makes the record another action makes, or ru
 
 ## What follows with no edit
 
-Its permission: the button, Rift AI's proposal and an agent's preview are offered and refused by `needs`, each change asks to be allowed or is made at once as its permission says, and the Permissions page lists it (`website/src/lib/demos/app.ts` declares them to the app framework, `rift-ds/app`). What happens next, refuse, ask, confirm or make it at once, is one decision, `nextActionStep` in `src/chat/permissions.ts`, read by the card, the server and an agent alike: never work it out a second way. Its line in the activity log, with who, through what, when and what it changed.
+Its permission: the button, Rift AI's proposal and an agent's preview are offered and refused by `needs`, each change asks to be allowed or is made at once as its permission says, and AI permissions, under Settings, lists it (`website/src/lib/demos/app.ts` declares them to the app framework, `rift-ds/app`). What happens next, refuse, ask, confirm or make it at once, is one decision, `nextActionStep` in `src/chat/permissions.ts`, read by the card, the server and an agent alike: never work it out a second way. Its line in the activity log, with who, through what, when and what it changed.
 
 The toast every order change lands with, worded from the row's `done`, the same from the bar, Rift AI and an agent (`website/src/components/templates/MerchantSales/orderToast.tsx`); the selection bar's button and its confirm (for a record, its table's row menu and bar, and its page and panel, through `website/src/components/demos/RecordActions.tsx`); Rift AI's tool, prompt and proposal card; sequences that include it; `demo_overview`, `demo_preview`, `demo_apply` and `demo_undo` with their native confirm; the How it works tables; and for an action on orders, the round-trip test (it alone, and paired with every other order action as a sequence) and `eval:demos`'s generated case. An action on any other record needs both by hand: a row of `GIVEN` in `website/src/lib/demos/record-round-trip.test.ts` (a kind's add action needs none), and a case in `evals/demos/record-cases.mjs`.
 
@@ -48,4 +48,4 @@ An action there is a row of `website/src/lib/demos/studio/actions.ts`, and two t
 - `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
 - `npm run eval:demos` and `npm run eval:merchant` against the dev server.
 - Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).
-- Make it from the bar, from Rift AI and from an agent: each lands with the same toast, Show then Undo (ai-layer principle 8), and Rift AI's cards say what changed, from → to (principle 7; `/labs/chat-cards` shows every card part).
+- Make it from the bar, from Rift AI and from an agent: each lands with the same toast, Show then Undo (`agent-ready.md` rule 5), and Rift AI's cards say what changed, from → to ( `/labs/chat-cards` shows every card part).

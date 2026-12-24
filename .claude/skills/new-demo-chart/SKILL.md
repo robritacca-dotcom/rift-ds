@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-chart
 
-**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. When the work changes what the plan says, update the plan in the same change.
+**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan's current phase freezes this kind of change, stop and say so before writing anything.
 
 A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`website/src/lib/demos/engine/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
 

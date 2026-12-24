@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-workflow
 
-**Read the plan first, every time.** Before any demo work, read `plans/master-plan.md` (the order of work, what is frozen, the open decisions) and `plans/ai-layer.md` (the design every demo change keeps). Fernwork Studio's work also reads `plans/studio-demo.md`, which owns that demo's order of work and status. Check the change against the owner's three goals: first-party AI and MCP AI read and write consistently; the act of building guarantees it; the recipe stays consumable. If the master plan's current phase freezes this kind of change, stop and say so before writing anything. When the work changes what the plan says, update the plan in the same change.
+**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan's current phase freezes this kind of change, stop and say so before writing anything.
 
 A workflow is a sequence of actions the catalogue already has, run in order, each on the records as the step before leaves them (the library's `planSequence`). It is a row, never a tool: if it needs a change the catalogue cannot make, add that action first with `new-demo-action`.
 

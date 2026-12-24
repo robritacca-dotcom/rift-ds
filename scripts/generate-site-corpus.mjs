@@ -456,6 +456,8 @@ const INLINE_VALUES = new Map(Object.entries({
   'KIT_THEME_IDS[0]': (sourceFile) => literalValue(sourceFile, 'KIT_THEMES')[0].id,
   '(chatWidget.peers["./chat"] ?? []).join(" ")': () =>
     (jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].peers['./chat'] ?? []).join(' '),
+  // The skill that carries the build rules, named on /docs/ai-actions.
+  RULES_SKILL: () => brand.AGENT_SKILLS.find(({ role }) => role === 'agent-ready').name,
   SYSTEM_THEME_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'values.json')).themes).length,
   'themeList(KIT_THEME_LABELS)': (sourceFile) =>
     andList(literalValue(sourceFile, 'KIT_THEMES').map((theme) => theme.label)),

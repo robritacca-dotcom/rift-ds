@@ -1,6 +1,6 @@
 {
   "$schema": "https://rift-ds.com/schema/component.schema.json",
-  "version": "1.62.0",
+  "version": "1.62.1",
   "kind": "component",
   "name": "ChatThread",
   "label": "Chat thread",
@@ -79,6 +79,6 @@
     "note": "A focusable scroll region: the browser scrolls it with the arrow, Page, Home and End keys."
   },
   "size": {
-    "gzip": 1509
+    "gzip": 1763
   }
 }

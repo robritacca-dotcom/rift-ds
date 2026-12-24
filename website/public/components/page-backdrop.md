@@ -2,7 +2,7 @@
 
 A live scene behind the opening of a page, such as a map, that can dissolve into the page and drift away as it scrolls.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.62.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.62.1. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: layout
 - Import: `import { PageBackdrop } from 'rift-ds';`

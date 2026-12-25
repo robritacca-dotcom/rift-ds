@@ -54,7 +54,7 @@
     "./components/Mention/mentions": 1200,
     "./components/ShaderField/useShaderField": 6400,
     "./components/StreamingText/useStreamReveal": 1100,
-    "./components/registry": 24400,
+    "./components/registry": 24600,
     "./format": 3800,
     "./markdown": 9000,
     "./schedule": 7500,

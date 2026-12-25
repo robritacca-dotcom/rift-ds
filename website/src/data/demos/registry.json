@@ -220,7 +220,19 @@
         {
           "id": "appearance",
           "label": "the appearance settings",
-          "about": "How the app looks, every choice in view: the theme, light or dark, and the light behind the dashboard, with a place to drop a DESIGN.md of the person's own, which the demo then wears. Each applies at once and is kept in this browser.",
+          "about": "Every theme the app can wear, with a place to drop a DESIGN.md of the person's own, which the demo then wears. A pick applies at once and is kept in this browser.",
+          "feature": null
+        },
+        {
+          "id": "background",
+          "label": "the background setting",
+          "about": "The light behind the dashboard, on or off, each choice drawn. It shows in dark mode only. A pick applies at once and is kept in this browser.",
+          "feature": null
+        },
+        {
+          "id": "mode",
+          "label": "the mode setting",
+          "about": "Light, dark, or whatever the device is set to, each choice drawn. A pick applies at once and is kept in this browser.",
           "feature": null
         },
         {
@@ -676,20 +688,58 @@
           "title": "Appearance",
           "indexTitle": "Theme",
           "icon": "palette",
-          "description": "How the app looks: its theme, or one read from your own DESIGN.md, its colour mode and its background.",
+          "description": "The app's theme: its colours, type and corners, or a look read from your own DESIGN.md.",
           "feature": null,
           "shows": [
             "appearance"
           ],
           "chatStarters": [
             "What can I change here?",
-            "Switch to dark mode",
             "Can I use my own brand?",
-            "What does Background change?",
-            "Switch to light mode",
+            "How do the themes differ?",
+            "Try the Velvet theme",
+            "What is a DESIGN.md?",
             "Take me to Layout"
           ],
           "children": [
+            {
+              "id": "background",
+              "path": "/demo/settings/background",
+              "title": "Background",
+              "icon": "diamond",
+              "description": "The light behind the dashboard, on or off. It shows in dark mode only.",
+              "feature": null,
+              "shows": [
+                "background"
+              ],
+              "chatStarters": [
+                "What does Background change?",
+                "Turn the background off",
+                "Turn the background on",
+                "Why is it dark mode only?",
+                "Show me the dashboard",
+                "Take me to Mode"
+              ]
+            },
+            {
+              "id": "mode",
+              "path": "/demo/settings/mode",
+              "title": "Mode",
+              "icon": "routine",
+              "description": "Light, dark, or whatever your device is set to.",
+              "feature": null,
+              "shows": [
+                "mode"
+              ],
+              "chatStarters": [
+                "Switch to dark mode",
+                "Switch to light mode",
+                "Follow my device's setting",
+                "Which mode am I in?",
+                "What does System do?",
+                "Take me to Theme"
+              ]
+            },
             {
               "id": "layout",
               "path": "/demo/settings/layout",
@@ -979,8 +1029,8 @@
         {
           "id": "appearance",
           "label": "Appearance",
-          "where": "the Theme and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
-          "does": "On Theme: Theme (the look, with three examples read from a DESIGN.md), Mode (System, Light or Dark) and Background (the light behind the dashboard, On or Off, in dark mode only). On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "where": "the Theme, Background, Mode and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
+          "does": "Theme (the look, with three examples read from a DESIGN.md), Background (the light behind the dashboard, On or Off, in dark mode only) and Mode (System, Light or Dark) each have a page. On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
           "guide": {
             "group": "Settings",
             "icon": "palette",

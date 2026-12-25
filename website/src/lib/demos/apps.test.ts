@@ -78,6 +78,8 @@ describe("what the Rift demo's figures read now", () => {
   it("reads every part a page shows, or says what does", () => {
     const elsewhere: Record<string, string> = {
       "activity-log": "the changes, which every message to Rift AI and demo_overview carry",
+      background: "its one setting, a control with its value",
+      mode: "its one setting, a control with its value",
       layout: "its three settings, each a control with its value",
       "report": "the report open on the page, which its control names",
     };

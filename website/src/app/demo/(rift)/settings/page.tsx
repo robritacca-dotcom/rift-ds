@@ -1,4 +1,4 @@
-/** /demo/settings: the Rift demo's Appearance, on its first page, Theme (RiftDemoAppearance in components/demos/RiftAppearance.tsx). Layout is beside it, under Appearance. */
+/** /demo/settings: the Rift demo's Appearance, on its first page, Theme (RiftDemoAppearance in components/demos/RiftAppearance.tsx). Background, Mode and Layout are beside it, under Appearance. */
 
 import type { Metadata } from "next";
 import { RiftDemoAppearance } from "@/components/demos/RiftAppearance";

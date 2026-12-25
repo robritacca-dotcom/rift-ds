@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.66.1",
+      "date": "2026-12-25",
+      "title": "Production builds in a new Next.js app",
+      "body": [
+        "In an app made with today’s create-next-app, the chat that init chat writes stopped next build as soon as a page had an id in its address, such as /orders/[id]. It no longer does, with or without --actions.",
+        "The activity block builds in an app without init app --ai. Running init app --ai after adding the activity or permissions block keeps the page you have, where it used to write a second one at the same address.",
+        "Scaffolded files are yours, so an update leaves them alone. To take the fix in an app you already have, delete components/chat/ChatMount.tsx or components/blocks/AppActivity.tsx, run the same command again and put back your edits.",
+        "No prop, export or file is removed or renamed."
+      ]
+    },
+    {
       "version": "1.66.0",
       "date": "2026-12-25",
       "title": "A chat that holds still",

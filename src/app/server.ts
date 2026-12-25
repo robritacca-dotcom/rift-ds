@@ -195,6 +195,8 @@ export interface AppActionForm {
   label: string;
   effect?: string;
   destructive: boolean;
+  /** It acts on no record, so nothing left out has a value to fall back on. */
+  standalone?: boolean;
   params: ParamSpec;
   values: ParamValues;
 }
@@ -252,7 +254,7 @@ export interface AppServer {
   preview: (person: AppPerson, input: PreviewInput) => Promise<AppPreview | NothingToChange>;
   /** A held preview, as its card draws it now. */
   look: (person: AppPerson, preview: string) => Promise<AppPreview>;
-  /** The person's answer where they are asked first. Never an agent's to give. */
+  /** The person's answer where they are asked first. Never an agent's to give. A yes to an agent's request makes that change, whether or not the agent is still waiting. */
   answer: (person: AppPerson, preview: string, answer: 'once' | 'always' | 'no') => Promise<AppPreview>;
   dismiss: (person: AppPerson, preview: string) => Promise<AppPreview>;
   /** Makes the change, once. Again, it returns the first result. */
@@ -504,7 +506,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const action = app.action(id);
     if (!action) throw new AppError('not-found', `There is no action "${id}".`);
     const records = action.standalone || !ids.length ? [] : (await read(person, action.entity)).filter((record) => ids.includes(record.id));
-    return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, params: sendable(action.params), values: startingParams(action, records, today()) };
+    return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, ...(action.standalone ? { standalone: true } : {}), params: sendable(action.params), values: startingParams(action, records, today()) };
   };
 
   const look: AppServer['look'] = async (person, id) => show(person, await held(person, id));
@@ -519,10 +521,19 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (said === 'always') await setPermission(person, actorOf(current), current.action, 'always');
       await save(next);
       /* Always allowed now, so the assistant's is made with this same press. */
-      return settle(person, await show(person, next));
+      return settle(person, await carryOut(person, said, await show(person, next)));
     }
-    return show(person, current);
+    return carryOut(person, said, await show(person, current));
   };
+  /**
+   * A yes makes the change it was said to. The assistant's waits for its own confirm
+   * unless its action is always allowed; an agent's is made here, since the agent may
+   * have stopped waiting long before the person looked. `confirm` makes it once, so an
+   * agent still waiting, one that asks later and a second press are all handed the
+   * same change, and a yes whose change could not be made says why each time.
+   */
+  const carryOut = (person: AppPerson, said: 'once' | 'always' | 'no', shown: AppPreview) =>
+    said !== 'no' && shown.source === 'agent' && shown.status === 'open' && shown.step.step === 'apply' ? confirm(person, shown.id) : Promise.resolve(shown);
 
   const dismiss: AppServer['dismiss'] = async (person, id) => {
     const current = await held(person, id);
@@ -609,7 +620,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return look(person, id);
   };
 
-  /* An outside agent makes its own with apply_change, so only the app's own assistant's are made here. */
+  /* An outside agent's is made by its apply_change or by the person's yes (`carryOut`), never at the preview, so only the app's own assistant's are made here. */
   const settle: AppServer['settle'] = async (person, shown) => (shown.source === 'assistant' && shown.status === 'open' && shown.step.step === 'apply' ? confirm(person, shown.id) : shown);
 
   const undo: AppServer['undo'] = async (person, id, by = { source: 'page' }) => {

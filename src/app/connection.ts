@@ -136,9 +136,12 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
     await refresh();
   };
   const change = async (body: Record<string, unknown>) => {
-    const preview = keep(await post(body));
-    await settle();
-    return preview;
+    try {
+      return keep(await post(body));
+    } finally {
+      /* A refused call is read again too: what was waiting may be stale, blocked or gone. */
+      await settle();
+    }
   };
 
   return {

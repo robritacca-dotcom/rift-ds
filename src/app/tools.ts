@@ -295,9 +295,10 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           now = await server.look(person, id);
           if (now.status !== 'open' || now.step.step !== 'ask') break;
         }
-        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: `Nothing has changed. The person is being asked to confirm it on their page. Tell them, then call apply_change again with the same change_id.` }) };
+        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: 'Nothing has changed yet. The person is being asked on their page, and allowing it there makes the change, whether or not you are waiting. Tell them, then call apply_change again with the same change_id to learn what they said: it is never made twice.' }) };
       }
       if (now.status === 'refused' || now.status === 'dismissed') return { text: asText({ applied: false, declined: true, next: 'The person said no, so nothing changed. Do not ask again unless they bring it up.' }) };
+      if (now.status === 'undone') return { text: asText({ applied: true, undone: true, did: now.done, change_id: id, next: 'It was made, then taken back. Say so, and do not make it again unless they ask.' }) };
       const made = await server.confirm(person, id);
       return { text: asText({ applied: true, did: made.done, moved: Object.fromEntries(made.facts.map((fact) => [fact.label, fact.value])), change_id: id, ...(made.irreversible ? { cannot_be_undone: made.irreversible } : { undo: 'undo_change with this change_id takes it back.' }) }) };
     }),

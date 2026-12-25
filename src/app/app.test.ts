@@ -464,6 +464,69 @@ describe('an outside agent over MCP', () => {
     expect((await product('p-1'))?.price).toBe('15.00');
   });
 
+  /** A change Claude asked for and then stopped waiting on: it is on the person's page, and nobody is polling. */
+  async function left() {
+    const made = await agent();
+    const preview = await made.call('preview_change', { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } });
+    const change_id = String(preview.change_id);
+    await made.server.ask(ADA, change_id);
+    return { ...made, change_id, price: async () => (await made.product('p-1'))?.price };
+  }
+
+  it.each(['once', 'always'] as const)('makes the change on the person\'s yes (%s) once the agent has stopped waiting, and tells it so when it calls late', async (answer) => {
+    const { server, call, change_id, price, id } = await left();
+    expect(await server.answer(ADA, change_id, answer)).toMatchObject({ status: 'confirmed', source: 'agent' });
+    expect(await price()).toBe('18.00');
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: true, did: 'Mug updated', change_id });
+    const log = await server.log(ADA);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ id: change_id, source: 'agent', client: 'Claude', permission: answer, undoable: true });
+    expect((await server.permissions(ADA, id)).always ?? []).toEqual(answer === 'always' ? ['edit-product'] : []);
+    /* Taken back, a late call neither makes it again nor says it stands. */
+    await server.undo(ADA, change_id);
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: true, undone: true });
+    expect(await price()).toBe('15.00');
+  });
+
+  it('makes it once however the yes and the agent meet: two presses, and an agent still waiting or calling as they land', async () => {
+    const { server, call, change_id, price } = await left();
+    const waiting = call('apply_change', { change_id });
+    const [first, second, late] = await Promise.all([server.answer(ADA, change_id, 'once'), server.answer(ADA, change_id, 'once'), call('apply_change', { change_id })]);
+    expect([first.status, second.status]).toEqual(['confirmed', 'confirmed']);
+    expect([await waiting, late]).toMatchObject([{ applied: true }, { applied: true }]);
+    expect(await price()).toBe('18.00');
+    expect(await server.log(ADA)).toHaveLength(1);
+    /* A press that arrives after the first said yes changes nothing. */
+    expect((await server.answer(ADA, change_id, 'no')).status).toBe('confirmed');
+  });
+
+  it('leaves a no as a no, whatever is pressed after it', async () => {
+    const { server, call, change_id, price } = await left();
+    expect((await server.answer(ADA, change_id, 'no')).status).toBe('refused');
+    expect((await server.answer(ADA, change_id, 'once')).status).toBe('refused');
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: false, declined: true });
+    expect(await price()).toBe('15.00');
+  });
+
+  it('tells the person why when the yes comes too late: the record moved on, the action was blocked, or the request expired', async () => {
+    const moved = await left();
+    const other = change(await moved.server.preview(ADA, { ...edit, params: { price: '16.00' }, source: 'page' }));
+    await moved.server.confirm(ADA, other.id);
+    for (let press = 0; press < 2; press += 1) await expect(moved.server.answer(ADA, moved.change_id, 'once')).rejects.toMatchObject({ code: 'stale' });
+    expect(await moved.price()).toBe('16.00');
+    expect((await moved.server.state(ADA)).asks).toEqual([]);
+
+    const blocked = await left();
+    await blocked.server.setPermission(ADA, blocked.id, 'edit-product', 'blocked');
+    await expect(blocked.server.answer(ADA, blocked.change_id, 'once')).rejects.toMatchObject({ code: 'blocked' });
+    expect(await blocked.price()).toBe('15.00');
+
+    const expired = await left();
+    await expired.store.remove(`preview:${expired.change_id}`);
+    await expect(expired.server.answer(ADA, expired.change_id, 'once')).rejects.toMatchObject({ code: 'not-found' });
+    expect(await expired.price()).toBe('15.00');
+  });
+
   it('is told which changes are made with no asking, and makes one when it applies it, never at the preview', async () => {
     const { server, call, id, product } = await agent();
     const args = { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } };

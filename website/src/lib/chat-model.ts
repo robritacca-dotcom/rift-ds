@@ -54,18 +54,11 @@ export const CHAT_MODELS: ChatModelOption[] = [
 /**
  * The merchant assistant's allowlist (/api/merchant-chat, the Rift
  * demo's Rift AI), one list for the route that serves it
- * and the picker that offers it. Sonnet leads: the assistant plans changes to
- * orders, which wants the depth; the route steps down to Haiku past the day's
- * budget threshold, and the picker follows the route's reported offer.
+ * and the picker that offers it. Haiku leads (owner, 2026-12-25): it is the
+ * model evals/demos holds the assistant to, so what a visitor meets is what
+ * was tested. Sonnet stays on offer.
  */
 export const MERCHANT_CHAT_MODELS: ChatModelOption[] = [
-  {
-    value: "sonnet",
-    id: "claude-sonnet-5-5",
-    label: "Sonnet 5.5",
-    description: "Best for questions that join several figures.",
-    adaptiveThinking: true,
-  },
   {
     value: "haiku",
     id: "claude-haiku-5-5",
@@ -73,9 +66,15 @@ export const MERCHANT_CHAT_MODELS: ChatModelOption[] = [
     description: "Fast answers, the everyday pick.",
     adaptiveThinking: true,
   },
+  {
+    value: "sonnet",
+    id: "claude-sonnet-5-5",
+    label: "Sonnet 5.5",
+    description: "Best for questions that join several figures.",
+    adaptiveThinking: true,
+  },
 ];
-/** Sonnet on the live site; Haiku on a dev server, where every chat is a test and is billed all the same (owner, 2026-12-19). The picker still offers both. */
-export const MERCHANT_DEFAULT_MODEL = process.env.NODE_ENV === "development" ? "haiku" : "sonnet";
+export const MERCHANT_DEFAULT_MODEL = "haiku";
 export const MERCHANT_BUDGET_MODEL = "haiku";
 
 /** What serves when the budget has headroom and the visitor has not chosen. */

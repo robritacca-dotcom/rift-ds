@@ -23,10 +23,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-/* Haiku on a dev server, where every command is a test (lib/chat-model.ts). */
-const MODEL = process.env.NODE_ENV === 'development' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5';
+/* The demo's default (lib/chat-model.ts). */
+const MODEL = 'claude-haiku-5-5';
 const MAX_TURNS = 6;
-/* Lookups stop here and the model must answer: at low effort Sonnet can re-run a query it already has the answer to until the turns run out. */
+/* Lookups stop here and the model must answer: at low effort a model can re-run a query it already has the answer to until the turns run out. */
 const MAX_LOOKUP_TURNS = 3;
 const MAX_TEXT_CHARS = 300;
 const MAX_BODY_CHARS = 16 * 1024;

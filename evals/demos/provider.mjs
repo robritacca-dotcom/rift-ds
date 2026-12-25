@@ -7,7 +7,7 @@
  * promptfoo expands a top-level array var into one test per item.
  */
 const URL = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
-/* Haiku by the owner's budget rule, though the page's default is Sonnet; EVAL_MODEL=sonnet measures the default. */
+/* Haiku, the page's default; EVAL_MODEL=sonnet measures the other model on offer. */
 const MODEL = process.env.EVAL_MODEL ?? 'haiku';
 
 export default class MerchantChatProvider {

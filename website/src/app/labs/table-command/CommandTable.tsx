@@ -8,9 +8,9 @@ import { LEDGER_COLUMNS, ledgerRows } from '@/data/order-ledger';
 import { askOrderLedger, type OrderLedgerTrace as Trace } from '@/lib/order-ledger-command';
 import styles from './command.module.css';
 
-/* Sonnet 5.5's rates per token: input, cache read, cache write, output. */
+/* Haiku 5.5's rates per token: input, cache read, cache write, output. */
 const costOf = ({ input, cached, cacheWrite, output }: Trace['usage']) =>
-  (input * 2 + cached * 0.2 + cacheWrite * 2.5 + output * 10) / 1_000_000;
+  (input * 0.5 + cached * 0.05 + cacheWrite * 0.625 + output * 2.5) / 1_000_000;
 
 const COLUMNS = LEDGER_COLUMNS as unknown as DataTableColumn[];
 const DEFAULT_HIDDEN = (LEDGER_COLUMNS as readonly { key: string; defaultHidden?: boolean }[])

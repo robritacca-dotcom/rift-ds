@@ -118,7 +118,7 @@
 }
 
 /* ============================================
-   TOP SECTION — logo + nav
+   TOP SECTION — the nav, scrolling under the logo row
    ============================================ */
 .ds-app-sidebar__top {
   /* How far the rows fade out at an end with more to scroll (AppSidebar.tsx
@@ -150,12 +150,11 @@
     black calc(100% - var(--ds-app-sidebar-fade-end)),
     transparent
   );
-  /* The scroller clips at its edge, and the logo row sits on it: the
-     collapse toggle's hover pill, a --gap-100 step out from the icon, lost
-     its top to it. A pill's worth of room inside the top edge, taken back
-     from the rail's padding, so nothing moves. */
-  padding-top: var(--gap-100);
-  margin-top: calc(-1 * var(--gap-100));
+  /* The scroller starts at the foot of the shell band (the logo row's end
+     margin below), so rows scroll away at the band's line and never under
+     the logo. The rest of the step from the logo to the first row is room
+     inside it. */
+  padding-top: calc(var(--gap-1000) - var(--ds-shell-bar-inset, var(--padding-500)));
   /* Scrolled to its end, the last row stops a step clear of the profile
      rather than on it. Rows that fit never reach this: the block's spare
      height already holds it. */
@@ -179,6 +178,8 @@
   justify-content: space-between;
   height: 24px;
   padding: 0 var(--padding-500);
+  /* The band's inset under the row, as the rail's padding is above it. */
+  margin-block-end: var(--ds-shell-bar-inset, var(--padding-500));
   flex-shrink: 0;
 }
 
@@ -1182,27 +1183,18 @@
    top block clips the drift. */
 .ds-app-sidebar--tabbed .ds-app-sidebar__top {
   position: relative;
-  transition: gap var(--motion-duration-slow) var(--motion-ease-emphasized);
+  transition:
+    gap var(--motion-duration-slow) var(--motion-ease-emphasized),
+    padding-top var(--motion-duration-slow) var(--motion-ease-emphasized);
 }
 
 /* Collapsed, the tab circle and the top slot's mark close up as the
    groups below them do: the section gap's collapsed step, on the rail's
-   own motion. */
+   own motion. The circle clears the band's line by the logo's own inset,
+   the room the logo has above it. */
 .ds-app-sidebar--tabbed:not(.ds-app-sidebar--expanded) .ds-app-sidebar__top {
   gap: var(--gap-500);
-}
-
-/* The tabs clear the logo's band by the logo's own inset, so the circle
-   (or the strip) has the room under the band's line that the logo has
-   above it: twice the band inset from the logo row. Expanded, the top
-   block's gap already gives at least that; collapsed, the tighter gap
-   takes the rest as a margin, on the rail's motion. */
-.ds-app-sidebar__tabs {
-  transition: margin-block-start var(--motion-duration-slow) var(--motion-ease-emphasized);
-}
-
-.ds-app-sidebar--tabbed:not(.ds-app-sidebar--expanded) .ds-app-sidebar__tabs {
-  margin-block-start: calc(2 * var(--ds-shell-bar-inset, var(--padding-500)) - var(--gap-500));
+  padding-top: var(--ds-shell-bar-inset, var(--padding-500));
 }
 
 .ds-app-sidebar__sections--tab-out {
@@ -2045,9 +2037,16 @@
 }
 
 /* The sheet's top keeps the logo row, the switcher and the stack a
-   section step apart, not the rail's wider gap. */
+   section step apart, not the rail's wider gap: the logo row's margin,
+   which clears the close's thumb target, and the scroller's padding make
+   the step between them. */
+.ds-app-sidebar--mobile-open .ds-app-sidebar__logo {
+  margin-block-end: var(--padding-300);
+}
+
 .ds-app-sidebar--mobile-open .ds-app-sidebar__top {
   gap: var(--gap-500);
+  padding-top: var(--padding-200);
 }
 
 .ds-app-sidebar__drawer-avatar {

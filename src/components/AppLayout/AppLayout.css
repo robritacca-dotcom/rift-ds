@@ -430,12 +430,12 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   padding-block-start: calc(var(--ds-app-layout-bar-mid) - 12px - var(--ds-shell-inset) - var(--border-025));
 }
 
-/* The rail's rows a padding step under the line: the logo row's foot to
-   the line, plus the step, less the rail's own gap after its logo. */
-.ds-app-layout--inset-bar .ds-app-sidebar__logo {
-  margin-block-end: calc(
-    var(--ds-app-layout-bar-foot) - var(--ds-app-layout-bar-mid) - 12px + var(--padding-500) - var(--gap-1000)
-  );
+/* The rail's rows a padding step under the line, where their scroller
+   starts. Above the phone step: a phone's rail is its drawer. */
+@media (min-width: 769px) {
+  .ds-app-layout--inset-bar .ds-app-sidebar__top {
+    padding-block-start: var(--padding-500);
+  }
 }
 
 .ds-app-layout--inset-bar .ds-sub-nav-panel__body {
@@ -857,10 +857,6 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
   .ds-app-layout--inset-bar .ds-app-sidebar,
   .ds-app-layout--inset-bar .ds-app-sidebar__panel {
     background-image: none;
-  }
-
-  .ds-app-layout--inset-bar .ds-app-sidebar__logo {
-    margin-block-end: 0;
   }
 
   .ds-app-layout--inset-bar .ds-sub-nav-panel__body {

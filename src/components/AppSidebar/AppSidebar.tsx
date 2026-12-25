@@ -164,7 +164,7 @@ export interface AppSidebarSection {
    * it, from the top; `end` seats it at the foot of the rail, above the footer,
    * so controls (an Appearance group, say) stand apart from the pages. List end
    * sections last: they keep their order and stack upward from the foot. On a
-   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * rail too short for both, the gap closes and the rail's rows scroll as one list,
    * and the phone drawer lists every section in order.
    * @default 'start'
    */
@@ -912,7 +912,7 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
     set: (next) => setMobileOpen(next === 'open'),
   });
   const drawerRef = useRef<HTMLElement | null>(null);
-  /* The top block scrolls when the rows outgrow the rail (a long nav, or a
+  /* The top block, under the brand row, scrolls when the rows outgrow the rail (a long nav, or a
      roomier theme's taller rows), and fades out at whichever end has more
      past it, so the last row meets a fade rather than a hard cut against
      the profile. The edges are written straight to the DOM, so a scroll
@@ -1357,51 +1357,52 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         }
       }}
     >
+      {/* The brand row stands outside the scroller, so the logo and the
+          collapse toggle stay put while the rows scroll. */}
+      <div className={`${baseClass}__logo`}>
+        <div
+          className={`${baseClass}__logo-inner`}
+          onClick={!isExpanded && collapsible ? toggleExpanded : undefined}
+          role={!isExpanded ? 'button' : undefined}
+          tabIndex={!isExpanded ? 0 : undefined}
+          aria-label={!isExpanded ? expandLabel : undefined}
+          onKeyDown={!isExpanded ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpanded(); } } : undefined}
+          style={!isExpanded ? { cursor: 'pointer' } : undefined}
+        >
+          <span className={`${baseClass}__logo-icon`}>
+            {logo || <DefaultLogo />}
+          </span>
+          <span className={`${baseClass}__logo-text`}>{logoText}</span>
+        </div>
+        {/* In the mobile drawer the rail has nothing to collapse to, so
+            the same button becomes the drawer's close control. Driven by
+            `mobileOpen` rather than a media query: the flag can only be
+            true below the breakpoint, so the two never disagree. */}
+        {/* The tooltip names the control as ThreadPanel's toggle does, so
+            every rail's collapse reads the same; it opens toward the
+            rail's interior, where there is room for it. */}
+        {(collapsible || mobileOpen) && (
+        <Tooltip content={toggleLabel} position="start" className={`${baseClass}__toggle-tip`}>
+          <button
+            className={`${baseClass}__toggle`}
+            onClick={mobileOpen ? closeMobile : toggleExpanded}
+            aria-label={toggleLabel}
+            // In the rail the toggle has no width and the logo is the way
+            // back out, so it leaves the tab order with its box rather
+            // than taking a press of Tab that shows nothing.
+            tabIndex={isExpanded || mobileOpen ? undefined : -1}
+            aria-hidden={isExpanded || mobileOpen ? undefined : true}
+          >
+            <span className="material-symbols-rounded ds-mirror-rtl" aria-hidden="true">
+              {mobileOpen ? 'close' : isExpanded ? 'left_panel_close' : 'left_panel_open'}
+            </span>
+          </button>
+        </Tooltip>
+        )}
+      </div>
+
       {/* ---- TOP ---- */}
       <div ref={topRef} className={`${baseClass}__top`}>
-        {/* Logo */}
-        <div className={`${baseClass}__logo`}>
-          <div
-            className={`${baseClass}__logo-inner`}
-            onClick={!isExpanded && collapsible ? toggleExpanded : undefined}
-            role={!isExpanded ? 'button' : undefined}
-            tabIndex={!isExpanded ? 0 : undefined}
-            aria-label={!isExpanded ? expandLabel : undefined}
-            onKeyDown={!isExpanded ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpanded(); } } : undefined}
-            style={!isExpanded ? { cursor: 'pointer' } : undefined}
-          >
-            <span className={`${baseClass}__logo-icon`}>
-              {logo || <DefaultLogo />}
-            </span>
-            <span className={`${baseClass}__logo-text`}>{logoText}</span>
-          </div>
-          {/* In the mobile drawer the rail has nothing to collapse to, so
-              the same button becomes the drawer's close control. Driven by
-              `mobileOpen` rather than a media query: the flag can only be
-              true below the breakpoint, so the two never disagree. */}
-          {/* The tooltip names the control as ThreadPanel's toggle does, so
-              every rail's collapse reads the same; it opens toward the
-              rail's interior, where there is room for it. */}
-          {(collapsible || mobileOpen) && (
-          <Tooltip content={toggleLabel} position="start" className={`${baseClass}__toggle-tip`}>
-            <button
-              className={`${baseClass}__toggle`}
-              onClick={mobileOpen ? closeMobile : toggleExpanded}
-              aria-label={toggleLabel}
-              // In the rail the toggle has no width and the logo is the way
-              // back out, so it leaves the tab order with its box rather
-              // than taking a press of Tab that shows nothing.
-              tabIndex={isExpanded || mobileOpen ? undefined : -1}
-              aria-hidden={isExpanded || mobileOpen ? undefined : true}
-            >
-              <span className="material-symbols-rounded ds-mirror-rtl" aria-hidden="true">
-                {mobileOpen ? 'close' : isExpanded ? 'left_panel_close' : 'left_panel_open'}
-              </span>
-            </button>
-          </Tooltip>
-          )}
-        </div>
-
         {/* The top tabs. Expanded (and in the drawer), a strip of the tabs
             with the selected one's icon; collapsed, one circle on the rail's
             axis that steps through them. The two forms share one cell and

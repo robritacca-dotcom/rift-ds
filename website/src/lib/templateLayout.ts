@@ -49,12 +49,12 @@ export type TemplateWidth = "narrow" | "contained" | "full";
     as --template-narrow-width, and the Layout panel prints it. */
 export const TEMPLATE_NARROW_WIDTH_PX = 960;
 
-/** The content widths. Contained's description is the template's own
+/** The content widths. Wide (contained, where a first visit starts)'s description is the template's own
     width, read off the page where it shows (the Layout panel); this one is
     its fallback before the page has mounted. */
 export const TEMPLATE_WIDTHS: readonly { value: TemplateWidth; label: string; icon: string; description: string }[] = [
   { value: "narrow", label: "Narrow", icon: "width_normal", description: `Up to ${TEMPLATE_NARROW_WIDTH_PX}px` },
-  { value: "contained", label: "Default", icon: "width_wide", description: "Up to the screen's own width" },
+  { value: "contained", label: "Wide", icon: "width_wide", description: "Up to the screen's own width" },
   { value: "full", label: "Full width", icon: "width_full", description: "100%" },
 ];
 
@@ -62,18 +62,19 @@ export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";
 
 /**
  * How dense a template's chrome is, the size the rail, its side panel, the
- * entity switcher, the bar and the docked assistant take: `default` draws
- * rows and controls at 40px, `compact` at 32px on a narrower rail with no
- * labels under the collapsed icons.
+ * entity switcher, the bar and the docked assistant take: `default`, named
+ * Comfortable on screen, draws rows and controls at 40px, and `compact`,
+ * where a first visit starts, at 32px on a narrower rail with no labels
+ * under the collapsed icons.
  */
 export type TemplateDensity = "default" | "compact";
 
 export const TEMPLATE_DENSITIES: readonly { value: TemplateDensity; label: string; icon: string; description: string }[] = [
   { value: "compact", label: "Compact", icon: "density_small", description: "32px rows" },
-  { value: "default", label: "Default", icon: "density_medium", description: "40px rows" },
+  { value: "default", label: "Comfortable", icon: "density_medium", description: "40px rows" },
 ];
 
-export const DEFAULT_TEMPLATE_DENSITY: TemplateDensity = "default";
+export const DEFAULT_TEMPLATE_DENSITY: TemplateDensity = "compact";
 
 /** The chat home's flush backdrops. */
 export const CHAT_BACKDROPS: readonly { value: ChatBackdrop; label: string; icon: string; description: string }[] = [

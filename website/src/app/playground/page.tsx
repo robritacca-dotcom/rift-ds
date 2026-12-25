@@ -1418,7 +1418,7 @@ export default function PlaygroundPage() {
           value={chatDensity}
           options={[
             { value: "compact", label: "Compact" },
-            { value: "default", label: "Default" },
+            { value: "default", label: "Comfortable" },
           ]}
           onValueChange={(value) => setChatDensity(value as AppShellSize)}
         />

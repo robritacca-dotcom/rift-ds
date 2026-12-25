@@ -375,7 +375,7 @@ export function AgentsPicture() {
 /** The same setting changed from each of the three ways in. */
 export function ReachPicture() {
   return (
-    <Picture label="One control, the Density setting, reached three ways: you press it in the top bar, Rift AI sets it when asked, and Claude sets it over MCP. All three change Default to Compact.">
+    <Picture label="One control, the Density setting, reached three ways: you press it in the top bar, Rift AI sets it when asked, and Claude sets it over MCP. All three change Compact to Comfortable.">
       <Panel bordered padding="compact">
         <DescriptionList
           /* density: compact by design, a picture of a control and its ways in */ size="compact"
@@ -383,9 +383,9 @@ export function ReachPicture() {
           dividers
           items={[
             { term: "You", details: "Press Density in the top bar" },
-            { term: "Rift AI", details: "“Make it more compact”" },
+            { term: "Rift AI", details: "“Give everything more room”" },
             { term: "Your agent", details: "The same, over MCP" },
-            { term: "What happens", details: "Density: Default → Compact" },
+            { term: "What happens", details: "Density: Compact → Comfortable" },
           ]}
         />
       </Panel>

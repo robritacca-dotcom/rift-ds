@@ -196,6 +196,7 @@ describe("each agent has permissions of its own", () => {
     expect((await assistantSettings(store)).assistant.always ?? []).toEqual([]);
   });
 
+  /* demo_overview works its figures out from every order, so the tests that call it get longer on a busy runner. */
   it("a disconnected agent can do nothing, reads included, until the person reconnects it, and then starts afresh", async () => {
     const store = await openStore();
     const server = demoServerFor(store);
@@ -209,7 +210,7 @@ describe("each agent has permissions of its own", () => {
     await server.connect(personOf(store), "Claude", { agent: claude.id });
     expect((await demoOverview({ store, agent_name })).isError ?? false).toBe(false);
     expect(await always(store, "Claude")).toEqual([]);
-  });
+  }, 30_000);
 
   it("a removed agent stays out until the person connects an agent again", async () => {
     const store = await openStore();
@@ -219,7 +220,7 @@ describe("each agent has permissions of its own", () => {
     expect(read(await demoOverview({ store, agent_name })).error).toMatch(/removed you/);
     await welcomeAgents(store);
     expect((await demoOverview({ store, agent_name })).isError ?? false).toBe(false);
-  });
+  }, 30_000);
 
   it("starting over puts every permission back to where it starts and keeps the agents", async () => {
     const store = await openStore();

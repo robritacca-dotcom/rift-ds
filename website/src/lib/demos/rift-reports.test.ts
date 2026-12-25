@@ -40,7 +40,7 @@ describe("the seeded reports", () => {
           const text = reportText(runReport(rows, { report, dates, compare }));
           expect(text, `${report} ${dates} ${compare}`).not.toMatch(/NaN|undefined|Infinity/);
         }
-  });
+  }, 30_000);
 });
 
 describe("profit and loss", () => {

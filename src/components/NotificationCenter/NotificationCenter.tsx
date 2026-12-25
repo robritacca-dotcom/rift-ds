@@ -23,6 +23,8 @@ export interface NotificationCenterTab {
   value: string;
   /** Count shown beside the label, e.g. the number of notifications in this filter. */
   count?: number;
+  /** Draws the count as the nav's count badge, for notifications that wait on the reader. */
+  attention?: boolean;
 }
 
 /** Props owned by NotificationItem itself — everything else falls through to the root element. */
@@ -543,7 +545,7 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
             className={`${baseClass}__tabs`}
             size="compact"
             aria-label={tabsLabel ?? `${title} filters`}
-            tabs={tabs.map((tab) => ({ value: tab.value, label: tab.label, count: tab.count, panelId }))}
+            tabs={tabs.map((tab) => ({ value: tab.value, label: tab.label, count: tab.count, attention: tab.attention, panelId }))}
             value={currentTab}
             onValueChange={selectTab}
             locale={locale}

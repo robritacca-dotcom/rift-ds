@@ -86,6 +86,13 @@
   color: var(--color-text-secondary);
 }
 
+/* One of several changes made in one go, on a line of its own under their title. */
+.step {
+  display: block;
+  margin-block-start: var(--gap-100);
+  color: var(--color-text-secondary);
+}
+
 .when {
   flex: none;
   padding-block: calc((32px - 1lh) / 2);

@@ -17,6 +17,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* Tall rows never push it off the screen: under an app bar with its margin
+     it still fits, and the list, the one part that shrinks, scrolls. */
+  max-block-size: calc(100dvh - 2 * var(--gap-1000));
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-300);
@@ -87,6 +90,13 @@
      selected tab's underline sits flush on that rule. */
   padding: 0 var(--padding-500);
   border-bottom: var(--border-025) solid var(--color-divider);
+}
+
+/* Held to the screen, only the list gives up height. */
+.ds-notification-center__header,
+.ds-notification-center__tabs,
+.ds-notification-center__footer {
+  flex: none;
 }
 
 /* ============================================

@@ -198,24 +198,45 @@ export function useConnectAction({ demo, onOpen, howItWorks, intro }: { demo: De
   };
 }
 
-/** An agent waiting on the person, over the page, since its own chat is elsewhere: what it wants, what that would do, and the same three answers as a card. One at a time, the oldest first; its call waits for the answer. */
-export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; handle: DemoStoreHandle; /** What the change would do, in the demo's own words. */ readout: (ask: AgentAsk) => { title: string; facts: { label: string; value: string }[]; steps?: ActionReadoutStep[] } | null; size?: "default" | "compact" }) {
-  const [ask] = handle.asks;
-  if (!ask) return null;
+/** What an agent's ask says wherever it is answered: the question, what its answers do, and what the change would do. Null once the change it was about is gone. */
+export function askWords(demo: string, ask: AgentAsk, readout: AskReadout) {
+  if (ask.kind === "act" && !ask.action) return null;
   const who = ask.client ?? "Your agent";
-  const action = ask.action ? actionRows(demo)[ask.action] : undefined;
-  const feature = demoById(demo)!.features.find((row) => row.id === ask.feature)?.label.toLowerCase() ?? "this";
-  const will = action ? readout(ask) : null;
-  const several = ask.steps && ask.steps.length > 1 ? ask.steps.length : 0;
   const rows = actionRows(demo);
-  const destructive = several ? ask.steps!.some((step) => rows[step.action]?.destructive) : action?.destructive;
+  const action = ask.action ? rows[ask.action] : undefined;
+  const feature = demoById(demo)!.features.find((row) => row.id === ask.feature)?.label.toLowerCase() ?? "this";
+  const several = ask.steps && ask.steps.length > 1 ? ask.steps.length : 0;
+  const named = () => namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id);
+  return {
+    who,
+    action,
+    feature,
+    several,
+    will: action ? readout(ask) : null,
+    destructive: Boolean(several ? ask.steps!.some((step) => rows[step.action]?.destructive) : action?.destructive),
+    title: several ? allowQuestion(who, `make these ${several} changes`) : action ? `Allow ${who} to use ${action.label}?` : `Allow ${who} to read ${feature}?`,
+    /* What Always allow keeps, for where the change itself is already said. */
+    always: action ? `Always allow stops it asking for ${named()}.` : "Always allow stops it asking.",
+    answers: several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${named()}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${named()}.` : "Allow once lets it read them now. Always allow stops it asking.",
+  };
+}
+
+/** What a change an agent asks for would do, in the demo's own words. */
+export type AskReadout = (ask: AgentAsk) => { title: string; facts: { label: string; value: string }[]; steps?: ActionReadoutStep[] } | null;
+
+/** An agent waiting on the person, over the page, since its own chat is elsewhere: what it wants, what that would do, and the same three answers as a card. One at a time, the oldest first; its call waits for the answer. */
+export function AgentAskDialog({ demo, handle, readout, size }: { demo: string; handle: DemoStoreHandle; readout: AskReadout; size?: "default" | "compact" }) {
+  const [ask] = handle.asks;
+  const words = ask ? askWords(demo, ask, readout) : null;
+  if (!words) return null;
+  const { will, destructive, title, answers } = words;
   const reply = (value: "once" | "always" | "no") => handle.answer(ask.id, value);
   return (
     <Dialog
       open
       onOpenChange={(open) => !open && reply("no")}
-      title={several ? allowQuestion(who, `make these ${several} changes`) : action ? `Allow ${who} to use ${action.label}?` : `Allow ${who} to read ${feature}?`}
-      description={several ? `Allow once makes the changes below, in order. Always allow makes them too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : action ? `Allow once makes the change below. Always allow makes it too, and stops it asking for ${namesOf(ask.actions ?? [ask.action!], (id) => rows[id]?.label ?? id)}.` : "Allow once lets it read them now. Always allow stops it asking."}
+      title={title}
+      description={answers}
       footer={
         <>
           <Button /* person only: an agent never answers for the person it is asking */ variant="secondary" tone="neutral" size={size} label="Don't allow" onClick={() => reply("no")} />

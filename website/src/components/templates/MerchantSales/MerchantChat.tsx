@@ -28,7 +28,7 @@ import {
   type ChatTransport,
   type Starter,
 } from "rift-ds/chat";
-import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
+import { ActionCard, type ActionCardProps } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Button } from "rift-ds/components/Button/Button";
 import { Icon } from "rift-ds/components/Icon/Icon";
@@ -51,6 +51,7 @@ import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from 
 import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
 import { CardAction, CardPresses, arrivedAt, createPressSlot, useSay, type Pressed } from "./cardPress";
 import { ChatReceipt } from "./ChatReceipt";
+import { ToActivityContext } from "./toActivity";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
 import { controlFact, isSetting, useControlChange } from "./controlChange";
@@ -328,7 +329,10 @@ const undoneCard = (title: string, facts: { label: string; value: string }[]) =>
 
 const factsOf = (readout: ActionReadout) => readout.facts.map(([label, value]) => ({ label, value }));
 
-type OrderCardData = ActionPlan & { id: string; /** The reader always allows this action: the card makes the change as it arrives, then shows what changed. Decided as the card is sent, so a setting changed later never makes a change that was waiting. */ atOnce?: boolean; /** Where its foot offers to take the reader once it is made. */ open?: OpenTarget };
+/** What draws a change's card: the library's ActionCard, or a host's own layout of the same props. */
+type Drawn = { draw?: React.ComponentType<ActionCardProps> };
+
+export type OrderCardData = ActionPlan & { id: string; /** The reader always allows this action: the card makes the change as it arrives, then shows what changed. Decided as the card is sent, so a setting changed later never makes a change that was waiting. */ atOnce?: boolean; /** Where its foot offers to take the reader once it is made. */ open?: OpenTarget };
 
 /** How a change on Rift AI's card was let through, where the page keeps permissions; nothing on the template, which has none. */
 function useApproval() {
@@ -336,8 +340,19 @@ function useApproval() {
   return (action: RiftActionId, params?: ActionPlan["params"]) => (gate ? (permissionsFor(action, params).every((id) => standingApproval(gate.assistant, RIFT_ACTIONS[id])) ? "always" : "once") : undefined);
 }
 
+/** A made change's way to its line on the Activity page, where the host has one. */
+function ActivityAction({ change }: { change: string }) {
+  const toActivity = React.useContext(ToActivityContext);
+  const changes = useChanges();
+  if (!toActivity || !changes) return null;
+  return <CardAction iconLeft="history" label="Activity" says="Show me that change in Activity" press={() => (changes.clear(), changes.goTo(toActivity.page, () => toActivity.open(change)))} />;
+}
+
+/** A change Rift AI proposed, answered off the chat, as on the Activity page. The card's own words, answers and what they do, handed to `draw`, which lays them out for where it is. */
+export const ProposedChange = ({ kind, data, draw }: { kind: string; data: unknown } & Drawn) => (kind === "order-sequence" ? <OrderSequenceCard {...(data as SequenceCardData)} draw={draw} /> : <OrderActionCard {...(data as OrderCardData)} draw={draw} />);
+
 /** An order change Rift AI proposes, behind what the reader blocked; on the template, the card alone. */
-function OrderActionCard(props: OrderCardData & { record?: boolean }) {
+function OrderActionCard(props: OrderCardData & { record?: boolean } & Drawn) {
   const { cards } = useOrderEdits();
   const changes = useChanges();
   if (props.record) return <OrderChangeCard {...props} />;
@@ -349,7 +364,7 @@ function OrderActionCard(props: OrderCardData & { record?: boolean }) {
 }
 
 /** The same for several changes in order: one blocked action stops the sequence, and otherwise it is confirmed once, whole. */
-function OrderSequenceCard(props: SequenceCardData) {
+function OrderSequenceCard(props: SequenceCardData & Drawn) {
   const { cards, valuesOf } = useOrderEdits();
   const changes = useChanges();
   const plans = plansOf(props.steps);
@@ -376,7 +391,7 @@ export function useConfirmChange() {
   const { show: showOrderToast } = useOrderChangeToast();
   return ({ id, action, ids, params, skipped, open }: OrderCardData, { unsaid = false, always = false }: { unsaid?: boolean; /** Pressed as Always allow, which the reader's words then say. */ always?: boolean } = {}) => {
     const now = plan(action, ids, params);
-    if (unsaid && !now.ids.length) return setCard(id, { status: "cancelled" });
+    if (unsaid && !now.ids.length) return setCard(id, { status: "cancelled", moot: true });
     /* Read before the change lands: the readout says what the orders were and what they became. */
     const readout = readoutFor(now, now.ids.map((orderId) => valuesOf(orderId) ?? {}));
     const undo = run(now, "chat", approvedFor(action, params));
@@ -394,6 +409,8 @@ export function useConfirmChange() {
     /* The same toast the bar's and an agent's order changes land with (agent-ready.md rule 5): Show, then Undo, which takes the card's own Undo path. */
     showOrderToast({
       key: id,
+      changes: [undo.change],
+      source: "chat",
       description: `${readout.summary}.`,
       onShow: () => changes?.showChange(now.ids),
       onUndo: () => {
@@ -421,7 +438,7 @@ export function useConfirmChange() {
  * reversed on the page, the press is sent as the reader's message, marked so the route knows it is
  * made, and the reply says so under its own status line.
  */
-function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, record: asRecord = false, open }: OrderCardData & { record?: boolean }) {
+function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, record: asRecord = false, open, draw: Card = ActionCard }: OrderCardData & { record?: boolean } & Drawn) {
   const { plan, valuesOf, cards, setCard, markUndo } = useOrderEdits();
   const { streaming } = useChatWidget();
   const say = useSay();
@@ -431,6 +448,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
   const record = asRecord || atOnce;
   useMadeAtOnce(id, atOnce && !cards[id], () => make({ id, action, ids, params, skipped }, { unsaid: true }));
   const changes = useChanges();
+  const toActivity = React.useContext(ToActivityContext);
   const { withdraw: withdrawOrderToast } = useOrderChangeToast();
   const state = cards[id] as (typeof cards)[string] | undefined;
   const definition = RIFT_ACTIONS[action];
@@ -457,12 +475,17 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
 
   return (
     <>
-    <ActionCard
+    <Card
       title={title}
       /* What the change does, in the action's own words: the bar's confirm says the same. What it leaves alone is a fact. */
       detail={definition.effect?.(ids.length)}
       facts={facts}
-      actions={goTo}
+      actions={
+        <>
+          {goTo}
+          {record && confirmed ? <ActivityAction change={confirmed.changes[0]} /> : null}
+        </>
+      }
       {...allowCard({
         yes: definition.confirm(whichRecords({ action, ids, params }, ids.map((one) => valuesOf(one) ?? {}))),
         waiting: status === "proposed",
@@ -486,7 +509,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
         say(`No, leave ${theseOrders(ids.length, action)} as ${ids.length === 1 ? "it is" : "they are"}`);
       }}
       onUndo={
-        record && confirmed && !streaming
+        record && confirmed && !streaming && (toActivity?.undoable(confirmed.changes[0]) ?? true)
           ? () => {
               /* Read either side of the undo: the reply opens with what the orders were and what they are again. */
               const before = ids.map((orderId) => valuesOf(orderId) ?? {});
@@ -507,51 +530,29 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
   );
 }
 
-type SequenceCardData = { id: string; /** As a single change's (OrderCardData). */ atOnce?: boolean; steps: { action: RiftActionId; ids: string[]; params?: ParamValues; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
+export type SequenceCardData = { id: string; /** As a single change's (OrderCardData). */ atOnce?: boolean; steps: { action: RiftActionId; ids: string[]; params?: ParamValues; skipped: ActionPlan["skipped"] }[]; open?: OpenTarget };
 
 /* The plans as they were proposed. */
 const plansOf = (steps: SequenceCardData["steps"]) => steps.map((step) => ({ action: step.action, ids: step.ids, skipped: step.skipped, ...(step.params ? { params: step.params } : {}) }) as ActionPlan);
 
-/**
- * Several changes in order, proposed on one card and confirmed once: the action
- * cycle of OrderChangeCard over a sequence. Each step is planned again at
- * Confirm over the orders as the steps before it leave them (planOrderSequence),
- * runs through the same action the bar uses, and the whole sequence is one
- * confirmation (confirmSequence) and one Undo, which takes the steps back in
- * reverse.
- */
 const drawnSteps = (steps: readonly ActionStepReadout[] | undefined) => steps?.map((step) => ({ title: step.title, facts: step.facts.map(([label, value]) => ({ label, value })) }));
 
-function OrderStepsCard({ id, steps, open, atOnce = false }: SequenceCardData) {
-  const approvedFor = useApproval();
-  const { valuesOf, run, cards, setCard, markConfirmation, markUndo } = useOrderEdits();
-  const { streaming } = useChatWidget();
-  const say = useSay();
-  const allowCard = useAllowCard();
-  const changes = useChanges();
-  const { show: showOrderToast, withdraw: withdrawOrderToast } = useOrderChangeToast();
-  const state = cards[id] as (typeof cards)[string] | undefined;
-  const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
-  useTurnAwaiting(status === "proposed" && !atOnce, id);
-  const confirmed = state?.status === "confirmed" ? state : null;
-  const ordersOf = () =>
-    [...new Set(steps.flatMap((step) => step.ids))].flatMap((orderId) => {
-      const values = valuesOf(orderId);
-      return values ? [{ id: orderId, values }] : [];
-    });
-  /* Planned as the page stands now, so a change made in between is counted; the proposal's own plan once it is settled. */
-  const plans = status === "proposed" ? planOrderSequence(steps, ordersOf()) : plansOf(steps);
-  const title = plans.map((plan) => `${RIFT_ACTIONS[plan.action].label}: ${countOf(plan.action, plan.ids.length)}`).join(", then ");
-  /* Steps on more than one kind of record have no one word for them all. */
-  const mixed = new Set(steps.map((step) => recordWord(step.action, 1))).size > 1;
-  const destructive = plans.some((plan) => RIFT_ACTIONS[plan.action].destructive);
-  const all = [...new Set(steps.flatMap((step) => step.ids))];
-  /* A step with nothing left to change was not made. */
-  const made = confirmed?.readout.steps?.length ?? steps.length;
+/* The records a sequence touches, as the page has them now. */
+const recordsOf = (steps: SequenceCardData["steps"], valuesOf: ReturnType<typeof useOrderEdits>["valuesOf"]) =>
+  [...new Set(steps.flatMap((step) => step.ids))].flatMap((id) => {
+    const values = valuesOf(id);
+    return values ? [{ id, values }] : [];
+  });
 
-  /* `unsaid`: made as the card arrived, so the card is the record and there is no press to say. */
-  const makeAll = ({ unsaid = false, always = false }: { unsaid?: boolean; always?: boolean } = {}) => {
-    const now = planOrderSequence(steps, ordersOf()).filter((plan) => plan.ids.length);
+/** Makes a sequence the reader confirmed on a card, as `useConfirmChange` does one change. `unsaid`: made as the card arrived, so the card is the record and there is no press to say. */
+export function useConfirmSequence() {
+  const approvedFor = useApproval();
+  const { valuesOf, run, setCard, markConfirmation, markUndo } = useOrderEdits();
+  const say = useSay();
+  const changes = useChanges();
+  const { show: showOrderToast } = useOrderChangeToast();
+  return ({ id, steps }: SequenceCardData, { unsaid = false, always = false }: { unsaid?: boolean; always?: boolean } = {}) => {
+    const now = planOrderSequence(steps, recordsOf(steps, valuesOf)).filter((plan) => plan.ids.length);
     if (!now.length) return;
     /* Read before the changes land: each step says what its records were and what they became. */
     const readout: ActionReadout = {
@@ -579,30 +580,69 @@ function OrderStepsCard({ id, steps, open, atOnce = false }: SequenceCardData) {
     const touched = [...new Set(now.flatMap((plan) => plan.ids))];
     showOrderToast({
       key: id,
+      changes: [group],
+      source: "chat",
       description: `${now.map((plan) => `${countOf(plan.action, plan.ids.length)} ${RIFT_ACTIONS[plan.action].done}`).join(", then ")}.`,
       onShow: () => changes?.showChange(touched),
       onUndo: () => {
         [...undos].reverse().forEach((undo) => undo());
         setCard(id, { status: "undone" });
-        markUndo({ action: steps[0].action, count: all.length });
+        markUndo({ action: steps[0].action, count: new Set(steps.flatMap((step) => step.ids)).size });
         say("Undo those changes");
       },
     });
   };
+}
+
+/**
+ * Several changes in order, proposed on one card and confirmed once: the action
+ * cycle of OrderChangeCard over a sequence. Each step is planned again at
+ * Confirm over the orders as the steps before it leave them (planOrderSequence),
+ * runs through the same action the bar uses, and the whole sequence is one
+ * confirmation (confirmSequence) and one Undo, which takes the steps back in
+ * reverse.
+ */
+function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCard }: SequenceCardData & Drawn) {
+  const { valuesOf, cards, setCard, markUndo } = useOrderEdits();
+  const { streaming } = useChatWidget();
+  const say = useSay();
+  const allowCard = useAllowCard();
+  const toActivity = React.useContext(ToActivityContext);
+  const changes = useChanges();
+  const { withdraw: withdrawOrderToast } = useOrderChangeToast();
+  const state = cards[id] as (typeof cards)[string] | undefined;
+  const status = state?.status === "cancelled" ? "dismissed" : (state?.status ?? "proposed");
+  useTurnAwaiting(status === "proposed" && !atOnce, id);
+  const confirmed = state?.status === "confirmed" ? state : null;
+  /* Planned as the page stands now, so a change made in between is counted; the proposal's own plan once it is settled. */
+  const plans = status === "proposed" ? planOrderSequence(steps, recordsOf(steps, valuesOf)) : plansOf(steps);
+  const title = plans.map((plan) => `${RIFT_ACTIONS[plan.action].label}: ${countOf(plan.action, plan.ids.length)}`).join(", then ");
+  /* Steps on more than one kind of record have no one word for them all. */
+  const mixed = new Set(steps.map((step) => recordWord(step.action, 1))).size > 1;
+  const destructive = plans.some((plan) => RIFT_ACTIONS[plan.action].destructive);
+  const all = [...new Set(steps.flatMap((step) => step.ids))];
+  /* A step with nothing left to change was not made. */
+  const made = confirmed?.readout.steps?.length ?? steps.length;
+
+  const make = useConfirmSequence();
+  const makeAll = (how?: { unsaid?: boolean; always?: boolean }) => make({ id, steps, open, atOnce }, how);
   useMadeAtOnce(id, atOnce && !cards[id], () => makeAll({ unsaid: true }));
 
   return (
     <>
-      <ActionCard
+      <Card
         title={title}
         receipt={confirmed?.readout.title}
         /* A thread from before the steps were stacked holds them as facts. */
         facts={confirmed ? factsOf(confirmed.readout) : undefined}
         steps={drawnSteps(status === "proposed" ? sequenceSteps(plans, valuesOf, "will") : confirmed?.readout.steps)}
         actions={
-          open && confirmed && changes?.openPage ? (
+          <>
+          {open && confirmed && changes?.openPage ? (
             <CardAction variant="primary" label={`Go to ${open.title}`} says={`Take me to ${open.title}`} press={() => changes.goTo(open, () => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all)))))} />
-          ) : undefined
+          ) : null}
+          {confirmed ? <ActivityAction change={confirmed.changes[0]} /> : null}
+          </>
         }
         icon="playlist_play"
         {...allowCard({ yes: `Yes, make these ${plans.length} changes`, waiting: status === "proposed", action: steps.flatMap((step) => permissionsFor(step.action, step.params)), answered: confirmed?.answered, onAlways: () => makeAll({ always: true }) })}
@@ -617,7 +657,7 @@ function OrderStepsCard({ id, steps, open, atOnce = false }: SequenceCardData) {
           say(mixed ? "No, leave everything as it is" : `No, leave ${theseOrders(all.length, steps[0].action)} as ${all.length === 1 ? "it is" : "they are"}`);
         }}
         onUndo={
-          confirmed && !streaming
+          confirmed && !streaming && (toActivity?.undoable(confirmed.changes[0]) ?? true)
             ? () => {
                 confirmed.undo();
                 setCard(id, { status: "undone" });
@@ -683,6 +723,13 @@ function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; 
 /* The room the chart will take, header and plot, so the reply does not jump when it is drawn. */
 const CHART_WAIT_HEIGHT = "340px";
 
+/* A change's card in the thread, by its id, so the way back to it from the Activity page finds it. */
+const inThread = (data: unknown, card: React.ReactNode) => (
+  <div data-change-card={(data as { id: string }).id}>
+    {card}
+  </div>
+);
+
 const RENDERERS: ChatRenderers = {
   chart: (data: unknown) => <ChartCard {...(data as React.ComponentProps<typeof ChartCard>)} />,
   "table-view": (data: unknown) => {
@@ -691,9 +738,9 @@ const RENDERERS: ChatRenderers = {
   },
   control: (data: unknown) => <ControlReceipt {...(data as React.ComponentProps<typeof ControlReceipt>)} />,
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
-  "order-action": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} />,
-  "order-sequence": (data: unknown) => <OrderSequenceCard {...(data as SequenceCardData)} />,
-  "order-record": (data: unknown) => <OrderActionCard {...(data as OrderCardData)} record />,
+  "order-action": (data: unknown) => inThread(data, <ProposedChange kind="order-action" data={data} />),
+  "order-sequence": (data: unknown) => inThread(data, <ProposedChange kind="order-sequence" data={data} />),
+  "order-record": (data: unknown) => inThread(data, <OrderActionCard {...(data as OrderCardData)} record />),
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 

@@ -24,7 +24,7 @@ import { pageReply, pageReport, pageShown, resetStore } from "@/lib/demos/rift";
 import { demoApp } from "@/lib/demos/apps";
 import { carryPermissions, resetPermissions, welcomeAgents } from "@/lib/demos/agents";
 import { answerAsk } from "@/lib/demos/approvals";
-import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
+import { DemoStoreError, PLAN_TTL_MS, codePrefix, createStore, keepAsks, normaliseCode, readStore, readVersion, type DemoStoreRecord } from "@/lib/demos/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,7 +54,7 @@ function appOf(code: string) {
 }
 
 /** What a held plan would do with one of its actions: a sequence's own step, not the whole of it. */
-function actOf(plan: DemoStoreRecord["plans"][string], action: string) {
+function actOf(plan: Pick<DemoStoreRecord["plans"][string], "action" | "ids" | "params" | "steps">, action: string) {
   const step = plan.steps?.find((one) => one.action === action) ?? plan;
   return { ids: step.ids, params: step.params ?? {} };
 }
@@ -72,7 +72,10 @@ function pageSnapshot(record: DemoStoreRecord) {
   const log = appOf(record.code).store.log(record);
   const live = Object.values(record.plans ?? {}).filter((plan) => Date.now() - plan.at <= PLAN_TTL_MS).sort((a, b) => b.at - a.at);
   /* What an agent is waiting for the person to allow, as ids and closed values: the page words the change from its own records. */
-  const asks = Object.values(record.asks ?? {}).filter((ask) => !ask.answer).map(({ id, kind, action, actions, feature, client, plan }) => ({ id, kind, client: client ?? null, ...(feature ? { feature } : {}), ...(action && plan && record.plans[plan] ? { action, ...actOf(record.plans[plan], action), actions: actions ?? [action], ...(record.plans[plan].steps ? { steps: record.plans[plan].steps } : {}) } : {}) }));
+  const asks = Object.values(keepAsks(record)).filter((ask) => ask.ended || !ask.answer).map(({ id, at, kind, action, actions, feature, client, plan, ended, held }) => {
+    const what = held ?? (plan ? record.plans[plan] : undefined);
+    return { id, at, kind, client: client ?? null, ...(ended ? { ended } : {}), ...(feature ? { feature } : {}), ...(action && what ? { action, ...actOf(what, action), actions: actions ?? [action], ...(what.steps ? { steps: what.steps } : {}) } : {}) };
+  });
   return { asks, version: record.version, events: record.events, log, page: record.page, show: record.show, waiting: live.length, waitingClient: live.find((plan) => plan.client)?.client ?? null, agent: record.agent ? { client: record.agent.client ?? null, ago: Date.now() - record.agent.at, failed: Boolean(record.agent.failed) } : null };
 }
 

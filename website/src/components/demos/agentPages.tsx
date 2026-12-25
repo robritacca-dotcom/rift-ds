@@ -82,15 +82,17 @@ const REACHED = 8;
 const byAgent = (entry: ActionLogEntry) => entry.source !== "page";
 
 /** The Activity page: every change and undo, whoever made it. A line opens in the shell's panel, which holds one thing at a time: opening a line closes the record there, and a record opened since takes its place. */
-export function DemoActivity({ header: Header, description, locale, today, record, agentsOnly = false }: { header: Header; description?: string; locale?: string; today: string; /** The demo's own record panel: whether it is open, and how to close it. */ record: { open: boolean; close: () => void }; /** Lists what agents did, Rift AI among them, and leaves out what the person did by hand. */ agentsOnly?: boolean }) {
+export function DemoActivity({ header: Header, description, locale, today, record, agentsOnly = false, opened, panel }: { header: Header; description?: string; locale?: string; today: string; /** The demo's own record panel: whether it is open, and how to close it. */ record: { open: boolean; close: () => void }; /** Lists what agents did, Rift AI among them, and leaves out what the person did by hand. */ agentsOnly?: boolean; /** The line that is open, for a demo whose bell and pop-ups open one too. */ opened?: { id: string | null; set: (id: string | null) => void }; /** More of the log's own settings, such as the requests still waiting. */ panel?: React.ComponentProps<typeof AppActivityPanel> }) {
   useAppContext("activity-log");
-  const [openId, setOpenId] = React.useState<string | null>(null);
-  if (record.open && openId) setOpenId(null);
+  const [ownId, setOwnId] = React.useState<string | null>(null);
+  const openId = opened ? opened.id : ownId;
+  const setOpenId = opened ? opened.set : setOwnId;
+  if (record.open && ownId) setOwnId(null);
   const show = (id: string | null) => {
     if (id) record.close();
     setOpenId(id);
   };
-  const log = (useApp().state?.log ?? []).filter((entry) => !agentsOnly || byAgent(entry));
+  const log: ActionLogEntry[] = [...(panel?.more ?? []), ...(useApp().state?.log ?? []).filter((entry) => !agentsOnly || byAgent(entry))];
   const latest = [...log].sort((a, b) => b.at.localeCompare(a.at)).slice(0, REACHED);
   useAppControl({
     id: "activity.open",
@@ -104,7 +106,7 @@ export function DemoActivity({ header: Header, description, locale, today, recor
   return (
     <>
       <Header title="Activity" description={description} />
-      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} include={agentsOnly ? byAgent : undefined} openId={record.open ? null : openId} onOpenIdChange={show} {...(locale ? { locale } : {})} />
+      <AppActivityPanel size={useTemplateDensity()} today={today} markOf={markOf} include={agentsOnly ? byAgent : undefined} openId={record.open ? null : openId} onOpenIdChange={show} {...panel} {...(locale ? { locale } : {})} />
     </>
   );
 }

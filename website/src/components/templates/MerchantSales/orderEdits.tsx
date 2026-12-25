@@ -31,7 +31,7 @@ export type Confirmation = ActionConfirmation<RiftActionId>;
 /** A card's way out, pressed: Undo reversed a change, Dismiss turned a proposal down. The action and how many orders, for the message that says so. */
 export type UndoMark = { action: RiftActionId; count: number; dismissed?: boolean };
 
-export type CardState = { status: "confirmed"; /** The changes it made, by id: undone anywhere (Activity, the chat, an agent), the card says so. */ changes: string[]; undo: () => void; readout: ActionReadout; /** How it was let through, in a demo. */ answered?: "once" | "always" } | { status: "cancelled" } | { status: "undone" };
+export type CardState = { status: "confirmed"; /** The changes it made, by id: undone anywhere (Activity, the chat, an agent), the card says so. */ changes: string[]; undo: () => void; readout: ActionReadout; /** How it was let through, in a demo. */ answered?: "once" | "always" } | { status: "cancelled"; /** Nothing was left to change, so nobody turned it down. */ moot?: boolean; at?: number } | { status: "undone" };
 
 /** Takes a change back; `change` is its id. */
 export type ChangeUndo = (() => void) & { change: string };
@@ -221,7 +221,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     for (const event of events) if (event.kind === "change" && event.group && undone.has(event.group)) undone.add(event.id);
     return Object.fromEntries(Object.entries(held).map(([id, state]): [string, CardState] => [id, state.status === "confirmed" && state.changes.every((change) => undone.has(change)) ? { status: "undone" } : state]));
   }, [held, events]);
-  const setCard = React.useCallback((id: string, state: CardState) => setCards((current) => ({ ...current, [id]: state })), []);
+  const setCard = React.useCallback((id: string, state: CardState) => setCards((current) => ({ ...current, [id]: state.status === "cancelled" ? { ...state, at: Date.now() } : state })), []);
 
   const value = React.useMemo(
     () => ({ edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, cards, setCard }),

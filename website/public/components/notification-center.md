@@ -148,6 +148,8 @@ interface NotificationCenterTab {
   value: string;
   /** Count shown beside the label, e.g. the number of notifications in this filter. */
   count?: number;
+  /** Draws the count as the nav's count badge, for notifications that wait on the reader. */
+  attention?: boolean;
 }
 ```
 

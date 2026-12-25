@@ -54,7 +54,8 @@ import { ROW_COUNT } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoAsksInClient,
+  demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
 import { REPORT_FILTERS } from "@/lib/demos/report-settings";
 
@@ -473,7 +474,7 @@ const handler = createMcpHandler(
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
           "Unless the person always allows you this action, their page shows them the change to confirm and the call waits for the answer. The change shows on their page at once, where they can undo it. " +
-          "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing.",
+          "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing. Some actions can only be approved on their page, and those are asked there whatever the client can do.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           plan_id: z.string().max(64).describe("The plan_id demo_preview returned"),
@@ -484,17 +485,17 @@ const handler = createMcpHandler(
       async (input, ctx) => {
         /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
         let confirmed = false;
-        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input)) && !(await demoMakesAtOnce(input))) {
+        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input)) && !(await demoMakesAtOnce(input)) && (await demoAsksInClient(input))) {
           const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
           /* A decline or a cancel is the person's answer: nothing changes. */
-          if (response.kind === "elicit" && response.action !== "accept") return demoDeclined();
+          if (response.kind === "elicit" && response.action !== "accept") return demoDeclined(input);
           const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
           if (!answer) {
             const asked = await demoConfirmQuestion(input);
             if (asked.isError) return asked;
             return inputRequired({ inputRequests: { confirm: inputRequired.elicit({ message: String(asked.structuredContent.question), requestedSchema: CONFIRM_SCHEMA }) } });
           }
-          if (answer.confirm !== true) return demoDeclined();
+          if (answer.confirm !== true) return demoDeclined(input);
           confirmed = true;
         }
         return demoApply(input, confirmed);

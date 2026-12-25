@@ -147,6 +147,9 @@ export interface AccessAsk {
   at: number;
   /** Set once the person has answered, and spent by the agent's next call. */
   answer?: "once" | "no";
+  /** Set once nothing more can come of it: turned down, or left until its preview lapsed. Kept for the Activity page, with what it would have done. */
+  ended?: { how: "expired" | "declined"; at: number };
+  held?: Pick<StoredPlan, "action" | "ids" | "params" | "steps">;
 }
 
 export interface DemoStoreRecord {
@@ -350,7 +353,7 @@ export async function updateStore<T>(code: string, change: (record: DemoStoreRec
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const current = await readStore(code);
     const { record, result } = change(structuredClone(current));
-    const next: DemoStoreRecord = { ...record, version: current.version + 1, plans: prunePlans(record.plans), ...(record.asks ? { asks: Object.fromEntries(Object.entries(record.asks).filter(([, ask]) => Date.now() - ask.at < PLAN_TTL_MS).slice(-MAX_PLANS)) } : {}) };
+    const next: DemoStoreRecord = { ...record, version: current.version + 1, plans: prunePlans(record.plans), ...(record.asks ? { asks: keepAsks(record, current.plans) } : {}) };
     checkSize(next);
     if (await store.swap(current.version, next)) return { record: next, result };
     /* An agent sends several calls at once: writers that lost the race spread out before they read again. */
@@ -378,6 +381,26 @@ function prunePlans(plans: Record<string, StoredPlan>) {
     .sort((a, b) => b[1].at - a[1].at)
     .slice(0, MAX_PLANS);
   return Object.fromEntries(kept);
+}
+
+/** Requests that ended without a change, kept for the Activity page. */
+const MAX_ENDED = 10;
+/**
+ * A store's requests as they stand now: one left until its preview lapsed, or whose
+ * preview is gone, has ended, and keeps what it would have done. `before` holds the
+ * previews of a store about to drop them.
+ */
+export function keepAsks(record: DemoStoreRecord, before: DemoStoreRecord["plans"] = record.plans): Record<string, AccessAsk> {
+  const now = Date.now();
+  const plans = prunePlans(record.plans);
+  const asks = Object.values(record.asks ?? {}).map((ask): AccessAsk => {
+    const plan = ask.plan ? (record.plans[ask.plan] ?? before[ask.plan]) : undefined;
+    const lapsed = now - ask.at >= PLAN_TTL_MS || (ask.kind === "act" && !plans[ask.plan!]);
+    const ended = ask.ended ?? (lapsed ? { how: ask.answer === "no" ? ("declined" as const) : ("expired" as const), at: Math.min(now, ask.at + PLAN_TTL_MS) } : undefined);
+    if (!ended) return ask;
+    return { ...ask, ended, ...(!ask.held && plan ? { held: { action: plan.action, ids: plan.ids, ...(plan.params ? { params: plan.params } : {}), ...(plan.steps ? { steps: plan.steps } : {}) } } : {}) };
+  });
+  return Object.fromEntries([...asks.filter((ask) => ask.ended).slice(-MAX_ENDED), ...asks.filter((ask) => !ask.ended).slice(-MAX_PLANS)].map((ask) => [ask.id, ask]));
 }
 
 function checkSize(record: DemoStoreRecord) {

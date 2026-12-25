@@ -384,9 +384,26 @@ export const demoMakesAtOnce = async ({ store, plan_id, agent_name }: { store: s
   }
 };
 
+/** Whether the agent's own client may ask the person about a held plan, which is put on their page as well. */
+export const demoAsksInClient = async ({ store, plan_id, agent_name }: { store: string; plan_id: string; agent_name?: string }): Promise<boolean> => {
+  try {
+    const { code, app } = storeOf(store);
+    return (await app.store.asksInClient?.(code, plan_id, agentName(agent_name))) ?? true;
+  } catch {
+    return true;
+  }
+};
+
 /** A person who declined the client's confirm: nothing changed, and the preview still stands. */
-export const demoDeclined = () =>
-  reply({ applied: false, declined: true, next: "The person declined in their client, so nothing changed. The preview still stands: apply it later if they change their mind, or preview something else." });
+export const demoDeclined = async (input?: { store: string; plan_id: string }) => {
+  try {
+    const { code, app } = storeOf(input!.store);
+    await app.store.declinedInClient?.(code, input!.plan_id);
+  } catch {
+    /* Nothing on the page to end. */
+  }
+  return reply({ applied: false, declined: true, next: "The person declined in their client, so nothing changed. The preview still stands: apply it later if they change their mind, or preview something else." });
+};
 
 /**
  * Whether this request's client can show a confirm of its own mid-call: protocol

@@ -45,7 +45,7 @@ const REPORT_SETTLE = 500;
 export type RemoteChange = ChangeLogEntry & { ids: string[] };
 
 /** Something an agent waits for the person to allow, as the page is told it: a change it previewed, or a feature to read. */
-export type AgentAsk = { id: string; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown>; /** For several changes in order: each of them, and the actions among them the person is asked about. */ steps?: { action: string; ids: string[]; params?: Record<string, unknown> }[]; actions?: string[] };
+export type AgentAsk = { id: string; /** When it asked. */ at: number; kind: "act" | "read"; client: string | null; feature?: string; action?: string; ids?: string[]; params?: Record<string, unknown>; /** For several changes in order: each of them, and the actions among them the person is asked about. */ steps?: { action: string; ids: string[]; params?: Record<string, unknown> }[]; actions?: string[]; /** Set once nothing more can come of it, and how it ended. */ ended?: { how: "expired" | "declined"; at: number } };
 
 type Snapshot = { version: number; asks?: AgentAsk[]; events: RecordEvent[]; log: ChangeLogEntry[]; page: PageState | null; show: ShowRequest | null; waiting?: number; waitingClient?: string | null; agent?: { client: string | null; ago: number; failed: boolean } | null };
 
@@ -139,7 +139,9 @@ export function useDemoStore(demo: string) {
   const shownIds = React.useRef(new Set<string>());
   const [page, setPage] = React.useState<PageState | null>(null);
   const [agent, setAgent] = React.useState<ConnectedAgent>(NO_AGENT);
-  const [asks, setAsks] = React.useState<AgentAsk[]>([]);
+  const [allAsks, setAsks] = React.useState<AgentAsk[]>([]);
+  const asks = React.useMemo(() => allAsks.filter((ask) => !ask.ended), [allAsks]);
+  const endedAsks = React.useMemo(() => allAsks.filter((ask) => ask.ended), [allAsks]);
 
   /* A newer snapshot replaces the page's state; an older one (a poll that raced a write) is ignored. */
   const adopt = React.useCallback((snapshot: Snapshot) => {
@@ -361,7 +363,7 @@ export function useDemoStore(demo: string) {
     [send],
   );
 
-  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, answer, invite, follow };
+  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, endedAsks, answer, invite, follow };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

@@ -53,7 +53,11 @@ A change on Ask first is shown before it is made, from what it was to what it wi
 
 Every button on a card is the person speaking, whether it makes a change, takes one back or only goes to a page. The press is sent as their own message and gets a real reply, which opens with what moved. The app does it first and says so with the message, so the assistant never does it twice.
 
-Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ.
+Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ. A notice is for someone looking elsewhere: a change the person is already watching, in the open chat or on its own line of the log, shows none.
+
+What waits for the person and what is over are two lists, never one. A request waits under Needs you, counted in red wherever the list is reached, until they answer; everything else is Closed. A request an agent makes is there from the moment it asks, even while the agent's own app is asking too, so a person who walks away finds it; either answer settles both. One nobody answers ends as Expired, with what it would have done. An app may say an action is approved only inside it, whatever the agent's app can ask, as a payroll app might for money that moves. Which actions, if any, is the app's builder's to decide.
+
+An item has one title, one second line and one set of buttons in the notice, the bell, the log and the chat. Taking it up in the chat is a message that says what it was, so the conversation goes on from there. Changes chained together are one item that shows each step in order, with one Undo for them all. Undo is offered while it still makes sense, and not once the change is old or something newer has touched the same record.
 
 ### 6. Record every action
 

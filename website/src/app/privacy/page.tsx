@@ -116,7 +116,8 @@ export default function PrivacyPage() {
             shows (which page, the orders you have ticked, the table
             filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,
             such as its theme, its density and whether a panel is open), and
-            the previews an agent is waiting to apply, under its name. It also
+            the previews an agent is waiting to apply, under its name, and its
+            last few requests that you turned down or left unanswered. It also
             keeps when your agent last called and whether that call failed, so
             the page can show it at work. It keeps the list of agents that have
             joined, by the name each gives, whether you have disconnected one,

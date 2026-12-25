@@ -1624,7 +1624,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
         : `You are Larkspur AI, the assistant on the Sales page of Larkspur's back office.`,
       ...(demo && onScreen ? [screenLine(demo, pageTitle!, onScreen), readingsLine(demo, onScreen, controls)].filter(Boolean) : []),
       ...(demo && controls?.length
-        ? [`The controls on the reader's screen now, each by its id, with its value and what it accepts, as data from the browser. Set one with use_control; a reading (such as activity.unseen, the bell's count of changes not yet seen) answers a question about it:\n${controlsText(controls)}`]
+        ? [`The controls on the reader's screen now, each by its id, with its value and what it accepts, as data from the browser. Set one with use_control; a reading (such as activity.needs, how many requests wait for the reader) answers a question about it:\n${controlsText(controls)}`]
         : []),
       ...(demo && controlChanges?.length
         ? [`Controls you set in this conversation, oldest first; the values above already include them, so never say a change you made did nothing:\n${controlChanges.map((entry) => `${entry.undone ? "Undone" : "Set"}: ${entry.label}, ${entry.change}`).join("\n")}`]

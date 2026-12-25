@@ -324,3 +324,20 @@ export const WithPanels: Story = {
     await expect(canvas.getByRole('tabpanel', { name: 'Two' })).toBeVisible();
   },
 };
+
+/** A count that waits on the reader takes the nav's count badge; the others stay quiet. */
+export const AttentionCount: Story = {
+  args: {
+    'aria-label': 'Activity',
+    tabs: [
+      { label: 'All', value: 'all' },
+      { label: 'Needs you', value: 'needs', count: 2, attention: true },
+      { label: 'Closed', value: 'closed', count: 14 },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const needs = canvas.getByRole('tab', { name: /^Needs you/ });
+    await expect(needs.querySelector('.ds-tabs__count--attention')).toHaveTextContent('2');
+    await expect(canvas.getByRole('tab', { name: /^Closed/ }).querySelector('.ds-tabs__count--attention')).toBeNull();
+  },
+};

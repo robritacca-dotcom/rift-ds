@@ -476,7 +476,7 @@
     },
     "NotificationCenterTab": {
       "kind": "interface",
-      "definition": "interface NotificationCenterTab {\n  /** Display label */\n  label: string;\n  /** Unique tab identifier */\n  value: string;\n  /** Count shown beside the label, e.g. the number of notifications in this filter. */\n  count?: number;\n}"
+      "definition": "interface NotificationCenterTab {\n  /** Display label */\n  label: string;\n  /** Unique tab identifier */\n  value: string;\n  /** Count shown beside the label, e.g. the number of notifications in this filter. */\n  count?: number;\n  /** Draws the count as the nav's count badge, for notifications that wait on the reader. */\n  attention?: boolean;\n}"
     }
   },
   "externalTypes": {

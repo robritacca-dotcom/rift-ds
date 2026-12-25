@@ -16,7 +16,7 @@
 
 import { agentOn, assistantSettings, type DemoAgent } from "./agents";
 import { actorSettings } from "./access";
-import { settleAsk } from "./approvals";
+import { answeredByClient, settleAsk } from "./approvals";
 import { blockedBy, makesAtOnce, standingApproval, type ActorSettings, type Approved } from "./engine/permissions";
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
@@ -433,6 +433,36 @@ function movedSince(record: DemoStoreRecord, held: { ids: string[]; seen: number
   return held.ids.some((id) => !sameValues({ ...baseValues(id), ...then[id] }, { ...baseValues(id), ...now[id] }));
 }
 
+/* The actions of a held plan the person still has to allow. */
+const askingOf = (agent: DemoAgent, held: DemoStoreRecord["plans"][string]) => heldPermissions(held).filter((id) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[id]) && !held.allowed?.includes(id));
+const onlyInApp = (actions: readonly RiftActionId[]) => actions.some((id) => RIFT_ACTIONS[id].approveIn === "app");
+const askFor = (agent: DemoAgent, planId: string, held: DemoStoreRecord["plans"][string], asking: RiftActionId[]) => ({ kind: "act" as const, action: held.steps ? asking[0] : held.action, actions: asking, plan: planId, client: agent.name, agent: agent.id });
+
+/**
+ * Whether an agent's own client may ask the person about a held plan. The request
+ * goes to the page as well, so it is there to answer if they walk away from the
+ * agent; false when only the page may answer it, or already has.
+ */
+export async function planAsksInClient(code: string, planId: string, client?: string): Promise<boolean> {
+  const agent = await agentOn(code, client);
+  const { result } = await updateStore<boolean>(code, (record) => {
+    const held = record.plans[planId];
+    const asking = held ? askingOf(agent, held) : [];
+    if (!held || !asking.length || onlyInApp(asking) || Object.values(record.asks ?? {}).some((ask) => ask.plan === planId && ask.answer && !ask.ended)) return { record, result: false };
+    settleAsk(record, askFor(agent, planId, held, asking));
+    return { record, result: true };
+  });
+  return result;
+}
+
+/** The person said no in the agent's own client: the page's request ends with it. The preview still stands. */
+export async function planDeclinedInClient(code: string, planId: string): Promise<void> {
+  await updateStore(code, (record) => {
+    answeredByClient(record, planId, "no");
+    return { record, result: null };
+  });
+}
+
 /** Applies a previewed change, if the orders are still as the preview found them. */
 export async function applyPlan(code: string, planId: string, client: string | undefined, confirmed = false) {
   const agent = await agentOn(code, client);
@@ -447,12 +477,14 @@ export async function applyPlan(code: string, planId: string, client: string | u
     for (const action of actions) notBlocked(agent, action);
     /* What is on Ask first is asked on the person's page, a sequence as one question for all of it, unless they agreed in the agent's own app just now. */
     const settle = () => {
-      if (confirmed) return null;
-      const asking = actions.filter((id) => !standingApproval(agent.settings.agent, RIFT_ACTIONS[id]) && !held.allowed?.includes(id));
+      const asking = askingOf(agent, held);
       if (!asking.length) return null;
-      const settled = settleAsk(record, { kind: "act", action: held.steps ? asking[0] : held.action, actions: asking, plan: planId, client: agent.name, agent: agent.id });
+      /* An action its app lets be approved only on the page is asked there whatever the client says. */
+      const inClient = confirmed && !onlyInApp(asking);
+      if (inClient && !answeredByClient(record, planId, "yes")) return null;
+      const settled = inClient ? ({ answer: "no" } as const) : settleAsk(record, askFor(agent, planId, held, asking));
       if ("waiting" in settled)
-        return { applied: false, needs_approval: true, ask_id: settled.waiting, next: "Nothing has changed. The person is being asked to allow it on their page. Tell them, then call demo_apply again with the same plan_id." };
+        return { applied: false, needs_approval: true, ask_id: settled.waiting, next: `Nothing has changed. The person is being asked to allow it on their page${onlyInApp(asking) ? ", the only place this can be approved" : ""}, and it waits under Needs you in Activity there if they are away. Tell them, then call demo_apply again with the same plan_id.` };
       if (settled.answer === "no") {
         delete record.plans[planId];
         return { applied: false, declined: true, next: "The person said no, so nothing changed. Do not ask again unless they bring it up." };

@@ -168,6 +168,13 @@ export function useAllowCard() {
 /* The cards that have made their change, so one drawn twice (a remount, a development double effect) makes it once. */
 const madeCards = new Set<string>();
 
+/** Takes a card's change to make, true the first time only: by the card as it is drawn, or by the page when the chat is closed and none is. */
+export function claimCard(id: string) {
+  if (madeCards.has(id)) return false;
+  madeCards.add(id);
+  return true;
+}
+
 /** Makes a card's change as the card arrives, for an action the person always allows (`atOnce`), once. */
 export function useMadeAtOnce(id: string, atOnce: boolean, make: () => void) {
   const latest = React.useRef(make);
@@ -176,8 +183,6 @@ export function useMadeAtOnce(id: string, atOnce: boolean, make: () => void) {
   });
   /* Before the first paint, so it never shows as waiting. */
   React.useLayoutEffect(() => {
-    if (!atOnce || madeCards.has(id)) return;
-    madeCards.add(id);
-    latest.current();
+    if (atOnce && claimCard(id)) latest.current();
   }, [id, atOnce]);
 }

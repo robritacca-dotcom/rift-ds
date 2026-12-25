@@ -190,7 +190,7 @@
         {
           "id": "activity-log",
           "label": "the activity log",
-          "about": "Everything the agents did, newest first: Rift AI and each connected agent, the person it worked for, what changed and what it came to, and whether it still stands. What the person changed by hand is in the bell instead.",
+          "about": "What waits for the reader and everything the agents did, newest first, in three tabs: All, Needs you (requests from Rift AI and connected agents that only the reader answers) and Closed (what was made, undone or not allowed). Each line has the agent, the person it worked for, what changed and what it came to. It opens with a way to the chat, and Undo while that still makes sense: within a day, with nothing newer on the same records. What the person changed by hand is in the bell instead.",
           "feature": null
         },
         {
@@ -548,9 +548,9 @@
           "path": "/demo/activity",
           "title": "Activity",
           "icon": "history",
-          "description": "Everything your agents did, newest first: what changed, which agent did it, and for whom.",
+          "description": "What needs your answer, and everything your agents did, newest first: what changed, which agent did it, and for whom.",
           "sample": true,
-          "tryThis": "Ask Rift AI to change something. It appears here with what it did. Undo is on the notice and under the bell.",
+          "tryThis": "Ask Rift AI to change something, then close the chat. The request waits under Needs you. Answer it there or in the chat.",
           "feature": null,
           "shows": [
             "activity-log"
@@ -755,11 +755,11 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too. Its menu marks them all seen, or clears the list; the Activity page keeps what the agents did.",
+          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks changes seen, or clears the closed ones; the Activity page keeps what the agents did.",
           "guide": {
             "group": "The top bar",
             "icon": "notifications",
-            "brief": "Every change, who made it, and an Undo on each."
+            "brief": "What needs your answer, and every change with who made it."
           }
         },
         {

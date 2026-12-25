@@ -980,7 +980,7 @@
           "id": "appearance",
           "label": "Appearance",
           "where": "the Theme and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
-          "does": "On Theme: Theme (the look, with three examples read from a DESIGN.md), Mode (System, Light or Dark) and Background (the light behind the dashboard, On or Off, in dark mode only). On Layout: Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content width (how wide the page runs). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "does": "On Theme: Theme (the look, with three examples read from a DESIGN.md), Mode (System, Light or Dark) and Background (the light behind the dashboard, On or Off, in dark mode only). On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
           "guide": {
             "group": "Settings",
             "icon": "palette",

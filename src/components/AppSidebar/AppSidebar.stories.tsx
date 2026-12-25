@@ -632,6 +632,18 @@ export const Defaults: Story = {
   parameters: { contentOffset: 80 + 240 },
 };
 
+/** Scrolled to its end, the rail keeps its brand row where it was, with every row clear below it. */
+const brandRowStays = async (canvasElement: HTMLElement) => {
+  const logo = canvasElement.querySelector('.ds-app-sidebar__logo') as HTMLElement;
+  const top = canvasElement.querySelector('.ds-app-sidebar__top') as HTMLElement;
+  await waitFor(() => expect(top.scrollHeight).toBeGreaterThan(top.clientHeight));
+  const before = logo.getBoundingClientRect().top;
+  top.scrollTop = top.scrollHeight;
+  await waitFor(() => expect(top).toHaveAttribute('data-fade-start'));
+  await expect(logo.getBoundingClientRect().top).toBe(before);
+  await expect(top.getBoundingClientRect().top).toBeGreaterThan(logo.getBoundingClientRect().bottom);
+};
+
 /** A nav longer than the rail: the rows scroll in a block of their own above the profile, an end with more beyond it fades out, the collapsed rail hides its scrollbar, a short divider on the icons' axis marks each group break, and the Theme row's icon is a swatch node centred on the glyphs' axis. */
 export const LongNavCollapsed: Story = {
   args: {
@@ -692,7 +704,20 @@ export const LongNavCollapsed: Story = {
     // The collapsed rail draws a divider at each group break.
     const navs = canvasElement.querySelectorAll('.ds-app-sidebar__sections > .ds-app-sidebar__nav');
     await expect(getComputedStyle(navs[1], '::before').borderTopStyle).toBe('solid');
+    await brandRowStays(canvasElement);
   },
+};
+
+/** The same long nav open at the compact density: the logo, the name and the collapse toggle stay put while the rows scroll. */
+export const LongNavScrolled: Story = {
+  args: { ...LongNavCollapsed.args, defaultExpanded: true, size: 'compact' },
+  parameters: { contentOffset: 240 },
+  render: (args) => (
+    <div style={{ display: 'flex', height: 360 }}>
+      <AppSidebar {...args} fixed={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => brandRowStays(canvasElement),
 };
 
 /** A crowded collapsed rail with a persistent top slot: the rows scroll

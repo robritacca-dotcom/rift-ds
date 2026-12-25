@@ -6,13 +6,13 @@ describe("the page's controls on the wire", () => {
   it("keeps a report's shape and drops what is not a control", () => {
     expect(
       sanitiseControls([
-        { id: "appearance.density", label: "Density", accepts: "compact | default", value: "default", settable: true },
+        { id: "appearance.density", label: "Density", accepts: 'compact | default ("Comfortable")', value: "compact", settable: true },
         { id: "Not An Id", label: "x" },
         "nope",
         { id: "activity.unseen", label: "Activity", accepts: "a number", value: "3", settable: "yes" },
       ]),
     ).toEqual([
-      { id: "appearance.density", label: "Density", accepts: "compact | default", value: "default", settable: true },
+      { id: "appearance.density", label: "Density", accepts: 'compact | default ("Comfortable")', value: "compact", settable: true },
       { id: "activity.unseen", label: "Activity", accepts: "a number", value: "3", settable: false },
     ]);
     expect(sanitiseControls("dark")).toBeNull();

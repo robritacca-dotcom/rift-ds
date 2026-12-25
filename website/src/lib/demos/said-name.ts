@@ -26,12 +26,15 @@ export const saidMessages = (value: unknown): SaidMessage[] =>
 export const wasSaid = (text: unknown, messages: readonly SaidMessage[]): boolean => messages.some(({ content }) => plain(content).includes(plain(String(text))));
 
 const NUMBERS = ["", "one|a|1", "two|2", "three|3", "four|4", "five|5", "six|6", "seven|7", "eight|8", "nine|9", "ten|10", "eleven|11", "twelve|12"];
+/* The lengths payment terms usually run, in words. */
+const DAYS: Readonly<Record<number, string>> = { 7: "seven", 10: "ten", 14: "fourteen", 15: "fifteen", 20: "twenty", 30: "thirty", 45: "forty[ -]?five", 60: "sixty", 75: "seventy[ -]?five", 90: "ninety", 120: "a hundred and twenty" };
 /** Whether payment terms were given as a length of time: the days themselves, or the weeks or months that come to them ("2 weeks" is Net 14, "a month" Net 30). */
 export function termsWereSaid(terms: string, messages: readonly SaidMessage[]): boolean {
   const days = Number(terms.replace(/\D/g, ""));
-  if (!days) return wasSaid("receipt", messages);
+  const readers = (words: string) => messages.some(({ role, content }) => role === "user" && new RegExp(`\\b(${words})\\b`, "i").test(content));
+  if (!days) return wasSaid("receipt", messages) || readers("up ?front|in advance|on delivery|(pays?|paying|due) (right away|straight away|immediately|at once)");
   const said = (count: number, unit: string) => Number.isInteger(count) && Boolean(NUMBERS[count]) && messages.some(({ role, content }) => role === "user" && new RegExp(`\\b(${NUMBERS[count]})[ -]${unit}s?\\b`, "i").test(content));
-  return wasSaid(days, messages) || said(days / 7, "week") || said(days / 30, "month");
+  return wasSaid(days, messages) || (Boolean(DAYS[days]) && readers(DAYS[days])) || said(days / 7, "week") || said(days / 30, "month");
 }
 
 /**

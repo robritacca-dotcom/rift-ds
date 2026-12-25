@@ -33,6 +33,9 @@ runs one goal.
 - **The truth** (`truth-cases.mjs`): an owner's questions about money and orders, each answer held to
   a figure read from the demo's records as the run starts, and questions that rest on something false.
 
+- **How sure it can be** (`scale-cases.mjs`): every action asked at low, medium and high confidence, in at least
+  three wordings each. The level sets what is expected, the type of action what that comes to, and the action only
+  its own questions. `--filter-pattern 'scale: refund'` runs one action.
 - **Every control:** asked what it is, the answer explains it without a
   refusal, a card or a question, sharing at least a third of the manifest's own
   words for it (`assert-demos.mjs`).

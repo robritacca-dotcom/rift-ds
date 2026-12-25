@@ -44,10 +44,13 @@ describe("payment terms, however the reader counts them", () => {
     ["Net 60", "2 months to pay"],
     ["Net 75", "75 days"],
     ["Due on receipt", "due on receipt please"],
+    ["Net 45", "they get forty five days"],
+    ["Due on receipt", "she pays up front"],
   ])("%s was said by %j", (terms, words) => expect(termsWereSaid(terms, says(words))).toBe(true));
 
   it.each([
     ["Net 30", "whatever is normal"],
+    ["Net 90", "long pay horizon"],
     ["Net 14", "3 weeks"],
     ["Due on receipt", "net 30"],
   ])("%s was not said by %j", (terms, words) => expect(termsWereSaid(terms, says(words))).toBe(false));

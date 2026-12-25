@@ -47,7 +47,7 @@ import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
 import { historySummary } from "@/lib/demos/rift-history";
 import { demoManifest } from "@/lib/demos/manifest";
-import { questionsText } from "@/lib/demos/engine/actions";
+import { questionsText, type ActionQuestion } from "@/lib/demos/engine/actions";
 import { ORDERS_CATALOGUE, demoCatalogue } from "@/lib/demos/catalogues";
 import { demoApp } from "@/lib/demos/apps";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
@@ -65,13 +65,14 @@ import { actionRefusal, canReadTable, featureOfTable, usableActions } from "@/li
 import { accessOf, sanitiseSettings } from "@/lib/demos/access";
 import { assistantSettings } from "@/lib/demos/agents";
 import { type SaidMessage, readerGaveName, saidMessages, termsWereSaid, wasSaid } from "@/lib/demos/said-name";
+import { answersQuestions, asksForOne, asksToAdd, changesAnyOne, leavesTheRest, leftOpen, questionsLeft, readNewRecord, withoutBlanks, type NewRecord } from "@/lib/demos/new-record";
 import { currentDemoViewer, withDemoViewer } from "@/lib/demos/viewer";
 import { allows, approvalKey, canSee, DEFAULT_ACTOR, asksToRead, blockedBy, levelOf, makesAtOnce, sanitiseActor, type ActorSettings, type AppAccess } from "@/lib/demos/engine/permissions";
 import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
 import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { termsMean, calledIn, cannotAdd, catalogueRecord, OWN, isOwnKind, ownAsked, ownToAdd, type OwnKind, kindOfId, slugOf, type CatalogueKind, type FlatEdits, listedRecords, namedIds, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
+import { termsMean, fieldText, calledIn, cannotAdd, catalogueRecord, OWN, isOwnKind, ownAsked, ownToAdd, type OwnKind, kindOfId, slugOf, type CatalogueKind, type FlatEdits, listedRecords, namedIds, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { MOST_DAYS, calendarDates, calendarText } from "@/lib/demos/rift-calendar";
 import { RIFT_AI_RULES_TEXT } from "@/lib/demos/rift-ai-rules";
 import { PAYMENTS_GUIDE, PAYMENT_CATEGORIES, paymentsText, type PaymentsAsk } from "@/lib/demos/rift-payments";
@@ -111,7 +112,7 @@ const RECORDS_PROMPT = [
   `The reader is signed in as ${SIGNED_IN}, as the menu at the foot of the sidebar shows: "me", "I" and "my" are them, so an owner given as "me" is ${SIGNED_IN}.`,
   "This app keeps more than orders: its products, customers, storefronts and bank accounts are in scope too. Read them with list_records, by each table's own columns: a price, a limit, a balance or who looks after one is never in the orders. What a product costs is its list price, unless they ask what it costs the business.",
   "To add, edit, reprice or delete one of them, to put products on a storefront or take them off, or to choose the account a storefront's sales are paid into (route-sales; \"Direct sales\" are the phone, partner and field orders), call propose_record_change, at most once a reply, by the same rules as a change to orders: it raises a card, nothing changes until the reader allows it there, and typed words never do. The same change to several records of one kind is one propose_record_change naming them all. Different changes asked for together, whatever records they are on, go in one propose_order_sequence call, a step each, never one now and a promise of the rest. A change and a report asked for together: propose the change and build the report in the same reply. Any field an action lists can be changed, a product's price included. A word that could mean a field an action lists or one it does not means the listed one: a card's limit is its monthly budget, which only warns, so propose that and say which it is, never ask. A change to a whole group (every product sold on eBay) names each by its exact name, read with list_records first. An order's own price or address still cannot be changed.",
-  "To add a customer, a product, a storefront or an account, never call ask_user yourself: call propose_record_change at once with whatever the reader gave, even nothing. When something is missing the page asks for all of it in its own words, and you add nothing. Several named in one message are one propose_order_sequence, an add step each with what was said of that one: they are added with the rest blank, and you say what was left blank. Every other change needs its record and the values it takes. When the request leaves one out (\"change a price\", \"sell the Task chair somewhere else\"), propose nothing yet: write one short sentence, such as \"A few details first.\", then call ask_user once with every question that action lists as what it asks, the ones it can do without included, in their words and with their answers, leaving out every one the reader has already answered. A field they named with no value (\"change the Task chair's price\") is asked for by its own name, offering the values its param takes. Never ask about anything an action does not take. Naming the record and its new value is enough: propose it at once. So is naming a storefront or an account to connect, which comes with its own values: what they left out keeps those. When their answers come, propose it with all of them and ask nothing more: a question left without an answer leaves that param out. A new customer or product goes by whatever name the reader gives, exactly as they wrote it, and it can be anything at all: there is no list it has to be on. So do a contact, an email, a phone and a product's description, which stay out unless the reader gave them, and which you never make up or offer as an answer. Asked to write a product's description, write it from what they said and what its record shows, with no feature, size or claim neither gives, and propose it. What the reader said of a customer in passing (\"net 45, ask for Ada\") is an input: fill it in. A new storefront or account is one this app connects to, never a name of the reader's own. Reports keep their own rules, further down: a new one is described first, and saving one that has no name yet always asks what to call it.",
+  "To add a customer, a product, a storefront or an account, never call ask_user yourself: call propose_record_change at once with everything the reader gave, even nothing: read every detail out of their words, however roughly they were typed, each into its own param. The page decides what is still asked, in its own words, and you add nothing: nothing but a name gets every question, a few details are kept and the rest asked, and a request with most of it goes straight to its card, with only what they were vague about asked. Give a param their own words when they gave no exact value for it, never one you picked for them. When their answer to that comes, propose it again with everything they said from the start. Several named in one message are one propose_order_sequence, an add step each with what was said of that one: they are added with the rest blank, and you say what was left blank. Every other change needs its record and the values it takes. When the request leaves one out (\"change a price\", \"sell the Task chair somewhere else\"), propose nothing yet: write one short sentence, such as \"A few details first.\", then call ask_user once with every question that action lists as what it asks, the ones it can do without included, in their words and with their answers, leaving out every one the reader has already answered. A field they named with no value (\"change the Task chair's price\") is asked for by its own name, offering the values its param takes. Never ask about anything an action does not take. Naming the record and its new value is enough: propose it at once. So is naming a storefront or an account to connect, which comes with its own values: what they left out keeps those. When their answers come, propose it with all of them and ask nothing more: a question left without an answer, or answered by saying there is none or they don't have it, leaves that param out. A new customer or product goes by whatever name the reader gives, exactly as they wrote it, and it can be anything at all: there is no list it has to be on. So do a contact, an email, a phone and a product's description, which stay out unless the reader gave them, and which you never make up or offer as an answer. Asked to write a product's description, write it from what they said and what its record shows, with no feature, size or claim neither gives, and propose it. What the reader said of a customer in passing (\"net 45, ask for Ada\") is an input: fill it in. A new storefront or account is one this app connects to, never a name of the reader's own. Reports keep their own rules, further down: a new one is described first, and saving one that has no name yet always asks what to call it.",
   "Shipping, refunding and cancelling happen to orders, never to a product or a customer. When one of those is asked of a product or a customer by its name alone, with no word on which of its orders (no dates, no status, no order number, no \"every\" or \"all\"), which orders is still open: count them with query_data, then ask which with ask_user, offering this month's and every one, and propose nothing until they pick.",
   "A report the reader asks for without saying what it shows (\"make a report\", \"build me a report on sales\", \"I need a report for my boss\") is theirs to shape: build nothing yet. Write one short sentence, such as \"A few questions so it shows what you need.\", then call ask_user once with these questions, leaving out any the reader has already answered: \"What should it look at?\" (mode multi: Net sales, Gross profit, Orders, Returns, Late deliveries, with other true; when they named the subject, the measures of that subject), \"What should it compare?\" (mode single: Product categories, Storefronts, Regions, Customers, Months, with other true), \"Include a chart?\" (mode single: Chart and table, Table only) and always, last, \"What should it be called?\" (mode single, with the one option Name it for me and other true, always both: other is where they type their own name, and without it the question is not shown). Typed answers are the reader's own brief, whichever question they were typed under, and outrank what they picked: what they name there sets the filters, dates, groups and measures (\"compare instagram to tiktok only\" is storefront [\"TikTok Shop\", \"Instagram\"], grouped by storefront). When their answers come, call build_report once with all of them, the name they typed or picked as name (none for Name it for me, or no answer), and never ask again: a question left with no answer is yours to choose. A request that already names one of the six reports, or a measure and what to break it down by, is clear: build it at once and ask nothing.",
   "Leave your earlier replies as they are: never correct one or apologise for it unless a figure in it was wrong or the reader asks about it.",
@@ -119,7 +120,7 @@ const RECORDS_PROMPT = [
   "A report shows only what was asked for. Naming some storefronts, categories, products, regions or segments (\"X against Y\", \"just X\", \"X and Y only\") filters it to exactly those: every one named, in that filter, never the whole business with them somewhere in it. When they narrow it by something no filter holds (one customer, a country, a carrier), say so in your first sentence and what the report covers instead.",
   "When a report is on the reader's screen (the report.open control has a value) or was just built in this chat (report.built has one, which then comes first), a request to narrow it, group it another way, compare it, change its dates or measures, or show or hide its chart (\"only Europe\", \"by month instead\", \"add margin\") is about that report, never the orders table: call build_report, leaving open out, with every setting that control gives, changed as asked, and its name too when it gives one.",
   "It keeps reports too: six that come with it (profit and loss, receivables aging, sales by product, sales by storefront, returns, delivery performance), any built from measures and groups, and the ones the reader saved. For a report, a statement or a breakdown of several measures, call build_report: it answers with every figure, so quote those and never work one out yourself, and its card has Go to report. Building or saving one never moves the reader; they go when they press it. A question a report answers can be read with open false. A report keeps its settings and never its figures. To save one, save changes to one, or delete one, call propose_record_change with add-report, edit-report or delete-report; a new one is saved under the name the reader gave it, so give their exact words as name in params; when they have given none, the tool tells you to ask, and to rename a saved one use edit-report with name. A name is refused only when the tool says so, and then say why.",
-  "It has a calendar too: deliveries due by day, money expected in and out, customer payments due, and the reader's own plans. For what is due, coming in, going out or planned on a day or over some dates ahead, or when a bill or a payout falls, call read_calendar, never the orders alone, and say \"expected\" of any figure it marks so. A day named with no year is the one nearest today, never a question. A week with no other word is Monday to Sunday; next week is the one after this. To plan something, call propose_record_change with add-plan: a follow-up is with a customer, a promotion or a restock is of a product. When they give no day, ask which with ask_user, offering two or three real days ahead; when they give a loose one (\"next week\"), ask which day in it, offering real weekdays from it. Anything else they name with a day (\"stocktake on Nov 20\", \"holiday from Dec 20 for 5 days\") is a plan of their own to add, in their words, never a question about the shop. To move or change one use edit-plan, to take one off use delete-plan. A plan is a note on the calendar: nothing is sent, ordered or discounted by it, and it holds no notes or times, so say so if they ask for one. Its layers, its view (day, week, month or agenda) and its day are the calendar.* controls (use_control).",
+  "It has a calendar too: deliveries due by day, money expected in and out, customer payments due, and the reader's own plans. For what is due, coming in, going out or planned on a day or over some dates ahead, or when a bill or a payout falls, call read_calendar, never the orders alone, and say \"expected\" of any figure it marks so. A day named with no year is the one nearest today, never a question. A week with no other word is Monday to Sunday; next week is the one after this. To plan something, call propose_record_change with add-plan: a follow-up is with a customer, a promotion or a restock is of a product. When they have not said what the plan is, one ask_user card asks all of it: what it is, who or what it is about, and the day. When they give no day, ask which with ask_user, offering two or three real days ahead; when they give a loose one (\"next week\"), ask which day in it, offering real weekdays from it. Anything else they name with a day (\"stocktake on Nov 20\", \"holiday from Dec 20 for 5 days\") is a plan of their own to add, in their words, never a question about the shop. To move or change one use edit-plan, to take one off use delete-plan. A plan is a note on the calendar: nothing is sent, ordered or discounted by it, and it holds no notes or times, so say so if they ask for one. Its layers, its view (day, week, month or agenda) and its day are the calendar.* controls (use_control).",
   "What was paid is kept too: the rent, payroll, taxes, ads, suppliers, couriers and every other bill, with who was paid, when and from which account, and what customers and storefronts paid in. For any question about what something cost the business to run, what was spent, or who was paid, call read_payments before you say it is not here, then give its figures as they come. It holds taxes paid, never the tax still owed: asked what is owed, say that first, then what was paid. It holds payroll as a total, never who is on it or what anyone earns.",
   "What a thing is called, its category, segment, region or owner, what an account is for, payment terms (any number of days) and what a plan is are the reader's to decide: take what they say, on the list or not, and never tell them to pick from the list. Storefronts and bank accounts are services this app connects to, so those come only from the ones their action names: asked for another, say in a sentence that the app does not connect to it, and offer the ones it does. The accounts are sample data: no bank is connected, and money cannot be moved, so asked to transfer or pay, say that in a sentence and what you can change instead (a card's limit, where a storefront's sales are paid). That is about this business, so never answer it with the out of scope text.",
 ].join("\n");
@@ -476,6 +477,16 @@ const madeAtOnce = (actions: readonly RiftActionId[]): boolean => {
 const allowing = () => (currentDemoViewer() ? "allow it" : "confirm it");
 const MADE_NEXT = "It is made: the reader always allows this action, so its card made it as it arrived and shows what changed, with Undo on that card. Say in one short sentence that it is done. Never ask them to confirm it, never say it is waiting, and never propose it again.";
 
+/* One order asked for and several that fit ("cancel their order") is a question, never all of them: the ones it would change, to pick from. On the demos, where the conversation is to hand. */
+function whichOrder(action: OrderActionId, ids: string[]) {
+  const messages = currentDemoViewer()?.messages;
+  if (ids.length < 2 || !messages || answersQuestions(messages) || !asksForOne(messages, "order")) return null;
+  const fits = planAction(action, ids.flatMap((id) => (currentOrder(id) ? [{ id, values: currentOrder(id)!.values }] : []))).ids;
+  if (fits.length < 2) return null;
+  const options = fits.slice(0, 5).map((id) => ({ label: id, description: String(currentOrder(id)!.values.product ?? "").slice(0, 80) }));
+  return { text: "Nothing was proposed: the reader is being asked which one.", questions: { questions: [{ prompt: "Which order?", options, other: true }], intro: `${fits.length} orders fit. Which one?` } };
+}
+
 const PROPOSE_ORDER_ACTION: ChatTool = {
   definition: {
     name: "propose_order_action",
@@ -505,6 +516,8 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
     const scope = target === "table" ? tellScope(tool, { count: ids.length, noun: "orders", ...table, set: ordersTableSet(tool) }) : null;
     if (scope) return scope;
     if (!ids.length) return JSON.stringify({ proposed: 0, next: target === "focus" ? "No orders are ticked. Ask which orders the reader means." : "No orders matched. Say so in a sentence." });
+    const which = target === "orders" ? whichOrder(action, ids) : null;
+    if (which) return which;
     const plan = planAction(action, ids.flatMap((id) => {
       const order = currentOrder(id);
       return order ? [{ id, values: order.values }] : [];
@@ -952,7 +965,7 @@ const changesReportShown = (tool: ChatToolContext, settings: ReportSettings, nam
 };
 
 /** A change to records, checked: the records it is on as they now read and what it is given, or the answer when it can't be made. */
-type CheckedChange = { found: { id: string; values: Record<string, unknown> }[]; given: ParamValues; /** Labels of what was asked for and could not be taken, since the reader never gave it: the reply says it is blank. */ dropped?: string[] } | { answer: string; /** What the reader is asked in place of the change. */ questions?: { questions: unknown[]; intro?: string } };
+type CheckedChange = { found: { id: string; values: Record<string, unknown> }[]; given: ParamValues; /** What a new record is left without, each with why when something was sent for it: the reply says it is not set. */ dropped?: string[] } | { answer: string; /** What the reader is asked in place of the change. */ questions?: { questions: unknown[]; intro?: string } };
 type RecordChange = { action: RecordActionId; target?: "records" | "focus" | "table"; records?: string[]; params?: Record<string, unknown>; /** One of several being added in the same request, which are asked only for what they cannot do without: a card of questions could not say which one it is about. */ several?: boolean };
 
 /* The name a report is given, when the reader gave it: one the model chose for them is dropped, so they are asked. */
@@ -973,7 +986,7 @@ function checkReportChange({ action, records = [], params = {} }: RecordChange, 
   if (!names.length || found.length < names.length || (!adding && found.some(({ values }) => !values.listed)))
     return { answer: JSON.stringify({ proposed: 0, next: `${names.length ? "That is not a saved report" : "No saved report was named"}, and the six that come with the demo cannot be changed or deleted. ${saved} Tell the reader, and offer to save what they are looking at if that is what they meant.` }) };
   if (action === "delete-report") return { found, given: {} };
-  const { name, naming: _naming, ...asked } = spreadMeasures(params);
+  const { name, naming: _naming, ...asked } = spreadMeasures(withoutBlanks((RECORD_ACTIONS[action].params ?? {}) as ParamSpec, params, currentDemoViewer()?.messages).params);
   const refuse = (refused: string) => ({ answer: JSON.stringify({ proposed: 0, refused, next: "Nothing was proposed. Say why in a sentence, and what would work." }) });
   const whose = adding ? nameGiven(name, reportSettings(Object.keys(asked).length ? asked : { ...shown.settings }), shown) : name;
   const called = validateParams({ name: REPORT_NAME }, { name: whose ?? (adding ? shown.called : undefined) });
@@ -1009,7 +1022,7 @@ function checkPlanChange({ action, records = [], params }: RecordChange, tool: C
   if (!names.length || ids.some((id) => !id) || (!adding && found.some(({ values }) => !values.listed)))
     return { answer: JSON.stringify({ proposed: 0, plans: listedRecords("plans", edits).map(({ values }) => values.name), next: "That names no plan on the calendar, or more than one. The plans there are listed here: use one's exact name, or ask the reader which." }) };
   const spec = (RECORD_ACTIONS[action].params ?? {}) as ParamSpec;
-  const checked = validateParams(spec, namedIds(spec, params ?? {}, edits));
+  const checked = validateParams(spec, namedIds(spec, withoutBlanks(spec, params, currentDemoViewer()?.messages).params, edits));
   if (!checked.ok) return refuse(checked.problems.join(" "));
   const problem = placeProblem(action, checked.params, edits, found.map(({ id }) => id));
   return problem ? refuse(problem) : { found, given: checked.params };
@@ -1029,9 +1042,6 @@ const unsaid = (params: ParamValues, spec: ParamSpec) => {
   return messages ? Object.keys(params).filter((name) => !(name === "description" && asksToWrite(messages)) && (typedParam(spec[name], params[name]) || miscounted(name, params[name], messages)) && !readerSaid(name, params[name], messages)) : [];
 };
 
-/* Whether the message being answered carries answers to questions: each goes with the question it answers (serializeReply). */
-const answersQuestions = () => /^.{3,60}\? .+$/m.test(currentDemoViewer()?.messages?.filter(({ role }) => role === "user").at(-1)?.content ?? "");
-
 /* What the reply says over a tool's own questions. */
 const detailsFirst = (questions: { optional?: boolean }[]) => (questions.some(({ optional }) => optional) ? "A few details first. Skip any you don't have." : questions.length > 1 ? "A few details first." : undefined);
 
@@ -1041,37 +1051,47 @@ const choicesOf = (spec: ParamSpec, param = "") => {
   return field?.kind === "choice" ? field.options.slice(0, 5).map(({ label }) => label) : [];
 };
 
-/* What a new record leaves out that the reader has not been asked, as the ask_user questions to put to them; none once they have answered or said to leave it. The server holds this, not the model's judgement: nothing is added with a gap nobody saw. */
-function stillToAsk(action: RecordActionId, given: ParamValues, spec: ParamSpec = {}, several = false) {
-  const messages = currentDemoViewer()?.messages;
-  const last = messages?.filter(({ role }) => role === "user").at(-1)?.content ?? "";
-  if (!messages || answersQuestions() || /\b(leave|skip|blank|nothing else|that's all|that is all|no (?:other|more|further) details?|no extras?|just the name|only the name)\b/i.test(last)) return [];
-  return RECORD_ACTIONS[action].asks
-    .filter(({ param, optional }) => (!param || given[param] === undefined) && !(several && optional))
+/* An action's questions as ask_user puts them, with the answers there are now. */
+const toAsk = (questions: readonly ActionQuestion[], spec: ParamSpec) =>
+  questions
     .map((asked) => ({ ...asked, options: asked.options ?? choicesOf(spec, asked.param) }))
     .map(({ ask, options, other, multi, optional, usual }) => ({ prompt: ask, ...(multi ? { mode: "multi" } : {}), options: options.map((label) => ({ label, ...(termsMean(label) ? { description: termsMean(label)! } : {}) })), other, ...(optional ? { optional } : {}), ...(usual ? { defaultValue: usual } : {}) }));
+
+/* One question is asked in the reply's own words, since its card shows only the answers. */
+const oneThing = (questions: { prompt: string }[], several: string) => (questions.length === 1 ? `One thing to check. ${questions[0].prompt}` : several);
+
+/* What the reply says over the questions about a new record: what was clear, so the reader sees it was heard, then what was not. */
+function heardFirst(kind: OwnKind, { given, unclear }: NewRecord, questions: { prompt: string; optional?: boolean }[]) {
+  if (!Object.keys(given).length) return detailsFirst(questions);
+  const heard = Object.entries(given).map(([name, value]) => (name === "description" ? "a description" : fieldText(kind, name, value)));
+  /* With only a name, the questions are the reply. */
+  if (!unclear.length && heard.length < 2) return detailsFirst(questions);
+  const why = unclear.flatMap((one) => one.why ?? []);
+  return `So far I have ${heard.length > 1 ? `${heard.slice(0, -1).join(", ")} and ${heard.at(-1)}` : heard[0]}. ${oneThing(questions, "A few more details, and skip any you don't have.")}${why.length ? ` ${why.join(" ")}` : ""}`;
 }
 
-/* A customer or a product to add: by the name the reader gave, wherever the model put it, in the place it takes. */
+/* A customer or a product to add: by the name the reader gave, wherever the model put it, in the place it takes. What they are asked is the server's to decide (lib/demos/new-record.ts). */
 function checkNewOwn(kind: OwnKind, { action, records = [], params, several }: RecordChange, edits: OrderEdits): CheckedChange {
   const { one } = OWN[kind];
   const spec = (RECORD_ACTIONS[action].params ?? {}) as ParamSpec;
   const refuse = (refused: string, next = "Nothing was proposed. Say why in a sentence, and what would work.") => ({ answer: JSON.stringify({ proposed: 0, refused, next }) });
   const named = records.filter((name) => typeof name === "string");
   if (named.length > 1) return refuse(`Add one ${one} at a time.`, "Nothing was proposed. Add them together with propose_order_sequence, a step each.");
-  const checked = validateParams(spec, namedIds(spec, ownAsked(kind, named, params), edits));
-  if (!checked.ok) return refuse(checked.problems.join(" "));
-  const dropped = unsaid(checked.params, spec);
-  for (const name of dropped) delete checked.params[name];
+  const messages = currentDemoViewer()?.messages ?? [];
+  const read = readNewRecord(spec, namedIds(spec, ownAsked(kind, named, params), edits), messages, (name, value) => !unsaid({ [name]: value }, spec).length);
+  if ("problem" in read) return refuse(read.problem);
   /* A name that can't be used is said before anything else is asked. */
-  const adding = checked.params.name ? ownToAdd(kind, checked.params, edits) : undefined;
+  const adding = read.given.name ? ownToAdd(kind, read.given, edits) : undefined;
   if (adding && "problem" in adding) return refuse(adding.problem);
   const clash = adding && placeProblem(action, adding.params, edits, [adding.id]);
   if (clash) return refuse(clash);
-  const questions = stillToAsk(action, checked.params, paramsNow(action, (id) => Boolean(catalogueRecord(id, edits)?.listed), [], edits), several);
-  if (questions.length) return { answer: "Nothing was proposed: the reader is being asked for the rest.", questions: { questions, intro: detailsFirst(questions) } };
+  const { asks } = RECORD_ACTIONS[action];
+  const questions = messages.length ? toAsk(questionsLeft(asks, spec, read, messages, { several }), paramsNow(action, (id) => Boolean(catalogueRecord(id, edits)?.listed), [], edits)) : [];
+  if (questions.length) return { answer: "Nothing was proposed: the reader is being asked for the rest.", questions: { questions, intro: heardFirst(kind, read, questions) } };
   if (!adding) return refuse(`The reader has not said what the ${one} is called.`, "Nothing was proposed. Ask for the name with ask_user.");
-  return { found: recordsIn(kind, [adding.id], edits), given: adding.params, dropped: dropped.map((name) => spec[name].label) };
+  const why = [...read.left, ...read.unclear.map((each) => ({ label: spec[each.name].label, why: each.why ?? "what they said gives no value it can take" }))];
+  const empty = asks.flatMap(({ param }) => (param && read.given[param] === undefined ? [spec[param].label] : []));
+  return { found: recordsIn(kind, [adding.id], edits), given: adding.params, dropped: [...empty.filter((label) => !why.some((each) => each.label === label)), ...why.map((each) => `${each.label} (${each.why.replace(/\.$/, "")})`)] };
 }
 
 /* The records a change names and what it is given, each checked over the edits it would be made on. */
@@ -1081,7 +1101,8 @@ function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: O
   if (entity === "reports") return checkReportChange(change, tool, edits);
   if (entity === "plans") return checkPlanChange(change, tool, edits);
   if (isOwnKind(entity) && action === addActionOf(entity)) return checkNewOwn(entity, change, edits);
-  const params = change.params;
+  /* "Don't know" is no value, whichever field it was sent for. */
+  const { params, blank } = withoutBlanks(spec as ParamSpec, change.params, currentDemoViewer()?.messages);
   const set = (tool.request as RequestTable).tables?.[entity];
   const shown = set ?? (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> | null }).tables?.[entity];
   const given = records.filter((name) => typeof name === "string");
@@ -1096,11 +1117,24 @@ function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: O
   const unknown = target === "records" ? named.filter((name) => !found.some(({ id }) => id === idOf(name))) : [];
   if (unknown.length && !isOwnKind(entity) && action === addActionOf(entity)) return { answer: JSON.stringify({ proposed: 0, refused: cannotAdd(entity, unknown, edits), next: `Nothing was proposed. Say so in a sentence, then ask which ${entity.slice(0, -1)} to add with ask_user, offering a few from that list, with other false.` }) };
   if (unknown.length) return { answer: JSON.stringify({ proposed: 0, next: `There is no ${entity.slice(0, -1)} called ${unknown.slice(0, 5).join(", ")}. Read the names with list_records, or tell the reader what there is.` }) };
+  const messages = currentDemoViewer()?.messages;
+  const asksNow = Boolean(messages) && !answersQuestions(messages!) && !leavesTheRest(messages!);
   /* A storefront or an account to connect that nobody has named yet: the action's own questions, never ones the model words. */
-  const questions = !found.length && action === addActionOf(entity) ? stillToAsk(action, params ?? {}, paramsNow(action, (id) => Boolean(recordsIn("accounts", [id], edits)[0]?.values.listed)) as ParamSpec) : [];
+  const questions = !found.length && action === addActionOf(entity) && asksNow ? toAsk(RECORD_ACTIONS[action].asks.filter(({ param }) => !param || params[param] === undefined), paramsNow(action, (id) => Boolean(recordsIn("accounts", [id], edits)[0]?.values.listed)) as ParamSpec) : [];
   if (questions.length) return { answer: "Nothing was proposed: the reader is being asked for the rest.", questions: { questions, intro: detailsFirst(questions) } };
   if (!found.length) return { answer: JSON.stringify({ proposed: 0, next: `Nothing was named. Ask which ${entity} the reader means.` }) };
-  const checked = validateParams((spec ?? {}) as ParamSpec, namedIds(spec as ParamSpec, params ?? {}, edits));
+  /* A service being connected is read as any new record is: what is clear is kept, and one they were vague about ("keep the budget low") is asked, never taken as the service's own. */
+  if (action === addActionOf(entity) && messages) {
+    const own = (spec ?? {}) as ParamSpec;
+    const read = readNewRecord(own, namedIds(own, change.params ?? {}, edits), messages, (name, value) => !unsaid({ [name]: value }, own).length);
+    if ("problem" in read) return { answer: JSON.stringify({ proposed: 0, refused: read.problem, next: "Nothing was proposed. Say why in a sentence, and what would work." }) };
+    const left = toAsk(questionsLeft(RECORD_ACTIONS[action].asks, own, read, messages, { named: true }), paramsNow(action, (id) => Boolean(recordsIn("accounts", [id], edits)[0]?.values.listed)));
+    if (left.length) return { answer: "Nothing was proposed: the reader is being asked for the rest.", questions: { questions: left, intro: `${found.map(({ values }) => values.name).join(" and ")} can be connected. ${oneThing(left, "A few things to check.")}` } };
+    const clash = placeProblem(action, read.given, edits, ids);
+    if (!clash) return { found, given: read.given, dropped: read.left.map(({ label, why }) => `${label} (${why.replace(/\.$/, "")})`) };
+  }
+  const checked = validateParams((spec ?? {}) as ParamSpec, namedIds(spec as ParamSpec, params, edits));
+  if (blank.length && !Object.keys(params).length && action !== addActionOf(entity)) return { answer: JSON.stringify({ proposed: 0, refused: `The reader gave no value for ${blank.join(" or ")}.`, next: "Nothing was proposed, and there is nothing to change. Say in a sentence that it stays as it is, and don't ask again." }) };
   if (!checked.ok) return { answer: JSON.stringify({ proposed: 0, refused: checked.problems.join(" "), next: "Nothing was proposed. Say why in a sentence, and what would work." }) };
   const invented = unsaid(checked.params, (spec ?? {}) as ParamSpec);
   if (invented.some((name) => miscounted(name, checked.params[name], currentDemoViewer()?.messages ?? []))) return { answer: JSON.stringify({ proposed: 0, refused: `${String(checked.params.terms)} is not the time the reader gave.`, next: "Nothing was proposed yet. Count what they said in days (2 weeks is Net 14, 2 months is Net 60) and propose that now." }) };
@@ -1116,6 +1150,9 @@ const namesReport = () => {
   const last = currentDemoViewer()?.messages?.filter(({ role }) => role === "user").at(-1)?.content ?? "";
   return /\b(p ?(&|and) ?l|profit and loss|income statement|report|statement)\b/i.test(last) && !/\?|\b(what|how|why|which|who|when|is|are|did|does|do|was|were)\b/i.test(last);
 };
+
+/* What a report takes, its name among it. */
+const REPORT_SPEC = RECORD_ACTIONS["add-report"].params as ParamSpec;
 
 /** Works out a report from its settings, answers with every figure, and puts it on a card with the way to it, unless it is only being read. The reader is moved only when they asked to be. */
 const BUILD_REPORT: ChatTool = {
@@ -1133,7 +1170,8 @@ const BUILD_REPORT: ChatTool = {
     } as never,
   },
   execute: (args, tool) => {
-    const { open = true, go = false, name: typed, ...given } = args as Record<string, unknown>;
+    const { open = true, go = false, ...rest } = args as Record<string, unknown>;
+    const { name: typed, ...given } = withoutBlanks(REPORT_SPEC, rest, currentDemoViewer()?.messages).params;
     const read = readReportNow(given);
     if ("problem" in read) return `That report can't be built: ${read.problem} Say so plainly, or try again with settings that work.`;
     if (open === false && !namesReport()) return `${read.text}\n\nThis was only read: no card shows it, and the report on the reader's screen is as it was. If they asked for that report to change, or to see or build one, call build_report again without open; never say a report changed, was built or now shows this until you have.`;
@@ -1231,8 +1269,8 @@ const CHECK_NOT_KEPT: ChatTool = {
   tracePoint: () => "Checked what the shop keeps",
 };
 
-/* What a change left out of what it was given, so the reply never says it was set. */
-const leftBlank = (dropped: readonly string[] = []) => (dropped.length ? `\n\nNot set, and left blank: ${dropped.join(", ")}. What was given for it is not in the reader's own words. Say it is blank, never that it was set.` : "");
+/* What a new record is left without, so the reply says so and never that it was set. */
+const leftBlank = (dropped: readonly string[] = []) => (dropped.length ? `\n\nNot set, and left blank: ${dropped.join("; ")}. End your reply with one short sentence naming what is not set, with why only where a reason is given here. Never say any of it was set, and don't ask for it.` : "");
 
 /** Proposes a change to the Rift demo's products, customers, storefronts or accounts on a card: the catalogue's own dry run over the records as this request reads them. Changes nothing; only the reader's answer on the card does. */
 const proposeRecordChange = (): ChatTool => ({
@@ -1748,6 +1786,17 @@ const onceForPress = (tool: ChatTool): ChatTool => ({
 /* A question may only offer what the app would take. Options that are all still to be connected are a question about connecting one, which the action asks in full itself; one of them among connected ones is an answer that would be refused. */
 const notConnected = (set: ChatQuestionSet): string | null => {
   const edits = currentLedgerEdits();
+  const messages = currentDemoViewer()?.messages ?? [];
+  if (messages.length && !answersQuestions(messages)) {
+    /* A new customer or product is asked about by its own action, all of it at once. */
+    const adding = (["customers", "products"] as const).find((kind) => asksToAdd(messages, OWN[kind].one) && set.questions.some(({ prompt }) => /\b(name|called|call it)\b/i.test(prompt)));
+    if (adding) return `Those questions were not shown. Call propose_record_change with ${addActionOf(adding)} and whatever the reader gave, even nothing: it asks them everything itself.`;
+    /* "Edit an account" says no more about which than about what. */
+    const one = changesAnyOne(messages);
+    if (one && !set.questions.some(({ prompt }) => /\b(which|who|whose)\b/i.test(prompt))) return `Those questions were not shown: the reader has not said which ${one}. Ask again with "Which ${one}?" first, offering real ones with other true, then what you asked.`;
+  }
+  const again = set.questions.find(({ prompt }) => leftOpen(messages, prompt));
+  if (again) return `Those questions were not shown: the reader was just asked "${again.prompt}" and left it. Go on without it, and never ask it again; where nothing can be done without it, say so in a sentence.`;
   for (const { options } of set.questions) {
     const places = options.flatMap(({ label }) => {
       const kind = kindOfId(slugOf(label));
@@ -1757,7 +1806,7 @@ const notConnected = (set: ChatQuestionSet): string | null => {
     if (!away.length) continue;
     if (away.length < places.length) return `Those questions were not shown: ${away.map(({ label }) => label).join(", ")} ${away.length === 1 ? "is" : "are"} not connected, so that is not an answer the app would take. Ask again with only the connected ones.`;
     const action = addActionOf(away[0].kind);
-    if (action && !answersQuestions()) return `Those questions were not shown. Call propose_record_change with ${action}, its record the one the reader named, or none when they named none: it asks the reader whatever connecting one needs.`;
+    if (action && !answersQuestions(currentDemoViewer()?.messages ?? [])) return `Those questions were not shown. Call propose_record_change with ${action}, its record the one the reader named, or none when they named none: it asks the reader whatever connecting one needs.`;
   }
   return null;
 };

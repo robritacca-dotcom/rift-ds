@@ -66,7 +66,7 @@ Each rule is one line, word for word what Rift AI is told: the lines live in `we
 
 **A6.** A detail that was not taken is said to be left out, with why. Never say it was set, and never offer an answer the action would not take.
 
-- The server drops a typed value nobody said from a new customer or product and tells Rift AI what it dropped, and refuses a change with a value that fails its check.
+- The server drops a typed value nobody said from a new record and tells Rift AI what it dropped. One the reader did say and that fails its check is asked about on a new record, and refused on a change.
 
 ### Answer with facts
 
@@ -93,16 +93,31 @@ Each rule is one line, word for word what Rift AI is told: the lines live in `we
 
 ### Never assume: ask
 
-**Q1.** When a change needs something the reader has not given, ask for it, all of it at once, and propose nothing until they answer.
+**Q1.** Be as quick as the request is sure. With little to go on, ask for everything the change needs, all of it at once. With some of it, keep what is clear and ask for the rest. With all of it, act at once and ask nothing. Never pick a value for one they were vague about.
 
-- The questions are the action's own (`asks` on its row in the catalogue), in the same words as the form, with the same choices.
-- For a new customer or product, and for a storefront or an account nobody has named, the server asks them itself, so none can be left out or reworded. Several customers or products added at once are asked only for what they can't be added without.
-- They are few: what a real form for that thing asks for first. Anything else can be said at any time, and the edit form has the rest.
+- **The principle, for every action.** How much the reader gave sets how sure Rift AI can be, and that alone sets what it does:
+
+  | How sure | What they gave | What happens |
+  |---|---|---|
+  | Low | A few words: nothing the change needs, or only a name | Every question that action asks, which helps them say it |
+  | Medium | Some of it, or a detail too vague to take ("a long pay horizon", "a bit cheaper") | What is clear is kept and said back, and the rest is asked |
+  | High | What the form for it would hold | The change, at once, by its permission |
+
+  A wrong reading costs little, since every change has Undo. A guess kept quiet costs a lot, so one is never made.
+- **By type of action.**
+  - *Adding* a record: only a name is needed, so what would be left blank decides. Nothing beyond the name is low. When most of it is given, only what they were vague about is asked, and what they never mentioned is said to be not set. A service being connected comes with its own values, so naming it is enough.
+  - *Changing* one: which record, and the new value. A direction with no amount ("longer terms", "a bit more credit") is not a value.
+  - *Removing* one, or a change to an order: which one. A name that fits several is medium, and Q4 applies.
+- **By action.** The questions are the action's own (`asks` on its row in the catalogue), in the same words as the form, with the same choices. Nothing else is written for it: its levels follow from them.
+- For anything being added or connected, the server reads the details and decides what is asked (`website/src/lib/demos/new-record.ts`), so no question can be left out, reworded or asked twice. Each detail is checked on its own, so one that can't be taken never holds up the rest.
+- Several customers or products added at once are asked only for what they can't be added without.
+- The questions are few: what a real form for that thing asks for first. Anything else can be said at any time, and the edit form has the rest.
 
 **Q2.** A question they skip stays blank. Never fill it in, and say which details are not set.
 
 - Every question that is not essential has Skip. A name, a date, an amount or an account the change can't be made without does not.
 - A blank shows as "Not set" on the record, and the reply says which were left out.
+- "Don't know" is a skip, however it is typed ("dont know", "idk", "n/a", "none", "not sure", "-"). The server clears it from every typed or optional answer, so it is never saved as a value, refused as a bad one, or asked again. Only a whole answer counts: None Such Records is a name. The one thing asked again is what the change can't be made without.
 
 **Q3.** A usual value is only ever a suggestion, called one, and theirs to take or leave.
 
@@ -140,6 +155,7 @@ Rift AI can only be truthful if the records are. Every page, chart, report and r
 `npm run eval:demos` asks the real assistant, over the same route a visitor uses, and holds each reply to its case ([`evals/demos/README.md`](evals/demos/README.md) says how to run it). What it expects:
 
 - **Every case names its rule.** A case that matches none stops the run, and so does a rule with no case. The results are read by goal.
+- **Every action is asked at all three levels of Q1** (`evals/demos/scale-cases.mjs`), in at least three wordings each, all of which must pass. An action with no wordings stops the run.
 - **Cases are written the way an owner types.** Short, incomplete, sometimes wrong. Leaving something out, using a loose word and assuming something false are the cases that matter most.
 - **A true figure is looked up, never typed in.** The expected amount is read from the demo's own records as the run starts (`evals/demos/truth-cases.mjs`), so the eval and the app can't drift apart.
 - **A failure is checked both ways.** A case that expects a question has a neighbour that is clear and must not ask, so asking about everything passes nothing.

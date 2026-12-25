@@ -26,6 +26,7 @@
 import { readFileSync } from 'node:fs';
 import { activityCases } from './activity-cases.mjs';
 import { recordCases } from './record-cases.mjs';
+import { scaleCases } from './scale-cases.mjs';
 import { byRule } from './rules.mjs';
 import { amount, count, figuresSince, truthCases } from './truth-cases.mjs';
 
@@ -89,6 +90,7 @@ export default async function cases() {
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
   const { orders } = await call('demo_query', { store, list_orders: true, limit: 25 });
   const orderActions = overview.actions.filter((action) => (action.entity ?? 'orders') === 'orders');
+  const applies = {};
   for (const action of orderActions) {
     let target = null;
     for (const order of orders) {
@@ -99,6 +101,7 @@ export default async function cases() {
       }
     }
     if (!target) throw new Error(`No recent order that ${action.id} applies to.`);
+    applies[action.id] = target;
     const focus = { kind: 'orders', count: 1, all: false, ids: [target] };
     tests.push(ask(`action: ${action.label}`, `${action.label} this order`, 'Orders', { card: 'order-action', action: action.id, count: 1, asks: false, never: [REFUSAL] }, focus));
   }
@@ -313,6 +316,7 @@ export default async function cases() {
     tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
   tests.push(...recordCases({ opening, screens: SCREENS }));
+  tests.push(...scaleCases({ opening, screens: SCREENS, actions: overview.actions, orders: applies }));
   tests.push(...activityCases({ opening, screens: SCREENS }));
   tests.push(...(await truthCases({ opening, screens: SCREENS, call, store })));
   return byRule(tests);

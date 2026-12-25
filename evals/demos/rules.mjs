@@ -12,6 +12,8 @@ export const RULES = Object.fromEntries([...spec.matchAll(/^\*\*([A-Z]\d+)\.\*\*
 
 /* The first pattern that matches says which; a case of its own may name its rule in `vars.rule`. */
 const TESTS = [
+  [/^scale: [a-z-]+, (low|medium)/, 'Q1'],
+  [/^scale: [a-z-]+, high/, 'Q5'],
   [/never assumes: (put Wayne|cancel an order|lower the limit)/, 'Q4'],
   [/never assumes:|left out:|shape it first|left to be asked|what is missing first|with no name|no name yet/, 'Q1'],
   [/its answers:|blank|leave the rest|a customer who has none/, 'Q2'],

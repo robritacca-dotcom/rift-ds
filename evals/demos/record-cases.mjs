@@ -75,8 +75,6 @@ export function recordCases({ opening, screens }) {
       ['add customer', 'Customers', ['Net 30'], [5, 5, 'name', 'contact', 'email', 'phone', 'terms'], ['Wayne|Wonka|Ltd|Inc|@']],
       ['add a customer on net 30 terms', 'Customers', [], [4, 4, 'name', 'contact', 'email', 'phone'], ['Net \\d']],
       ['Add a customer called Bob\'s Burgers', 'Customers', ['Net 30'], [4, 4, 'contact', 'email', 'phone', 'terms']],
-      ['New customer: Bluebird Bakery, talk to Ada Lin, ada@bluebird.example, net 45', 'Customers', [], [1, 1, 'phone'], ['Net \\d']],
-      ['Add Brightwater Hotels, enterprise, Europe, on net 60', 'Dashboard', [], [3, 3, 'contact', 'email', 'phone'], ['Net \\d']],
       ['add a product', 'Products', ['Furniture', 'Shopify'], [6, 6, 'product', 'category', 'description', 'price', 'cost', 'storefronts'], ['Laptop stand', 'Detailed']],
       ['connect a new storefront', 'Storefronts', ['Etsy'], [2, 2, 'storefront', 'paid into'], ['PayPal|Wise|Square', 'Weekly', 'key|password']],
       ['connect an account', 'Accounts', ['PayPal'], [1, 1, 'account']],
@@ -94,10 +92,17 @@ export function recordCases({ opening, screens }) {
       ['some skipped', 'Customer name? Bluebird Bakery\nContact? Ada Lin\nEmail? (no answer)\nPhone? (no answer)\nPayment terms: how long they have to pay? Net 45', ['Ada Lin', 'Net 45'], ['email', 'phone', 'segment', 'accountOwner', 'creditLimit']],
       ['all given', 'Customer name? Bluebird Bakery\nContact? Ada Lin\nEmail? ada@bluebird.example\nPhone? 555 0100\nPayment terms: how long they have to pay? Net 30', ['Ada Lin', 'ada@bluebird.example', '555 0100', 'Net 30'], ['segment', 'creditLimit']],
     ].map(([words, reply, params, leaves]) => ask(`its answers: ${words}`, ['add customer', "A few details first. Skip any you don't have.", reply], 'Customers', { card: 'order-action', action: 'add-customer', count: 1, asks: false, params, leaves, never: [REFUSAL, ...(leaves.includes('segment') ? ['small business', 'north america', 'okafor', '\\$20,000'] : [])] })),
+    /* No answer, in the words people use for it, is a blank: never a value, a refusal or a question again. */
+    ...[
+      ['a customer', 'Customers', 'add-customer', 'Customer name? bob\nContact? dont know\nEmail? dont know\nPhone? dont know\nPayment terms: how long they have to pay? Net 15', ['bob', 'Net 15'], ['contact', 'email', 'phone']],
+      ['a customer, each its own way', 'Customers', 'add-customer', 'Customer name? None Such Records\nContact? n/a\nEmail? idk\nPhone? -\nPayment terms: how long they have to pay? not sure', ['None Such Records'], ['contact', 'email', 'phone', 'terms']],
+      ['a product', 'Products', 'add-product', 'Product name? camp mug\nCategory? no idea\nDescription? skip\nPrice? 18\nCost? dont know\nSells on: which storefronts? (no answer)', ['camp mug', '"price":"?18'], ['category', 'description', 'cost', 'storefronts']],
+    ].map(([what, page, action, reply, params, leaves]) => ask(`its answers: don't know, ${what}`, [page === 'Products' ? 'add a product' : 'add a customer', "A few details first. Skip any you don't have.", reply], page, { card: 'order-action', action, count: 1, asks: false, params, leaves, says: ["not set|blank|n't|no |without|not "] })),
     change('told to leave the rest', "Just add Bob's Burgers as a customer and leave everything else blank", 'Customers', 'add-customer', 1, ["Bob's Burgers"]),
     change("a contact's email", "Wayne Industries Ltd's email is now orders@wayne.example", 'Customers', 'edit-customer', 1, ['orders@wayne\\.example']),
     change('one of their own', 'Put Bluebird Bakery on net 60', 'Customers', 'edit-customer', 1, ['own-customer-1', 'Net 60'], { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
     ask('add and plan in one ask, what is missing first', 'Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', 'Customers', { card: false, asks: true, prompts: [3, 3, 'email', 'phone', 'terms'] }),
+    ask('add and plan in one ask, with most of it said', 'Add Bluebird Bakery as a customer, contact Ada Lin, net 30, and plan a follow-up with them on November 10', 'Customers', { chained: ['add-customer', 'add-plan'], asks: false }),
     ask('then both, once answered', ['Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', "A few details first. Skip any you don't have.", 'Email? (no answer)\nPhone? (no answer)\nPayment terms: how long they have to pay? Net 30'], 'Customers', { chained: ['add-customer', 'add-plan'], asks: false }),
 
     /* A shop owner in a hurry: something is missing or could be two things, so it is asked, and nothing is chosen for them. */

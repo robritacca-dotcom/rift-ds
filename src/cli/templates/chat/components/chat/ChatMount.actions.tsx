@@ -67,7 +67,7 @@ export function ChatMount({ children }: { children?: ReactNode }) {
       </Suspense>
       {children}
       <ChatProvider getContext={getContext} renderers={ACTION_RENDERERS} followups="/api/chat/followups" feedback="/api/chat/feedback">
-        <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
+        <ChatLauncher reserveSpace label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
       </ChatProvider>
     </ReaderFocusProvider>
   );

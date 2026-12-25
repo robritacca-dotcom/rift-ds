@@ -18,7 +18,7 @@ import { ChatMount } from '../chat/ChatMount';
 import { CrumbProvider, useOpenCrumb } from './crumb';
 
 const SECTIONS = [
-  { category: app.name, items: app.features.flatMap(({ id, label, icon, path }) => (path ? [{ key: id, label, icon: icon ?? 'article', href: path }] : [])) },
+  { category: app.name, items: [{ key: 'home', label: 'Home', icon: 'home', href: '/' }, ...app.features.flatMap(({ id, label, icon, path }) => (path ? [{ key: id, label, icon: icon ?? 'article', href: path }] : []))] },
   {
     category: app.assistant,
     items: [

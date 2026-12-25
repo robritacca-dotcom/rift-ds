@@ -28,7 +28,7 @@ export function ChatMount() {
   const script = useMemo(() => (SCRIPTED ? createAppScript(connection, scriptOf(app)) : undefined), [connection]);
   return (
     <ChatProvider transport={script} followups={SCRIPTED ? false : '/api/chat/followups'} feedback={SCRIPTED ? false : '/api/chat/feedback'}>
-      <ChatLauncher label={`Ask ${app.assistant}`} widget={WIDGET} />
+      <ChatLauncher reserveSpace label={`Ask ${app.assistant}`} widget={WIDGET} />
       <AppLive />
     </ChatProvider>
   );

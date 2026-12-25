@@ -48,7 +48,8 @@
  *              controls when a press on them reaches them.
  *   covered    a line of text is partly under something else: one end of it
  *              reads and the other does not, as when a panel laps the page's
- *              end. Measured on what is in the window.
+ *              end. Measured on what is in the window. On a page at rest a
+ *              fixed or sticky layer floats by design and is left out.
  *   error      the page failed to load or threw during the sweep, so
  *              nothing on it was measured. Reported first.
  *
@@ -268,7 +269,7 @@ const accepted = (f) =>
   );
 
 /** Runs in the page: measures the current layout and returns its findings. */
-function inspect() {
+function inspect(resting = false) {
   const vw = document.documentElement.clientWidth;
   const out = [];
 
@@ -415,6 +416,8 @@ function inspect() {
         record('spill', host, `${quote(node)} runs ${by} out of its box`);
         break;
       }
+      // A popover opens in the top layer, where no box around it cuts it.
+      if (n.matches(':popover-open')) break;
     }
   }
   for (const [el, texts] of cutBy) {
@@ -542,7 +545,12 @@ function inspect() {
       break;
     }
   }
-  for (const [el, texts] of coveredBy) record('covered', el, `cuts through ${texts.length} line(s) under it, e.g. ${texts.slice(0, 3).join(', ')}`);
+  /* On a page at rest, what is fixed to the window (a launcher, a floating bar) stands over whatever scrolls by, and a line passing under its edge is not lost. Something a press opened is held to more. */
+  const fixedToWindow = (el) => {
+    for (let n = el; n && !isRoot(n); n = n.parentElement) if (floats(getComputedStyle(n))) return true;
+    return false;
+  };
+  for (const [el, texts] of coveredBy) if (!resting || !fixedToWindow(el)) record('covered', el, `cuts through ${texts.length} line(s) under it, e.g. ${texts.slice(0, 3).join(', ')}`);
 
   return out;
 }
@@ -566,7 +574,7 @@ async function sweepRoute(context, origin, route, widths) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.waitForTimeout(SETTLE_MS);
-      let seen = await page.evaluate(inspect);
+      let seen = await page.evaluate(inspect, true);
       /* A layout a ResizeObserver sets (a toolbar's fold, a chart's width)
          can land after the settle on a heavy page, so a first measure can
          see the last width's layout. A layout finding is kept only when a
@@ -577,7 +585,7 @@ async function sweepRoute(context, origin, route, widths) {
       const loading = width === widths[0];
       if (seen.some((f) => loading || f.kind !== 'truncated')) {
         await page.waitForTimeout(SETTLE_MS * 4);
-        const again = new Set((await page.evaluate(inspect)).map((f) => `${f.kind}|${f.label}|${f.path}`));
+        const again = new Set((await page.evaluate(inspect, true)).map((f) => `${f.kind}|${f.label}|${f.path}`));
         seen = seen.filter((f) => (f.kind === 'truncated' && !loading) || again.has(`${f.kind}|${f.label}|${f.path}`));
       }
       for (const f of seen) found.push({ ...f, route, width });

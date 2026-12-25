@@ -18,7 +18,9 @@
  *                                 on: tokens.css and its imports, the
  *                                 generated theme presets, the icon
  *                                 font's CSS, the JS motion constants and breakpoints,
- *                                 and src/behaviors/
+ *                                 and src/behaviors/, less any shared file
+ *                                 that draws a component, which travels with
+ *                                 the items that use it
  *   - assets/<name>.woff2         font binaries, copied so the site can
  *                                 serve them (JSON can only embed text)
  *
@@ -197,6 +199,28 @@ function walkClosure(entryFiles, ownDir) {
   return { files, deps, npm, external };
 }
 
+/**
+ * A shared file that itself imports a component (a behaviour drawing a Badge)
+ * cannot ride in the base, which every component installs before any other
+ * exists. It travels with each item that reaches it instead: that item already
+ * names the component as a dependency, and the same file twice is one file.
+ */
+const reaching = new Map();
+const reachesComponent = (file) => {
+  if (!reaching.has(file)) reaching.set(file, walkClosure([file], null).deps.size > 0);
+  return reaching.get(file);
+};
+
+/** Split what an item reached outside its folder: the base's share is recorded, its own is returned. */
+function carriedBy(external, baseExternal) {
+  const carried = new Map();
+  for (const file of external) {
+    if (reachesComponent(file)) carried.set(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+    else baseExternal.add(file);
+  }
+  return carried;
+}
+
 const stringify = (obj) => JSON.stringify(obj, null, 2) + '\n';
 
 const fileEntry = (absPath, content) => ({
@@ -219,7 +243,7 @@ export function assembleShadcnRegistry() {
     const entry = join(ownDir, `${component.name}.tsx`);
     if (!existsSync(entry)) throw new Error(`No entry file for ${component.name} at ${entry}`);
     const { files, deps, npm, external } = walkClosure([entry], ownDir);
-    for (const file of external) baseExternal.add(file);
+    for (const [file, content] of carriedBy(external, baseExternal)) files.set(file, content);
     const item = {
       $schema: ITEM_SCHEMA,
       name: component.slug,
@@ -251,7 +275,7 @@ export function assembleShadcnRegistry() {
       if (!existsSync(entry)) throw new Error(`No chat entry file at ${entry}`);
     }
     const { files, deps, npm, external } = walkClosure(entries, ownDir);
-    for (const file of external) baseExternal.add(file);
+    for (const [file, content] of carriedBy(external, baseExternal)) files.set(file, content);
     const item = {
       $schema: ITEM_SCHEMA,
       name: widget.slug,
@@ -290,6 +314,8 @@ export function assembleShadcnRegistry() {
     ...baseExternal,
   ];
   const base = walkClosure([...new Set(baseEntries)].sort(), null);
+  if (base.deps.size > 0)
+    throw new Error(`The base item reaches ${[...base.deps].join(', ')}, which a single component would install without`);
   const baseItem = {
     $schema: ITEM_SCHEMA,
     name: 'base',

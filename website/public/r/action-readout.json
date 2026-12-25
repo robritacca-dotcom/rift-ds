@@ -11,6 +11,12 @@
   ],
   "files": [
     {
+      "path": "src/behaviors/ChatCardSteps.tsx",
+      "type": "registry:file",
+      "target": "rift/behaviors/ChatCardSteps.tsx",
+      "content": "import React from 'react';\nimport { Badge } from '../components/Badge/Badge';\nimport './chat-card.css';\n\n/** One line of a step: what it measures and its value. */\ntype StepFact = { label: string; value: React.ReactNode };\n\n/** One change of several, as a card lists it. A card's own step type is this shape with its props documented. */\nexport type ChatCardStep = { title: React.ReactNode; facts?: StepFact[]; blocked?: boolean };\n\n/**\n * Several changes stacked in one chat card, in the order they are made: each a\n * numbered title over its own facts, a line between them. Drawn once here for\n * ActionCard and ActionReadout, so a run of changes reads the same before it is\n * allowed, once it is made and in the dialog an agent's request opens. Every gap\n * is the recipe's one seam (chat-card.css), either side of each line. Internal to\n * the package.\n */\nexport function ChatCardSteps({ steps, blockedLabel = 'Blocked' }: { steps: ChatCardStep[]; blockedLabel?: string }) {\n  return (\n    <ol className=\"ds-chat-card-steps\">\n      {steps.map((step, index) => (\n        <li key={index} className=\"ds-chat-card-step\">\n          <span className=\"ds-chat-card-step__title\">\n            <span className=\"ds-chat-card-step__name\">{step.title}</span>\n            {step.blocked && <Badge role=\"presentation\" variant=\"error\" label={blockedLabel} />}\n          </span>\n          {step.facts?.length ? (\n            <dl className=\"ds-chat-card-facts\">\n              {step.facts.map((fact, at) => (\n                <React.Fragment key={`${at}-${fact.label}`}>\n                  <dt>{fact.label}</dt>\n                  <dd>{fact.value}</dd>\n                </React.Fragment>\n              ))}\n            </dl>\n          ) : null}\n        </li>\n      ))}\n    </ol>\n  );\n}\n"
+    },
+    {
       "path": "src/components/ActionReadout/ActionReadout.css",
       "type": "registry:file",
       "target": "rift/components/ActionReadout/ActionReadout.css",

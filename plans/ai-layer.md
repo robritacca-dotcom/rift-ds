@@ -2,7 +2,7 @@
 
 Status: 2026-12-19. This is the design behind the master plan (`master-plan.md`): what the AI layer is, the rules it keeps, and the shape it publishes in. The master plan owns the order of work and the open decisions; this file owns how it works. It consolidates the demos-over-MCP plan that was kept on one machine, with its finished build logs dropped. When a rule here changes, change it here in the same change as the code.
 
-Much of this is built. Where it is, the code's doc blocks, `CLAUDE.md` and `design.md` describe the details; this file keeps the intent, so the publish step (master plan, Phase 2) and later work don't lose it.
+Much of this is built. Where it is, the code's doc blocks, `CLAUDE.md` and `design.md` describe the details; this file keeps the intent, so the rest of the framework (master plan, Phase 2) and later work don't lose it.
 
 ## The aim
 
@@ -100,7 +100,7 @@ The owner's direction: a new action, button, control, table or flow (adding a pr
 
 ## The engine
 
-`website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. Phase 1 of the master plan removes the last places that name orders and the ledger.
+`website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. Phase 2, step 6 of the master plan removes the last places that name orders and the ledger.
 
 ### The action row
 
@@ -212,7 +212,7 @@ Claude is supported first and best, and is the shipped default. Nothing at the c
 
 ## The published shape (master plan, Phase 2)
 
-Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demos' move onto it (master plan, step 4).
+Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demo's move onto it (master plan, Phase 2).
 
 | Piece | Home (working names, permanent once published) |
 |---|---|

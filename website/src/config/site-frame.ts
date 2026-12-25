@@ -9,7 +9,8 @@
  * The frame reads everything from config: each route's sidebar is the nav
  * list that holds it (siteFrameNavFor), its rail follows
  * src/config/anchor-nav.ts (siteFrameRailFor), and SITE_FRAME below sets
- * how it lays out, the same for every reader.
+ * how it lays out, the same for every reader, bar the few routes that run
+ * the window's width (siteFrameSettingsFor).
  * /labs/site-frame hosts three pages with a lever panel over every setting.
  */
 
@@ -58,6 +59,17 @@ export const SITE_FRAME: SiteFrameSettings = {
   asidePlacement: "edge",
   sidebar: "side-nav",
 };
+
+/**
+ * Routes whose article runs the window's width, its left edge under the
+ * header's logo at every size. The demo's landing page is one: its screens
+ * already run edge to edge, so its words start where they do.
+ */
+const FULL_WIDTH_ROUTES = new Set(["/demo"]);
+
+/** The settings a route is drawn with: the site's own, at full width where the route asks for it. */
+export const siteFrameSettingsFor = (pathname: string): SiteFrameSettings =>
+  FULL_WIDTH_ROUTES.has(pathname) ? { ...SITE_FRAME, width: "full" } : SITE_FRAME;
 
 /** Whether a route is laid out by the frame: every route with the site's chrome. */
 export const isFramed = (pathname: string) => !isChromeless(pathname);

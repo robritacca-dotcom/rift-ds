@@ -81,8 +81,6 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
   React.useEffect(() => {
     now.current = assistant;
   }, [assistant]);
-  const passes = React.useRef<string[]>([]);
-  const [answers, setAnswers] = React.useState<Record<string, string>>({});
 
   /* The store moved (an agent joined, or changed something): the connection reads again. */
   const { follow } = handle;
@@ -100,33 +98,21 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
       step: (action) => stepFor(assistant, rowOf(action), { from: "person" }),
       permissionsPath: demoPage(demo, "permissions"),
       permissionsTitle: allDemoPages(demoById(demo)!).find((page) => page.id === "permissions")!.title,
-      allow: (key, answer) => {
-        if (answer === "always") keep(choose(now.current, key, "always"));
-        passes.current = [key];
-      },
       alwaysAllow: (actions) => {
         keep(actions.reduce((settings, action) => choose(settings, approvalKey.act(action), "always"), now.current));
         void connection.setPermission(actions, "always");
       },
-      takePasses: () => {
-        const taken = passes.current;
-        passes.current = [];
-        return taken;
-      },
-      answers,
-      setAnswer: (id, answer) => setAnswers((current) => ({ ...current, [id]: answer })),
       holdRecords: (records) => {
         held.hold(records);
         void connection.refresh();
       },
       reset: () => {
-        setAnswers({});
         /* A store puts its own permissions back as it is reset. */
         if (handle.code) return;
         void connection.resetPermissions();
       },
     };
-  }, [demo, handle, assistant, answers, keep, connection, held]);
+  }, [demo, handle, assistant, keep, connection, held]);
   return <DemoPermissionsContext.Provider value={value}>{children}</DemoPermissionsContext.Provider>;
 }
 

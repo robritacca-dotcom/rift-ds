@@ -2,7 +2,7 @@
 
 Status: 2026-12-19. This is the design behind the master plan (`master-plan.md`): what the AI layer is, the rules it keeps, and the shape it publishes in. The master plan owns the order of work and the open decisions; this file owns how it works. It consolidates the demos-over-MCP plan that was kept on one machine, with its finished build logs dropped. When a rule here changes, change it here in the same change as the code.
 
-Much of this is built. Where it is, the code's doc blocks, `CLAUDE.md` and `design.md` describe the details; this file keeps the intent, so the rest of the framework (master plan, Phase 2) and later work don't lose it.
+Much of this is built. Where it is, the code's doc blocks, `CLAUDE.md` and `design.md` describe the details; this file keeps the intent, so the rest of the framework and later work don't lose it.
 
 ## The aim
 
@@ -38,7 +38,7 @@ The rules are in [`agent-ready.md`](../agent-ready.md) at the repo root, the one
 
 ## The UX baseline
 
-The merchant sales chat's experience is the baseline. It can change, but only on purpose: a change to any line below is a decision, named in the change and seen in `eval:merchant`, never a side effect of the plumbing.
+The demo's chat over its orders is the baseline. It can change, but only on purpose: a change to any line below is a decision, named in the change and seen in `eval:demos`'s order cases, never a side effect of the plumbing.
 
 - **The action cycle** (design.md's ChatWidget spec). A change is proposed on a card showing what it does and what it leaves alone; on Ask first only the reader's yes on it applies it, and on Always allow it is made at once; the readout follows, from → to; every change, from anyone, has Undo; Undo starts the cycle again.
 - **One exchange shape, always:** the reader's utterance, then a reply of the live status line, a card and/or text, and buttons. A card's button is the reader speaking: it sends an utterance and gets a real reply under its own status line, never an injected assistant line. (Silent widget actions, as in some other chat kits, are not adopted.)
@@ -100,7 +100,7 @@ The owner's direction: a new action, button, control, table or flow (adding a pr
 
 ## The engine
 
-`website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. Phase 2, step 6 of the master plan removes the last places that name orders and the ledger.
+`website/src/lib/demos/engine/` while it incubates, written in the package's shape: it imports only public `rift-ds` exports and its names are the package's names, so publishing is a move, not a rewrite. A later step removes the last places that name orders and the ledger.
 
 ### The action row
 
@@ -195,7 +195,7 @@ The recipes carry every layer, so nothing is fed by hand:
 
 **What a recipe never touches is the measure of the plumbing:** if adding a feature needs an engine, route, MCP or guardrail change, the plumbing has a gap, and that gap is fixed in the engine first.
 
-**Held by:** the type (required fields); the round-trip unit test (every action and workflow previews, applies and undoes through the MCP handler, and every logged change carries its page); the manifest generator, which fails on a control naming a missing action, a page with no route or a section over budget; an extension of an existing validator, never a new CI step; and `eval:demos`, generated from the manifest (what each control does, an act case per action and workflow, page and asking cases, a design-system case, a refusal case) plus the copied `eval:merchant` baseline, which runs before and after every change to the layer.
+**Held by:** the type (required fields); the round-trip unit test (every action and workflow previews, applies and undoes through the MCP handler, and every logged change carries its page); the manifest generator, which fails on a control naming a missing action, a page with no route or a section over budget; an extension of an existing validator, never a new CI step; and `eval:demos`, generated from the manifest (what each control does, an act case per action and workflow, page and asking cases, a design-system case, a refusal case) plus the order cases (`evals/demos/order-cases.json`), which runs before and after every change to the layer.
 
 ## Brand-neutral at the consumer end
 
@@ -203,16 +203,16 @@ Claude is supported first and best, and is the shipped default. Nothing at the c
 
 - **Already neutral:** the widget and server talk over the package's own stream protocol (delta, card, question, trace); `rift-ds/chat/actions` has no dependencies; MCP works with any client.
 - **Tied to Claude today:** `createChatHandler` is built on the Anthropic SDK. It stays the default.
-- **What Phase 2 adds:**
+- **What comes after the demo post:**
   - Neutral contracts: the manifest, tools and context are plain data with JSON Schema inputs. Nothing under `rift-ds/app/*` imports a provider SDK. The handler converts to Anthropic's shape at its own edge.
   - The wire protocol written up as a spec: every event, its fields and its order.
   - A `ChatModelAdapter` seam: given the system text, messages and neutral tools, it streams text and tool calls. The tool loop, `ask_user`, cards, context, guardrails and budget stay the same for every model. `anthropicAdapter` is the default; switching is one option. The current `client`, `apiKey` and `models` options keep working.
   - "Use another model": a docs page and consumer skill with a worked example adapter (in the docs, not shipped) and a conformance test a consumer runs against their adapter.
   - Copy says "your agent" and "any MCP client", with Claude as the worked example.
 
-## The published shape (master plan, Phase 2)
+## The published shape
 
-Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demo's move onto it (master plan, Phase 2).
+Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demo's move onto it, after the demo post.
 
 | Piece | Home (working names, permanent once published) |
 |---|---|
@@ -243,6 +243,6 @@ A real app keeps auth apart: the demo pairs by store code because its data is fi
 
 ## Later
 
-- **One AI engine:** every assistant (the site chat, Rift AI, Larkspur, a consumer's) becomes the one `createChatHandler` configured by a manifest. Routes stay separate for their budgets, guardrails and /privacy paragraphs; duplicated wrappers go, starting with the docs tools wrapped twice. The site chat could take a manifest of its own pages. After Phase 2, the owner's call.
+- **One AI engine:** every assistant (the site chat, Rift AI, a consumer's) becomes the one `createChatHandler` configured by a manifest. Routes stay separate for their budgets, guardrails and /privacy paragraphs; duplicated wrappers go, starting with the docs tools wrapped twice. The site chat could take a manifest of its own pages. The owner's call, after the demo post.
 - **Widgets (MCP Apps):** parked, see "Conform to the standards".
 - **WebMCP:** once it leaves origin trial.

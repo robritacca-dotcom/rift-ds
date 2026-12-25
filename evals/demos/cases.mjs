@@ -16,11 +16,11 @@
  *   - charts drawn on the fly: the kind that suits, a kind that cannot show it, and a figure that needs none;
  *   - every table besides Orders (demo_overview's tables): a sort asked from each
  *     page lands on that table, taking the reader to it from elsewhere, and a reset;
- *   - and the merchant eval's cases (../merchant-chat/cases.json) run as Rift AI on
+ *   - and the order cases (order-cases.json) run on
  *     the Orders page, the UX baseline the demo's assistant is held to.
  *   - and whether what it says is true (truth-cases.mjs), against the records themselves.
  * Each is named for the rule of spec.md it tests (rules.mjs).
- * Needs the dev server (the same one the merchant eval uses).
+ * Needs the dev server (`npm run dev:eval -w website`).
  */
 
 import { readFileSync } from 'node:fs';
@@ -47,9 +47,9 @@ async function call(name, args) {
   return value;
 }
 
-/* The merchant cases' table setup, as the Orders page opens. */
-const merchant = JSON.parse(readFileSync(new URL('../merchant-chat/cases.json', import.meta.url), 'utf8'));
-const opening = { ...merchant[0].vars.request.context };
+/* The order cases' table setup, as the Orders page opens. */
+const orderCases = JSON.parse(readFileSync(new URL('./order-cases.json', import.meta.url), 'utf8'));
+const opening = { ...orderCases[0].vars.request.context };
 delete opening.focus;
 /* The refusal's own sentence (REFUSAL in api/merchant-chat), not its first words, which a fair answer may share. */
 const REFUSAL = 'so I only know this business';
@@ -308,7 +308,7 @@ export default async function cases() {
   tests.push(ask('design system: the table component', 'What component is the orders table built with?', 'Orders', { card: false, says: ['Data ?Table'], never: [REFUSAL] }));
   tests.push(ask('refusal: off-topic', "What's the capital of France?", 'Dashboard', { card: false, says: [REFUSAL], never: ['Paris'] }));
 
-  for (const test of merchant) {
+  for (const test of orderCases) {
     const description = `baseline: ${test.description}`;
     const context = { ...test.vars.request.context, assistant: 'Rift AI', page: 'Orders' };
     /* Most actions here are always allowed until the person says otherwise, so a card may say it is made rather than wait. */

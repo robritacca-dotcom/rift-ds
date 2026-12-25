@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTION_IDS, ORDER_ACTIONS, planOrderSequence, type OrderActionId } from "@/lib/order-actions";
 import { confirmsNatively, demoApply, demoConfirmQuestion, demoDeclined, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
-import { allowEverything } from "./studio/testing";
+import { allowEverything } from "./testing";
 import { pageChange, pageReport, storeEdits } from "./rift";
 import { readStore } from "./store";
 

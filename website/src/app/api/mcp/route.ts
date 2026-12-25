@@ -441,7 +441,7 @@ const handler = createMcpHandler(
         title: "Preview a change",
         description:
           "Works out what an action would do, and changes nothing: which records it applies to, which it leaves alone and why, " +
-          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; for any other record (its products, customers, storefronts and accounts, or Fernwork Studio's invoices), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
+          "and a readout of the change. In the Rift demo, name the orders by order_ids, by filters and a search, or selected for the ones the person ticked; for any other record (its products, customers, storefronts and accounts), name them by record_ids, or by filters and a search on their table, and give the action's params as demo_overview lists them. " +
           "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the records as the steps before it leave them, orders and other records in any mix, and they apply and undo together. " +
           "Tell the person the result, then do what its next line says: demo_apply has their page confirm the change, or makes it at once for an action they always allow.",
         inputSchema: z.object({
@@ -456,7 +456,7 @@ const handler = createMcpHandler(
                 order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
                 filters: filterSchema.optional().describe("The step's orders, by conditions"),
                 search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
-                selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
+                selected: z.boolean().optional().describe("True for the records the person has ticked on the page"),
               }),
             )
             .min(2)
@@ -464,11 +464,11 @@ const handler = createMcpHandler(
             .optional()
             .describe("Several changes in order, in place of action: 2 to 4 steps"),
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
-          record_ids: recordIdsInput.optional().describe("For any record but an order, their ids or exact names, e.g. Work boots or eBay in the Rift demo, INV-0142 in Fernwork Studio"),
+          record_ids: recordIdsInput.optional().describe("For any record but an order, their ids or exact names, e.g. Work boots or eBay in the Rift demo"),
           params: paramsInput.optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value, line items as a list of objects such as {\"service\": \"design\", \"quantity\": \"3\"}); leave one out for its default"),
           filters: filterSchema.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
-          selected: z.boolean().optional().describe("True for the records the person has ticked on the page (orders, or a studio's invoices or estimates)"),
+          selected: z.boolean().optional().describe("True for the records the person has ticked on the page"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page while your preview waits for them"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

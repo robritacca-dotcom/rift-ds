@@ -218,9 +218,6 @@ export function RecordColumns({ parts, held, size, empty }: { /** The same secti
   );
 }
 
-/** The two-column grid of a record's page, for a page that fills the columns itself (an editor). */
-export const recordColumnsClass = styles.columns;
-
 /**
  * A record's facts as the chat's cards list theirs: a quiet label, its value beside it, left-aligned, with a light rule between rows so each reads as its own line (owner, 2026-12-24).
  * `columns` is for the panel's narrower column: `facts` gives the labels a third of it, so a two-word one keeps to its line, and

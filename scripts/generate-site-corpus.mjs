@@ -1268,7 +1268,7 @@ function coveredElsewhere() {
    corpus (or the MCP search index and page screens built from it). An agent
    finds them through the MCP's demo tools, which describe them themselves. */
 const DEMO_EXCLUDED =
-  "a demo (the Rift demo or Fernwork Studio), kept apart from the site's own pages by the owner's call: its pages are fictional records and a " +
+  "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a " +
   "guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead";
 
 const EXCLUDED_ROUTES = new Map([
@@ -1280,8 +1280,6 @@ const EXCLUDED_ROUTES = new Map([
     'the dependency-graph instrument — its prose is the instrument\'s own controls and panel labels; the graph\'s data is the registries the corpus already carries, and the /overview section that links to it is covered'],
   ['/labs',
     'the noindex labs index: a list of the labs experiments, each one excluded below, whose only prose is their titles and one-line descriptions'],
-  ['/labs/marketing',
-    'a noindex test page rebuilding a reference marketing dashboard entirely from the system\'s tokens and components, to probe how far they stretch — its prose is fictional demo data, not information'],
   ['/labs/glass-chat',
     'a noindex test page hosting the site chat as frosted glass over a piece of art — a surface experiment whose only prose is the chat widget\'s own'],
   ['/labs/horizon',

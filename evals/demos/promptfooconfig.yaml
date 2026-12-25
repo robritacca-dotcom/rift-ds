@@ -6,7 +6,7 @@ prompts:
   - '{{description}}'
 
 providers:
-  - id: file://../merchant-chat/provider.mjs
+  - id: file://provider.mjs
     label: rift-ai-route
 
 # One run per case, on Haiku (provider.mjs), the owner's budget rule: the replies are sampled, so read a failure before calling it a regression.

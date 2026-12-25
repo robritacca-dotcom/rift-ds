@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-workflow
 
-**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan's current phase freezes this kind of change, stop and say so before writing anything.
+**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 A workflow is a sequence of actions the catalogue already has, run in order, each on the records as the step before leaves them (the library's `planSequence`). It is a row, never a tool: if it needs a change the catalogue cannot make, add that action first with `new-demo-action`.
 
@@ -19,17 +19,6 @@ A workflow is a sequence of actions the catalogue already has, run in order, eac
 
 1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows`: `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action. A step is an id alone, so a workflow suits actions on orders that take nothing. One over other records, or over an action with params, needs `steps` to carry them and a case of its own in `evals/demos/cases.mjs` first: that is a gap in the engine to fill, not a row to add.
 2. **A starter, if it is worth offering.** A line in the demo's `starters` that asks for it in a person's words.
-
-## In Fernwork Studio
-
-A workflow there is a row of `website/src/lib/demos/studio/actions.ts`, not of the registry's `workflows`, because its steps cross several kinds of record:
-
-1. **The row**, as `new-demo-action` writes one: what it edits (`apply`) or makes (`creates`). Add `find` when it finds its own records (everything overdue), and `then` for the steps after its own, over the record it made.
-2. **Its words**: a case in `studioReadout` (`website/src/lib/demos/studio/records.ts`).
-3. **Its control** in the registry's `controls`, where a person starts it.
-4. **Its tests**: a case in `website/src/lib/demos/studio/round-trip.test.ts` (the types ask for it) and in `evals/demos/cases.mjs`. Every case is filed under a rule of `spec.md` by its description (`evals/demos/rules.mjs`): where none of the patterns there fits, or a nearer one would misfile it, give the case its rule in `vars.rule`, or the run stops.
-
-It previews, applies and undoes as one change on every surface, and needs no tool, card or route edit.
 
 ## What follows with no edit
 

@@ -43,28 +43,11 @@ const PROBES = [
     body: { messages: [{ role: "user", content: "What is Rift?" }] },
   },
   {
-    name: "Larkspur AI, the merchant template (/api/merchant-chat)",
-    path: "/api/merchant-chat",
-    body: {
-      messages: [{ role: "user", content: "How many orders does the table show?" }],
-      path: JSON.stringify({ ...ORDERS_VIEW, assistant: "Larkspur AI", focus: null }),
-    },
-  },
-  {
     name: "Rift AI, the demo (/api/merchant-chat)",
     path: "/api/merchant-chat",
     body: {
       messages: [{ role: "user", content: "What does Reset demo do?" }],
       path: JSON.stringify({ ...ORDERS_VIEW, assistant: "Rift AI", page: "Home", onScreen: ["kpis"], focus: null }),
-    },
-  },
-  /* Fernwork Studio answers on the same route with its own actions and tables, so its tool schemas need a request of their own. */
-  {
-    name: "Rift AI, Fernwork Studio (/api/merchant-chat)",
-    path: "/api/merchant-chat",
-    body: {
-      messages: [{ role: "user", content: "What is the Invoices page for?" }],
-      path: JSON.stringify({ assistant: "Rift AI", demo: "studio", page: "Home", onScreen: [], focus: null, record: null }),
     },
   },
 ];

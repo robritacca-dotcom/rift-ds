@@ -8,7 +8,7 @@
  */
 
 import { useMemo } from "react";
-import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
+import { useOrderEdits } from "@/components/demos/orders/orderEdits";
 import { listedRecords } from "@/lib/demos/rift-catalogue";
 import { DRAFT, REPORT_DEFAULTS, REPORT_IDS, UNSAVED_NAME, isSavedId, reportName, reportSettings, reportWords, type ReportSettings, type SeededReportId } from "@/lib/demos/report-settings";
 

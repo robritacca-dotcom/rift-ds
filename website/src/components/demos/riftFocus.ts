@@ -9,7 +9,7 @@
  */
 
 import type { ReaderFocus } from "rift-ds/chat";
-import { ordersFocus, type ChatFocus, type RowsTable } from "@/components/templates/MerchantSales/chatFocus";
+import { ordersFocus, type ChatFocus, type RowsTable } from "@/components/demos/orders/chatFocus";
 import { COLUMN_KEYS } from "@/data/order-ledger";
 import type { FlatEdits } from "@/lib/demos/rift-catalogue";
 import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, findRiftRecord, riftRecordName } from "@/lib/demos/rift-records";

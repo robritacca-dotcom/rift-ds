@@ -10,7 +10,7 @@
 
 import { useMemo } from "react";
 import { filterMentionItems, type MentionItem, type MentionSource } from "rift-ds/components/Mention/mentions";
-import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
+import { useOrderEdits } from "@/components/demos/orders/orderEdits";
 import { allDemoPages, demoById } from "@/data/demos";
 import { ledgerRows } from "@/data/order-ledger";
 import { withEdit } from "@/lib/order-actions";

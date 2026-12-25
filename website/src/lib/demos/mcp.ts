@@ -313,7 +313,7 @@ export const demoShow = (input: { store: string; table?: string; filters?: Table
     return requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) ? awaitReply(code, asked) : asked;
   }, agentName(input.agent_name));
 
-/** The page's assistant, by the name both demos give it (MERCHANT_ASSISTANT_NAMES). */
+/** The page's assistant, by the name the demo gives it. */
 const PAGE_ASSISTANT = "Rift AI";
 /** How long demo_show waits for the page's assistant to answer, inside the route's 30 seconds. */
 const REPLY_WAIT_MS = 22_000;

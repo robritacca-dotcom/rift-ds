@@ -26,8 +26,7 @@
 import React from "react";
 import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { replayChanges, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
-import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
-import type { StudioRecordsStore } from "@/components/demos/studio/records";
+import type { OrderEditsStore } from "@/components/demos/orders/orderEdits";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { inReel } from "./reel";
 import type { PageState, ShowRequest } from "./store";
@@ -310,16 +309,6 @@ export function useDemoStore(demo: string) {
     };
   }, [code, send, follow, demo]);
 
-  /** The records store a demo of several kinds of record follows while paired (components/demos/studio/records.tsx); null while on its own, and on the Rift demo. */
-  const records = React.useMemo<StudioRecordsStore | null>(() => {
-    if (!code || demo === "rift") return null;
-    return {
-      change: (intent) => send({ op: "change", ...intent }),
-      undo: (id, source) => send({ op: "undo", id, source }),
-      subscribe: (listener) => follow((snapshot) => listener(snapshot.events)),
-    };
-  }, [code, send, follow, demo]);
-
   /* What the page shows, sent when it changes and at most twice a second. */
   const reported = React.useRef("");
   const pending = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -363,7 +352,7 @@ export function useDemoStore(demo: string) {
     [send],
   );
 
-  return { connection, code, store, records, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, endedAsks, answer, invite, follow };
+  return { connection, code, store, open, join, leave, report, onRemote, onShow, shown, reset, page, agent, asks, endedAsks, answer, invite, follow };
 }
 
 async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {

@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "rift-ds/components/Button/Button";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
+import { useOrderEdits } from "@/components/demos/orders/orderEdits";
 import { validateParams } from "@/lib/demos/engine/params";
 import { REPORT_NAME } from "@/lib/demos/report-settings";
 import { reportNameProblem } from "@/lib/demos/rift-catalogue";

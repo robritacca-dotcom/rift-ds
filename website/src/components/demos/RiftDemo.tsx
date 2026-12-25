@@ -3,9 +3,8 @@
 /**
  * The Rift demo: a small business's sales dashboard that the page, its own chat
  * and an agent over MCP can all change. It is composed, not copied: the Sales
- * page's body is the merchant sales template's (SalesBoard), its chat is the
- * template's (MerchantChatProvider over /api/merchant-chat), its edits the
- * template's provider (OrderEditsProvider), and the shell is the site's one app
+ * page's body is SalesBoard, its chat MerchantChatProvider over
+ * /api/merchant-chat, its edits OrderEditsProvider (all in orders/), and the shell is the site's one app
  * shell, TemplateShell (the library's AppLayout, the Appearance pages driving its
  * props), with TemplateToolbar (AppToolbar) and the library's ChatLauncher.
  *
@@ -34,8 +33,8 @@ import { useToast } from "rift-ds/components/Toast/Toast";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
-import { useOrderChangeToast } from "@/components/templates/MerchantSales/orderToast";
-import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/templates/MerchantSales/MerchantChat";
+import { useOrderChangeToast } from "@/components/demos/orders/orderToast";
+import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/demos/orders/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import { useAppearanceMenus } from "@/components/templates/TemplateShell/appearance-menus";
 import { useAppearanceReset } from "@/components/templates/TemplateShell/appearance-reset";
@@ -43,9 +42,9 @@ import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolba
 import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useTrailInBar } from "@/components/templates/TemplateShell/context";
 import BrandMark from "@/components/BrandMark/BrandMark";
-import { OrderEditsProvider, useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
-import { SalesBoard, SalesFigures, resetOrdersTable } from "@/components/templates/MerchantSales/SalesBoard";
-import { useChatFocus } from "@/components/templates/MerchantSales/chatFocus";
+import { OrderEditsProvider, useOrderEdits } from "@/components/demos/orders/orderEdits";
+import { SalesBoard, SalesFigures, resetOrdersTable } from "@/components/demos/orders/SalesBoard";
+import { useChatFocus } from "@/components/demos/orders/chatFocus";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { allDemoPages, indexTitle } from "@/data/demos";
 import { useImportedThemePaint } from "@/lib/theme/imported-theme";
@@ -60,7 +59,7 @@ import { OpenRecordContext, RecordLink } from "./RecordLink";
 import { useRecordPanel, type RecordPanelState } from "./recordPanel";
 import { RiftRecordPanel } from "./RiftRecords";
 import styles from "./RiftDemo.module.css";
-import salesStyles from "@/components/templates/MerchantSales/MerchantSales.module.css";
+import salesStyles from "@/components/demos/orders/orders.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
 import { RIFT_ACTIONS, countOf, planOrderSequence, readoutFor, sequenceSteps, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
@@ -93,7 +92,7 @@ import { ActivityPanel, useUnreadActivity } from "./ActivityPanel";
 import { ActivityLinesContext, RiftActivityProvider, useRiftActivity } from "./riftActivity";
 import type { ActivityLine } from "@/lib/demos/activity-context";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
-import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
+import { flashRows } from "@/components/demos/orders/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
 import type { CommandPaletteCommand } from "rift-ds/components/CommandPalette/CommandPalette";
 
@@ -382,7 +381,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
         <HoldEdits hold={holdEdits} />
-        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
+        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
           <RiftActivityHost>
             <AgentEffects />
             {children}
@@ -396,7 +395,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Rift AI over the orders: the template's chat host, told with each request what the reader lets it do the record they have open and the ones they name with @, and the page's log handed to the Activity page. */
+/** Rift AI over the orders: the chat host, told with each request what the reader lets it do the record they have open and the ones they name with @, and the page's log handed to the Activity page. */
 function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) {
   const { permissions } = useDemoPermissions()!;
   const { events, undoChange, getEdits } = useOrderEdits();
@@ -797,7 +796,7 @@ function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* The welcome's questions are the page's own pool, drawn per page. */
   const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
+  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
   useToastsClearOfPanel();
   /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();
@@ -882,9 +881,9 @@ export const ROLLUP_HREFS: Record<DrawnTableId, (row: { id: string; values?: Rec
   reports: (row) => reportPath(String(row.values?.id)),
 };
 
-/** The Orders page: the merchant sales board's table, reset through the store when paired. */
+/** The Orders page: the sales board's table, reset through the store when paired. */
 export function RiftDemoOrders() {
-  const { demo, bridge, pendingOrder, setPendingOrder } = useDemo();
+  const { bridge, pendingOrder, setPendingOrder } = useDemo();
   const roomy = useRoomForOuterControl();
   const { storefront } = useStorefront();
   const { setOpen } = useChatWidget();
@@ -919,24 +918,17 @@ export function RiftDemoOrders() {
       <SalesBoard
         bridge={bridge}
         onAsk={ask}
-        onReset={demo.reset}
-        figures={false}
         tableTitle={storefront ? `${storefront} orders` : "All orders"}
-        templateBarActions={false}
         /* An order opens beside the table (RiftRecords.tsx). */
         rowHref={orderHref}
-        frameless
-        storefronts
         outerControl={roomy}
-        /* Reset and MCP live in the bar, on every page; the board draws neither. */
-        renderReset={() => null}
         /* A table page opens with its four figures, then the table under its title (PageFigures.tsx). */
-        renderHead={(actions) => (
+        head={
           <>
-            <DemoPageHeader title="Orders" actions={actions} />
+            <DemoPageHeader title="Orders" />
             <OrdersFigures storefront={storefront} />
           </>
-        )}
+        }
       />
     </>
   );

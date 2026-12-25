@@ -39,7 +39,7 @@ import { reportPath } from "@/lib/demos/report-settings";
 import { COMING_DAYS, calendarSummary } from "@/lib/demos/rift-calendar";
 import { CALENDAR_PATH } from "@/lib/demos/rift-plans";
 import { cellText, figureMove, reportSummary } from "@/lib/demos/rift-reports";
-import type { OpenPage } from "@/components/templates/MerchantSales/MerchantChat";
+import type { OpenPage } from "@/components/demos/orders/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { NO_TABLE_CHANGE, nextView, type TableChange } from "@/lib/demos/engine/table-change";

@@ -9,16 +9,14 @@
  * `PermissionGate` draws what is left: asked for something the person blocked, a
  * card that says so and leads to the Permissions page.
  *
- * Outside a demo (the merchant sales template) there are no permissions, and a
- * card is shown as it always was.
+ * Outside a demo (the cards bench) there are no permissions, and a card is shown
+ * as it is.
  */
 
 import React from "react";
 import type { ActionPermissions, ActionStep } from "rift-ds/chat/actions";
-import { useTurnAwaiting } from "rift-ds/chat";
-import { CardAction, type Pressed } from "@/components/templates/MerchantSales/cardPress";
+import { CardAction, type Pressed } from "@/components/demos/orders/cardPress";
 import { ActionCard, type ActionCardProps, type ActionCardStep } from "rift-ds/components/ActionCard/ActionCard";
-import { InterruptCard, type InterruptCardOption } from "rift-ds/components/InterruptCard/InterruptCard";
 import { allowQuestion, namesOf, type ActorSettings } from "@/lib/demos/engine/permissions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { openView } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
@@ -45,14 +43,8 @@ export interface DemoPermissionsValue {
   permissionsPath: string;
   /** What the demo calls that page. */
   permissionsTitle: string;
-  /** The person's answer on a permission card: always is kept, and either goes with the next message. */
-  allow: (key: string, answer: "once" | "always") => void;
   /** Kept from a change's own card, pressed as Always allow: nothing goes with the next message, since the change itself does. */
   alwaysAllow: (actions: readonly string[]) => void;
-  takePasses: () => string[];
-  /** What was answered on each permission card, by its id. */
-  answers: Record<string, string>;
-  setAnswer: (id: string, answer: string) => void;
   /** Hands over the demo's log, for the Activity page while there is no store. */
   holdRecords: (records: DemoRecords) => void;
   reset: () => void;
@@ -64,34 +56,6 @@ export const DemoPermissionsContext = React.createContext<DemoPermissionsValue |
 export const useDemoPermissions = () => React.useContext(DemoPermissionsContext);
 
 /* ------------------------------------------------------------ the cards */
-
-/* Answered, each wears its setting's colour on the Permissions page: one check for once, two for always. */
-const PERMISSION_OPTIONS: InterruptCardOption[] = [
-  { value: "once", label: "Allow once", variant: "primary", answeredIcon: "check", answeredLabel: "Allowed once", answeredVariant: "warning" },
-  { value: "always", label: "Always allow", answeredIcon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" },
-  { value: "no", label: "Don't allow", answeredIcon: "close", answeredLabel: "Not allowed", answeredVariant: "neutral" },
-];
-
-/** Rift AI asking whether it may read something the person holds close: the answer is the reader's own message. */
-export function PermissionAsk({ id, title, description, words, onAllow, say }: { id: string; title: string; description: string; words: Record<string, string>; onAllow: (answer: "once" | "always") => void; say: (text: string) => void }) {
-  const { answers, setAnswer } = useDemoPermissions()!;
-  const answer = answers[id];
-  useTurnAwaiting(!answer, id);
-  return (
-    <InterruptCard /* person only: an assistant never gives itself permission */
-      title={title}
-      description={description}
-      icon="lock_open"
-      options={PERMISSION_OPTIONS}
-      value={answer}
-      onValueChange={(next) => {
-        setAnswer(id, next);
-        if (next === "once" || next === "always") onAllow(next);
-        say(words[next]);
-      }}
-    />
-  );
-}
 
 /**
  * A change's card, unless the person blocked what it does: then a card that says so

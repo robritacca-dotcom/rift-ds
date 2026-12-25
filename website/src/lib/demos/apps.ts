@@ -30,12 +30,7 @@ import * as rift from "./rift";
 import { riftReading, type Controls } from "./rift-reading";
 import { writeReport } from "./report-settings";
 import { REPORT_GUIDE, readReportNow } from "./report-tools";
-import * as studio from "./studio/store";
-import { currentStudioAccess, currentStudioReading, withStudioEvents } from "./studio/current";
-import { canReadTable } from "./studio/access";
 import type { RecordEvent } from "./engine/records";
-import { STUDIO_TABLES, STUDIO_TABLE_IDS, partOfTable } from "./studio/tables";
-import { utcToday } from "@/data/studio-ledger";
 import { modelTable } from "@/lib/model-tables";
 
 /** A demo's records read through a store's edits, for an agent's questions. */
@@ -188,55 +183,9 @@ const riftApp: DemoApp = {
   reading: riftReading,
 };
 
-const readableTables = () => STUDIO_TABLE_IDS.filter((id) => canReadTable(id, currentStudioAccess()));
-
-const studioApp: DemoApp = {
-  ...demoCatalogue("studio")!,
-  id: "studio",
-  assistant: "Rift AI",
-  get today() {
-    return utcToday();
-  },
-  shownColumns: STUDIO_TABLES.invoices.columns.map((col) => col.key),
-  agentGuide:
-    AGENT_CHARTS +
-    "Read with demo_query, naming a table (clients, projects, timesheet, estimates, invoices, payments or expenses, and activity, the log of every change; invoices when none), by that table's own columns as tables lists them; with list_orders it returns the matching rows. Change invoices and estimates in two steps: demo_preview with an action, its records in record_ids (invoices as INV-0142, estimates as EST-0028), by filters and a search on that action's table, or selected for the rows the person has ticked (page.selected_orders lists them), and the action's params (actions lists each one's; leave one out for its default), which changes nothing; then demo_apply once the person agrees. One change at a time, and three actions are whole workflows applied and undone as one: chase-overdue finds every invoice past due itself (leave record_ids out), bill-time bills a client's unbilled time (record_ids the client, as CL-01), and invoice-deposit accepts an estimate and invoices a deposit. demo_undo reverses the latest change. What you may do is the person's to set: your_access lists your level of each feature (blocked, read or write), and what is blocked is not there for you. The first time you use an action, or read payments, their page asks them whether you may, and your call waits for the answer: tell them to look at the page. Always allowed lets you use that action without being asked about it again; it never replaces showing the person each change first. You cannot change these settings. Nothing leaves the demo: sending an invoice or a reminder changes its state here and sends no email. demo_show changes a table's view on the person's page, naming the table; off its page, the person is taken to it. Every control on the person's screen is listed under page.controls with its value now and what it accepts; demo_show's controls sets any settable one by its id; setting chat.message sends Rift AI, the page's own assistant, that message as yours, and demo_show returns its answer as reply: write it out word for word to the person, labelled as Rift AI's, and your own messages too. Money is CAD, invoice and estimate totals include 13% tax, and dates move with today.",
-  tables: {
-    ids: STUDIO_TABLE_IDS,
-    problems: (table, view) => (table === "activity" ? ["The activity log is drawn as a feed, so it has no view to set: read it with demo_query."] : tableViewProblems(table as ModelTableId, view)),
-    forAgents: () => Object.fromEntries(readableTables().map((id) => [id, { columns: modelTable(id).tools.columnsForAgents(), page_part: partOfTable(id) }])),
-  },
-  /* Its records read through the store's log (lib/demos/studio/current.ts): the "edits" its store hands over are that log. */
-  reads: {
-    list: (events, input, table) => withStudioEvents(events as RecordEvent[], () => listTable((table ?? "invoices") as ModelTableId, { ...input, sortBy: input.sortBy })),
-    query: (events, input, table) => withStudioEvents(events as RecordEvent[], () => modelTable((table ?? "invoices") as ModelTableId).tools.queryData(input)),
-    chart: (events, ask, table = "invoices") => withStudioEvents(events as RecordEvent[], () => modelTable(table as ModelTableId).tools.chart(table, ask)),
-  },
-  store: {
-    describe: studio.describeStudioStore,
-    edits: (record) => record.events,
-    preview: (code, action, targets, client) => studio.previewStudio(code, action, targets as studio.StudioTargets, client),
-    previewSequence: studio.previewStudioSequence,
-    planSummary: studio.studioPlanSummary,
-    makesAtOnce: studio.studioPlanMakesAtOnce,
-    apply: studio.applyStudio,
-    undo: studio.undoStudio,
-    requestView: rift.requestView,
-    noteAgentCall: rift.noteAgentCall,
-    log: studio.studioStoreLog,
-    sanitiseEvents: studio.sanitiseStudioPageEvents,
-    pageChange: studio.studioPageChange,
-    pageUndo: studio.studioPageUndo,
-  },
-  asAgent: (record, settings, read) => withStudioEvents(record.events, read, { settings, who: "agent" }),
-  readable: readableTables,
-  reading: currentStudioReading,
-};
-
 /** Every demo's working parts, by id. A demo in the registry with no row here has nothing to run, and the manifest test says so. */
 const APPS = new Map<string, DemoApp>([
   [riftApp.id, riftApp],
-  [studioApp.id, studioApp],
 ]);
 
 /** A demo's working parts by its registry id, or undefined. */

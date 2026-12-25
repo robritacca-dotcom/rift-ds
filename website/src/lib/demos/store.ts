@@ -157,7 +157,7 @@ export interface DemoStoreRecord {
   code: string;
   version: number;
   createdAt: number;
-  /** The change log, in the demo engine's shape (lib/demos/engine/records.ts): the Rift demo's orders and its other records, Fernwork Studio's invoices and payments two. */
+  /** The change log, in the demo engine's shape (lib/demos/engine/records.ts): the Rift demo's orders and its other records. */
   events: RecordEvent[];
   page: PageState | null;
   show: ShowRequest | null;

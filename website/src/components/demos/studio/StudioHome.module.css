@@ -1,8 +1,0 @@
-/* The overdue list takes the height of the card beside it and scrolls inside
-   it, its header held, so the two end together however many are late. The
-   size containment is what keeps its rows from asking for more room. */
-.overdueList {
-  flex: 1 1 0;
-  min-block-size: 18rem;
-  contain: size;
-}

@@ -48,14 +48,13 @@ describe("the chat's context names its demo from the registry", () => {
 
   it("refuses a demo that does not exist, falling back to the assistant's", () => {
     expect(read({ assistant: "Rift AI", demo: "nope" }).demo).toBe("rift");
-    expect(read({ assistant: "Larkspur AI", demo: "nope" }).demo).toBeNull();
   });
 
   it("holds page titles to the named demo's own pages", () => {
     const demo = DEMOS[0];
     const title = demo.pages[0].title;
     expect(read({ assistant: "Rift AI", demo: demo.id, page: title }).page).toBe(title);
-    expect(read({ assistant: "Larkspur AI", page: title }).page).toBeNull();
+    expect(read({ assistant: "Rift AI", demo: demo.id, page: "No such page" }).page).toBeNull();
   });
 });
 

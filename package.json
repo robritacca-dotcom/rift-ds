@@ -108,7 +108,6 @@
     "verify:site": "node scripts/site-only-change.mjs --check && npm run validate-registry && npm --prefix website run lint && npm --prefix website run build && node scripts/validate-rendered-spacing.mjs && node scripts/validate-corpus-coverage.mjs && node scripts/validate-internal-links.mjs && node scripts/validate-route-budget.mjs && node scripts/validate-site-icons.mjs && node scripts/smoke-hydration.mjs",
     "eval:chat": "npx -y promptfoo@0.122.0 eval -c evals/chat/promptfooconfig.yaml --no-cache --output evals/chat/runs/latest.json",
     "eval:starters": "npx -y promptfoo@0.122.0 eval -c evals/chat-starters/promptfooconfig.yaml --no-cache --output evals/chat-starters/runs/latest.json",
-    "eval:merchant": "npx -y promptfoo@0.122.0 eval -c evals/merchant-chat/promptfooconfig.yaml --no-cache --output evals/merchant-chat/runs/latest.json",
     "eval:demos": "npx -y promptfoo@0.122.0 eval -c evals/demos/promptfooconfig.yaml --no-cache --output evals/demos/runs/latest.json",
     "prestorybook": "npm run validate-registry",
     "storybook": "storybook dev -p 6006",

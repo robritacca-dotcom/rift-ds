@@ -50,14 +50,13 @@ Fourteen blocks in place of twenty-four things.
 
 | Item | Where it goes |
 |---|---|
-| AI permissions, Activity log | Still installable, documented on AI actions. They are AI layer by definition, and `init app --ai` and both demos are built on their files |
+| AI permissions, Activity log | Still installable, documented on AI actions. They are AI layer by definition, and `init app --ai` and the demo are built on their files |
 | Shader scene | Still installable, documented on Shaders. It is a file to write a scene in, not a layout |
-| Merchant sales | Retired: the demo is its grown-up version |
 | Mobile dashboard | Retired: every block already has a phone layout |
 
 ## How a block is built
 
-**A part and a page.** Each block becomes two layers: the part (the calendar, the list), which takes its rows and callbacks as props and holds no data, and a thin page that puts sample rows and the app shell around it. Permissions and Activity already work this way, which is why both demos can host the same files that ship. Applied to every block, it is what makes them composable:
+**A part and a page.** Each block becomes two layers: the part (the calendar, the list), which takes its rows and callbacks as props and holds no data, and a thin page that puts sample rows and the app shell around it. Permissions and Activity already work this way, which is why the demo can host the same files that ship. Applied to every block, it is what makes them composable:
 - the demo hosts the part in its own shell, with real rows;
 - Storybook shows the part without a router;
 - someone with their own shell takes the part and leaves ours.
@@ -103,13 +102,12 @@ The home page plays the Rift demo itself, in the place of the AI chat frame (own
 
 - **Published commands.** `init block sign-up` and `docs-index` keep working as aliases of the merged blocks.
 - **Published links.** Every `/docs/blocks` address redirects to its block, and every `/templates` address to the block that replaced it, or to `/blocks` when none did, with `/templates` itself going to `/blocks` (owner, 2026-12-22). Released versions of the command line print `/docs/blocks`.
-- **The demo runs on template code.** Both demos import the Merchant sales chat, order edits and toasts, and the templates' shell. That code moves to the demos before the template goes, with no visible change. The chat route is shared too, so it stays.
-- **Merchant sales' eval.** `eval:demos` already includes its baseline; check nothing is lost before `eval:merchant` goes.
+- **The demo's shell** is still in `website/src/components/templates/`. The chat, order edits and toasts moved to `website/src/components/demos/orders/`.
 - **The playground** stages templates, with a still for each. It moves to blocks plus the demo.
 
 ## The order
 
-Step 5's page is built first (2026-12-22, after the owner marked up the Templates page): `/demo` keeps the Templates page's layout with the demo's screens in the carousel, the Dashboard is at `/demo/dashboard`, and the home page's Templates button is Demo. The live demo is on the home page. Steps 1 to 4 are done (2026-12-22): every block is in the registry and on `/blocks`, and all ten templates are gone, their addresses redirected. What is left of step 6 is moving the demos' shell out of `website/src/components/templates/`.
+Step 5's page is built first (2026-12-22, after the owner marked up the Templates page): `/demo` keeps the Templates page's layout with the demo's screens in the carousel, the Dashboard is at `/demo/dashboard`, and the home page's Templates button is Demo. The live demo is on the home page. Steps 1 to 4 are done (2026-12-22): every block is in the registry and on `/blocks`, and all ten templates are gone, their addresses redirected. What is left of step 6 is moving the demo's shell out of `website/src/components/templates/`.
 
 Each step ships on its own, and the site is whole after every one.
 
@@ -119,7 +117,7 @@ Each step ships on its own, and the site is whole after every one.
 4. **Convert the five.** List first, since it is the biggest gap, then Calendar, Roadmap, Chat, Analytics (after the demo is on the home page).
 5. **The demo's landing page.** `/demo` becomes the landing page and the Dashboard moves. It needs none of the steps above except the links to blocks, so it can go first. The home page's demo goes with it, or before it: it links to `/demo`, which works either way.
 6. **Close Templates.** Move the demo's code out of it, retire the last three, switch the header, the playground and the README, and replace the `new-template` skill with `new-block`.
-7. **The demo takes blocks.** Settings, Calendar, Sign in and Fernwork Studio's Timesheet arrive as blocks and are wired one at a time through `new-demo-page`. Each is a worked example of start to finished. Each also appears on the landing page. This is the demo's roadmap, not part of the clean-up.
+7. **The demo takes blocks.** Settings, Calendar and Sign in arrive as blocks and are wired one at a time through `new-demo-page`. Each is a worked example of start to finished. Each also appears on the landing page. This is the demo's roadmap, not part of the clean-up.
 
 Steps 1, 3 and 4 change the package, so they need a release. Steps 2, 5 and 6 are the site's.
 
@@ -157,6 +155,5 @@ By the standing rule, none of this holds back a ship.
 3. **Mobile dashboard.** Recommended: retire. The cost is the only full screen in the iOS style; the alternative is a small mobile app block later.
 4. **Chat home.** Settled 2026-12-22: it becomes the Chat block.
 5. **The home page.** Settled 2026-12-22: the demo itself, live, played by a script.
-6. **Fernwork Studio.** On its way out (owner, 2026-12-22): it stays at `/demo/studio`, unlisted, as a reference to build from until the owner says to delete it. Nothing new is added to it. **Its Timesheet page is one to keep:** it comes into the Rift demo when the owner is ready, not in this change. "The demo" means the Rift demo.
-7. **Demo in the header.** Recommended: in the row, not a second button beside Get started.
-8. **When.** Before the post, all of it.
+6. **Demo in the header.** Recommended: in the row, not a second button beside Get started.
+7. **When.** Before the post, all of it.

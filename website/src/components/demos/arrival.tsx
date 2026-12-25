@@ -14,7 +14,7 @@
  * placeholder. `Arrives` is one part: it is handed whether to draw itself
  * loading. No time is added beyond the stagger, and nothing replays once a part is in:
  * a filter, a sort or an edit changes it in place. Outside a PageArrival (the
- * record panel, Fernwork Studio, the merchant board) a part is simply there.
+ * record panel) a part is simply there.
  *
  * The motion is arrival.module.css.
  */

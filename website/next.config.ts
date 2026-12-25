@@ -115,6 +115,8 @@ const nextConfig: NextConfig = {
       { source: "/docs/blocks/docs-index", destination: "/blocks/docs/preview/docs", permanent: true },
       { source: "/docs/blocks/:name(permissions|activity|shader-scene)", destination: "/blocks/:name/preview", permanent: true },
       { source: "/docs/blocks/:name", destination: "/blocks/:name", permanent: true },
+      // The studio demo was taken down; its pages and records go to the demo that stays.
+      { source: "/demo/studio/:path*", destination: "/demo", permanent: true },
       // The templates became the blocks: the index goes to theirs.
       { source: "/templates", destination: "/blocks", permanent: true },
       // Each template went to the block that replaced it, and the ones with none

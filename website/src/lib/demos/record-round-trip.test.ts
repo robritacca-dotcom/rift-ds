@@ -8,7 +8,7 @@ import { DIRECT_SALES_ID, CATALOGUE_KINDS, UNLISTED, catalogueIds, catalogueReco
 import { moneyBehind } from "./rift-money";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, type RecordActionId } from "./rift-record-actions";
 import { readStore } from "./store";
-import { allowEverything, setPermission } from "./studio/testing";
+import { allowEverything, setPermission } from "./testing";
 
 /*
  * Every action on a product, customer, storefront or account through the MCP

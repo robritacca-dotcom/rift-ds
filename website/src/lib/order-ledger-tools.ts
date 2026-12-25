@@ -1,6 +1,6 @@
 /**
  * The model's tools over the order ledger, shared by the table command's route
- * and the merchant sales chat so the two can never disagree about the data. They
+ * and the Rift demo's chat so the two can never disagree about the data. They
  * run on the server over the same rows the browser shows (the seeded ledger with the visit's edits laid on it), take only real
  * columns and return only what the rows hold. Nothing here writes anything.
  */
@@ -242,7 +242,7 @@ ${COLUMNS.map((col) =>
   }
 
   /** What stops a table change being applied. */
-  /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, Larkspur, the table command, an agent's demo_show). */
+  /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, the table command, an agent's demo_show). */
   function viewProblems(view: TableChange) {
     const problems = filterProblems(view.filters ?? []);
     for (const key of [...(view.sorts ?? []).map((sort) => sort.key), ...(view.visibleColumns ?? []), ...(view.pinnedColumns ?? []), ...(view.grouping ?? [])]) {
@@ -325,7 +325,7 @@ export const VIEW_SCHEMA = ledgerTools.VIEW_SCHEMA;
 export const ledgerColumnsForAgents = ledgerTools.columnsForAgents;
 /** The ledger's columns as the system prompts list them. */
 export const LEDGER_COLUMNS_TEXT = ledgerTools.COLUMNS_TEXT.split("\n").filter((line) => !line.startsWith("storefront |")).join("\n");
-/** The one column left out of them: storefronts are the Rift demo's alone, so the merchant template's assistant and table command never offer one. */
+/** The one column left out of them: only the Rift demo's table shows storefronts, so the table command on the labs bench never offers one. */
 export const STOREFRONT_COLUMN_TEXT = ledgerTools.COLUMNS_TEXT.split("\n").find((line) => line.startsWith("storefront |"))!;
 /** A tool or schema over the ledger with that column gone from every list a model picks from, for a page that never shows it. */
 export const withoutStorefront = <T,>(schema: T): T =>

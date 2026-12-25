@@ -8,8 +8,6 @@
     { "name": "a customer open", "route": "/demo/customers", "steps": [{ "click": "main tbody a[href*=\"/demo/customers/\"]" }] },
     { "name": "a customer and the chat open", "route": "/demo/customers", "minWidth": 1440, "steps": [{ "button": "Agent" }, { "click": "main tbody a[href*=\"/demo/customers/\"]" }] },
     { "name": "the chat open", "route": "/demo/dashboard", "steps": [{ "button": "Agent" }] },
-    { "name": "the bell open", "route": "/demo/dashboard", "floats": true, "steps": [{ "button": "Activity" }] },
-    { "name": "an invoice open", "route": "/demo/studio/invoices", "steps": [{ "click": "main tbody a[href*=\"/demo/studio/invoices/\"]" }] },
-    { "name": "an invoice and the chat open", "route": "/demo/studio/invoices", "minWidth": 1440, "steps": [{ "button": "Agent" }, { "click": "main tbody a[href*=\"/demo/studio/invoices/\"]" }] }
+    { "name": "the bell open", "route": "/demo/dashboard", "floats": true, "steps": [{ "button": "Activity" }] }
   ]
 }

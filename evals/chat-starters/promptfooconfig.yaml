@@ -1,8 +1,8 @@
-# Starter-chip eval for the merchant sales assistant. Runs against the real
+# Starter-chip eval for the Rift demo's assistant. Runs against the real
 # route (/api/merchant-chat/starters), never the raw Anthropic API: the thing
 # under test is the prompt, the focus rebuilt from the ledger, and the chip
 # parser together. See README.md in this directory for how to run and read it.
-description: merchant sales starters through /api/merchant-chat/starters
+description: the Rift demo's starters through /api/merchant-chat/starters
 
 prompts:
   - '{{description}}'

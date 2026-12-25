@@ -32,14 +32,14 @@
  * And every button on a chat card is something the reader says (design.md, "The
  * action cycle", step 1). In the files that draw the demos' chat cards (CARDS
  * below), a pressable element in the foot of an ActionCard, a MessageCard or a
- * ChatReceipt is a `CardAction` (templates/MerchantSales/cardPress.tsx), which
+ * ChatReceipt is a `CardAction` (components/demos/orders/cardPress.tsx), which
  * sends the press as the reader's message, or says how it is said:
  * `/* says: once it is named *\/`.
  *
  * Not looked at: `onOpenChange` and `onClose`, and a button whose whole
  * handler is one of them (closing what an opener opened); handlers passed to
  * the demo's own components, which are read where they land on a control; and
- * the chat's own cards (templates/MerchantSales), which are the assistant's.
+ * the chat's own cards (components/demos/orders), which are the assistant's.
  * It reads source, so it cannot see that a control registered under an id
  * does what the press does: the demo evals and a review hold that.
  *
@@ -53,9 +53,12 @@ import { finish } from './lib/report.mjs';
 const isSource = (name) => /\.tsx$/.test(name) && !/\.(stories|test)\.tsx$/.test(name);
 const site = (...parts) => fromRoot('website', 'src', ...parts);
 
-/** The Rift demo: its components, its pages, and the site pieces only it and the playground draw. Fernwork Studio is a second demo, frozen as it is. */
+/* The chat and its cards over the orders: the assistant's own, so only the rule for a card's buttons reads them. */
+const CHAT_CARDS = /[\\/]demos[\\/]orders[\\/]/;
+
+/** The Rift demo: its components, its pages, and the site pieces only it and the playground draw. */
 const SCOPE = [site('components', 'demos'), site('app', 'demo', '(rift)'), site('components', 'ThemeSource')];
-const files = SCOPE.flatMap((folder) => walk(folder, isSource)).filter((file) => !/[\\/]demos[\\/]studio[\\/]/.test(file));
+const files = SCOPE.flatMap((folder) => walk(folder, isSource)).filter((file) => !CHAT_CARDS.test(file));
 
 const HANDLER = /^(onClick|onChange|onSubmit|onDrop|on(?!Open)[A-Z]\w*Change|onSelect|onConfirm|onPick|onRemove|onOpen)$/;
 const CLOSES = /^(\(\) => )?(onClose|close)(\(\))?$|^\(\) => set[A-Z]\w*\((false|null)\)$/;
@@ -155,7 +158,7 @@ for (const file of files) {
 }
 
 /* The chat's cards: whatever is pressed in a card's foot, written there or in a constant the foot shows. */
-const CARDS = [...walk(site('components', 'demos'), isSource), ...walk(site('components', 'templates', 'MerchantSales'), isSource)].filter((file) => /<(ActionCard|MessageCard|ChatReceipt)\b/.test(read(file)));
+const CARDS = walk(site('components', 'demos'), isSource).filter((file) => /<(ActionCard|MessageCard|ChatReceipt)\b/.test(read(file)));
 const CARD = /^(ActionCard|MessageCard|ChatReceipt)$/;
 const SAYS = /\/\*\s*says:\s*([^*]{12,}?)\s*\*\//;
 let cardPresses = 0;
@@ -175,7 +178,7 @@ for (const file of CARDS) {
       const tag = node.tagName.getText();
       if (tag === 'CardAction') cardPresses += 1;
       else if (node.attributes.properties.some((one) => ts.isJsxAttribute(one) && (HANDLER.test(one.name.getText()) || one.name.getText() === 'href')) && !SAYS.test(node.getText()))
-        errors.push(`${display(file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: <${tag}> on a chat card is pressed without a word: every press on a card is the reader's own message. Draw it with CardAction (templates/MerchantSales/cardPress.tsx), or say how it is said: /* says: <how> */.`);
+        errors.push(`${display(file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: <${tag}> on a chat card is pressed without a word: every press on a card is the reader's own message. Draw it with CardAction (components/demos/orders/cardPress.tsx), or say how it is said: /* says: <how> */.`);
     }
     if (ts.isIdentifier(node) && constants.has(node.text) && !ts.isJsxAttribute(node.parent)) constants.get(node.text).forEach((made) => (ts.isArrowFunction(made) ? null : foot(made)));
     ts.forEachChild(node, foot);

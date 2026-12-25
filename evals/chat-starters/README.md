@@ -1,6 +1,6 @@
 # Starter-chip eval
 
-The eval for the merchant sales assistant's generated welcome chips: the
+The eval for the Rift demo assistant's generated welcome chips: the
 questions `/api/merchant-chat/starters` writes when a reader highlights
 something or ticks rows. It runs every kind of focus the page can send (a
 KPI figure, a table cell of each kind of column, one record, a set, a

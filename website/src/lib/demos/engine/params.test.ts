@@ -11,7 +11,6 @@ import { currentValues, replayRecords, type RecordModel } from "./records";
 import { subtractDecimal } from "rift-ds/format";
 import { DEMOS } from "@/data/demos";
 import { RIFT_ACTIONS } from "@/lib/order-actions";
-import { STUDIO_ACTIONS } from "../studio/actions";
 import { REPORT_NAME } from "../report-settings";
 
 /* Record a payment: an amount up to the invoice's balance, a date, and a method from a list. */
@@ -57,8 +56,8 @@ describe("what a demo keeps of a person's own words", () => {
   });
 
   it("is a report's name, who a customer is, what a product is, and the business's own choices, and nothing else", () => {
-    expect(DEMOS.map(({ id }) => id).sort()).toEqual(["rift", "studio"]);
-    const typed = [...Object.entries(RIFT_ACTIONS), ...Object.entries(STUDIO_ACTIONS)].flatMap(([id, { params }]) =>
+    expect(DEMOS.map(({ id }) => id)).toEqual(["rift"]);
+    const typed = Object.entries(RIFT_ACTIONS).flatMap(([id, { params }]) =>
       Object.entries((params ?? {}) as ParamSpec).flatMap(([name, kind]) => [[name, kind] as const, ...(kind.kind === "lines" ? Object.entries(kind.fields) : [])]).filter(([, kind]) => kind.kind === "text" || (kind.kind === "choice" && kind.other)).map(([name]) => `${id}.${name}`),
     );
     const who = ["contact", "email", "name", "phone"];

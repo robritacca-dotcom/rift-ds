@@ -28,7 +28,7 @@ import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
 import { MOTION_SUGGESTIONS_THINK_MS } from "rift-ds/tokens/motion";
 import BrandMark from "@/components/BrandMark/BrandMark";
-import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/templates/MerchantSales/MerchantChat";
+import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/demos/orders/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";

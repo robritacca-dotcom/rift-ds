@@ -1,6 +1,6 @@
 /**
  * POST /api/merchant-chat/starters: the welcome chips for whatever the reader
- * has put in front of the merchant sales assistant, as the package's starters
+ * has put in front of the Rift demo's assistant, as the package's starters
  * handler configured for this one page. The body is `{ context }`, the same
  * string the chat sends, rebuilt the same way (lib/merchant-chat-context.ts):
  * `describe` turns it into what the reader pointed at, looked up in the ledger,
@@ -21,29 +21,20 @@ import { guardrails } from "../../chat/guardrails";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const demoIn = (context: unknown) => {
+const focusIn = (context: unknown) => {
   const sanitised = sanitiseTableContext(context);
-  return sanitised ? (JSON.parse(sanitised) as { demo: string | null; page: string | null; focus: Record<string, unknown> | null }) : null;
+  return sanitised ? (JSON.parse(sanitised) as { focus: Record<string, unknown> | null }).focus : null;
 };
 
-/* One handler for the orders and one for Fernwork Studio, alike but for what the page as a whole says. */
-const handlerFor = (page: string, where?: string) => createStartersHandler({
+export const POST = createStartersHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
   model: FOLLOWUP_MODEL,
   /* What the page as a whole says, so a chip can name its period without the prompt naming one. */
-  page,
+  page: `The page reports October 2026 against September 2026. Its figures: ${MERCHANT_KPIS.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta})`).join(", ")}.`,
   describe: (context) => {
-    const focus = demoIn(context)?.focus;
-    return focus ? focusLine(focus, where) : null;
+    const focus = focusIn(context);
+    return focus ? focusLine(focus) : null;
   },
   guardrails,
 });
-
-const orders = handlerFor(`The page reports October 2026 against September 2026. Its figures: ${MERCHANT_KPIS.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta})`).join(", ")}.`);
-const studio = handlerFor("The page is in a design studio's back office: its clients, projects, time, estimates, invoices, payments and expenses.", "a page of the studio's back office");
-
-export async function POST(request: Request): Promise<Response> {
-  const body = (await request.clone().json().catch(() => null)) as { context?: unknown } | null;
-  return demoIn(body?.context)?.demo === "studio" ? studio(request) : orders(request);
-}

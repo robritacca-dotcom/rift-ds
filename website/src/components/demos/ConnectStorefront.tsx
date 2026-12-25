@@ -22,7 +22,7 @@ import { SelectionCard } from "rift-ds/components/SelectionCard/SelectionCard";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Text } from "rift-ds/components/Text/Text";
 import BrandMark from "@/components/BrandMark/BrandMark";
-import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
+import { useOrderEdits } from "@/components/demos/orders/orderEdits";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { catalogueRecord, fieldText } from "@/lib/demos/rift-catalogue";
 import { paramsNow } from "@/lib/demos/rift-record-actions";

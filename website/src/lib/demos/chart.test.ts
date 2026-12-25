@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { MODEL_TABLE_IDS, modelTable } from "@/lib/model-tables";
 import { chartToolSchema, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { withStudioEvents } from "@/lib/demos/studio/current";
 import { orderFigures } from "./rollups";
 import { CHART_ASK_KEYS, CHART_KIND_IDS, CHART_KINDS, CHART_TOOL_DESCRIPTION, chartFacts, type ChartAsk, type ChartKind } from "./engine/chart";
 
@@ -58,14 +57,11 @@ describe("a chart drawn on the fly", () => {
     expect(chartFacts(plan).drawn).toBe(kind);
   });
 
-  /* The activity log is empty until something changes. */
-  it.each(MODEL_TABLE_IDS.filter((id) => id !== "activity"))("%s can be charted by one of its own columns", (id) => {
-    withStudioEvents([], () => {
-      const column = modelTable(id).columns.find((col) => "groupable" in col && col.groupable) ?? modelTable(id).columns[0];
-      const plan = drawn({ measures: [count], group_by: column.key }, id);
-      expect(plan.spec.rows.table).toBe(id);
-      expect(plan.spec.rows.count).toBeGreaterThan(0);
-    });
+  it.each(MODEL_TABLE_IDS)("%s can be charted by one of its own columns", (id) => {
+    const column = modelTable(id).columns.find((col) => "groupable" in col && col.groupable) ?? modelTable(id).columns[0];
+    const plan = drawn({ measures: [count], group_by: column.key }, id);
+    expect(plan.spec.rows.table).toBe(id);
+    expect(plan.spec.rows.count).toBeGreaterThan(0);
   });
 
   it("agrees with the query tools, bar for bar", () => {
@@ -229,15 +225,9 @@ describe("a chart drawn on the fly", () => {
     expect(chartFacts(drawn({ group_by: "category" })).counted).not.toContain("Cancelled");
   });
 
-  it("runs a funnel that only narrows, and writes time in hours", () => {
+  it("runs a funnel that only narrows", () => {
     const values = drawn({ kind: "funnel", ...EXAMPLES.funnel }).spec.data.map((row) => Number(row.s0));
     expect(values).toEqual([...values].sort((a, b) => b - a));
-    withStudioEvents([], () => {
-      const { spec, total } = drawn({ measures: [{ metric: "sum", column: "total" }], group_by: "person" }, "timesheet");
-      const minutes = modelTable("timesheet").rows().reduce((sum, row) => sum + Number(row.values.total), 0);
-      expect(spec.series[0].label).toBe("Hours");
-      expect(total!.now).toBeCloseTo(minutes / 60, 1);
-    });
   });
 
   it("refuses what a kind cannot draw, with what to ask instead", () => {

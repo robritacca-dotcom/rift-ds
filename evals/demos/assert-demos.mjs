@@ -1,13 +1,13 @@
 /**
  * The demo assistant's answers held to each case's `expect`: everything the
- * merchant eval checks (../merchant-chat/assert-merchant.mjs), plus `about`, the
+ * order cases check (./assert-orders.mjs), plus `about`, the
  * manifest's own words for the thing asked about; `cardKind`, a card of that kind
  * (with `cardAction`, proposing that action); `noCardKind`, no card of that kind;
  * and `opens`, the page that card points the reader to. The answer must share at least
  * a third of their content words, so an explanation is drawn from the manifest
  * and not made up. A refusal or a question card fails it before that.
  */
-import assertMerchant from '../merchant-chat/assert-merchant.mjs';
+import assertOrders from './assert-orders.mjs';
 
 /*
  * Nothing made up: every value a change to a record carries is one the reader
@@ -32,10 +32,10 @@ function madeUp(cards, said, works = []) {
 const words = (text) => new Set(String(text).toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? []);
 
 export default function assertDemos(output, context) {
-  const merchant = assertMerchant(output, context);
+  const orders = assertOrders(output, context);
   const { cards, questions = [] } = JSON.parse(String(output));
   const expect = context.vars.expect ?? {};
-  const problems = merchant.pass ? [] : [merchant.reason];
+  const problems = orders.pass ? [] : [orders.reason];
   /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none), the last one when a reply moves twice, since that is where the reader ends. */
   if (expect.cardKind && !cards.some((card) => card.kind === expect.cardKind)) problems.push(`no ${expect.cardKind} card`);
   /* cardAction: that card proposes this action. noCardKind: no card of this kind at all (a refused or skipped change proposes nothing). */
@@ -97,7 +97,7 @@ export default function assertDemos(output, context) {
     const right = drawn.some((card) => new RegExp(`^(${expect.chart})$`).test(card.chart) && (!expect.charted || card.charted === expect.charted));
     if (!right) problems.push(`no ${expect.chart} chart of ${expect.charted ?? 'any table'}: ${drawn.map((card) => `${card.chart} of ${card.charted}`).join(', ') || 'none drawn'}`);
   }
-  const result = problems.length ? { pass: false, score: 0, reason: problems.join('; ') } : merchant;
+  const result = problems.length ? { pass: false, score: 0, reason: problems.join('; ') } : orders;
   const about = expect.about;
   if (!about) return result;
   const { text } = JSON.parse(String(output));

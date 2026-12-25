@@ -149,7 +149,7 @@ Before you call a part done, answer these:
 
 How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the copy projects are given.
 
-**Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. What our own assistant must do and never do, and what its evals expect, is `spec.md`. Fernwork Studio, the second demo, also reads `plans/studio-demo.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
+**Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. What our own assistant must do and never do, and what its evals expect, is `spec.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
 
 ### What holds each rule
 
@@ -160,14 +160,14 @@ How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the
 | 4, one permission | `nextActionStep` in `src/chat/permissions.ts`, the one place that decides, and its tests |
 | 5, every press on a card is said | `scripts/validate-demo-reach.mjs`, which refuses a card button that sends no message |
 | 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
-| 7 and 8, where the person is, and asking | `npm run eval:demos` and `npm run eval:merchant` |
+| 7 and 8, where the person is, and asking | `npm run eval:demos` |
 | 8, asking only for what an action takes | `website/src/lib/demos/record-questions.test.ts` |
 | 9, no written figures | `website/src/lib/demos/chart.test.ts` |
 | 10, what comes in is data | `website/src/lib/demos/engine/params.test.ts`, which fails a new typed field |
 | 11, nothing for show | the manifest, which refuses a page with no route and a control with no action |
 | 12, the build holds them | `scripts/chain-selftest.mjs`, which breaks each check on purpose |
 
-The Rift demo and Fernwork Studio share one set of capabilities. An action is a row of the catalogue, a table is a row of `website/src/lib/demos/tables.ts`, and a control is registered by what draws it. The demo tools change only fictional records, call no model and keep a store for a day after its last use. The privacy page says what is kept, so the two change together.
+Rift AI and an agent over MCP share one set of capabilities. An action is a row of the catalogue, a table is a row of `website/src/lib/demos/tables.ts`, and a control is registered by what draws it. The demo tools change only fictional records, call no model and keep a store for a day after its last use. The privacy page says what is kept, so the two change together.
 
 ### The demo's screens
 
@@ -176,7 +176,7 @@ The Rift demo and Fernwork Studio share one set of capabilities. An action is a 
 3. **The main thing takes the room.** Figures above it are a choice, not furniture.
 4. **People are sample portraits or initials**, from `website/src/lib/attachment-demo.ts`. Never a real person.
 5. **The column is contained,** unless the main thing is a map or a stage that needs the full width.
-6. **The product mark is the plain disc,** `ProductMark` in `website/src/components/templates/`. The site's own mark never stands in for a product's. A real provider shown as data wears its own mark through `PublisherMarks`, and an invented bank one from `InstitutionMarks`.
+6. **The product mark is the plain disc,** `ProductMark` in `website/src/components/templates/`. The site's own mark never stands in for a product's. A real provider shown as data wears its own mark, and an invented bank one from `InstitutionMarks`.
 7. **The assistant is the library's ChatLauncher,** over a scripted conversation or a live one. It is never drawn again for a screen.
 8. **In a phone preview a screen can wear an app's frame,** from `AppFrame`. The demo's own preview does not: it shows the page a phone really gets.
 9. **One shell, the library's.** Every screen with a sidebar is laid out by `TemplateShell`, which is AppLayout. A gap found here is fixed there. The visitor's choices of theme, mode, layout, density and width are on every screen at every width: in the rail, or on the Rift demo in its Settings pages and its top bar.

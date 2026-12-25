@@ -17,7 +17,7 @@ import { ThemeToggle } from "rift-ds/components/ThemeToggle/ThemeToggle";
 import { ToolCall } from "rift-ds/components/ToolCall/ToolCall";
 import { UsageCard } from "rift-ds/components/UsageCard/UsageCard";
 import { HiddenBackground } from "@/components/BlurBackground/BlurBackground";
-import { ChatReceipt } from "@/components/templates/MerchantSales/ChatReceipt";
+import { ChatReceipt } from "@/components/demos/orders/ChatReceipt";
 import styles from "./ChatCardsBench.module.css";
 
 /* All content here is fictional set dressing. */
@@ -572,12 +572,12 @@ const SITE_KINDS = [
   { chat: "Site chat", kind: "feedback-draft", card: "ActionCard (Send and Cancel)" },
   { chat: "Site chat and every ChatWidget", kind: "a question the reply ends in", card: "QuestionCard, then QuestionSummary" },
   { chat: "Site chat and every ChatWidget", kind: "artifact", card: "ArtifactCard" },
-  { chat: "Merchant sales and Rift AI", kind: "order-action", card: "ActionCard" },
-  { chat: "Merchant sales and Rift AI", kind: "order-sequence", card: "ActionCard, one step per action" },
-  { chat: "Merchant sales and Rift AI", kind: "order-record", card: "ActionCard, as a record" },
-  { chat: "Merchant sales and Rift AI", kind: "action-readout", card: "ActionReadout" },
-  { chat: "Merchant sales and Rift AI", kind: "table-view, open-page", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
-  { chat: "Merchant sales and Rift AI", kind: "a confirmed change on another page", card: "ActionCard, then a ChatReceipt to that page" },
+  { chat: "Rift AI", kind: "order-action", card: "ActionCard" },
+  { chat: "Rift AI", kind: "order-sequence", card: "ActionCard, one step per action" },
+  { chat: "Rift AI", kind: "order-record", card: "ActionCard, as a record" },
+  { chat: "Rift AI", kind: "action-readout", card: "ActionReadout" },
+  { chat: "Rift AI", kind: "table-view, open-page", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
+  { chat: "Rift AI", kind: "a confirmed change on another page", card: "ActionCard, then a ChatReceipt to that page" },
   { chat: "Chat demo (rift-ds/chat/demo)", kind: "product-card, sources, diff, plan, tool-call, interrupt, chart, stack", card: "MessageCard, SourceChip rows, CodeDiff, AgentPlan, ToolCall, InterruptCard, a chart in a MessageCard, several cards in a column" },
 ];
 

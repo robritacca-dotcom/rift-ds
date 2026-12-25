@@ -13,7 +13,7 @@
  */
 
 import { demoById, type Demo, type DemoRole } from "@/data/demos";
-import { DEFAULT_ACTOR, isNarrower, narrow, sanitiseActor, type Actor, type ActorSettings, type AppAccess } from "./engine/permissions";
+import { DEFAULT_ACTOR, isNarrower, narrow, type Actor, type ActorSettings, type AppAccess } from "./engine/permissions";
 
 export interface AccessSettings {
   role: string;
@@ -39,13 +39,3 @@ export function accessOf(demoId: string, settings: AccessSettings | undefined, w
 /** Whether the agent has less than the page's assistant, which would then answer it with more than it may see, or do for it what it may not. */
 export const agentSeesLess = (demoId: string, settings: AccessSettings | undefined) =>
   isNarrower(accessOf(demoId, settings, "agent"), accessOf(demoId, settings, "assistant")) || (actorSettings(settings, "agent").block ?? []).some((key) => !actorSettings(settings, "assistant").block?.includes(key));
-
-/** Settings as a page sent them, rebuilt from the demo's own roles, features and actions. */
-export function sanitiseSettings(demo: Demo, actions: readonly string[], value: unknown): AccessSettings {
-  const sent = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
-  return {
-    role: demo.roles.some((role) => role.id === sent.role) ? (sent.role as string) : demo.roles[0].id,
-    assistant: sanitiseActor(sent.assistant, demo.features, actions),
-    agent: sanitiseActor(sent.agent, demo.features, actions),
-  };
-}

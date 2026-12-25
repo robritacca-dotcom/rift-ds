@@ -1,5 +1,5 @@
 /**
- * What the merchant sales assistant is told about the page, rebuilt from what
+ * What the Rift demo's assistant is told about the page, rebuilt from what
  * the browser sends: the orders table's setup and the reader's focus (the
  * orders they ticked, or the text they highlighted and its source). Nothing the
  * browser says is taken as given: columns must be real, orders are looked up in
@@ -16,18 +16,15 @@ import { DEMO_TABLES, DRAWN_TABLE_IDS } from "@/lib/demos/tables";
 import { sanitiseControls } from "@/lib/demos/controls";
 import { COLUMN_KEYS, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_KPIS, chartFacts, computeCharts, computeKpis } from "@/data/merchant-sales";
-import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTION_IDS, isRiftAction, planAction, skippedText, withEdit, type RiftActionId } from "./order-actions";
+import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTION_IDS, isRiftAction, planAction, skippedText, withEdit } from "./order-actions";
 import { kindOfId } from "./demos/rift-catalogue";
 import { currentLedgerEdits, currentRows } from "./order-ledger-tools";
 import { DEMOS, allDemoPages, demoById, type Demo } from "@/data/demos";
 import { sectionPeriod, statsDatesOf, storefrontOf, type Controls } from "@/lib/demos/rift-reading";
 import { pageFigure, salesDates, sectionOfFigure, statsPeriod } from "@/lib/demos/rollups";
 import { inMoneyYear, moneyBehind, spendingByCategory, spendingByMonth, type Movement } from "@/lib/demos/rift-money";
-import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
-import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
 import { sanitiseActivity } from "@/lib/demos/activity-context";
 import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordId, riftRecordName, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
-import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
 /* Sized for the page's edits, which ride the same string: every other field is cut to length on its own below. */
 const MAX_CONTEXT_CHARS = 2_000_000;
@@ -216,7 +213,7 @@ export function alsoLine(also: Record<string, unknown>[] | null | undefined): st
 }
 
 /** The focus in a sentence the model reads before anything else in the request, with its data after it. */
-export function focusLine(focus: Record<string, unknown> | null, where = "the merchant sales page", first = false): string {
+export function focusLine(focus: Record<string, unknown> | null, where = "the page", first = false): string {
   if (!focus) return "None: the reader is looking at the page as a whole.";
   if (focus.kind === "orders") {
     if (focus.allMatching) return `The reader ticked every order matching the table's current filters and search (${focus.count}). "These" means those orders.`;
@@ -270,53 +267,26 @@ function sanitiseChanges(value: unknown) {
 }
 
 /* Set only on the message a card's Confirm sends; a typed "yes" has none. */
-/* Fernwork Studio's records, by their ids' shape: one a visit made is named the same way. */
-const isStudioRecordId = (value: unknown): value is string => studioPageOf(value) !== undefined;
-const MAX_STUDIO_COUNT = 1_000;
+/* The demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets. */
+const isRecordId = (value: unknown): value is string => isOrderId(value) || (typeof value === "string" && kindOfId(value) !== undefined);
 
-/* Each demo's actions and record ids, for the marks a card's Confirm, Undo or Dismiss sets: the orders' everywhere but the studio. */
-const marksOf = (demo: string | undefined) =>
-  demo === "rift"
-    ? { actions: RIFT_ACTION_IDS as readonly string[], isId: (value: unknown): value is string => isOrderId(value) || (typeof value === "string" && kindOfId(value) !== undefined), maxCount: ROW_COUNT }
-    : demo === "studio"
-    ? { actions: STUDIO_ACTION_IDS as readonly string[], isId: isStudioRecordId, maxCount: MAX_STUDIO_COUNT }
-    : { actions: ORDER_ACTION_IDS as readonly string[], isId: isOrderId, maxCount: ROW_COUNT };
-
-const sanitiseConfirmation = (value: unknown, demo?: string) => {
-  const { actions, isId, maxCount } = marksOf(demo);
-  return checkConfirmation(value, { actions, isId, maxCount, maxIds: MAX_FOCUS_IDS });
-};
+const sanitiseConfirmation = (value: unknown) => checkConfirmation(value, { actions: RIFT_ACTION_IDS, isId: isRecordId, maxCount: ROW_COUNT, maxIds: MAX_FOCUS_IDS });
 
 /* Set only on the message a card's Undo or Dismiss sends; typed words have none. */
-function sanitiseUndo(value: unknown, demo?: string) {
-  const { actions, maxCount } = marksOf(demo);
+function sanitiseUndo(value: unknown) {
   const { action, count, dismissed } = (value ?? {}) as Record<string, unknown>;
-  if (typeof action !== "string" || !actions.includes(action) || typeof count !== "number" || count < 1 || count > maxCount) return null;
-  return { action: action as RiftActionId, count: Math.floor(count), dismissed: dismissed === true };
+  if (!isRiftAction(action) || typeof count !== "number" || count < 1 || count > ROW_COUNT) return null;
+  return { action, count: Math.floor(count), dismissed: dismissed === true };
 }
 
 const MAX_PRESSED = 400;
 export const sanitisePressed = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.replace(/\s+/g, " ").trim().slice(0, MAX_PRESSED) : null);
 
-/* The rows the reader ticked on a studio table: the table from the studio's own, the ids of the records it holds. */
-function sanitiseTicked(value: unknown, demo: string | undefined) {
-  if (demo !== "studio") return null;
-  const { table, ids } = (value ?? {}) as Record<string, unknown>;
-  if (typeof table !== "string" || !(STUDIO_TABLE_IDS as readonly string[]).includes(table) || !Array.isArray(ids)) return null;
-  const clean = [...new Set(ids.filter((id): id is string => typeof id === "string" && /^[A-Z]{2,4}-\d{2,5}$/.test(id)))].slice(0, MAX_FOCUS_IDS);
-  return clean.length ? { table, ids: clean } : null;
-}
-
-/* The record the reader has open, in the panel or on its own page, for a demo with record pages: its kind from a closed list and an id of that kind's shape. */
-function sanitiseRecord(value: unknown, demo: string | undefined) {
+/* The record the reader has open, in the panel or on its own page, its kind from a closed list and an id of that kind's shape. */
+function sanitiseRecord(value: unknown) {
   const { kind, id } = (value ?? {}) as Record<string, unknown>;
-  if (demo === "rift") {
-    const rift = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === kind);
-    return rift && typeof id === "string" && riftRecordName(rift, id) ? { kind, id } : null;
-  }
-  if (demo !== "studio") return null;
-  const page = studioPageOf(id);
-  return page && STUDIO_RECORD_KINDS[page].noun === kind ? { kind, id: id as string } : null;
+  const page = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === kind);
+  return page && typeof id === "string" && riftRecordName(page, id) ? { kind, id } : null;
 }
 
 /**
@@ -340,23 +310,15 @@ export function nextStepsLine(ids: string[], made: readonly string[] = []): stri
 }
 
 /** The table's setup and the reader's focus as the browser sent them, rebuilt from known fields: they land in the prompt. */
-/** The names the merchant assistant answers to: the template's, and the Rift demo's. A closed list, so a page can only pick one. */
-export const MERCHANT_ASSISTANT_NAMES = ["Larkspur AI", "Rift AI"] as const;
-export type MerchantAssistantName = (typeof MERCHANT_ASSISTANT_NAMES)[number];
-const isAssistantName = (value: unknown): value is MerchantAssistantName =>
-  typeof value === "string" && (MERCHANT_ASSISTANT_NAMES as readonly string[]).includes(value);
+/** The assistant's name, in every demo. */
+const ASSISTANT = "Rift AI";
 
-/**
- * The demo the chat speaks in: one the registry lists, named by the page, or the
- * Rift demo for its assistant when a page names none. The template (Larkspur AI)
- * is in no demo. A closed list, so a page can only name a demo that exists.
- */
-const demoOf = (view: Record<string, unknown>, assistant: MerchantAssistantName): Demo | null =>
-  (typeof view.demo === "string" ? (DEMOS.find((demo) => demo.id === view.demo) ?? null) : null) ?? (assistant === "Rift AI" ? (demoById("rift") ?? null) : null);
+/** The demo the chat speaks in: one the registry lists, named by the page, or the Rift demo when a page names none. A closed list, so a page can only name a demo that exists. */
+const demoOf = (view: Record<string, unknown>): Demo => DEMOS.find((demo) => demo.id === view.demo) ?? demoById("rift")!;
 
 /** The pages a reader can be on when the chat speaks, and the parts a page can report as on screen (lib/demos/engine/context.tsx): the demo's own, from its registry. Closed lists. */
-const pageTitlesOf = (demo: Demo | null) => new Set(demo ? allDemoPages(demo).map((page) => page.title) : []);
-const partIdsOf = (demo: Demo | null) => new Set(demo ? demo.parts.map((part) => part.id) : []);
+const pageTitlesOf = (demo: Demo) => new Set(allDemoPages(demo).map((page) => page.title));
+const partIdsOf = (demo: Demo) => new Set(demo.parts.map((part) => part.id));
 
 /**
  * One table's setup as the page reports it, held to that table's own columns
@@ -385,10 +347,9 @@ function sanitiseSetup(setup: Record<string, unknown>, ownKeys: readonly string[
   };
 }
 
-/* Each demo's drawn tables and their columns, by id: the Rift demo's besides Orders (lib/demos/tables.ts), Fernwork Studio's (lib/demos/studio/tables.ts). */
+/* Each demo's drawn tables and their columns, by id: the Rift demo's besides Orders (lib/demos/tables.ts). */
 const DRAWN_TABLES_BY_DEMO: Record<string, Record<string, readonly string[]>> = {
   rift: Object.fromEntries(DRAWN_TABLE_IDS.map((id) => [id, DEMO_TABLES[id].columns.map((col) => col.key)])),
-  studio: Object.fromEntries(STUDIO_TABLE_IDS.map((id) => [id, STUDIO_TABLES[id].columns.map((col) => col.key)])),
 };
 
 /* The other tables' setups, by id, held to the named demo's own tables. */
@@ -420,16 +381,15 @@ export function sanitiseTableContext(value: unknown): string | null {
     return null;
   }
   if (typeof view !== "object" || view === null) return null;
-  const assistant = isAssistantName(view.assistant) ? view.assistant : MERCHANT_ASSISTANT_NAMES[0];
-  const demo = demoOf(view, assistant);
+  const demo = demoOf(view);
   const pageTitles = pageTitlesOf(demo);
   const partIds = partIdsOf(demo);
   /* With the Sales section on other dates, what its band and charts read is said with the rest of the screen (dashboardText), never as October's. */
   const ownDates = sectionPeriod(sanitiseControls(view.controls))("sales").id === "this-month";
   return JSON.stringify({
-    assistant,
-    /* The demo the chat speaks in, by its registry id; null on the template. */
-    demo: demo?.id ?? null,
+    assistant: ASSISTANT,
+    /* The demo the chat speaks in, by its registry id. */
+    demo: demo.id,
     page: typeof view.page === "string" && pageTitles.has(view.page) ? view.page : null,
     /* The parts on the reader's screen, as the page's components report them; null from a page that does not say. */
     onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && partIds.has(id)))] : null,
@@ -439,29 +399,27 @@ export function sanitiseTableContext(value: unknown): string | null {
     ...sanitiseSetup(view, COLUMN_KEYS),
     density: view.size === "compact" ? "compact" : "default",
     /* The setups of the other tables drawn on screen (lib/demos/tables.ts), each held to its own columns. */
-    tables: sanitiseOtherTables(view.tables, demo?.id ?? "rift"),
-    focus: sanitiseFocus(view.focus, demo?.id, sanitiseControls(view.controls)),
+    tables: sanitiseOtherTables(view.tables, demo.id),
+    focus: sanitiseFocus(view.focus, demo.id, sanitiseControls(view.controls)),
     /* What else is still ticked behind the focus, where the page says (the Rift demo). */
-    ...(Array.isArray(view.also) ? { also: view.also.slice(0, 3).map((entry) => sanitiseFocus(entry, demo?.id)).filter((entry) => entry !== null) } : {}),
+    ...(Array.isArray(view.also) ? { also: view.also.slice(0, 3).map((entry) => sanitiseFocus(entry, demo.id)).filter((entry) => entry !== null) } : {}),
     editedOrders: Object.keys(currentLedgerEdits()).length,
     /* The band as it now reads on the page, once the reader has changed anything: the same function draws it there. */
     kpis: ownDates && Object.keys(currentLedgerEdits()).length ? computeKpis(currentRows()).map(({ label, value, delta }) => ({ label, value, delta })) : null,
     /* The charts as they now read, in the system prompt's own words. */
     charts: ownDates && Object.keys(currentLedgerEdits()).length ? chartFacts(computeCharts(currentRows())) : null,
     changes: sanitiseChanges(view.changes),
-    confirmation: sanitiseConfirmation(view.confirmation, demo?.id),
-    undo: sanitiseUndo(view.undo, demo?.id),
+    confirmation: sanitiseConfirmation(view.confirmation),
+    undo: sanitiseUndo(view.undo),
     /* What a card's press just did on the page (cardPress.tsx), as one line about the reader; typed words have none. */
     pressed: sanitisePressed(view.pressed),
-    /* The record the reader has open (an order, an invoice, a client), so "this invoice" has a referent; null elsewhere. */
-    record: sanitiseRecord(view.record, demo?.id),
+    /* The record the reader has open (an order, a customer, an account), so "this order" has a referent; null elsewhere. */
+    record: sanitiseRecord(view.record),
     /* What a panel beside the page shows when it is no record, by its title; null when none is open. */
     openItem: typeof view.openItem === "string" && view.openItem.trim() ? view.openItem.replace(/\s+/g, " ").trim().slice(0, 160) : null,
     /* The Activity list as the reader sees it (lib/demos/activity-context.ts); null from a page without one. */
-    activity: demo?.id === "rift" ? sanitiseActivity(view.activity) : null,
-    /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */
-    ticked: sanitiseTicked(view.ticked, demo?.id),
-    /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */
+    activity: demo.id === "rift" ? sanitiseActivity(view.activity) : null,
+    /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them. */
     controls: sanitiseControls(view.controls),
     /* When this message was an outside agent's, sent through the chat (lib/demos/agentMessage.ts): the name it gave, held to the shape the MCP allows, and the store's id for it. */
     agentMessage: sanitiseAgentMessage(view.agentMessage),

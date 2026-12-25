@@ -87,16 +87,6 @@ export function sanitiseAccess(value: unknown, features: readonly AppFeature[]):
   return Object.fromEntries(features.map(({ id }) => [id, ACCESS_LEVELS.includes(sent[id] as AccessLevel) ? (sent[id] as AccessLevel) : "blocked"]));
 }
 
-/** Why an action is refused, in words a person or an agent can pass on; null when it is allowed. */
-export function accessRefusal(access: AppAccess, needs: AccessNeeds, features: readonly AppFeature[]): string | null {
-  const label = (id: string) => features.find((feature) => feature.id === id)?.label.toLowerCase() ?? id;
-  const short = Object.entries(needs).filter(([feature, level]) => rank(access[feature]) < rank(level));
-  if (!short.length) return null;
-  const shut = short.filter(([feature]) => !canRead(access, feature)).map(([feature]) => label(feature));
-  const readOnly = short.filter(([feature]) => canRead(access, feature)).map(([feature]) => label(feature));
-  return [shut.length ? `No access to ${shut.join(" or ")}.` : "", readOnly.length ? `Read only access to ${readOnly.join(" and ")}, so this change is not allowed.` : ""].filter(Boolean).join(" ");
-}
-
 /* ------------------------------------------------------------ approval */
 
 /** Who acts for the person: the app's own assistant, or an outside agent over MCP. */

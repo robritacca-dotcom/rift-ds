@@ -1,5 +1,5 @@
 /**
- * The changes a reader can make to the merchant sales orders, defined once for
+ * The changes a reader can make to the demo's orders, defined once for
  * the selection bar and the assistant alike, so "mark these fulfilled" in the
  * chat and the bar's button do the same thing to the same orders. Each action
  * says which orders it applies to, why it skips the rest, and what it writes.
@@ -99,7 +99,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
 
 export const ORDER_ACTION_IDS = Object.keys(ORDER_ACTIONS) as OrderActionId[];
 
-/** Every change the Rift demo can make: an order's, and those on its products, customers and storefronts (lib/demos/rift-record-actions.ts). The merchant template offers the orders' alone. */
+/** Every change the Rift demo can make: an order's, and those on its products, customers and storefronts (lib/demos/rift-record-actions.ts). */
 export type RiftActionId = OrderActionId | RecordActionId;
 export type RiftAction = AppActionRow<Values, OrderEdit> & { id: RiftActionId };
 export const RIFT_ACTIONS: Record<RiftActionId, RiftAction> = { ...ORDER_ACTIONS, ...(RECORD_ACTIONS as unknown as Record<RecordActionId, RiftAction>) };
@@ -225,7 +225,7 @@ export interface AppliedChange {
 /**
  * Makes a planned change to the edits, without touching them: the new edits, and
  * what the change wrote and found, which is all its undo needs. Pure, so the page
- * (components/templates/MerchantSales/orderEdits.tsx) and a server-held store
+ * (components/demos/orders/orderEdits.tsx) and a server-held store
  * (lib/demos) make a change, and undo it, the same way.
  */
 export function applyChange(plan: ActionPlan, valuesOf: (id: string) => Values | undefined, current: OrderEdits): AppliedChange {

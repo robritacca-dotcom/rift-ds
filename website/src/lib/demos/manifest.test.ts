@@ -111,15 +111,12 @@ describe("every demo's manifest", () => {
     expect(new Set(page.chatStarters).size).toBe(page.chatStarters.length);
   });
 
-  /* A table page opens with its key figures, then the table: each drawn its own way (components/demos/RiftVisuals.tsx and components/demos/studio/StudioVisuals.tsx). The studio's Timesheet is the one that leads with its rows: its days laid out are the figure, and the totals close the page (owner, 2026-12-19). */
-  const LEADS_WITH_ROWS = new Set(["timesheet"]);
-  it.each(DEMOS.flatMap((demo) => allDemoPages(demo).filter((page) => page.shows?.some((part) => part.endsWith("-table"))).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s shows its band of key figures, before its table unless its rows lead", (_, page) => {
+  /* A table page opens with its key figures, then the table: each drawn its own way (components/demos/RiftVisuals.tsx). */
+  it.each(DEMOS.flatMap((demo) => allDemoPages(demo).filter((page) => page.shows?.some((part) => part.endsWith("-table"))).map((page) => [`${demo.id}/${page.id}`, page] as const)))("%s shows its band of key figures, before its table", (_, page) => {
     const shows = page.shows ?? [];
     const band = shows.findIndex((part) => part.endsWith("-kpis"));
     expect(band, "a table page shows a *-kpis band").toBeGreaterThanOrEqual(0);
-    const table = shows.findIndex((part) => part.endsWith("-table"));
-    if (LEADS_WITH_ROWS.has(page.id)) expect(band).toBeGreaterThan(table);
-    else expect(band).toBeLessThan(table);
+    expect(band).toBeLessThan(shows.findIndex((part) => part.endsWith("-table")));
   });
 
   /* Every table carries the standard bar with Describe, which only works over a table the table command's route can drive (lib/model-tables.ts): "orders-table" is "orders". */

@@ -31,7 +31,6 @@
  * a name substituted into one can be any length, which is why starters.ts
  * falls back to the unnamed wording when the named one does not fit.
  */
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromRoot, read, readRel } from './lib/fs.mjs';
 import { failStep, finish } from './lib/report.mjs';
@@ -115,26 +114,6 @@ const SOURCES = [
     path: join('src', 'chat', 'demo-script.ts'),
     scope: /options:\s*\[([\s\S]*?)\n\s*\]/g,
   },
-  /* The template screens' chips, through the same non-wrapping chip row with
-     no runtime filter in front of them — written copy, held here like the
-     playground's. Two names, because a screen reaches that row two ways: a
-     mock TemplateAssistant takes CHAT_SUGGESTIONS, and a screen that hosts
-     the real widget hands it CHAT_STARTERS. Scoping to
-     one of them left the other silently unchecked. The list derives from the
-     templates directory so a new screen is covered the day it lands; the
-     scope keeps the check off the screens' other label: strings (nav items,
-     buttons), which are not chips, and is optional because a template with
-     no assistant at all has no chips. */
-  ...readdirSync(fromRoot('website', 'src', 'components', 'templates'), {
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isDirectory() && entry.name !== 'TemplateAssistant')
-    .filter((entry) => existsSync(fromRoot('website', 'src', 'components', 'templates', entry.name, `${entry.name}.tsx`)))
-    .map((entry) => ({
-      path: join('website', 'src', 'components', 'templates', entry.name, `${entry.name}.tsx`),
-      scope: /const CHAT_(?:SUGGESTIONS|STARTERS) = \[([\s\S]*?)\];/g,
-      optional: true,
-    })),
 ];
 
 const errors = [];
@@ -172,7 +151,7 @@ let checked = 0;
 const LONG_DATE_NAME =
   /\b(January|February|March|April|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/;
 
-for (const { path: sourcePath, scope, pattern = LABELLED, optional = false, themed = false, budget = true } of SOURCES) {
+for (const { path: sourcePath, scope, pattern = LABELLED, themed = false, budget = true } of SOURCES) {
   // The name a finding prints: forward slashes on every platform.
   const relative = sourcePath.replaceAll('\\', '/');
   let source;
@@ -186,9 +165,7 @@ for (const { path: sourcePath, scope, pattern = LABELLED, optional = false, them
   if (scope) {
     const regions = [...source.matchAll(scope)].map((match) => match[1]);
     if (regions.length === 0) {
-      if (!optional) {
-        errors.push(`${relative}: no suggestion region matched — the scope pattern has gone stale.`);
-      }
+      errors.push(`${relative}: no suggestion region matched — the scope pattern has gone stale.`);
       continue;
     }
     source = regions.join('\n');

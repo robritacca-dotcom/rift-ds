@@ -50,9 +50,9 @@ runs one goal.
 - **The app's rules, the design system and a refusal:** the data is fictional;
   the orders table is a DataTable, answered from the docs tools; an off-topic
   question gets the demo's refusal.
-- **The UX baseline:** every merchant eval case (`../merchant-chat/cases.json`)
-  run as Rift AI on the Orders page, held to the same expectations
-  (`../merchant-chat/assert-merchant.mjs`).
+- **The UX baseline:** every order case (`order-cases.json`)
+  asked on the Orders page, held to the same expectations
+  (`assert-orders.mjs`).
 
 - **Charts on the fly:** a trend and a ranking each draw a chart of a kind that suits;
   a kind that cannot show the measure is swapped for one that can; a plain figure is said, never drawn.

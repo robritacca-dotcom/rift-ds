@@ -1,5 +1,5 @@
 /**
- * What the merchant sales screen states beyond its rows: the KPI band, the two
+ * What the demo's sales figures state beyond its rows: the KPI band, the two
  * charts under it and the columns the table opens with, read by the screen and
  * by its chat, so the assistant can never quote a different figure from the one
  * beside it. The KPIs and the charts are pinned figures read off the seeded

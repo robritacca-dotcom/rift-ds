@@ -11,13 +11,13 @@ metadata:
 
 # new-demo-chart
 
-**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan's current phase freezes this kind of change, stop and say so before writing anything.
+**Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`website/src/lib/demos/engine/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
 
 ## A new table
 
-Nothing to do. A row of `website/src/lib/demos/tables.ts` or `website/src/lib/demos/studio/tables.ts` is chartable by its own columns the day it lands, and `website/src/lib/demos/chart.test.ts` draws one of it. Give the row a `chart` only when its page has a rule its charts must keep:
+Nothing to do. A row of `website/src/lib/demos/tables.ts` is chartable by its own columns the day it lands, and `website/src/lib/demos/chart.test.ts` draws one of it. Give the row a `chart` only when its page has a rule its charts must keep:
 
 - `leaveOut`: the rows its money never counts (cancelled orders, drafts), by which measures, and the words the chart says it in. Use the page's own rule, so a chart and the page's figures agree.
   `included` is what is said of a count that does hold them.
@@ -41,7 +41,7 @@ A way of counting or grouping that every kind may use, as `running`, `over` and 
 
 ## What follows with no edit
 
-Rift AI's `draw_chart` in every demo, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said; a studio reader's permissions, asked before a chart as before a query.
+Rift AI's `draw_chart` in every demo, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said.
 
 If a new kind needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
 

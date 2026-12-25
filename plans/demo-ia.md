@@ -1,6 +1,6 @@
 # The Rift demo: full information architecture
 
-Status: an idea bank, not a plan of work. Written 2026-12-16 as the full map for Phase 4 of the master plan (`master-plan.md`), and overtaken since: that file owns the order, and the owner picks what is built from here. Kept for the pages, stories and actions still worth drawing on.
+Status: an idea bank, not a plan of work. Written 2026-12-16 as the full map for growing the demo after the master plan's MVP (`master-plan.md`), and overtaken since: that file owns the order, and the owner picks what is built from here. Kept for the pages, stories and actions still worth drawing on.
 
 **Where it no longer holds** (2026-12-25; the master plan, `agent-ready.md` and the code win wherever they differ):
 - **The rail and addresses:** Orders, Customers and Products are top-level pages, and Storefronts, Calendar, Accounts, Reports and Activity are built. The gated phases M1 to M5 were not followed.
@@ -110,7 +110,7 @@ These stay in the full map below, after the MVP: Returns, Fulfilment (it needs `
 
 ### The gated phases
 
-Each phase ends at a gate: the owner reviews it on the preview, in about fifteen minutes, against its script, and the next phase starts only after a yes. Each ships through `send` with `eval:demos` and `eval:merchant` green.
+Each phase ends at a gate: the owner reviews it on the preview, in about fifteen minutes, against its script, and the next phase starts only after a yes. Each ships through `send` with `eval:demos` green.
 
 | Phase | What lands | Engine and library it needs first | The gate: what the owner checks |
 |---|---|---|---|
@@ -399,8 +399,8 @@ And these library gaps, most already in the master plan:
 
 The MVP's gated phases above replace this order for the pages they cover. For what is left, the same shape holds, each step through `send`:
 
-0. **The variations lab** (`/labs/local/demo-views`, gitignored): the close calls above drawn on the real seed, side by side. The owner picks; the picks are written into this file.
-1. **The database**: the tables, ids, pools, stories, original names and moving dates. The current pages keep working on it; `eval:demos` and `eval:merchant` are re-baselined once (decision D1).
+0. **The variations lab** (a local lab, never committed): the close calls above drawn on the real seed, side by side. The owner picks; the picks are written into this file.
+1. **The database**: the tables, ids, pools, stories, original names and moving dates. The current pages keep working on it; `eval:demos` is re-baselined once.
 2. **Engine gaps E1 to E7.**
 3. **The rail**: the new sections, badges, profile and footer button, with only built pages listed. Customers and Products move, with redirects.
 4. **Records for what exists**: order, customer, product, each with full management.
@@ -412,7 +412,6 @@ Every step meets the master plan's quality bar (no console errors, every theme i
 
 ## Decisions for the owner
 
-- **D1. One dataset for the demo and the merchant template?** Recommended: yes. The template reads the same orders (with its better names), and `eval:merchant` is re-baselined once. The alternative, a second ledger for the demo, doubles what has to agree.
 - **D2. Dates that move with the calendar?** Recommended: yes, with evals that assert relations rather than figures.
 - **D3. No typed words stored, so create from pools?** Recommended: yes. The alternative is a /privacy change to keep names a visitor types.
 - **D4. Product pictures.** The sample set has seven photos. Either grow it with product shots (each held by the route budget), or show products with a category tile and keep pictures for the hero only.

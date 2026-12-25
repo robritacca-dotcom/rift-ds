@@ -55,7 +55,7 @@ export default function PrivacyPage() {
             30 days. Do not type anything private into it.
           </p>
           <p className={styles.body}>
-            The table command (Describe) on the Rift demo&apos;s and Fernwork Studio&apos;s tables and the labs bench works the same way, with less
+            The table command (Describe) on the Rift demo&apos;s tables and the labs bench works the same way, with less
             kept: what you type and the table&apos;s current setup go to
             Anthropic, whose model picks the new setup. Its rate limit and
             budget share the chat&apos;s, and the commands themselves are not
@@ -148,21 +148,6 @@ export default function PrivacyPage() {
             the chat uses, and an agent&apos;s requests are also counted against
             the store&apos;s code. Those counts are deleted within about two
             days. What you say to your agent stays with your agent and its provider.
-          </p>
-          <p className={styles.body}>
-            Fernwork Studio, a second demo beside it, works the same way over
-            its own fictional, generated records: its assistant sends your
-            messages, the page you are on, the text you highlight there, its
-            tables&apos; settings and the changes you made to its records to
-            Anthropic, and stores none of them. While the assistant is open, a
-            highlight is sent as you make it, as above. Until you connect an agent it keeps nothing;
-            once you do, its store holds the changes made to its records
-            (clients, projects, invoices, estimates, time and expenses, new ones included: their
-            ids and the ids of the clients or projects they belong to, action
-            names, and an amount, a date, a quantity or an option picked from
-            a list, never your typed words), with what the Rift demo&apos;s store
-            holds, for a day after its last use. Sending an invoice or a reminder
-            changes it in the demo only: no email is sent.
           </p>
         </div>
 

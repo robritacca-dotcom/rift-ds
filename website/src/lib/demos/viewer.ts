@@ -1,8 +1,6 @@
 /**
  * What the reader of a demo lets its assistant do, for the length of one chat
- * request: their permissions, and what the message is. Fernwork Studio's comes with its records (studio/current.ts); this is
- * every other demo's. Nothing is set on the template, which has no permissions.
- * Server-only.
+ * request: their permissions, and what the message is. Server-only.
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";

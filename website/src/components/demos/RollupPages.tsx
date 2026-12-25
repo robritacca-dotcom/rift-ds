@@ -164,7 +164,7 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
             resizableColumns
             reorderableColumns
             totalsRow={"totals" in drawn ? drawn.totals : undefined}
-            /* The header holds under the page's bar as the rows scroll (DataTable's default), and the totals at the screen's foot, as the studio's tables do. */
+            /* The header holds under the page's bar as the rows scroll (DataTable's default), and the totals at the screen's foot. */
             stickyFooter={"totals" in drawn ? drawn.totals : undefined}
             phoneLayout="stack"
             size={size}

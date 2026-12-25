@@ -1,6 +1,6 @@
 # Reports, for the Rift demo
 
-Status: 2026-12-23, built, R1 to R4, with the six reports the owner asked it be cut to. A person can type a saved report's name (decision 2 below). It is the detail behind the "Reports" line of the master plan's Phase 4 (`master-plan.md`), and it follows `ai-layer.md`: every change is one action the page, Rift AI and an agent share.
+Status: 2026-12-23, built, R1 to R4, with the six reports the owner asked it be cut to. A person can type a saved report's name (decision 2 below). It is the detail behind the demo's Reports page, and it follows `ai-layer.md`: every change is one action the page, Rift AI and an agent share.
 
 ## What it is
 

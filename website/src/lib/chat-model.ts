@@ -52,8 +52,8 @@ export const CHAT_MODELS: ChatModelOption[] = [
 ];
 
 /**
- * The merchant assistant's allowlist (/api/merchant-chat, the merchant sales
- * template and the Rift demo's Rift AI), one list for the route that serves it
+ * The merchant assistant's allowlist (/api/merchant-chat, the Rift
+ * demo's Rift AI), one list for the route that serves it
  * and the picker that offers it. Sonnet leads: the assistant plans changes to
  * orders, which wants the depth; the route steps down to Haiku past the day's
  * budget threshold, and the picker follows the route's reported offer.

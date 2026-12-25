@@ -71,7 +71,7 @@ describe("a pause", () => {
     for (const kind of ["poll", "write", "report", "agent"] as const) {
       expect(await checkDemoCall(from("1.1.1.1"), { kind, code: "RIFT-AAAAAA" })).toEqual({ status: 503, notice: NOTICES.paused, paused: true });
     }
-    expect(await checkDemoCall(from("1.1.1.1"), { kind: "agent", code: "STUDIO-AAAAAA" })).toBeNull();
+    expect(await checkDemoCall(from("1.1.1.1"), { kind: "agent", code: "OTHER-AAAAAA" })).toBeNull();
     expect(NOTICES.paused).not.toMatch(/midnight|today/);
   });
 });

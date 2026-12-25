@@ -1,46 +1,5 @@
-/* What the demos' pages open with (visuals.tsx): rows of cards whose shares
-   differ by page, a total cut into shares over its key, and a ranked list
-   with a bar on each line. */
-
-/* Home's rows sit as far apart as the cards in them, so the board is one even grid. */
-.board {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-500);
-}
-
-/* A wide card takes twice an ordinary one's room; a card left out gives its room to the rest. */
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-500);
-}
-
-.wide,
-.narrow {
-  display: flex;
-  min-inline-size: 0;
-}
-
-.wide {
-  flex: 2 1 26rem;
-}
-
-.narrow {
-  flex: 1 1 15rem;
-  container-type: inline-size;
-}
-
-.wide > *,
-.narrow > * {
-  flex: 1 1 0;
-  min-inline-size: 0;
-}
-
-/* A cell of an even grid: its card fills the row's height. */
-.cell {
-  display: grid;
-}
+/* What the demos' pages open with (visuals.tsx): cards with one kind of
+   header, meters, and a ranked list with a bar on each line. */
 
 /* A card's parts spread down it, so one beside a chart fills the chart's height. */
 .card {
@@ -76,13 +35,6 @@
   margin-block: var(--padding-100);
 }
 
-/* A total cut into shares. */
-.split {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-300);
-}
-
 /* A card's header: its title, and a note across from it. */
 .cardHead {
   display: flex;
@@ -90,27 +42,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-200) var(--gap-400);
-}
-
-.keys {
-  display: flex;
-  gap: var(--gap-400);
-  font-family: var(--font-paragraph-sm-family);
-  font-size: var(--font-paragraph-sm-size);
-  line-height: var(--font-paragraph-sm-line-height);
-  color: var(--color-text-secondary);
-}
-
-.key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-100);
-}
-
-.dot {
-  inline-size: var(--gap-200);
-  block-size: var(--gap-200);
-  border-radius: var(--radius-pill);
 }
 
 .ranked {
@@ -151,11 +82,6 @@
 .rankedName {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.rankedClient {
-  margin-inline-start: var(--gap-200);
-  color: var(--color-text-secondary);
 }
 
 .rankedValue {

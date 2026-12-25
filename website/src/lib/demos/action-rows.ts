@@ -8,7 +8,6 @@
 import { RIFT_ACTIONS } from "@/lib/order-actions";
 import type { ActionImpact } from "rift-ds/chat/actions";
 import type { AccessNeeds } from "./engine/permissions";
-import { STUDIO_ACTIONS } from "./studio/actions";
 
 /** One action as the surfaces word it. */
 export interface DemoCatalogueAction {
@@ -32,7 +31,7 @@ export interface DemoCatalogueAction {
   needs: AccessNeeds;
 }
 
-const ROWS: Readonly<Record<string, Readonly<Record<string, DemoCatalogueAction>>>> = { rift: RIFT_ACTIONS, studio: STUDIO_ACTIONS };
+const ROWS: Readonly<Record<string, Readonly<Record<string, DemoCatalogueAction>>>> = { rift: RIFT_ACTIONS };
 
 /** A demo's actions, by id, in the catalogue's order. A demo with no row here fails by name rather than having none. */
 export function actionRows(demo: string): Readonly<Record<string, DemoCatalogueAction>> {

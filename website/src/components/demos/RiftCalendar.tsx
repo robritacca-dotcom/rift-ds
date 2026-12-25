@@ -15,7 +15,7 @@ import { Button } from "rift-ds/components/Button/Button";
 import { ScheduleEventPanel } from "rift-ds/components/ScheduleEventPanel/ScheduleEventPanel";
 import { Scheduler } from "rift-ds/components/Scheduler/Scheduler";
 import { dayString, type ResolvedEvent, type ScheduleEvent, type Stamp } from "rift-ds/schedule";
-import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
+import { useOrderEdits } from "@/components/demos/orders/orderEdits";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { useAppContext } from "@/lib/demos/engine/context";

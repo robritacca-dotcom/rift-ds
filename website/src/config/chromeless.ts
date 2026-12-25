@@ -21,7 +21,6 @@ export const CHROMELESS_ROUTES = new Set([
   "/playground",
   "/graph",
   "/labs",
-  "/labs/marketing",
   "/labs/glass-chat",
   "/labs/horizon",
   "/labs/rift",
@@ -47,7 +46,7 @@ export const CHROMELESS_ROUTES = new Set([
 /** Gitignored local labs; every route under it is chromeless and never ships. */
 export const LOCAL_LABS_PREFIX = "/labs/local/";
 
-/** Every demo lives under /demo and brings its own app shell, so a record page a demo draws at a path of its own (an invoice at /demo/studio/invoices/INV-0142) is chromeless too. */
+/** Every demo lives under /demo and brings its own app shell, so a record page a demo draws at a path of its own (an order at /demo/orders/ORD-1000201) is chromeless too. */
 export const DEMOS_PREFIX = "/demo/";
 
 /** A block full screen, and each page of a block that writes several: every one is the whole page, as it is in the app it lands in. */

@@ -255,7 +255,6 @@ const ACCEPTED = [
     ['ds-schedule-toolbar__title', 'The lead takes the room and the title truncates from its end, folded or not (ScheduleToolbar.css).'],
     ['ds-tool-call__name', 'The name yields to the status when the row is short of room, ending in an ellipsis (ToolCall.css).'],
     ['ds-board__context', 'A card\'s context line is one line and ends in an ellipsis (Board.css).'],
-    ['span.rankedName > span.rankedClient', 'A ranked row\'s client hint is one line beside the project name (components/demos/visuals.module.css, .rankedName).', ['/demo/studio']],
     ['span.activityText > span.rowHint', 'Lab bench: a home-page dashboard row\'s hint.', ['/labs/site-frame']],
   ].map(([selector, reason, routes]) => ({ kind: 'truncated', selector, reason, ...(routes && { routes }) })),
 ];

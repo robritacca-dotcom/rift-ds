@@ -70,7 +70,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
               return (
                 <Dropdown
                   key={name}
-                  /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                  /* density: the host's size */
                   size={size}
                   {...common}
                   name={name}
@@ -86,7 +86,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
               return (
                 <Combobox
                   key={name}
-                  /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                  /* density: the host's size */
                   size={size}
                   {...common}
                   name={name}
@@ -101,7 +101,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
             return (
               <Dropdown
                 key={name}
-                /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                /* density: the host's size */
                 size={size}
                 {...common}
                 name={name}
@@ -114,7 +114,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
             return (
               <Combobox
                 key={name}
-                /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                /* density: the host's size */
                 size={size}
                 {...common}
                 name={name}
@@ -124,12 +124,12 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
               />
             );
           case "time":
-            return <TimePicker key={name} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} locale={locale} stepMinutes={15} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
+            return <TimePicker key={name} /* density: the host's size */ size={size} {...common} name={name} locale={locale} stepMinutes={15} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
           case "amount":
             return (
               <CurrencyInput
                 key={name}
-                /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                /* density: the host's size */
                 size={size}
                 {...common}
                 name={name}
@@ -142,12 +142,12 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
           case "number":
             return <NumberInput key={name} /* density: the host's size, from useTemplateDensity */ size={size} {...common} name={name} min={typeof kind.min === "number" ? kind.min : undefined} max={typeof kind.max === "number" ? kind.max : undefined} value={typeof values[name] === "number" ? (values[name] as number) : ""} onValueChange={(value) => set(name, value ?? "")} />;
           case "date":
-            return <DateInput key={name} calendar locale={locale} /* density: the host's size, which the studio's dialog takes from useTemplateDensity */ size={size} {...common} name={name} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
+            return <DateInput key={name} calendar locale={locale} /* density: the host's size */ size={size} {...common} name={name} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value) => set(name, value)} />;
           case "minutes":
             return (
               <Input
                 key={name}
-                /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                /* density: the host's size */
                 size={size}
                 {...common}
                 name={name}

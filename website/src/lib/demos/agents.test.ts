@@ -2,20 +2,21 @@
  * The Rift demo under the app framework's permissions, through the tools an agent
  * calls: a change on Ask first held for the person, a sequence asking for each of
  * its actions on Ask first once, a block that holds for a sequence too, Rift AI and the page held
- * to their own, and the activity every change leaves. Fernwork Studio's, with the
- * agents themselves, are in studio/permissions.test.ts. All of it fictional.
+ * to their own, and the activity every change leaves. And each agent's
+ * own standing: disconnected, removed, or started over. All of it fictional.
  */
 
 import { RIFT_ACTION_IDS, RIFT_ACTIONS } from "@/lib/order-actions";
 import { describe, expect, it } from "vitest";
 import { ledgerRows } from "@/data/order-ledger";
-import { agentOn, carryPermissions, demoServerFor, personOf } from "./agents";
+import { agentOn, assistantSettings, carryPermissions, demoServerFor, personOf, resetPermissions, welcomeAgents } from "./agents";
 import { answerAsk } from "./approvals";
+import { approvalKey } from "./engine/permissions";
 import { demoLog } from "./log";
-import { demoApply, demoAsksInClient, demoDeclined, demoMakesAtOnce, demoPreview, demoStart, demoUndo } from "./mcp";
+import { demoApply, demoAsksInClient, demoDeclined, demoMakesAtOnce, demoOverview, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
 import { pageChange } from "./rift";
 import { keepAsks, PLAN_TTL_MS, readStore } from "./store";
-import { allowEverything, setPermission } from "./studio/testing";
+import { allowEverything, setPermission } from "./testing";
 
 type Result = { content: { text: string }[]; isError?: boolean };
 const read = (result: Result) => JSON.parse(result.content[0].text);
@@ -181,5 +182,52 @@ describe("a request an agent's own client could answer", () => {
     const record = structuredClone(await readStore(input.store));
     for (const one of [...Object.values(record.plans), ...Object.values(record.asks!)]) one.at -= PLAN_TTL_MS;
     expect(Object.values(keepAsks(record))).toMatchObject([{ ended: { how: "expired" }, held: { action: "refund", ids: placed.slice(0, 1) } }]);
+  });
+});
+
+describe("each agent has permissions of its own", () => {
+  const always = async (store: string, client?: string) => (await agentOn(store, client)).settings.agent.always;
+
+  it("an always given to one is nobody else's: not Rift AI's, not a second agent's", async () => {
+    const store = await openStore();
+    await setPermission(store, "Claude", "cancel", "always");
+    expect(await always(store, "Claude")).toEqual([approvalKey.act("cancel")]);
+    expect(await always(store, "ChatGPT")).toEqual([]);
+    expect((await assistantSettings(store)).assistant.always ?? []).toEqual([]);
+  });
+
+  it("a disconnected agent can do nothing, reads included, until the person reconnects it, and then starts afresh", async () => {
+    const store = await openStore();
+    const server = demoServerFor(store);
+    const claude = await agentOn(store, "Claude");
+    await setPermission(store, "Claude", "cancel", "always");
+    const { plan_id } = read(await demoPreview({ store, action: "cancel", order_ids: placed, agent_name }));
+    await server.disconnect(personOf(store), claude.id);
+    for (const call of [demoOverview({ store, agent_name }), demoQuery({ store, agent_name }), demoApply({ store, plan_id, agent_name }), demoUndo({ store, agent_name }), demoStart({ code: store, agent_name })]) expect(read(await call).error).toMatch(/disconnected you/);
+    expect((await readStore(store)).events).toEqual([]);
+    expect((await demoOverview({ store, agent_name: "ChatGPT" })).isError ?? false).toBe(false);
+    await server.connect(personOf(store), "Claude", { agent: claude.id });
+    expect((await demoOverview({ store, agent_name })).isError ?? false).toBe(false);
+    expect(await always(store, "Claude")).toEqual([]);
+  });
+
+  it("a removed agent stays out until the person connects an agent again", async () => {
+    const store = await openStore();
+    const server = demoServerFor(store);
+    await server.remove(personOf(store), (await agentOn(store, "Claude")).id);
+    expect((await server.state(personOf(store))).agents.map((agent) => agent.name)).not.toContain("Claude");
+    expect(read(await demoOverview({ store, agent_name })).error).toMatch(/removed you/);
+    await welcomeAgents(store);
+    expect((await demoOverview({ store, agent_name })).isError ?? false).toBe(false);
+  });
+
+  it("starting over puts every permission back to where it starts and keeps the agents", async () => {
+    const store = await openStore();
+    await setPermission(store, "assistant", "fulfil", "blocked");
+    await setPermission(store, "Claude", "cancel", "always");
+    await resetPermissions(store);
+    const { permissions, agents } = await demoServerFor(store).state(personOf(store));
+    expect(Object.values(permissions).flat().every((row) => !row.changed)).toBe(true);
+    expect(agents.find((agent) => agent.name === "Claude")?.status).toBe("connected");
   });
 });

@@ -20,8 +20,8 @@ export async function askOrderLedger(request: TableToolbarCommandRequest, storef
   return askTable("orders", request, storefronts ? { storefronts } : undefined);
 }
 
-/** The same command over one of the tables the route can drive, by its id (lib/model-tables.ts, which refuses any other): the ledger, the Rift demo's rollups, or one of Fernwork Studio's tables. */
-export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest, also?: { store: string | null; settings: unknown } | { storefronts: boolean }) {
+/** The same command over one of the tables the route can drive, by its id (lib/model-tables.ts, which refuses any other): the ledger or one of the Rift demo's rollups. */
+export async function askTable(table: string, { text, view, signal }: TableToolbarCommandRequest, also?: { storefronts: boolean }) {
   const response = await fetch("/api/table-command", {
     method: "POST",
     headers: { "content-type": "application/json" },

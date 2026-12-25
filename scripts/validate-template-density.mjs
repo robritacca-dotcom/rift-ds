@@ -2,7 +2,7 @@
 /**
  * validate-template-density.mjs
  *
- * A template's Density row sizes the whole page, not only its shell.
+ * The Density row of a TemplateShell screen sizes the whole page, not only its shell.
  *
  * The rail's Appearance section carries a Density row (default or compact)
  * on every screen laid out through TemplateShell. The shell hands it to
@@ -14,13 +14,10 @@
  * A control a screen leaves at its default size stays at the default when
  * the reader picks Compact, and nothing on the page says why.
  *
- * Over every .tsx file in a template's folder under
- * website/src/components/templates/ whose screen mounts TemplateShell
- * (the folder imports "../TemplateShell/TemplateShell"; the shell's own
- * folder is the chrome and is sized by AppLayout), and in the Rift demo's
- * folders (`DEMO_FOLDERS`: its shell mounts TemplateShell from outside the
- * templates folder, and its pages render inside that shell; the folders come from
- * the demo registry), each JSX element of a
+ * Over every .tsx file of the demos (`DEMO_FOLDERS`: the components they share
+ * and the pages under each demo's own path, read from the demo registry, all
+ * drawn inside TemplateShell; the shell itself is the chrome and is sized by
+ * AppLayout), each JSX element of a
  * library component whose `size` union holds `'default'` and `'compact'`
  * (read from the component's own file in src/components or src/chat,
  * imported from its rift-ds subpath) must carry one of:
@@ -43,7 +40,6 @@
  */
 import ts from 'typescript';
 import { basename } from 'node:path';
-import { readdirSync } from 'node:fs';
 import { display, fromRoot, read, walk } from './lib/fs.mjs';
 import { finish } from './lib/report.mjs';
 
@@ -51,8 +47,6 @@ const REASON = /\/\*\s*density:\s*\S[^*]*\*\//;
 /* Any size union that holds both steps of the row-control scale, whatever else it adds (Chip's large, AgentStatus's legacy aliases). */
 const SIZED = /\bsize\?:\s*(?=[^;]*'default')(?=[^;]*'compact')[^;]*;/;
 const isSource = (name) => /\.tsx$/.test(name) && !/\.(stories|test)\.tsx$/.test(name);
-const SHELL_IMPORT = '../TemplateShell/TemplateShell';
-const TEMPLATES = fromRoot('website', 'src', 'components', 'templates');
 /* The demos: TemplateShell screens (components/demos, shared by every demo) whose pages live under
    app/<the demo's first path segment>, read from the demo registry, so a second demo's pages are held too. */
 const demoRegistry = JSON.parse(read(fromRoot('website', 'src', 'data', 'demos', 'registry.json')));
@@ -65,18 +59,13 @@ for (const file of [...walk(fromRoot('src', 'components'), isSource), ...walk(fr
   if (SIZED.test(read(file))) sized.add(basename(file, '.tsx'));
 }
 
-/* The template folders whose screen mounts TemplateShell. */
-const screens = readdirSync(TEMPLATES, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && entry.name !== 'TemplateShell')
-  .map((entry) => walk(fromRoot('website', 'src', 'components', 'templates', entry.name), isSource))
-  .filter((files) => files.some((file) => read(file).includes(`"${SHELL_IMPORT}"`)))
-  /* The (landing) group is the site's page about the demo, in the site frame, so no Density row reaches it. */
-  .concat([DEMO_FOLDERS.flatMap((folder) => walk(folder, isSource)).filter((file) => !/[\\/]\(landing\)[\\/]/.test(file))]);
+/* The (landing) group is the site's page about the demo, in the site frame, so no Density row reaches it. */
+const files = DEMO_FOLDERS.flatMap((folder) => walk(folder, isSource)).filter((file) => !/[\\/]\(landing\)[\\/]/.test(file));
 
 const errors = [];
 let controls = 0;
 
-for (const file of screens.flat()) {
+for (const file of files) {
   const text = read(file);
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
@@ -125,5 +114,5 @@ for (const file of screens.flat()) {
 finish(
   '✗ Template density validation failed:',
   errors,
-  () => `✓ Template density: ${controls} sized controls across ${screens.length} TemplateShell screens (the Rift demo among them) follow the Density row`,
+  () => `✓ Template density: ${controls} sized controls in the demos follow the Density row`,
 );

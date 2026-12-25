@@ -3,7 +3,7 @@
  * that acts on it: the page's own changes (app/api/demos/store), its chat
  * (app/api/merchant-chat, given the store's code) and an agent over MCP
  * (app/api/mcp's demo_* tools). Nothing here is new behaviour: the orders, the
- * actions, their dry run and their readouts are the merchant sales ones
+ * actions, their dry run and their readouts are the order ones
  * (data/order-ledger.ts, lib/order-actions.ts, lib/order-ledger-tools.ts), read
  * through the store's edits, which `replayChanges` rebuilds from its log.
  *
@@ -52,7 +52,7 @@ import {
 } from "@/lib/order-actions";
 import { riftRecordId } from "./rift-records";
 import { currentLedgerEdits, filterProblems, ledgerColumnsForAgents, matchingRows, withLedgerEdits } from "@/lib/order-ledger-tools";
-import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, codePrefix, readStore, sameValues, keepResult, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
+import { DemoStoreError, MAX_EXCHANGES, MAX_REPLY_CHARS, PLAN_TTL_MS, readStore, sameValues, keepResult, updateStore, type DemoStoreRecord, type PageState, type ShowRequest } from "./store";
 import type { DataTableFilter as Filter } from "rift-ds/components/DataTable/DataTable";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 
@@ -242,9 +242,7 @@ function pickedFilters(filters: unknown[]): unknown[] {
  * filters picked from a column's choices or measures (pickedFilters).
  */
 export async function pageReport(code: string, input: Record<string, unknown>) {
-  /* The ticked rows are the demo's own records: orders on the Rift demo, invoices and estimates in Fernwork Studio, by their ids' shape. */
-  const isRecord = codePrefix(code) === "RIFT" ? isOrder : (value: unknown): value is string => typeof value === "string" && /^(INV|EST)-\d{4}$/.test(value);
-  const selected = Array.isArray(input.selected) ? input.selected.slice(0, MAX_SELECTED).filter(isRecord) : [];
+  const selected = Array.isArray(input.selected) ? input.selected.slice(0, MAX_SELECTED).filter(isOrder) : [];
   const filters = pickedFilters(Array.isArray(input.filters) ? input.filters.slice(0, MAX_FILTERS) : []);
   const clean = filterProblems(filters as Omit<Filter, "id">[]).length ? [] : filters;
   const page: PageState = {

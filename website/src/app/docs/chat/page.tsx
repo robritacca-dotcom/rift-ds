@@ -692,8 +692,10 @@ export default function ChatInstallPage() {
               Put <code>ReaderFocusProvider</code> once around your pages and the chat, and
               &ldquo;this&rdquo; means whatever the reader points at. Rows ticked in any{" "}
               <Link href="/components/data-table">Data table</Link> and text highlighted anywhere on
-              the page are picked up with nothing to wire per page, and{" "}
-              <code>useReaderRecord</code> names the record they have open. The composer names it, every request carries it, and{" "}
+              the page are picked up with nothing to wire per page, and a docked{" "}
+              <Link href="/components/drawer">Drawer</Link> names itself by its title while it is
+              open. <code>useReaderRecord</code> adds which record that is, by its id, so the
+              assistant can look it up. The composer names it, every request carries it, and{" "}
               <code>createChatHandler</code> checks it and tells the model to look there first. It
               is where to start, never a limit: a question that reaches further still gets its
               answer. The last thing pointed at wins, and when it goes, the chat falls back to

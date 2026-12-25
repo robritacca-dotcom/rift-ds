@@ -355,6 +355,70 @@ export const DockedNarrowsWithRoom: Story = {
   },
 };
 
+const TightShell = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    /* 1060px: room for the page and the panel beside a folded rail, and not beside an expanded one. */
+    <div style={{ inlineSize: 1060, maxInlineSize: '100%' }}>
+      <AppLayout theme="inherit" sections={[{ items: [{ key: 'work', icon: 'task_alt', label: 'Work' }] }]} activeKey="work" toolbar={<AppToolbar onSearch={() => {}} />}>
+        <Button label="Open signs" onClick={() => setOpen(true)} />
+        <Drawer open={open} onOpenChange={setOpen} layout="docked" title="Trailhead signs">
+          Twelve new signs for the north trail.
+        </Drawer>
+      </AppLayout>
+    </div>
+  );
+};
+
+/** Where the page and the panel do not fit beside an expanded rail, the rail folds first and comes back when the panel closes. One the reader opens again by hand stays open. */
+export const DockedFoldsTheRail: Story = {
+  args: { title: 'Trailhead signs', open: false, onOpenChange: () => {} },
+  parameters: { layout: 'fullscreen' },
+  render: () => <TightShell />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const shell = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
+    const rail = (expanded: boolean) => waitFor(() => expect(shell.classList.contains('ds-app-layout--expanded')).toBe(expanded));
+    const close = async () => userEvent.click(within(await canvas.findByRole('dialog')).getByRole('button', { name: /close/i }));
+    await rail(true);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open signs' }));
+    await rail(false);
+    const panel = await canvas.findByRole('dialog', { name: 'Trailhead signs' });
+    const page = canvasElement.querySelector<HTMLElement>('.ds-app-layout__scroller') ?? canvasElement.querySelector<HTMLElement>('.ds-app-layout__main')!;
+    await waitFor(() => expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(page.getBoundingClientRect().right - 1));
+    await close();
+    await rail(true);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open signs' }));
+    await rail(false);
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Expand sidebar' })[0]);
+    await rail(true);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await rail(true);
+    await close();
+  },
+};
+
+/** On a phone a docked panel is a page of its own: the whole screen, edge to edge, with focus held inside it. */
+export const DockedOnAPhone: Story = {
+  args: { title: 'Trailhead signs', open: false, onOpenChange: () => {} },
+  parameters: { layout: 'fullscreen' },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  render: () => <TightShell />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open signs' }));
+    const panel = await within(document.body).findByRole('dialog', { name: 'Trailhead signs' });
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    await waitFor(() => {
+      const box = panel.getBoundingClientRect();
+      expect([Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
+      expect(panel.contains(document.activeElement)).toBe(true);
+    });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Open signs' })).toHaveFocus());
+  },
+};
+
 /**
  * `modal={false}` leaves the page live beside the panel: no scrim, no focus
  * trap, and a press outside never closes it. The detail view of a list,

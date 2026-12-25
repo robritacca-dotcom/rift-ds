@@ -7,7 +7,7 @@
  * made on the page, the assistant's mark, or an outside agent's own logo. Opening
  * a line lists its facts as the change's own card listed them, in a Drawer with
  * `layout="docked"`: inside the app shell the page moves over to make room for
- * it, and on a phone it floats. The line stays marked while it is open, and the
+ * it, and on a phone it covers the screen. The line stays marked while it is open, and the
  * panel's trail, from Activity to the change's date and time, leads back to the
  * log. A `narrow` log is in a panel already, so it opens
  * a dialog.

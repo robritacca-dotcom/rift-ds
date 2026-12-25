@@ -1,7 +1,8 @@
 /**
  * What the reader is pointing at, worked out from everything they have
  * pointed with: a highlight, the rows ticked in each table, and the record
- * they have open. ReaderFocusProvider (readerFocus.tsx) feeds it from the page.
+ * they have open, or failing that the panel beside the page by its title.
+ * ReaderFocusProvider (readerFocus.tsx) feeds it from the page.
  *
  * One rule: the last thing the reader did is the focus, and when it goes (the
  * highlight collapses, the panel closes) the focus falls back to the latest
@@ -45,6 +46,8 @@ export type ReaderFocusEvent =
   | { type: 'text'; focus: Extract<ReaderFocus, { kind: 'text' }> | null }
   | { type: 'rows'; owner: object; rows: TickedRows | null }
   | { type: 'record'; record: ReaderRecord | null }
+  /** A panel open beside the page, by its title: what is open when no `record` names it. */
+  | { type: 'panel'; owner: object; label: string | null }
   /** Points at something again that the page may no longer hold, such as a sent message's focus. */
   | { type: 'show'; focus: ReaderFocus }
   /** The reader's own "back to the page". */
@@ -93,12 +96,14 @@ export function createReaderFocus() {
   let text: Held<ReaderFocus> | null = null;
   let record: Held<ReaderFocus> | null = null;
   let shown: Held<ReaderFocus> | null = null;
+  const panels = new Map<object, Held<ReaderFocus>>();
   const tables = new Map<object, Held<Extract<ReaderFocus, { kind: 'rows' }>>>();
   let state = NOTHING;
   const listeners = new Set<() => void>();
 
   const settle = () => {
-    const held = [text, record, shown, ...tables.values()].filter((entry): entry is Held<ReaderFocus> => entry !== null && entry.at > cleared).sort((a, b) => b.at - a.at);
+    /* The record a host names says what its panel holds, so the panel's own title adds nothing. */
+    const held = [text, record, shown, ...(record ? [] : panels.values()), ...tables.values()].filter((entry): entry is Held<ReaderFocus> => entry !== null && entry.at > cleared).sort((a, b) => b.at - a.at);
     const [focus = null, ...rest] = held.map((entry) => entry.value);
     /* Something shown again by hand says what it is alone; a copy of what is still ticked adds nothing. */
     const others = rest.filter((entry) => entry !== shown?.value && entry.kind !== 'text');
@@ -127,6 +132,14 @@ export function createReaderFocus() {
       if (!next) record = null;
       else if (record?.value.kind !== 'record' || record.value.id !== next.id || record.value.recordKind !== next.kind) {
         record = { at: ++turn, value: { kind: 'record', id: next.id, label: next.label, ...(next.kind ? { recordKind: next.kind } : {}) } };
+        shown = null;
+      }
+    } else if (event.type === 'panel') {
+      const { owner, label } = event;
+      const before = panels.get(owner)?.value;
+      if (!label) panels.delete(owner);
+      else if (before?.kind !== 'record' || before.label !== label) {
+        panels.set(owner, { at: ++turn, value: { kind: 'record', id: label, label } });
         shown = null;
       }
     } else if (event.type === 'show') {

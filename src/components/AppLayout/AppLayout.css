@@ -990,8 +990,9 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
      (--ds-app-layout-pair, measured by AppLayout) less its working width.
      A panel takes its own width where that fits and narrows with the room
      down to the small width, so a rail, a panel and a docked chat sit side
-     by side on a laptop; only below the small width does the seat narrow
-     further and the panel lap the page's end. */
+     by side on a laptop. Past that the page gives: AppLayout folds the rail
+     first, and then the page itself narrows, reflowing down to 360px, before
+     the panel ever laps its end. */
   .ds-app-layout__seat {
     --ds-app-layout-seat-room: calc(var(--ds-app-layout-pair, 100vw) - 576px);
     --ds-app-layout-seat-size: 420px;
@@ -1014,7 +1015,7 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
   }
 
   .ds-app-layout:has(.ds-app-layout__seat > .ds-drawer--open) {
-    --ds-app-layout-page-min: 576px;
+    --ds-app-layout-page-min: calc(360px + var(--ds-app-layout-panel, 0px));
   }
 
   .ds-app-layout:not(.ds-app-layout--inset) .ds-app-layout__main,

@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTIONS } from "@/lib/order-actions";
 import { ACCOUNT_SEEDS } from "./rift-accounts";
 import { layEdits, type FlatEdits } from "./rift-catalogue";
 import { moneyBehind, onTheWay, type Movement } from "./rift-money";
+
+/* Each case works the whole ledger out again, which a busy CI runner has taken past the usual 5 seconds. */
+vi.setConfig({ testTimeout: 30_000 });
 
 const seeded = ledgerRows();
 const before = moneyBehind(seeded);

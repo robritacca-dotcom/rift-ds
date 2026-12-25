@@ -26,7 +26,7 @@
   "subpaths": {
     ".": 427000,
     "./app": 7400,
-    "./app/client": 33000,
+    "./app/client": 35500,
     "./app/server": 18800,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,

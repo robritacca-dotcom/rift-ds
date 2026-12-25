@@ -79,8 +79,20 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
     if (made && !connection.getState()?.log.some((entry) => entry.id === made)) void connection.refresh();
   }, [connection, made]);
 
+  /* A press takes its own button away, so once the app has answered the card itself holds the focus it would drop:
+     a card just allowed offers no Undo, which comes with the reply's record, and one just undone is a single line.
+     A reader who has moved on in the meantime is left where they are. */
+  const root = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (busy || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body) root.current?.focus({ preventScroll: true });
+  }, [busy]);
+
   const press = async (work: () => Promise<unknown>, then: () => void) => {
     if (busy) return;
+    pressed.current = true;
     setBusy(true);
     setProblem(null);
     try {
@@ -99,6 +111,8 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
     const path = app.state?.permissionsPath;
     return (
       <ActionCard
+        ref={root}
+        tabIndex={-1}
         title={words.blockedTitle(sent.label)}
         detail={other ? words.blockedByDetail(other) : words.blockedDetail}
         icon={change.icon}
@@ -116,6 +130,8 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const detail = [change.effect, change.irreversible ? words.irreversible(change.irreversible) : null, always ? words.askChangeDetail(sent.label) : null, skipped.length ? `Left as they are: ${skipped.join(', ')}.` : null].filter(Boolean).join(' ');
   return (
     <ActionCard
+      ref={root}
+      tabIndex={-1}
       title={status === 'proposed' && sent.source === 'assistant' ? words.askChange(change.title) : change.title}
       receipt={role === 'record' ? change.done : change.title}
       detail={problem ?? (status === 'proposed' ? detail || undefined : undefined)}

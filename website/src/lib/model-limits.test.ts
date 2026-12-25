@@ -105,7 +105,8 @@ beforeAll(async () => {
     await (await POST(new Request("http://localhost/api", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }))).text();
     if (latest) sent.set(name, latest);
   }
-}, 60_000);
+  /* Seconds alone; the whole suite beside it can hold up loading the routes for over a minute. */
+}, 240_000);
 afterAll(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

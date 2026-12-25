@@ -56,7 +56,7 @@ import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
 import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoAsksInClient,
   demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
-import { paramsInput, recordIdsInput } from "@/lib/demos/mcp-input";
+import { filtersInput, paramsInput, recordIdsInput, showInput } from "@/lib/demos/mcp-input";
 import { REPORT_FILTERS } from "@/lib/demos/report-settings";
 
 /** The bare host, for prose that names the site rather than links it. */
@@ -282,16 +282,6 @@ const handler = createMcpHandler(
        Every other tool above reads published data only.
        ============================================ */
 
-    const filterSchema = z
-      .array(
-        z.object({
-          column: z.string().max(40).describe("A column key, from demo_overview's entity.columns, which also gives each column's operators and choices"),
-          operator: z.string().max(30).describe("One of the column's own operators, as demo_overview lists them per column: a choice column such as status takes isAnyOf or isNoneOf, a date after or before or between"),
-          value: z.unknown().describe("The value: a string, a number, a YYYY-MM-DD date, a list of the column's choices for isAnyOf and isNoneOf, or a [low, high] list for between"),
-        })
-      )
-      .max(20);
-
     server.registerTool(
       "demo_list",
       {
@@ -353,7 +343,7 @@ const handler = createMcpHandler(
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
-          filters: filterSchema.optional().describe("Conditions every order must meet; none for all orders"),
+          filters: filtersInput.optional().describe("Conditions every order must meet; none for all orders"),
           search: z.string().max(200).optional().describe("Free text matched against every column"),
           group_by: z.string().max(40).optional().describe("A column key to group the result by"),
           metric: z.string().max(20).optional().describe("count (default), sum, avg, min, max, p50, p90 or margin_rate"),
@@ -413,22 +403,9 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_show,
         title: "Change the page's table view or any control on it",
         description:
-          "Sets the filters, search, sort or grouping of a table on the person's open page, so they see what you are talking about: the orders table, or another table demo_overview lists under tables, by its own columns. " +
+          "Sets the filters, search, sort, grouping, columns, pinned columns or row density of a table on the person's open page, or resets it, so they see what you are talking about: the orders table, or another table demo_overview lists under tables, by its own columns. " +
           "Off that table's page, the person is taken to it. With controls, it also sets any control on their screen by its id, as demo_overview's page.controls lists them: whatever the person can set, an agent can. Changes no data. The page applies it within a few seconds.",
-        inputSchema: z.object({
-          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
-          table: z.string().max(30).optional().describe("The table to change, as demo_overview lists them; omit for the demo's main one (the orders in the Rift demo)"),
-          filters: filterSchema.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
-          search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),
-          sorts: z.array(z.object({ key: z.string().max(40).describe("A column key"), direction: z.enum(["asc", "desc"]).describe("Sort direction") })).max(5).optional().describe("The new sort, first key first"),
-          grouping: z.array(z.string().max(40)).max(1).optional().describe("One column key to group by, or an empty list to ungroup"),
-          controls: z
-            .array(z.object({ control: z.string().max(60).describe("A control's id, as demo_overview's page.controls lists it"), value: z.string().max(500).describe("The value to set, as the control's accepts says") }))
-            .max(10)
-            .optional()
-            .describe("Controls on the person's screen to set, each by its id: anything they can set themselves (the Appearance settings, the table's page, rows per page and ticked rows, the panels, the chat, its model, a message to send it (chat.message: the call waits for the page assistant's answer and returns it as reply, for you to write out to the person word for word), and the rest). demo_overview's page.controls lists them with their values now"),
-          agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
-        }),
+        inputSchema: showInput,
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async (input) => demoShow(input as never)
@@ -454,7 +431,7 @@ const handler = createMcpHandler(
                 record_ids: recordIdsInput.optional().describe("The step's records, for an action on anything but orders, by their exact names"),
                 params: paramsInput.optional().describe("What the step's action takes, by name"),
                 order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("The step's order ids"),
-                filters: filterSchema.optional().describe("The step's orders, by conditions"),
+                filters: filtersInput.optional().describe("The step's orders, by conditions"),
                 search: z.string().max(200).optional().describe("The step's orders, by text, with its filters"),
                 selected: z.boolean().optional().describe("True for the records the person has ticked on the page"),
               }),
@@ -466,7 +443,7 @@ const handler = createMcpHandler(
           order_ids: z.array(z.string().max(20)).max(ROW_COUNT).optional().describe("Order ids, e.g. ORD-0001234"),
           record_ids: recordIdsInput.optional().describe("For any record but an order, their ids or exact names, e.g. Work boots or eBay in the Rift demo"),
           params: paramsInput.optional().describe("What the action takes beyond its records, by name, as demo_overview lists them under actions (an amount as \"250.00\", a date as YYYY-MM-DD, a choice by its value, line items as a list of objects such as {\"service\": \"design\", \"quantity\": \"3\"}); leave one out for its default"),
-          filters: filterSchema.optional().describe("Every order meeting these conditions"),
+          filters: filtersInput.optional().describe("Every order meeting these conditions"),
           search: z.string().max(200).optional().describe("Every order matching this text, with the filters"),
           selected: z.boolean().optional().describe("True for the records the person has ticked on the page"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page while your preview waits for them"),

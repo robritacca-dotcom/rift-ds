@@ -21,7 +21,8 @@
  * It also holds every tool argument to a description. An agent choosing an
  * argument reads nothing else about it, so one without a description is a
  * guess. Two declarations are read from their syntax trees: each property of
- * an `inputSchema: z.object({...})` in the MCP route must end in a
+ * an `inputSchema: z.object({...})` in the MCP route, or of the shape it
+ * names in website/src/lib/demos/mcp-input.ts, must end in a
  * `.describe()` with text, and each property of an `input_schema` in the
  * site chat's route (the same tools, offered to the chat model) must carry a
  * `description` with text.
@@ -154,20 +155,28 @@ const describes = (expression) => {
 
 let describedArguments = 0;
 
+/* A shape the tests share with the route is exported from here, and the route names it. */
+const inputsPath = 'website/src/lib/demos/mcp-input.ts';
+const sharedInputs = new Map();
+visit(parse(inputsPath, readRel(inputsPath)), (node) => {
+  if (ts.isVariableDeclaration(node) && node.initializer) sharedInputs.set(node.name.getText(), node.initializer);
+});
+
 visit(parse(routePath, route), (node) => {
   if (!ts.isPropertyAssignment(node) || nameOf(node) !== 'inputSchema') return;
-  const shape = ts.isCallExpression(node.initializer) ? node.initializer.arguments[0] : undefined;
+  const input = ts.isIdentifier(node.initializer) ? sharedInputs.get(node.initializer.text) : node.initializer;
+  const shape = input && ts.isCallExpression(input) ? input.arguments[0] : undefined;
   if (!shape || !ts.isObjectLiteralExpression(shape)) {
     errors.push(
-      'an inputSchema in website/src/app/api/mcp/route.ts is not a z.object({...}) literal, so its ' +
-        'arguments cannot be read; write it inline, or teach scripts/validate-mcp-tools.mjs the new shape.'
+      `an inputSchema in website/src/app/api/mcp/route.ts is neither a z.object({...}) literal nor one ${inputsPath} exports, so its ` +
+        'arguments cannot be read; write it in one of the two, or teach scripts/validate-mcp-tools.mjs the new shape.'
     );
     return;
   }
   for (const property of shape.properties) {
     if (!ts.isPropertyAssignment(property) || !describes(property.initializer)) {
       errors.push(
-        `the MCP argument "${property.name?.getText() ?? property.getText()}" in website/src/app/api/mcp/route.ts ` +
+        `the MCP argument "${property.name?.getText() ?? property.getText()}" in website/src/app/api/mcp/route.ts (or ${inputsPath}) ` +
           'has no description; end its zod chain in .describe("...").'
       );
     } else {

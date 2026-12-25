@@ -241,7 +241,6 @@ ${COLUMNS.map((col) =>
     return problems;
   }
 
-  /** What stops a table change being applied. */
   /** What stops a change to this table being applied: the one check for every table, whoever asks (Rift AI, the table command, an agent's demo_show). */
   function viewProblems(view: TableChange) {
     const problems = filterProblems(view.filters ?? []);
@@ -249,6 +248,9 @@ ${COLUMNS.map((col) =>
       if (!BY_KEY.has(key)) problems.push(`The ${table.rowNoun} table has no column ${key}.`);
     }
     for (const key of view.grouping ?? []) if (BY_KEY.has(key) && !BY_KEY.get(key)!.groupable) problems.push(`${key} cannot be grouped.`);
+    /* The table draws one level of groups, and a table with no columns shows nothing at all. */
+    if ((view.grouping?.length ?? 0) > 1) problems.push("The table groups by one column at a time.");
+    if (view.visibleColumns && !view.visibleColumns.length) problems.push("The table needs at least one column shown.");
     return [...new Set(problems)];
   }
 

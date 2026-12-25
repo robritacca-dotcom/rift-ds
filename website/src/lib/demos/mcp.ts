@@ -284,31 +284,33 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
     return result;
 }
 
-export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; controls?: unknown; agent_name?: string }) =>
+export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; columns?: string[]; pinned_columns?: string[]; density?: TableChange["density"]; reset?: boolean; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
-    const view: TableChange = {
-      search: input.search ?? null,
-      filters: input.filters ?? null,
-      sorts: input.sorts ?? null,
-      visibleColumns: null,
-      pinnedColumns: null,
-      grouping: input.grouping ?? null,
-      density: null,
-    };
-    /* The same check Rift AI's table tools run (lib/demos/table-capabilities.ts). */
     const table = input.table ?? app.tables.ids[0];
     const record = await readStore(code);
     readableTable(app, record, table, agent);
-    const problems = app.asAgent(record, agent.settings, () => app.tables.problems(table, view));
-    if (problems.length) throw new DemoStoreError(problems.join(" "));
+    /* Read and checked the way Rift AI's table tools are (lib/demos/table-capabilities.ts); a reset is the table's opening setup, with anything else asked laid over it. */
+    const opening = input.reset ? app.tables.opening(table) : null;
+    const read = app.asAgent(record, agent.settings, () =>
+      app.tables.asked(table, {
+        search: input.search ?? opening?.search ?? null,
+        filters: input.filters ?? opening?.filters ?? null,
+        sorts: input.sorts ?? opening?.sorts ?? null,
+        visibleColumns: input.columns ?? opening?.visibleColumns ?? null,
+        pinnedColumns: input.pinned_columns ?? opening?.pinnedColumns ?? null,
+        grouping: input.grouping ?? opening?.grouping ?? null,
+        density: input.density ?? opening?.density ?? null,
+      }),
+    );
+    if ("problem" in read) throw new DemoStoreError(read.problem);
     /* Any control on the page, by the id its page reported (page.controls in demo_overview); the page checks each value against the control's own registration. */
     const { requests, problems: controlProblems } = controlRequestsOf(input.controls);
     if (controlProblems.length) throw new DemoStoreError(controlProblems.join(" "));
     /* Rift AI answers with what it may see: an agent allowed less never asks it. */
     if (requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) && agentSeesLess(record.demo, { ...agent.settings, assistant: (await assistantSettings(code)).assistant })) throw new DemoStoreError(`${PAGE_ASSISTANT} can see more here than you can, so you cannot message it while your access is limited.`);
-    const asked = (await app.store.requestView(code, view, agentName(input.agent_name), table, requests)) as { requested: boolean; id: string; next: string };
+    const asked = (await app.store.requestView(code, read.view, agentName(input.agent_name), table, requests)) as { requested: boolean; id: string; next: string };
     /* A message to the page's assistant: wait for its answer, so the agent hears back in this call. */
     return requests.some((request) => request.control === CHAT_MESSAGE_CONTROL) ? awaitReply(code, asked) : asked;
   }, agentName(input.agent_name));

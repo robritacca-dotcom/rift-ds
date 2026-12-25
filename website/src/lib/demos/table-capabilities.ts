@@ -11,9 +11,9 @@
  * surfaces to this list. Server only.
  */
 
-import type { TableChange } from "@/lib/demos/engine/table-change";
+import { NO_TABLE_CHANGE, type TableChange } from "@/lib/demos/engine/table-change";
 import { modelTable, type ModelTableId } from "@/lib/model-tables";
-import { DEMO_TABLES, DEMO_TABLE_IDS, resetViewOf, tablePart, type DemoTableId } from "./tables";
+import { DEMO_TABLES, DEMO_TABLE_IDS, isDemoTable, resetViewOf, tablePart, type DemoTableId } from "./tables";
 
 export { resetViewOf };
 
@@ -22,6 +22,22 @@ export const CHANGEABLE_TABLES = DEMO_TABLE_IDS;
 
 /** What stops a change to this table being applied: that table's one check (order-ledger-tools.ts), the same for Rift AI and for an agent. */
 export const tableViewProblems = (table: ModelTableId, view: TableChange): string[] => modelTable(table).tools.viewProblems(view);
+
+/**
+ * What an assistant asked of a table, as the change its page makes, or what
+ * stops it: the one way in for Rift AI's set_table and an agent's demo_show, so
+ * the same words give the same view from either and a bad one is refused in the
+ * same words. A field left out stays as it is, and a table that does not exist
+ * is refused by name.
+ */
+export function askedView(table: string, asked: Partial<TableChange>): { view: TableChange } | { problem: string } {
+  if (!isDemoTable(table)) return { problem: `There is no ${table} table. The tables are ${DEMO_TABLE_IDS.join(", ")}.` };
+  const view = { ...NO_TABLE_CHANGE, ...asked };
+  /* A cleared search can arrive as a pair of quotes, which would search for them and match nothing. */
+  if (view.search !== null) view.search = view.search.trim().replace(/^["']+|["']+$/g, "");
+  const problems = tableViewProblems(table, view);
+  return problems.length ? { problem: problems.join(" ") } : { view };
+}
 
 /** One table's capability. */
 export interface TableCapability {

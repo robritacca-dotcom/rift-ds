@@ -83,7 +83,7 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "demo_show",
     group: "demo",
-    blurb: "changes a table's filters, search, sort or grouping on the open page (orders, customers, products, storefronts or accounts), without changing data",
+    blurb: "changes a table's filters, search, sort, grouping or columns on the open page, or resets it, without changing data",
     prompt: "Show me only the delayed orders on the page",
   },
   {

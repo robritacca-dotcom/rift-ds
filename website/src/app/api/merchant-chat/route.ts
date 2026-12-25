@@ -35,7 +35,7 @@ import { confirmationLine, createChatHandler, READER_FOCUS_RULE, type ChatTool, 
 import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
-import { currentRows, LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, STOREFRONT_COLUMN_TEXT, VIEW_SCHEMA, chartToolSchema, columnValues, describeQuery, matchingRows, queryData, viewProblems, currentLedgerEdits, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
+import { currentRows, LEDGER_COLUMNS_TEXT, LEDGER_TOOLS, STOREFRONT_COLUMN_TEXT, VIEW_SCHEMA, chartToolSchema, columnValues, describeQuery, matchingRows, queryData, currentLedgerEdits, withLedgerEdits, type ColumnValuesInput, type QueryInput } from "@/lib/order-ledger-tools";
 import { CHARTS_PROMPT, CHART_TOOL_DESCRIPTION, chartFacts as drawnFacts, type ChartAsk } from "@/lib/demos/engine/chart";
 import type { TableChange } from "@/lib/demos/engine/table-change";
 import { randomUUID } from "node:crypto";
@@ -53,7 +53,7 @@ import { demoApp } from "@/lib/demos/apps";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
 import { THEMES_TEXT } from "@/lib/demos/rift-reading";
 import { controlsText, isControlId, MAX_CONTROL_VALUE, type ControlReading } from "@/lib/demos/controls";
-import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, resetViewOf, tableViewProblems } from "@/lib/demos/table-capabilities";
+import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, askedView, resetViewOf } from "@/lib/demos/table-capabilities";
 import { DRAWN_TABLE_IDS, type DrawnTableId } from "@/lib/demos/tables";
 import { modelTable } from "@/lib/model-tables";
 import { lookupComponent, searchSite } from "@/lib/site-tools";
@@ -328,11 +328,9 @@ const SET_TABLE: ChatTool = {
     input_schema: VIEW_SCHEMA as never,
   },
   execute: (args, tool) => {
-    const asked = args as unknown as TableChange;
-    /* A cleared search can arrive as a pair of quotes, which would search for them and match nothing. */
-    const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
-    const problems = viewProblems(view);
-    if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;
+    const read = askedView("orders", args as unknown as TableChange);
+    if ("problem" in read) return `That can't be applied: ${read.problem} Try again.`;
+    const { view } = read;
     const changed = tool.request as RequestTable;
     if (view.filters) changed.filters = view.filters;
     if (view.search !== null) changed.search = view.search;
@@ -688,9 +686,9 @@ const ANY_SET_TABLE: ChatTool = {
     if (table === "orders") return SET_TABLE.execute(asked as never, tool);
     const cap = TABLE_CAPABILITIES.find((entry) => entry.id === table);
     if (!cap) return `There is no ${table} table. The tables are ${TABLE_CAPABILITIES.map((entry) => entry.id).join(", ")}.`;
-    const view = { ...asked, search: asked.search === null ? null : asked.search.trim().replace(/^["']+|["']+$/g, "") };
-    const problems = tableViewProblems(cap.id, view);
-    if (problems.length) return `That can't be applied: ${problems.join(" ")} Try again.`;
+    const read = askedView(cap.id, asked);
+    if ("problem" in read) return `That can't be applied: ${read.problem} Try again.`;
+    const { view } = read;
     const setup = (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> }).tables?.[cap.id];
     const kept = (tool.request as RequestTable).tables?.[cap.id] ?? setup;
     const filters = view.filters ?? kept?.filters ?? [];

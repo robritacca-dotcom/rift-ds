@@ -37,8 +37,6 @@ export interface DemoTable {
   sort: { key: string; direction: "asc" | "desc" };
   /** The columns a reset shows, in order; every column when absent. */
   shownColumns?: string[];
-  /** The columns a reset pins to the start; none when absent. */
-  pinnedColumns?: string[];
   /** How DemoTableView draws it; absent for a table its own page draws (Orders, the ledger's own OrdersTable). */
   drawn?: {
     /** The heading over it on the page. */
@@ -63,7 +61,6 @@ export const DEMO_TABLES = {
     rows: (ledger) => [...ledger],
     sort: MERCHANT_OPENING_SORT,
     shownColumns: MERCHANT_SHOWN_COLUMNS,
-    pinnedColumns: LEDGER_COLUMNS.filter((col) => "pin" in col && col.pin === "start").map((col) => col.key),
     chart: LEDGER_CHART,
   },
   customers: {
@@ -162,7 +159,7 @@ export function resetViewOf(id: DemoTableId): TableChange {
     filters: [],
     sorts: [table.sort],
     visibleColumns: "shownColumns" in table ? [...table.shownColumns] : table.columns.map((col) => col.key),
-    pinnedColumns: "pinnedColumns" in table ? [...table.pinnedColumns] : null,
+    pinnedColumns: (table.columns as DataTableColumn[]).filter((col) => col.pin === "start").map((col) => col.key),
     grouping: [],
     density: "default",
   };

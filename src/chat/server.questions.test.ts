@@ -84,3 +84,37 @@ it('asks the model again when the questions it wrote out are not ones the app ta
   expect(events.filter((event) => event.type === 'delta').map((event) => event.text).join('')).toBe('Where should it go?');
   expect(events.some((event) => event.type === 'question')).toBe(false);
 });
+
+it('never shows a tool call the model wrote out as text, and has it made properly', async () => {
+  /* As one arrived on 2026-12-25, cut across the deltas. */
+  const written = ['Adding it now.', '\n\nfind_', 'records\n<para', 'meter name="table">customers</parameter>\n</invoke>'];
+  const passes = [written, ['It is added.']];
+  const heard: Anthropic.Messages.MessageParam[][] = [];
+  const stream = ({ messages }: { messages: Anthropic.Messages.MessageParam[] }) => {
+    heard.push([...messages]);
+    const parts = passes[heard.length - 1];
+    return {
+      async *[Symbol.asyncIterator]() {
+        for (const text of parts) yield { type: 'content_block_delta', delta: { type: 'text_delta', text } };
+      },
+      finalMessage: async () => ({ stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: parts.join('') }] }),
+    };
+  };
+  const handler = createChatHandler({
+    client: { messages: { stream } } as unknown as Anthropic,
+    enabled: true,
+    system: 'test',
+    models: [{ value: 'm', id: 'model-id', label: 'M', description: 'A model', adaptiveThinking: false }],
+    tools: [{ definition: { name: 'find_records', description: 'Finds', input_schema: { type: 'object' } }, execute: () => 'none' }],
+    latestMessageNote: (path) => `Sent from ${path}`,
+  });
+  const messages = [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello' }, { role: 'user', content: 'Add it' }];
+  const response = await handler(new Request('http://localhost/api/chat', { method: 'POST', body: JSON.stringify({ messages, path: '/orders' }) }));
+  const events = (await response.text()).trim().split('\n').map((line) => JSON.parse(line));
+  const said = events.filter((event) => event.type === 'delta').map((event) => event.text).join('');
+  expect(said).toMatch(/^Adding it now\.\s+It is added\.$/);
+  expect(heard[1].at(-1)?.content).toMatch(/written out as text/);
+  /* The note sits on the newest message alone. */
+  expect(heard[0][0].content).toBe('Hi');
+  expect(heard[0][2].content).toEqual([{ type: 'text', text: 'Sent from /orders' }, { type: 'text', text: 'Add it' }]);
+});

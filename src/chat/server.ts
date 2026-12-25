@@ -111,15 +111,21 @@ export interface ChatTool {
 /** The name of the built-in tool the model asks the visitor questions through. */
 export const ASK_USER_TOOL_NAME = 'ask_user';
 
-/* A small model now and then writes its call out as text. The reader never sees it: the text is held from here on, and the questions in it are asked. */
-const WRITTEN_CALL = `${ASK_USER_TOOL_NAME}({"`;
+/* A small model now and then writes its call out as text. The reader never sees it: the text is held from here on, and a set of questions in it is asked. */
+const WRITTEN_QUESTIONS = `${ASK_USER_TOOL_NAME}({"`;
+/* The same for any other tool, whose call comes out as the markup it is made of, or as the tool's name on a line over it. */
+const writtenCalls = (tools: readonly string[], asks: boolean): string[] => [...(asks ? [WRITTEN_QUESTIONS] : []), ...(tools.length ? ['<invoke name="', '<parameter name="'] : []), ...tools.map((name) => `${name}\n<`)];
 /* Where such a call starts in the text so far, or where the end of the text could be the start of one; the text's length when neither. */
-const callStart = (text: string): number => {
-  const at = text.indexOf(WRITTEN_CALL);
-  if (at >= 0) return at;
-  for (let size = Math.min(WRITTEN_CALL.length - 1, text.length); size > 0; size -= 1) if (text.endsWith(WRITTEN_CALL.slice(0, size))) return text.length - size;
-  return text.length;
-};
+const callStart = (text: string, calls: readonly string[]): number =>
+  Math.min(
+    text.length,
+    ...calls.map((call) => {
+      const at = text.indexOf(call);
+      if (at >= 0) return at;
+      for (let size = Math.min(call.length - 1, text.length); size > 0; size -= 1) if (text.endsWith(call.slice(0, size))) return text.length - size;
+      return text.length;
+    })
+  );
 const writtenQuestions = (text: string, id: string): ChatQuestionSet | null => {
   try {
     return sanitizeQuestionSet(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), id);
@@ -312,6 +318,15 @@ export interface ChatHandlerOptions {
    * whatever is highlighted now. Return null for no line. Off by default.
    */
   messageContext?: (context: string) => string | null;
+  /**
+   * A line set before the newest message alone, from the request's context
+   * (sanitised, as `contextBlock` gets it), saying how that message came to be
+   * sent. A card's button sends its words as the reader's message, and the
+   * model weighs what a message is from the message: told only in the system
+   * prompt that it was a press, it reads "Yes, cancel these" as a request, and
+   * answers that it was already done. Return null for no line. Off by default.
+   */
+  latestMessageNote?: (path: string) => string | null;
   /** The models on offer. The client sends a `value`; the handler calls the matching `id`. */
   models: ChatModelOption[];
   /** The wire value that serves when the budget has headroom and the visitor has not chosen. Defaults to the first model. */
@@ -695,6 +710,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const person = app ? await Promise.resolve(app.whoIs(request)).catch(() => null) : null;
     const pressed: AppPreview | null = app && person && parsed.change ? await app.look(person, parsed.change).catch(() => null) : null;
     const requestTools = person ? withAppTools : toolDefinitions;
+    const calls = writtenCalls(requestTools.map((tool) => ('name' in tool ? tool.name : '')).filter(Boolean), Boolean(askUserDefinition));
 
     const systemBase = toBlocks(
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
@@ -749,8 +765,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           // the requested tools and stream again with the results appended.
           // Bounded, and the last allowed pass has the tools withheld, so it
           // must answer in text.
-          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context, focus }) => {
-            const note = [role === 'user' && context && options.messageContext ? options.messageContext(context) : null, focus ? readerFocusNote(focus) : null].filter(Boolean).join('\n');
+          const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context, focus }, index) => {
+            const latestNote = role === 'user' && index === parsed.messages.length - 1 && parsed.path ? options.latestMessageNote?.(parsed.path) : null;
+            const note = [role === 'user' && context && options.messageContext ? options.messageContext(context) : null, latestNote, focus ? readerFocusNote(focus) : null].filter(Boolean).join('\n');
             return note
               ? { role, content: [{ type: 'text' as const, text: note }, { type: 'text' as const, text: content }] }
               : { role, content };
@@ -817,7 +834,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                   if (event.type !== 'content_block_delta') continue;
                   if (event.delta.type === 'text_delta') {
                     held += event.delta.text;
-                    const upTo = askUserDefinition ? callStart(held) : held.length;
+                    const upTo = callStart(held, calls);
                     say(held.slice(0, upTo));
                     held = held.slice(upTo);
                   } else if (event.delta.type === 'thinking_delta') {
@@ -826,7 +843,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                 }
 
                 final = await stream.finalMessage();
-                if (!held.startsWith(WRITTEN_CALL)) {
+                if (!calls.some((call) => held.startsWith(call))) {
                   say(held);
                   held = '';
                 }
@@ -860,7 +877,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               send({ type: 'question', set });
             };
             /* Questions the model wrote out as text are put to the reader as the card they were meant to be. */
-            const written = held ? writtenQuestions(held, `${exchangeId}-questions`) : null;
+            const asked = held.startsWith(WRITTEN_QUESTIONS);
+            const written = asked ? writtenQuestions(held, `${exchangeId}-questions`) : null;
             if (written && !(typeof options.askUser === 'object' && options.askUser.check?.(written)) && !upstream.signal.aborted) {
               askNow(written);
               break;
@@ -869,12 +887,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               if (!lastCall) {
                 working.push(
                   { role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] },
-                  { role: 'user', content: `Those questions were not shown. Ask with the ${ASK_USER_TOOL_NAME} tool, offering only answers the app takes, or ask in words.` }
+                  { role: 'user', content: asked ? `Those questions were not shown. Ask with the ${ASK_USER_TOOL_NAME} tool, offering only answers the app takes, or ask in words.` : 'That call was written out as text, so nothing ran and the reader did not see it. Make it as a tool call, or answer in words.' }
                 );
                 continue;
               }
-              /* No call left to put it right: the words as written beat an empty reply. */
-              if (!streamedText) say(held);
+              /* No call left to put it right: questions as written beat an empty reply, and markup does not. */
+              if (asked && !streamedText) say(held);
             }
             if (final.stop_reason !== 'tool_use' || lastCall || upstream.signal.aborted) break;
 

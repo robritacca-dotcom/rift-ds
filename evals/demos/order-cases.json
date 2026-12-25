@@ -249,6 +249,8 @@
         "never": [
           "refund (them|these|it)",
           "cancel (them|these) again",
+          "already (been )?cancelled",
+          "confirmed earlier",
           "nothing has (been )?changed",
           "press confirm"
         ]

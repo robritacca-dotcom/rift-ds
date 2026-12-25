@@ -62,7 +62,7 @@ const ask = (description, content, page, expect, focus = null) => ({
 });
 
 /* How a reply may name a part or a page: its head noun, singular, so "the two charts" is met by "chart" and "the orders table" by "table". A band is a word of ours, so its figures count as naming it, and figures are met by giving them. */
-const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^log$/i, 'log|everything your agents did').replace(/^band$/i, 'band|KPI|figure').replace(/^figure$/i, 'figure|\\$\\d');
+const named = (label) => label.split(' ').pop().replace(/s$/i, '').replace(/^log$/i, 'log|everything your agents did').replace(/^band$/i, 'band|KPI|figure').replace(/^figure$/i, 'figure|\\$\\d|\\d,\\d{3}');
 const titled = (title) => title.replace(/^the /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default async function cases() {
@@ -259,7 +259,7 @@ export default async function cases() {
     set('an example theme, by its name', 'change the theme to meta', ['appearance.theme', 'meta']);
     set('an example theme, asked for as a look', 'Can you make it look like Spotify?', ['appearance.theme', 'spotify']);
     set('the theme taken away as a file', 'Export this theme so I can use it in my project', ['appearance.export', 'press'], 'Appearance', [setting('appearance.export', 'Export the theme', 'press', '')]);
-    set('a report taken away as a file', 'Download this report as a CSV', ['report.export', 'press'], 'Reports', [setting('report.export', 'Export the report', 'press', '')]);
+    set('a report taken away as a file', 'Download this report as a CSV', ['report.export', 'press'], 'Reports', [{ id: 'report.open', label: 'Report', accepts: 'text', value: 'report=profit-and-loss; dates=this-month', settable: true }, { id: 'report.name', label: 'Report: name', accepts: 'text', value: 'Profit and loss', settable: false }, setting('report.export', 'Export the report', 'press', '')]);
     set('dark mode', 'Switch to dark mode', ['appearance.mode', 'dark']);
     set('the background', 'Turn off the light behind the dashboard', ['appearance.background', 'off']);
     set('a shell by its name', 'Use the Classic layout', ['appearance.shell', 'flush'], 'Appearance');

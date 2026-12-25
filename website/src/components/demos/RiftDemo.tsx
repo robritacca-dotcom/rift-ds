@@ -173,7 +173,7 @@ const sectionsFor = (pages: DemoPage[]) =>
     icon: page.icon,
     href: page.path,
     ...(page.children?.length
-      ? { children: [{ key: `${page.id}-index`, label: indexTitle(page), href: page.path, /* Beside pages with icons, it wears the group's. */ ...(page.children.some((child) => child.railGroup) ? { icon: page.icon } : {}) }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, ...(child.railGroup ? { group: child.railGroup, icon: child.icon } : {}) }))] }
+      ? { children: [{ key: `${page.id}-index`, label: indexTitle(page), /* The group's own page wears the group's icon. */ icon: page.icon, href: page.path }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, icon: child.icon, ...(child.railGroup ? { group: child.railGroup } : {}) }))] }
       : {}),
   }));
 

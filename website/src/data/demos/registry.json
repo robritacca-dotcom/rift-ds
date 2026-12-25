@@ -612,7 +612,7 @@
               "id": "design-system",
               "path": "/demo/how-it-works/design-system",
               "title": "The design system",
-              "icon": "palette",
+              "icon": "design_services",
               "description": "The tokens, themes, shell and components every page here is drawn with.",
               "feature": null,
               "chatStarters": [

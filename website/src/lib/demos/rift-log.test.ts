@@ -28,13 +28,13 @@ describe("undoableChanges", () => {
 
 describe("riftLog", () => {
   it("logs changes made in one go as one line that tells each step", () => {
-    const [line, ...rest] = riftLog([change("a", ["ORD-1000201"], { group: "g", action: "refund" }), change("b", ["ORD-1000013"], { group: "g" })]);
+    const [line, ...rest] = riftLog([change("a", ["ORD-1019956"], { group: "g", action: "refund" }), change("b", ["ORD-1019955"], { group: "g" })]);
     expect(rest).toEqual([]);
     expect(line.id).toBe("g");
     expect(line.steps).toHaveLength(2);
     expect(line.steps![0].title).toMatch(/refund/i);
   });
   it("gives a single change no steps", () => {
-    expect(riftLog([change("solo", ["ORD-1000201"], { action: "refund" })])[0].steps).toBeUndefined();
+    expect(riftLog([change("solo", ["ORD-1019956"], { action: "refund" })])[0].steps).toBeUndefined();
   });
 });

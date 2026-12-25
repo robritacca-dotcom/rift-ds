@@ -14,7 +14,7 @@
  */
 
 import type { AppLogEntry } from "rift-ds/app/server";
-import { LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
+import { LEDGER_TODAY, PRICE_RISES, ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTIONS, orderFacts, readoutFor, undoReadoutFor, type OrderActionId, type RiftActionId } from "@/lib/order-actions";
 import { CREDIT_STEPS, PAYMENT_TERMS, listedRecords } from "./rift-catalogue";
 import type { RecordActionId } from "./rift-record-actions";
@@ -101,17 +101,17 @@ function recordChanges(draw: () => number): RecordChange[] {
   const products = listedRecords("products");
   const customers = listedRecords("customers");
   const changes: RecordChange[] = [];
-  /* Each category's prices went up once, by a different amount. */
-  const percents = [4, 5, 3, 8, 6, 2, 10];
-  for (const [index, category] of [...new Set(products.map(({ values }) => String(values.category)))].entries()) {
-    const percent = percents[index % percents.length];
+  const rises: RecordChange[] = [];
+  for (const [category, { percent }] of Object.entries(PRICE_RISES)) {
     const own = products.filter(({ values }) => values.category === category);
-    changes.push({ action: "adjust-price", ids: own.map(({ id }) => id), was: own.map(({ values }) => ({ ...values, price: Math.round((Number(values.price) / (1 + percent / 100)) * 100) / 100 })), params: { percent } });
+    rises.push({ action: "adjust-price", ids: own.map(({ id }) => id), was: own.map(({ values }) => ({ ...values, price: Math.round((Number(values.price) / (1 + percent / 100)) * 100) / 100 })), params: { percent } });
   }
   for (const { id, values } of products) {
     const place = (values.storefronts as string[]).at(-1);
     if (place && draw() < 0.35) changes.push({ action: "sell-on", ids: [id], was: [{ ...values, storefronts: (values.storefronts as string[]).filter((one) => one !== place) }], params: { storefront: place } });
-    if (values.description === "detailed" && draw() < 0.4) changes.push({ action: "edit-product", ids: [id], was: [{ ...values, description: "short" }], params: { description: "detailed" } });
+    /* The ones whose description says more than what it is had the rest added. */
+    const [first, more] = String(values.description).split(/(?<=\.) /);
+    if (more && draw() < 0.4) changes.push({ action: "edit-product", ids: [id], was: [{ ...values, description: first }], params: { description: values.description } });
   }
   for (const { id, values } of customers) {
     if (draw() > 0.12) continue;
@@ -119,7 +119,8 @@ function recordChanges(draw: () => number): RecordChange[] {
     if (draw() < 0.5 && terms > 1) changes.push({ action: "edit-customer", ids: [id], was: [{ ...values, terms: PAYMENT_TERMS[terms - 1] }], params: { terms: values.terms } });
     else changes.push({ action: "edit-customer", ids: [id], was: [{ ...values, creditLimit: Number(values.creditLimit) * CREDIT_STEPS }], params: { creditLimit: String(values.creditLimit) } });
   }
-  return changes.sort(() => draw() - 0.5);
+  /* The price rises are taken first: the orders were charged by them, so every one is in the log. */
+  return [...changes.sort(() => draw() - 0.5), ...rises];
 }
 
 const AREA_OF: Readonly<Partial<Record<RiftActionId, string>>> = { "edit-customer": "Customers", "adjust-price": "Products", "edit-product": "Products", "sell-on": "Products" };
@@ -138,7 +139,7 @@ function makeHistory(startOfToday: number): HistoryLine[] {
     let daysAgo = 1 + Math.floor(Math.pow(draw(), 1.35) * 358);
     const weekday = new Date(startOfToday - daysAgo * DAY).getUTCDay();
     if ((weekday === 0 || weekday === 6) && draw() < 0.75) daysAgo += 2;
-    const at = startOfToday - daysAgo * DAY + (13 + draw() * 8) * HOUR;
+    let at = startOfToday - daysAgo * DAY + (13 + draw() * 8) * HOUR;
     const day = new Date(startOfToday - daysAgo * DAY - offset).toISOString().slice(0, 10);
 
     const what = draw();
@@ -152,14 +153,19 @@ function makeHistory(startOfToday: number): HistoryLine[] {
       const person = people[Math.floor(draw() * people.length)];
       return agent ? { person, source: "agent" as const, client: agent.name, permission: approved } : { person, source: "assistant" as const, client: "Rift AI", permission: approved };
     };
-    const when = new Date(at).toISOString();
 
     if (what > 0.74) {
       const change = catalogue.pop();
       if (!change) continue;
       const { action, ids, was, params } = change;
+      /* On the day the orders' prices changed. */
+      if (action === "adjust-price") {
+        const raised = Math.round((Date.parse(LEDGER_TODAY) - Date.parse(PRICE_RISES[String(was[0].category)].on)) / DAY);
+        at += (daysAgo - raised) * DAY;
+        daysAgo = raised;
+      }
       const { summary, facts } = readoutFor({ action, ids, skipped: {}, params }, was);
-      lines.push({ ids, entry: { id: `history-${ids[0]}-${action}`, action, title: summary, at: when, ...makerOf(action), facts: factsOf(facts), category: AREA_OF[action]!, undoable: false } });
+      lines.push({ ids, entry: { id: `history-${ids[0]}-${action}`, action, title: summary, at: new Date(at).toISOString(), ...makerOf(action), facts: factsOf(facts), category: AREA_OF[action]!, undoable: false } });
       continue;
     }
 
@@ -178,7 +184,7 @@ function makeHistory(startOfToday: number): HistoryLine[] {
     const id = `history-${ids[0]}-${action}`;
     const made = makerOf(action);
     const detail = (of: [string, string][]) => factsOf([...of, ...orderFacts(was)]);
-    lines.push({ ids, entry: { id, action, title: summary, at: when, ...made, facts: detail(facts), ...(undone ? { undone: true } : {}), category: "Orders", undoable: false } });
+    lines.push({ ids, entry: { id, action, title: summary, at: new Date(at).toISOString(), ...made, facts: detail(facts), ...(undone ? { undone: true } : {}), category: "Orders", undoable: false } });
     if (undone) {
       const after = was.map((values) => ({ ...values, ...ORDER_ACTIONS.refund.apply(values) }));
       lines.push({ ids, entry: { id: `${id}-undo`, action, title: `Undid: ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`, at: new Date(at + HOUR / 6).toISOString(), ...made, facts: detail(undoReadoutFor(after, was).facts), undoes: id, category: "Orders", undoable: false } });

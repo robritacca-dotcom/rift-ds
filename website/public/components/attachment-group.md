@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 - Import: `import { AttachmentGroup } from 'rift-ds';`
 - Deep import: `import { AttachmentGroup } from 'rift-ds/components/Attachment/AttachmentGroup';`
 - Rendering: client component (declares 'use client')
-- Size: 15.0 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 15.2 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/attachment-group
 - Schema: https://rift-ds.com/schema/components/attachment-group.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

@@ -6,7 +6,7 @@
   "label": "Page header",
   "slug": "page-header",
   "category": "layout",
-  "description": "The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow.",
+  "description": "The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow.",
   "client": false,
   "importPath": "rift-ds/components/PageHeader/PageHeader",
   "barrel": "main",
@@ -29,6 +29,13 @@
           "typeKind": "reference",
           "required": false,
           "description": "A sentence under the title on what the page is for or what it holds."
+        },
+        {
+          "name": "media",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "A mark for what the page is about, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark. Decorative beside the name, so hide it from assistive tech unless it says more."
         },
         {
           "name": "breadcrumb",
@@ -125,7 +132,7 @@
     "note": "Its breadcrumb links and the actions passed in are native links and buttons, reached with Tab."
   },
   "size": {
-    "gzip": 6488
+    "gzip": 6523
   },
   "alternatives": [
     {

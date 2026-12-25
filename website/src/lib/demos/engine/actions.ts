@@ -27,15 +27,15 @@ export type ActionRisk = "safe" | "destructive";
 export type ActionUndo = "revert" | { irreversible: string };
 
 /** A question about one thing an action needs. */
-export type ActionQuestion = { /** The param its answer fills, or none for which records, or which field, it is about. */ param?: string; ask: string; /** Answers to offer, each one the action takes; none at all for what only the person can write, with `other`. */ options?: readonly string[]; /** Where the answers are when they depend on the records as they are now. */ from?: string; /** Whether an answer of their own is taken. */ other: boolean };
+export type ActionQuestion = { /** The param its answer fills, or none for which records, or which field, it is about. */ param?: string; ask: string; /** Answers to offer, each one the action takes; none at all for what only the person can write, with `other`. */ options?: readonly string[]; /** Where the answers are when they depend on the records as they are now. */ from?: string; /** Whether an answer of their own is taken. */ other: boolean; /** Whether they can pass over it, which leaves it blank. */ optional?: boolean; /** Whether several of its answers can be picked. */ multi?: boolean; /** The answer on offer that is already picked, for a genuine usual value. */ usual?: string };
 
 /** An action's questions in a line, for a tool that lists it. `spec` is what it takes as things stand, so a question whose answers depend on the records names the ones there are. */
 export const questionsText = (asks: readonly ActionQuestion[] = [], spec: ParamSpec = {}) =>
   asks
-    .map(({ param, ask, options, from, other }) => {
+    .map(({ param, ask, options, from, other, multi, optional, usual }) => {
       const now = param ? spec[param] : undefined;
       const answers = options ? (options.length ? options.join(" | ") : "no options, they type it") : `offer ${from}${now?.kind === "choice" ? `, of ${now.options.map(({ label }) => label).join(" | ")}` : ""}`;
-      return `"${ask}"${param ? ` (${param})` : ""} ${answers}${other ? ", other true" : ""}`;
+      return `"${ask}"${param ? ` (${param})` : ""} ${answers}${other ? ", other true" : ""}${multi ? ", mode multi" : ""}${optional ? ", optional true" : ""}${usual ? `, defaultValue "${usual}"` : ""}`;
     })
     .join("; ");
 

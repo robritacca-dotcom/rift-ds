@@ -1043,33 +1043,37 @@ The props of PromptSuggestions: `get_component("PromptSuggestions")`.
 
 ### QuestionCardLabels
 
-Every word the card draws itself, for a host writing in another voice or language.
+Every word the card draws itself.
 
 ```ts
 interface QuestionCardLabels {
-  /** The last row's label when `other` is set. */
+  /** The last row, when `other` is set. */
   other: string;
-  /** The placeholder of the field that row opens. */
+  /** The placeholder of the field it opens. */
   otherPlaceholder: string;
-  /** The button that sends the answers. */
+  /** Sends the answers. */
   submit: string;
-  /** The button that moves to the next question in a set. */
+  /** Moves to the next question. */
   next: string;
-  /** The button that moves back a question in a set. */
+  /** Moves back a question. */
   back: string;
-  /** The button that declines to answer, shown when `onSkip` is passed. */
+  /** Declines to answer, or passes over an `optional` question. */
   skip: string;
-  /** The line an answered-by-skipping card shows. */
+  /** Declines the whole set. Defaults to "Skip all". */
+  skipAll?: string;
+  /** Shown once skipped. */
   skipped: string;
-  /** The line a card shows when the moment to answer passed. */
+  /** Shown when the moment to answer passed. */
   unanswered: string;
-  /** The step count beside a set's heading. */
+  /** The step count by a set's heading. */
   step: (current: number, total: number) => string;
-  /** The line above a one-answer question's options. */
+  /** Above a one-answer question's options. */
   chooseOne: string;
-  /** The line above a several-answer question's options, from its `min` and `max`. */
+  /** Above a several-answer question's options, from its `min` and `max`. */
   chooseMany: (min: number, max: number, total: number) => string;
-  /** Visually hidden text read after each picked option in the answered record. Defaults to "(chosen)". */
+  /** Under the option `defaultValue` picked. Defaults to "Suggested". */
+  suggested?: string;
+  /** Read aloud after each option picked. Defaults to "(chosen)". */
   chosen?: string;
 }
 ```

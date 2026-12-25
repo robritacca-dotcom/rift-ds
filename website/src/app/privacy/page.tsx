@@ -126,7 +126,11 @@ export default function PrivacyPage() {
             and what you have allowed each of them and the assistant to do. The
             only words you type that it keeps are the names you give
             reports, and the name, contact, email address and phone number
-            you give a customer you add or edit, each one short line. The
+            you give a customer you add or edit, the name and description
+            you give a product, and any answer of your own you type instead of
+            picking from a list (a product&apos;s category; a customer&apos;s
+            segment, region, account owner or payment terms; what an account is
+            for and who looks after it; what a plan is), each one short line. The
             business is fictional and nothing is ever sent to a contact, so
             please make these up rather than enter a real person&apos;s
             details.

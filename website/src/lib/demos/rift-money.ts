@@ -322,12 +322,13 @@ export const spentThisMonth = (rows: readonly Row[], account: string) => total(m
 /** What is on its way into an account. */
 export const onTheWay = (rows: readonly Row[], account: string) => cents(moneyBehind(rows).of(account).reduce((sum, { status, amount }) => sum + (status === "On the way" ? amount : 0), 0));
 
-const YEAR_AGO = (() => {
+/** The first of the last twelve months, this one among them. */
+export const MONEY_YEAR_FROM = (() => {
   const [year, month] = LEDGER_TODAY.split("-").map(Number);
   return new Date(Date.UTC(year, month - 12, 1)).toISOString().slice(0, 10);
 })();
 /** Whether a movement is from the last twelve months, or on its way. */
-export const inMoneyYear = ({ date }: Movement) => date >= YEAR_AGO;
+export const inMoneyYear = ({ date }: Movement) => date >= MONEY_YEAR_FROM;
 
 /** An account's spending in each of the last twelve months, oldest first, each month as "Oct"; none for an account nothing was spent from. */
 export function spendingByMonth(rows: readonly Row[], account: string): { month: string; label: string; amount: number }[] {

@@ -166,9 +166,9 @@ function customerTotals(rows: readonly Row[]): DataTableRow[] {
     id: name,
     values: {
       customer: name,
-      segment: String(entry.values.segment),
-      region: String(entry.values.region),
-      accountOwner: String(entry.values.accountOwner),
+      segment: (entry.values.segment ?? null) as string | null,
+      region: (entry.values.region ?? null) as string | null,
+      accountOwner: (entry.values.accountOwner ?? null) as string | null,
       orders: entry.orders,
       netRevenue: Math.round(entry.revenue),
       marginPct: Math.round(ratio(entry.margin, entry.revenue) * 1000) / 10,
@@ -290,8 +290,11 @@ export const productRows = (rows: readonly Row[]): DataTableRow[] =>
 /** The share of a sale a storefront has taken so far, as a percentage. */
 const feeCharged = (name: string) => num(seededRecord(slugOf(name))?.fee);
 
-/** One row per storefront: its terms, and what was bought on it in the last twelve months, with the fees that came to at its fee now. */
-export function storefrontRows(rows: readonly Row[]): DataTableRow[] {
+/* The fees on what a storefront sold, at the fee those sales were charged: a new one starts with the next payout. */
+const feesOn = (name: string, revenue: unknown) => Math.round((num(revenue) * feeCharged(name)) / 100);
+
+/* What was bought on every storefront in the last twelve months, one the business has since removed among them. */
+function storefrontSales(rows: readonly Row[]) {
   const sums = new Map<string, { orders: number; revenue: number; sold: number }>();
   for (const { values } of rows) {
     const name = String(values.storefront ?? "");
@@ -303,12 +306,16 @@ export function storefrontRows(rows: readonly Row[]): DataTableRow[] {
     entry.sold += 1;
     entry.revenue += num(values.netRevenue);
   }
+  return [...sums].map(([name, { orders, revenue, sold }]) => ({ id: name, values: { orders, netRevenue: Math.round(revenue), averageOrder: Math.round(ratio(revenue, sold)) } }));
+}
+
+/** One row per storefront: its terms, and what was bought on it in the last twelve months, with the fees that came to at its fee now. */
+export function storefrontRows(rows: readonly Row[]): DataTableRow[] {
   const edits = editsOf(rows);
   const products = listedRecords("products", edits);
-  const summed = [...sums].map(([name, { orders, revenue, sold }]) => ({ id: name, values: { orders, netRevenue: Math.round(revenue), averageOrder: Math.round(ratio(revenue, sold)) } }));
-  return catalogueRows("storefronts", rows, summed, { orders: 0, netRevenue: 0, averageOrder: 0 }).map((row) => ({
+  return catalogueRows("storefronts", rows, storefrontSales(rows), { orders: 0, netRevenue: 0, averageOrder: 0 }).map((row) => ({
     ...row,
-    values: { ...row.values, /* At the fee those sales were charged: a new one starts with the next payout. */ fees: Math.round((num(row.values.netRevenue) * feeCharged(row.id)) / 100), products: products.filter(({ values }) => sellsOn(values, edits).includes(row.id)).length },
+    values: { ...row.values, fees: feesOn(row.id, row.values.netRevenue), products: products.filter(({ values }) => sellsOn(values, edits).includes(row.id)).length },
   }));
 }
 
@@ -452,7 +459,7 @@ export function customerFigures(rows: readonly Row[], period: StatsPeriod = STAT
   const scores = now.filter(({ values }) => finished(values));
   const promoters = scores.filter(({ values }) => num(values.nps) >= 9).length;
   return [
-    measured("Active customers", span, (list) => customerSums(list).active, whole, "%", "up", `Of ${whole(different(rows, "customer"))} customers`),
+    measured("Active customers", span, (list) => customerSums(list).active, whole, "%", "up", `Of ${whole(customerRows(rows).length)} customers`),
     measured("Revenue per customer", span, (list) => customerSums(list).perCustomer, shortDollars, "%", "up", `Top ${TOP_CUSTOMERS} bring ${percent(customerSums(now).topShare)}`),
     measured("Customers overdue", span, (list) => different(owing(list), "customer"), whole, "%", "down", `${shortDollars(total(owing(now), "netRevenue"))} owed`),
     measured("Average NPS", span, (list) => customerSums(list).nps, (value) => value.toFixed(1), " pts", "up", `${Math.round(ratio(promoters, scores.length) * 100)}% gave 9 or 10`),
@@ -701,8 +708,8 @@ export const ACCOUNT_COLUMNS: DataTableColumn[] = [
   { key: "balance", header: "Balance", type: "currency", sortable: true, width: "150px", format: { fractionDigits: 2 } },
   { key: "onTheWay", header: "On the way", type: "currency", sortable: true, width: "184px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "spent", header: "Spent this month", type: "currency", sortable: true, width: "220px", aggregate: "sum", format: { fractionDigits: 0 } },
-  { key: "spendLimit", header: "Monthly limit", type: "currency", sortable: true, width: "192px", aggregate: "sum", format: { fractionDigits: 0 } },
-  { key: "used", header: "Limit used", type: "progress", sortable: true, width: "150px" },
+  { key: "spendLimit", header: "Monthly budget", type: "currency", sortable: true, width: "192px", aggregate: "sum", format: { fractionDigits: 0 } },
+  { key: "used", header: "Budget used", type: "progress", sortable: true, width: "150px" },
   { key: "owner", header: "Looked after by", type: "person", sortable: true, groupable: true, width: "216px", options: asChoices("accounts", "owner") },
   { key: "alerts", header: "Alerts", sortable: true, groupable: true, width: "150px", options: asChoices("accounts", "alerts") },
   { key: "connection", header: "Linked by", groupable: true, width: "170px" },
@@ -718,7 +725,7 @@ export function accountFigures(rows: readonly Row[]) {
   return [
     { icon: "account_balance_wallet", label: "Total balance", value: dollars(add(banks, "balance")), caption: add(accounts, "onTheWay") ? `${dollars(add(accounts, "onTheWay"))} more on the way` : `Across ${counted(banks.length, "account")}` },
     { icon: "credit_card", label: "Owed on credit cards", value: dollars(add(cards, "balance")), caption: `Of ${dollars(add(cards, "credit"))} in credit` },
-    { icon: "payments", label: "Spent this month", value: dollars(spent), caption: `${Math.round(ratio(spent, limit) * 100)}% of the ${dollars(limit)} limit` },
+    { icon: "payments", label: "Spent this month", value: dollars(spent), caption: `${Math.round(ratio(spent, limit) * 100)}% of the ${dollars(limit)} budget` },
   ];
 }
 
@@ -750,14 +757,15 @@ export function salesIntoFigures(rows: readonly Row[]) {
   ];
 }
 
-/** The storefronts in three figures, over the table's twelve months. */
+/** The storefronts in three figures, over the table's twelve months. What a removed one sold was still earned, so it stays in the totals, as it does on the Dashboard and in the reports. */
 export function storefrontFigures(rows: readonly Row[]) {
-  const all = storefrontRows(rows);
-  const add = (key: string) => all.reduce((sum, { values }) => sum + num(values[key]), 0);
-  const best = [...all].sort((a, b) => num(b.values.netRevenue) - num(a.values.netRevenue))[0];
-  const [revenue, fees] = [add("netRevenue"), add("fees")];
+  const [all, sales] = [storefrontRows(rows), storefrontSales(rows)];
+  const removed = sales.filter(({ id }) => !all.some((row) => row.id === id)).length;
+  const best = [...sales].sort((a, b) => b.values.netRevenue - a.values.netRevenue)[0];
+  const revenue = sales.reduce((sum, { values }) => sum + values.netRevenue, 0);
+  const fees = sales.reduce((sum, { id, values }) => sum + feesOn(id, values.netRevenue), 0);
   return [
-    { icon: "payments", label: "Online revenue", value: dollars(revenue), caption: `Across ${counted(all.length, "storefront")}` },
+    { icon: "payments", label: "Online revenue", value: dollars(revenue), caption: `Across ${counted(all.length, "storefront")}${removed ? `, and ${removed} removed` : ""}` },
     { icon: "trophy", label: "Best storefront", value: best && num(best.values.netRevenue) ? best.id : "None", caption: best ? `${dollars(num(best.values.netRevenue))}, ${Math.round(ratio(num(best.values.netRevenue), revenue) * 100)}% of it` : "No storefronts" },
     { icon: "percent", label: "Storefront fees", value: dollars(fees), caption: `${(ratio(fees, revenue) * 100).toFixed(1)}% of online revenue` },
   ];

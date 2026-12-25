@@ -3518,7 +3518,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
                       ) : (
                         <>
                           {namedByLead ? null : <span className={`${baseClass}__total-name`}>{labels.totals[pick]}</span>}
-                          <span className={`${baseClass}__total-value`}>{text}</span>
+                          {/* A column with nothing to work out says so with a dash, not a name with nothing beside it. */}
+                          <span className={`${baseClass}__total-value`}>{text === '' || text == null ? '–' : text}</span>
                         </>
                       )}
                     </button>

@@ -34,7 +34,7 @@ function Picture({ label, children }: { /** What the picture shows, in words. */
 }
 
 const FULFIL = ORDER_ACTIONS.fulfil;
-const ORDER = "ORD-1000201";
+const ORDER = "ORD-1019956";
 const FACTS = [
   { label: "Status", value: "Placed → Shipped" },
   { label: "Shipped", value: "Oct 30, 2026" },
@@ -53,7 +53,7 @@ const WAYS = [
 ];
 const LOG = [
   { id: "a", what: `${ORDER} marked fulfilled`, who: "Claude, over MCP" },
-  { id: "b", what: "ORD-1000545 refunded", who: "You, on Rift AI's card" },
+  { id: "b", what: "ORD-1019957 refunded", who: "You, on Rift AI's card" },
   { id: "c", what: "3 orders cancelled", who: "You, on the page" },
 ];
 
@@ -130,7 +130,7 @@ export function PermissionPicture() {
 const REFUND = ORDER_ACTIONS.refund;
 const REFUND_FACTS = [
   { label: "Payment", value: "Paid → Refunded" },
-  { label: "Refund", value: "$2,553" },
+  { label: "Refund", value: "$2,745" },
 ];
 const NOTHING = () => {};
 
@@ -143,7 +143,7 @@ export function ApplyPicture() {
   );
 }
 
-const madeCard = (foot: string) => <ActionCard icon={REFUND.icon} title="Refunded $2,553" status="confirmed" facts={REFUND_FACTS} confirmedLabel={foot} onUndo={NOTHING} />;
+const madeCard = (foot: string) => <ActionCard icon={REFUND.icon} title="Refunded $2,745" status="confirmed" facts={REFUND_FACTS} confirmedLabel={foot} onUndo={NOTHING} />;
 
 /** What each of the three answers leaves behind. */
 export function AnsweredPicture() {
@@ -173,7 +173,7 @@ export function BlockedPicture() {
 }
 
 const CHAIN = [
-  { title: `Cancel ${ORDER}`, facts: [{ label: "Status", value: "Placed → Cancelled" }, { label: "Refund", value: "$2,553" }] },
+  { title: `Cancel ${ORDER}`, facts: [{ label: "Status", value: "Placed → Cancelled" }, { label: "Refund", value: "$2,745" }] },
   { title: "Change the price of 4K monitor", facts: [{ label: "Price", value: "$549 → $576.45" }] },
 ];
 const CHAIN_NAMES = `${ORDER_ACTIONS.cancel.label} and ${RIFT_ACTIONS["adjust-price"].label}`;
@@ -298,7 +298,7 @@ export function PointPicture() {
       <Panel bordered className={styles.point}>
         <Chip /* density: compact by design, a picture of the composer */ size="compact" icon="check_box" label="2 orders ticked" />
         <span className={styles.bubble}>Which of these is late?</span>
-        <Text tier="paragraph-sm">ORD-1000201 is on time. ORD-1001717 is two days late.</Text>
+        <Text tier="paragraph-sm">ORD-1019956 is on time. ORD-1019674 is two days late.</Text>
       </Panel>
     </Picture>
   );

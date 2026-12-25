@@ -259,3 +259,36 @@ export const RichOptions: Story = {
   },
   render: SingleTemplate,
 };
+
+/**
+ * The list is only where people start: text that matches no option is offered
+ * as a last row, and choosing it, pressing Enter or leaving the field takes it.
+ * Typed as an option reads, in any case, it is that option.
+ */
+export const CustomValue: Story = {
+  args: {
+    label: 'Category',
+    placeholder: 'Pick one or type your own',
+    allowCustomValue: true,
+    clearable: true,
+    options: [
+      { label: 'Electronics', value: 'electronics' },
+      { label: 'Furniture', value: 'furniture' },
+      { label: 'Grocery', value: 'grocery' },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('combobox');
+    await userEvent.click(field);
+    await userEvent.type(field, 'Spacecraft');
+    await userEvent.click(canvas.getByRole('option', { name: 'Use "Spacecraft"' }));
+    await expect(field).toHaveValue('Spacecraft');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'furniture{Enter}');
+    await expect(field).toHaveValue('Furniture');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Garden');
+    await userEvent.tab();
+    await expect(field).toHaveValue('Garden');
+  },
+};

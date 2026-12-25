@@ -356,6 +356,29 @@
   flex-basis: 100%;
 }
 
+/* A mark before the title, centred on the title and its description. */
+.ds-drawer__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+.ds-drawer__media {
+  display: flex;
+  flex: none;
+}
+
+.ds-drawer__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-050);
+  min-width: 0;
+}
+
+.ds-drawer__text > .ds-drawer__title {
+  padding-block: 0;
+}
+
 /* The header's own controls, one row with the close. */
 .ds-drawer__actions {
   display: flex;

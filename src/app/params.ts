@@ -27,6 +27,14 @@ export interface ParamOption {
   exclusive?: boolean;
 }
 
+/** What a `choice` takes besides its options: one short line, held to a rule of its own. */
+export interface ChoiceOther {
+  /** The most characters it holds. 200 when left out. */
+  maxLength?: number;
+  /** What is wrong with the text, completing "Category …" ("cannot hold a link"), or null when nothing is. */
+  check?: (text: string) => string | null;
+}
+
 interface ParamBase {
   /** How the form and the card name it: 'Amount'. */
   label: string;
@@ -40,7 +48,7 @@ interface ParamBase {
 export type ParamKind =
   | (ParamBase & { kind: 'amount'; /** Inclusive bounds, as decimal strings. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'date'; /** Inclusive bounds, as YYYY-MM-DD. */ min?: Bound<string>; max?: Bound<string> })
-  | (ParamBase & { kind: 'choice'; options: readonly ParamOption[]; /** Takes several of the options, as a list in their order. One value alone is read as a list of one. */ multiple?: boolean })
+  | (ParamBase & { kind: 'choice'; options: readonly ParamOption[]; /** Takes several of the options, as a list in their order. One value alone is read as a list of one. */ multiple?: boolean; /** Takes an answer that is not among the options too, as one line of the person's own words: for a list that is only where people start, such as product categories. Leave it out where the options are all there is. Not with `multiple`. */ other?: ChoiceOther })
   | (ParamBase & { kind: 'minutes'; min?: number; max?: number })
   | (ParamBase & { kind: 'time'; /** Inclusive bounds, as HH:MM on the 24-hour clock. */ min?: Bound<string>; max?: Bound<string> })
   | (ParamBase & { kind: 'number'; min?: Bound<number>; max?: Bound<number> })
@@ -73,6 +81,8 @@ type ValueOf<K extends ParamKind> = K extends { kind: 'minutes' | 'number' }
   ? number
   : K extends { kind: 'flag' }
     ? boolean
+    : K extends { kind: 'choice'; other: ChoiceOther }
+      ? string
     : K extends { kind: 'choice'; multiple: true; options: readonly { value: infer V }[] }
       ? V[]
     : K extends { kind: 'choice'; options: readonly { value: infer V }[] }
@@ -96,6 +106,15 @@ const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\s\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060
 
 const bound = <T>(value: Bound<T> | undefined, record: Values): T | undefined =>
   typeof value === 'function' ? (value as (values: Values) => T)(record) : value;
+
+/** A line or a passage of typed words, checked. */
+function checkText(label: string, raw: unknown, { singleLine, maxLength = DEFAULT_TEXT_LENGTH, check }: { singleLine?: boolean; maxLength?: number; check?: (text: string) => string | null }): { value: string } | { refusal: string } {
+  const text = typeof raw === 'string' ? (singleLine ? raw.normalize('NFC').replace(UNSEEN, ' ') : raw).trim() : '';
+  if (!text) return { refusal: `${label} must be text.` };
+  if (text.length > maxLength) return { refusal: `${label} must be at most ${maxLength} characters.` };
+  const wrong = check?.(text);
+  return wrong ? { refusal: `${label} ${wrong}.` } : { value: text };
+}
 
 /** One value of a scalar kind, checked: the clean value, or the problem in words a person or an agent can act on. */
 function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, raw: unknown, record: Values): { value: unknown } | { refusal: string } {
@@ -139,6 +158,13 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
       }
       const picked = typeof raw === 'number' ? String(raw) : raw;
       const option = spec.options.find((entry) => entry.value === picked);
+      if (!option && spec.other) {
+        const own = checkText(spec.label, picked, { ...spec.other, singleLine: true });
+        if ('refusal' in own) return own;
+        /* Typed as an option reads, in any case, it is that option and not a second one like it. */
+        const same = spec.options.find((entry) => [entry.value, entry.label].some((text) => text.toLowerCase() === own.value.toLowerCase()));
+        return { value: same?.value ?? own.value };
+      }
       if (!option) return { refusal: `${spec.label} must be one of ${spec.options.map((entry) => entry.value).join(', ')}.` };
       return { value: option.value };
     }
@@ -162,15 +188,8 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
       if (raw === false || raw === 'false') return { value: false };
       return { refusal: `${spec.label} must be true or false.` };
     }
-    case 'text': {
-      const text = typeof raw === 'string' ? (spec.singleLine ? raw.normalize('NFC').replace(UNSEEN, ' ') : raw).trim() : '';
-      if (!text) return { refusal: `${spec.label} must be text.` };
-      const most = spec.maxLength ?? DEFAULT_TEXT_LENGTH;
-      if (text.length > most) return { refusal: `${spec.label} must be at most ${most} characters.` };
-      const wrong = spec.check?.(text);
-      if (wrong) return { refusal: `${spec.label} ${wrong}.` };
-      return { value: text };
-    }
+    case 'text':
+      return checkText(spec.label, raw, spec);
     case 'record': {
       const id = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw.trim() : '';
       if (!id) return { refusal: `${spec.label} must be a record's id.` };
@@ -236,6 +255,7 @@ export function checkParamSpec(actionId: string, spec: ParamSpec): void {
     if (!kind.description.trim()) throw new Error(`The action '${actionId}''s param '${name}' has no description.`);
     if (kind.kind === 'choice' && (!kind.options.length || new Set(kind.options.map((option) => option.value)).size !== kind.options.length))
       throw new Error(`The action '${actionId}''s param '${name}' needs distinct options.`);
+    if (kind.kind === 'choice' && kind.multiple && kind.other) throw new Error(`The action '${actionId}''s param '${name}' takes several options, so it cannot take another.`);
     if (kind.kind === 'lines') {
       if (!(kind.maxLines > 0)) throw new Error(`The action '${actionId}''s param '${name}' needs a maxLines above zero.`);
       checkParamSpec(actionId, kind.fields);
@@ -254,6 +274,7 @@ function scalarSchema(kind: Exclude<ParamKind, { kind: 'lines' }>): Record<strin
     case 'time':
       return { ...base, type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' };
     case 'choice': {
+      if (kind.other) return { type: 'string', maxLength: kind.other.maxLength ?? DEFAULT_TEXT_LENGTH, description: `${base.description} One of ${kind.options.map((option) => option.value).join(', ')}, or another in the person's own words.` };
       const one = { type: 'string', enum: kind.options.map((option) => option.value) };
       return kind.multiple ? { ...base, type: 'array', minItems: 1, items: one } : { ...base, ...one };
     }

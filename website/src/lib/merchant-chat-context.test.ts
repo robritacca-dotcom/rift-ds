@@ -53,7 +53,7 @@ describe("the rows ticked on the Rift demo's Customers and Products", () => {
     expect(focusLine(kept)).toContain("the customer Acme Health Ltd");
     expect(focus("products", ["Standing desk"]).names).toEqual(["Standing desk"]);
     expect(focus("customers", ["Standing desk"])).toBeNull();
-    expect(focus("orders", ["ORD-1000013"])).toBeNull();
+    expect(focus("orders", ["ORD-1019955"])).toBeNull();
   });
 
   it("says every row is ticked without listing them", () => {
@@ -65,7 +65,7 @@ describe("the Rift demo's open record, as its assistant reads it", () => {
   const record = (kind: string, id: string) => sent({ demo: "rift", page: "Orders", onScreen: [], focus: null, controls: [], record: { kind, id } }).record ?? null;
 
   it("keeps an order, a customer and a product the ledger holds, and nothing else", () => {
-    expect(record("order", "ORD-1000013")).toEqual({ kind: "order", id: "ORD-1000013" });
+    expect(record("order", "ORD-1019955")).toEqual({ kind: "order", id: "ORD-1019955" });
     expect(record("product", "task-chair")).toEqual({ kind: "product", id: "task-chair" });
     expect(record("order", "ORD-9999999")).toBeNull();
     expect(record("customer", "task-chair")).toBeNull();
@@ -73,9 +73,9 @@ describe("the Rift demo's open record, as its assistant reads it", () => {
   });
 
   it("says what this order means, with its values, and gives way to a focus", () => {
-    const line = riftRecordLine({ kind: "order", id: "ORD-1000013" }, false)!;
-    for (const said of ['"this order" means it', "ORD-1000013", '"status":"Placed"']) expect(line).toContain(said);
-    expect(riftRecordLine({ kind: "order", id: "ORD-1000013" }, true)).toContain("unless the focus above names another");
+    const line = riftRecordLine({ kind: "order", id: "ORD-1019955" }, false)!;
+    for (const said of ['"this order" means it', "ORD-1019955", '"status":"Placed"']) expect(line).toContain(said);
+    expect(riftRecordLine({ kind: "order", id: "ORD-1019955" }, true)).toContain("unless the focus above names another");
   });
 });
 

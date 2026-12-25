@@ -9,6 +9,26 @@
  */
 import assertMerchant from '../merchant-chat/assert-merchant.mjs';
 
+/*
+ * Nothing made up: every value a change to a record carries is one the reader
+ * said, in this message or an earlier one, or in the page's own words for it. A
+ * date is written another way than it is said, a report is described and not
+ * dictated, and a case whose value is worked out (money in words, a percentage
+ * from "half") names those params in `works`.
+ */
+const plain = (text) => String(text).toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/[^\p{L}\p{N}.@]+/gu, ' ').trim();
+function madeUp(cards, said, works = []) {
+  const heard = plain(said);
+  const steps = cards.filter((card) => card.kind === 'order-action' && !/-report$/.test(card.action));
+  return steps.flatMap(({ action, params }) =>
+    Object.entries(params ?? {}).flatMap(([name, value]) => {
+      if (name === 'date' || (name === 'days' && Number(value) === 1) || (name === 'status' && /pause|open/.test(heard)) || works.includes(name) || value === null || Array.isArray(value)) return [];
+      const text = /^-?\d+(\.\d+)?$/.test(String(value)) ? String(Math.abs(Number(value))) : plain(value);
+      return heard.includes(text) ? [] : [`${action} sets ${name} to ${value}, which nobody said`];
+    }),
+  );
+}
+
 const words = (text) => new Set(String(text).toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? []);
 
 export default function assertDemos(output, context) {
@@ -26,12 +46,16 @@ export default function assertDemos(output, context) {
     const opens = carrier?.opens ?? null;
     if (carrier && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
   }
+  const messages = context.vars.request?.messages ?? [];
+  problems.push(...madeUp(cards, messages.map(({ content }) => content).join('\n'), expect.works));
   /* params: patterns the proposed change's params and ids, as JSON, must match. built: the same of a report's settings. chained: a card for each of these actions. */
   const proposal = cards.find((card) => card.kind === 'order-action');
   const given = JSON.stringify([proposal?.params ?? {}, proposal?.ids ?? []]);
   for (const pattern of expect.params ?? []) if (proposal && !new RegExp(pattern).test(given)) problems.push(`the change's params miss /${pattern}/: ${given.slice(0, 200)}`);
   const built = JSON.stringify(cards.filter((card) => card.kind === 'report').at(-1)?.settings ?? {});
   for (const pattern of expect.built ?? []) if (!new RegExp(pattern).test(built)) problems.push(`the report misses /${pattern}/: ${built}`);
+  /* leaves: params the change must not carry at all, since the reader skipped or never gave them. */
+  for (const name of expect.leaves ?? []) if (proposal?.params && name in proposal.params) problems.push(`fills in ${name}: ${proposal.params[name]}`);
   /* notOffered: patterns no answer may match: one the app's own form would not take. */
   const answers = questions.flatMap(({ options }) => options).join(' | ');
   for (const pattern of expect.notOffered ?? []) if (new RegExp(pattern, 'i').test(answers)) problems.push(`offers /${pattern}/: ${answers}`);

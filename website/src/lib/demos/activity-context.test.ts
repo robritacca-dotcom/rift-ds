@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ACTIVITY, activityText, sanitiseActivity, undoStop, type ActivityLine } from "./activity-context";
 
-const line = (id: string, more: Partial<ActivityLine> = {}): ActivityLine => ({ id, title: `Line ${id}`, who: "Claude", minutesAgo: 5, state: "stands", ids: ["ORD-1000201"], undo: "yes", ...more });
+const line = (id: string, more: Partial<ActivityLine> = {}): ActivityLine => ({ id, title: `Line ${id}`, who: "Claude", minutesAgo: 5, state: "stands", ids: ["ORD-1019956"], undo: "yes", ...more });
 
 describe("sanitiseActivity", () => {
   it("is null for a page that sends none, and empty for a list with nothing on it", () => {

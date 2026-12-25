@@ -650,7 +650,7 @@
       "pattern": "combobox",
       "alternatives": [
         { "name": "Dropdown", "when": "the option list is short and static" },
-        { "name": "TagInput", "when": "the entries are free text" }
+        { "name": "TagInput", "when": "every entry is free text, with no list to start from" }
       ]
     },
     {
@@ -1534,7 +1534,7 @@
       "name": "PageHeader",
       "label": "Page header",
       "slug": "page-header",
-      "description": "The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow.",
+      "description": "The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow.",
       "category": "layout",
       "client": false,
       "keys": { "by": "platform", "note": "Its breadcrumb links and the actions passed in are native links and buttons, reached with Tab." },
@@ -1677,10 +1677,10 @@
       "name": "QuestionCard",
       "label": "Question card",
       "slug": "question-card",
-      "description": "An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered.",
+      "description": "An agent's question with answers to pick or type: one or several, a set asked a step at a time, kept as a record once answered.",
       "category": "ai",
       "client": true,
-      "keys": { "by": "component", "note": "The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and a set or a multiple-choice question on its button." },
+      "keys": { "by": "component", "note": "The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and on its button in a set, with several answers to pick, or with one already suggested." },
       "alternatives": [
         { "name": "InterruptCard", "when": "the run is paused on a tool call until the reader allows or denies it" }
       ]

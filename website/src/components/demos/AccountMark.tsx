@@ -7,6 +7,7 @@
  */
 import { siAmericanexpress, siBankofamerica, siBrex, siChase, siPaypal, siSquare, siStripe, siWellsfargo, siWise } from "simple-icons";
 import { Icon } from "rift-ds/components/Icon/Icon";
+import { Stack } from "rift-ds/components/Stack/Stack";
 import { MARK_STEP, type MarkSize } from "./StorefrontMark";
 
 /* A brand whose colour is near black takes the page's ink, so its tile turns with the mode. */
@@ -22,6 +23,21 @@ const LOGOS: Record<string, { path: string; colour: string }> = {
   Wise: { path: siWise.path, colour: INK },
   Square: { path: siSquare.path, colour: INK },
 };
+
+/** A credit card's brand as its face prints it: the logo alone, in the face's own ink, beside the name. */
+export function CardBrand({ institution }: { institution: string }) {
+  const logo = LOGOS[institution];
+  return (
+    <Stack as="span" direction="row" gap="200" align="center">
+      {logo ? (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d={logo.path} />
+        </svg>
+      ) : null}
+      {institution}
+    </Stack>
+  );
+}
 
 export function AccountMark({ institution, size = "row" }: { institution: string; size?: MarkSize }) {
   const logo = LOGOS[institution];

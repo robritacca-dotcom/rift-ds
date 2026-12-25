@@ -47,6 +47,8 @@ type DrawerOwnProps = {
    * hidden heading.
    */
   heading?: React.ReactNode;
+  /** A mark for what the panel shows, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark. */
+  media?: React.ReactNode;
   /**
    * Controls at the end of the header, before the close button: compact
    * IconButtons, such as one that opens the same content as a full page.
@@ -149,6 +151,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       title,
       description,
       heading,
+      media,
       actions,
       breadcrumb,
       breadcrumbLabel = 'Panel breadcrumb',
@@ -255,6 +258,20 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       .join(' ');
 
     const hasTrail = Boolean(breadcrumb && breadcrumb.length > 1);
+    const words = (
+      <>
+        <h2 className={heading ? 'ds-visually-hidden' : `${baseClass}__title`} id={titleId}>
+          {title}
+        </h2>
+        {heading}
+        {description && (
+          <p className={`${baseClass}__description`} id={descId}>
+            {description}
+          </p>
+        )}
+      </>
+    );
+
     const drawer = (
       <div className={classes} data-state={open ? 'open' : 'closed'}>
         {modal && !covers && <div className={`${baseClass}__scrim`} onClick={handleScrimClick} />}
@@ -285,17 +302,13 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
               />
             )}
             <div className={`${baseClass}__heading`}>
-              <h2
-                className={heading ? 'ds-visually-hidden' : `${baseClass}__title`}
-                id={titleId}
-              >
-                {title}
-              </h2>
-              {heading}
-              {description && (
-                <p className={`${baseClass}__description`} id={descId}>
-                  {description}
-                </p>
+              {media ? (
+                <div className={`${baseClass}__lead`}>
+                  <div className={`${baseClass}__media`}>{media}</div>
+                  <div className={`${baseClass}__text`}>{words}</div>
+                </div>
+              ) : (
+                words
               )}
             </div>
 

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { BREAKPOINT_PHONE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { PageHeader } from './PageHeader';
+import { Avatar } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
@@ -43,6 +44,16 @@ export const Default: Story = {
 /** Only a title: the rest is optional. */
 export const TitleOnly: Story = {
   args: { breadcrumb: undefined, description: undefined, actions: undefined },
+};
+
+/** A mark before the title: the description sits under the title, never under the mark. */
+export const WithMedia: Story = {
+  args: { title: 'Northwind', description: 'Wholesale, customer since 2024', media: <Avatar name="Northwind" size="lg" /> },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole('heading', { level: 1, name: 'Northwind' }).getBoundingClientRect();
+    const words = canvas.getByText('Wholesale, customer since 2024').getBoundingClientRect();
+    await expect(Math.abs(title.left - words.left)).toBeLessThanOrEqual(1);
+  },
 };
 
 /** In a narrow column the actions take the row under the text and share it. */

@@ -77,7 +77,7 @@ function Calendar() {
       arrived
         ? [
             ...[...calendarOf(rows).values()].flatMap(eventsOf),
-            ...plansOn(rows).map(({ id, kind, about, date, days }) => ({ id, title: planWords(kind, nameNow(about, editsOf(rows))), start: date, end: dayAfter(date, days - 1), allDay: true, calendarId: "plans" })),
+            ...plansOn(rows).map(({ id, kind, about, date, days }) => ({ id, title: planWords(kind, about ? nameNow(about, editsOf(rows)) : ""), start: date, end: dayAfter(date, days - 1), allDay: true, calendarId: "plans" })),
           ]
         : [],
     [arrived, rows],
@@ -176,7 +176,7 @@ function EventPanel({ event, onAct }: { event: ResolvedEvent; onAct: ReturnType<
         : worked?.kind === "payouts"
           ? go("See payouts", () => openPage(pageOf("payouts").path))
           : go("See accounts", () => openPage(pageOf("accounts").path));
-  const about = plan && `${fieldText("plans", "kind", plan.kind)}${plan.days > 1 ? ` for ${fieldText("plans", "days", plan.days)}` : ""}. ${subject === "customers" ? `Looked after by ${String(catalogueRecord(plan.about, edits)?.accountOwner)}.` : `${fieldText("products", "price", catalogueRecord(plan.about, edits)?.price)} list price.`}`;
+  const about = plan && `${fieldText("plans", "kind", plan.kind)}${plan.days > 1 ? ` for ${fieldText("plans", "days", plan.days)}` : ""}. ${subject === "customers" ? (catalogueRecord(plan.about, edits)?.accountOwner ? `Looked after by ${String(catalogueRecord(plan.about, edits)!.accountOwner)}.` : "") : subject === "products" && catalogueRecord(plan.about, edits)?.price != null ? `${fieldText("products", "price", catalogueRecord(plan.about, edits)?.price)} list price.` : ""}`;
   return (
     <ScheduleEventPanel
       event={about ? { ...event, event: { ...event.event, description: about } } : event}

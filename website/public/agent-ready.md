@@ -12,7 +12,7 @@ Whatever a person can press, set, open or read, the app's assistant and a connec
 
 **The agent uses the same app the person does.** For each feature it has the same screens, the same information, the same words, the same inputs and the same goals. It never has a choice the form does not offer, or a name for a field that the form does not use.
 
-**What it adds is speed.** It infers what the person means, fills in the inputs for them, and chains actions together.
+**What it adds is speed.** It infers what the person means, fills in the inputs with what they said, and chains actions together.
 
 ## The rules
 
@@ -149,7 +149,7 @@ Before you call a part done, answer these:
 
 How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the copy projects are given.
 
-**Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. Fernwork Studio, the second demo, also reads `plans/studio-demo.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
+**Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. What our own assistant must do and never do, and what its evals expect, is `spec.md`. Fernwork Studio, the second demo, also reads `plans/studio-demo.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
 
 ### What holds each rule
 

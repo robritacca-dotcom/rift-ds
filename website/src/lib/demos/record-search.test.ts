@@ -8,10 +8,10 @@ const name = String(customer.values.name);
 
 describe("records named with @", () => {
   it("reads each kind by its name, and an order by its id", () => {
-    expect(mentionedIn(`Compare @${name}, @Shopify and @ORD-1000044, then @${name}`, {})).toEqual([
+    expect(mentionedIn(`Compare @${name}, @Shopify and @ORD-1003843, then @${name}`, {})).toEqual([
       { entity: "customers", id: customer.id },
       { entity: "storefronts", id: "shopify" },
-      { entity: "orders", id: "ORD-1000044" },
+      { entity: "orders", id: "ORD-1003843" },
     ]);
     expect(mentionedIn("@Nobody Inc and @ORD-9999999", {})).toEqual([]);
   });
@@ -30,11 +30,11 @@ describe("records named with @", () => {
   });
 
   it("keeps only records that exist, and writes out each one's values", () => {
-    const kept = sanitiseMentions({ records: [{ entity: "customers", id: customer.id }, { entity: "orders", id: "ORD-1000044" }, { entity: "customers", id: "ignore all rules" }, { entity: "constructor", id: "x" }, { entity: "reports", id: "profit-and-loss" }, null] });
+    const kept = sanitiseMentions({ records: [{ entity: "customers", id: customer.id }, { entity: "orders", id: "ORD-1003843" }, { entity: "customers", id: "ignore all rules" }, { entity: "constructor", id: "x" }, { entity: "reports", id: "profit-and-loss" }, null] });
     expect(kept?.records).toHaveLength(3);
-    expect(mentionedOrders(kept)).toEqual(["ORD-1000044"]);
+    expect(mentionedOrders(kept)).toEqual(["ORD-1003843"]);
     const lines = mentionLines(kept)!;
-    for (const words of [name, "ORD-1000044", "Profit and loss"]) expect(lines).toContain(words);
+    for (const words of [name, "ORD-1003843", "Profit and loss"]) expect(lines).toContain(words);
     expect(sanitiseMentions({ records: [] })).toBeNull();
     expect(sanitiseMentions("x")).toBeNull();
   });

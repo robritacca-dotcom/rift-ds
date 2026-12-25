@@ -21,9 +21,9 @@ const LOGOS: Record<string, { path: string; colour: string; wordmark?: true }> =
   eBay: { path: siEbay.path, colour: `#${siEbay.hex}`, wordmark: true },
 };
 
-/** Where no icon seat sizes it: `row` leads a table's row, `line` sits in a line of text. */
-export type MarkSize = "row" | "line";
-export const MARK_STEP = { row: "800", line: "500" } as const;
+/** Where no icon seat sizes it: `title` stands before a title and the line under it, `row` leads a table's row, `line` sits in a line of text. */
+export type MarkSize = "title" | "row" | "line";
+export const MARK_STEP = { title: "1200", row: "800", line: "500" } as const;
 
 export function StorefrontMark({ name, size }: { name: string; size?: MarkSize }) {
   const logo = LOGOS[name];

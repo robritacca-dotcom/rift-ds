@@ -69,7 +69,7 @@ export const DEMO_TABLES = {
   customers: {
     rowNoun: "customers",
     rowKey: "customer",
-    about: "a table of every customer who ordered in the last twelve months, one row each: who they are, who to contact there with their email and phone, their terms and credit limit, and what their orders add up to",
+    about: "a table of every customer, one row each: who they are, who to contact there with their email and phone, their terms and credit limit, and what their orders of the last twelve months add up to (none, for one who bought nothing in them)",
     columns: CUSTOMER_COLUMNS,
     rows: customerRows,
     sort: { key: "netRevenue", direction: "desc" },
@@ -113,7 +113,7 @@ export const DEMO_TABLES = {
   accounts: {
     rowNoun: "accounts",
     rowKey: "account",
-    about: "a table of the business's bank accounts and credit cards, one row each: what each holds (or owes, for a credit card), what is on its way into it from the storefronts, and what left it this month against its limit. Shown as linked through Plaid, but sample data: no bank is connected",
+    about: "a table of the business's bank accounts and credit cards, one row each: what each holds (or owes, for a credit card), what is on its way into it from the storefronts, and what left it this month against its budget. Shown as linked through Plaid, but sample data: no bank is connected",
     columns: ACCOUNT_COLUMNS,
     rows: accountRows,
     sort: { key: "balance", direction: "desc" },
@@ -121,7 +121,7 @@ export const DEMO_TABLES = {
       title: "All accounts",
       caption: "Accounts, today",
       searchPlaceholder: "Search accounts",
-      describePlaceholder: "Accounts over half their limit, most used first",
+      describePlaceholder: "Accounts over half their budget, most used first",
     },
   },
   reports: {

@@ -15,6 +15,14 @@ describe('sanitizeQuestionSet', () => {
     expect(ask([])).toBeNull();
   });
 
+  it('keeps that a question can be skipped, and a usual answer only when it is on offer', () => {
+    const set = (extra: object) =>
+      sanitizeQuestionSet({ questions: [{ prompt: 'Terms?', options: [{ label: 'Net 15' }, { label: 'Net 30' }], ...extra }] })?.questions[0];
+    expect(set({ optional: true, defaultValue: 'Net 30' })).toMatchObject({ optional: true, defaultValue: 'net-30' });
+    expect(set({ defaultValue: 'Net 90' })).not.toHaveProperty('defaultValue');
+    expect(set({ mode: 'multi', defaultValue: 'Net 30' })).not.toHaveProperty('defaultValue');
+  });
+
   it('keeps a question with no options when its answer is typed', () => {
     expect(ask([], true)?.questions[0]).toMatchObject({ other: true, options: [] });
   });

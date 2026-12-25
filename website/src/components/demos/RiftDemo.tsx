@@ -876,7 +876,7 @@ const orderHref = (row: { id: string }) => riftRecordPath("orders", row.id);
 export const ROLLUP_HREFS: Record<DrawnTableId, (row: { id: string; values?: Record<string, unknown> }) => string> = {
   /* One a person added carries its id, which is not its name. */
   customers: (row) => riftRecordPath("customers", row.values?.id ? String(row.values.id) : riftRecordId("customers", row.id)),
-  products: (row) => riftRecordPath("products", riftRecordId("products", row.id)),
+  products: (row) => riftRecordPath("products", row.values?.id ? String(row.values.id) : riftRecordId("products", row.id)),
   storefronts: (row) => riftRecordPath("storefronts", riftRecordId("storefronts", row.id)),
   accounts: (row) => riftRecordPath("accounts", riftRecordId("accounts", row.id)),
   reports: (row) => reportPath(String(row.values?.id)),

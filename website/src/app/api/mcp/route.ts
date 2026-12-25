@@ -349,7 +349,7 @@ const handler = createMcpHandler(
         title: "Query a demo's records",
         description:
           "Reads the store's records (its orders, unless table names another), with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
-          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement; or, with calendar, what is due, coming in, going out and planned by day.",
+          "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement; or, with calendar, what is due, coming in, going out and planned by day; or, with payments, what was paid and came in.",
         inputSchema: z.object({
           store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
@@ -388,6 +388,16 @@ const handler = createMcpHandler(
             .object({ from: z.string().max(10).describe("The first day, YYYY-MM-DD"), to: z.string().max(10).optional().describe("The last day; the first alone when left out") })
             .optional()
             .describe("Return the calendar over these dates instead of a figure: deliveries due and late, payouts and set costs, customer payments due, and the person's plans"),
+          payments: z
+            .object({
+              from: z.string().max(10).optional().describe("The first day, YYYY-MM-DD; twelve months ago when left out"),
+              to: z.string().max(10).optional().describe("The last day; today when left out"),
+              category: z.string().max(30).optional().describe("What it was for: Rent, Payroll, Taxes, Marketing, Stock and the rest; all when left out"),
+              payee: z.string().max(80).optional().describe("Part of the name of who was paid or who paid"),
+              account: z.string().max(80).optional().describe("One account's exact name"),
+            })
+            .optional()
+            .describe("Return the payments in and out of the connected accounts instead of a figure: rent, payroll, taxes paid, ads, suppliers and what came in"),
           list_orders: z.boolean().optional().describe("Return the matching orders themselves instead of a figure"),
           sort_by: z.string().max(40).optional().describe("With list_orders, the column to sort by; placedOn by default"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),

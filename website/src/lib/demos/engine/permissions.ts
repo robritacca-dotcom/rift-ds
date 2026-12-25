@@ -167,5 +167,5 @@ export function sanitiseActor(value: unknown, features: readonly AppFeature[], a
 /** "Refund and Mark fulfilled": several actions by name, each once. */
 export const namesOf = (actions: readonly string[], labelOf: (action: string) => string) => new Intl.ListFormat("en-US", { type: "conjunction" }).format([...new Set(actions)].map(labelOf));
 
-/** "Allow Rift AI to refund ORD-1000201?": the question on a change that waits, from the words its yes would say. */
+/** "Allow Rift AI to refund ORD-1019956?": the question on a change that waits, from the words its yes would say. */
 export const allowQuestion = (who: string, yes: string) => `Allow ${who} to ${yes.replace(/^Yes, /, "")}?`;

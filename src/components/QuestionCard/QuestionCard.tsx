@@ -24,14 +24,18 @@ export interface QuestionCardOption {
 export interface QuestionCardQuestion {
   /** Stable identifier reported in the answer's `questionId`. */
   id: string;
-  /** The question in a few words, e.g. "Which framework?". Shown as the step's heading in a set, and the options' accessible name always. */
+  /** The question in a few words, e.g. "Which framework?". Always the options' accessible name. */
   prompt: string;
   /** `single` takes one option, `multi` any number of them. */
   mode?: 'single' | 'multi';
-  /** The answers on offer, in order. Empty, with `other`, for an answer only the person can write (a name): the card is then a text field. */
+  /** The answers on offer, in order. Empty, with `other`, makes the card a text field. */
   options: QuestionCardOption[];
-  /** Offer a last "Something else" row that opens a text field, for an answer the options do not hold. */
+  /** Offer a last "Something else" row that opens a text field. */
   other?: boolean;
+  /** Shows Skip on this question alone; its answer comes back empty. */
+  optional?: boolean;
+  /** `single` only: the `value` picked to start with, marked as a suggestion. */
+  defaultValue?: string;
   /** `multi` only: the fewest options that make an answer. Defaults to 1. */
   min?: number;
   /** `multi` only: the most options that can be picked. Defaults to all of them. */
@@ -48,31 +52,35 @@ export interface QuestionCardAnswer {
   other?: string;
 }
 
-/** Every word the card draws itself, for a host writing in another voice or language. */
+/** Every word the card draws itself. */
 export interface QuestionCardLabels {
-  /** The last row's label when `other` is set. */
+  /** The last row, when `other` is set. */
   other: string;
-  /** The placeholder of the field that row opens. */
+  /** The placeholder of the field it opens. */
   otherPlaceholder: string;
-  /** The button that sends the answers. */
+  /** Sends the answers. */
   submit: string;
-  /** The button that moves to the next question in a set. */
+  /** Moves to the next question. */
   next: string;
-  /** The button that moves back a question in a set. */
+  /** Moves back a question. */
   back: string;
-  /** The button that declines to answer, shown when `onSkip` is passed. */
+  /** Declines to answer, or passes over an `optional` question. */
   skip: string;
-  /** The line an answered-by-skipping card shows. */
+  /** Declines the whole set. Defaults to "Skip all". */
+  skipAll?: string;
+  /** Shown once skipped. */
   skipped: string;
-  /** The line a card shows when the moment to answer passed. */
+  /** Shown when the moment to answer passed. */
   unanswered: string;
-  /** The step count beside a set's heading. */
+  /** The step count by a set's heading. */
   step: (current: number, total: number) => string;
-  /** The line above a one-answer question's options. */
+  /** Above a one-answer question's options. */
   chooseOne: string;
-  /** The line above a several-answer question's options, from its `min` and `max`. */
+  /** Above a several-answer question's options, from its `min` and `max`. */
   chooseMany: (min: number, max: number, total: number) => string;
-  /** Visually hidden text read after each picked option in the answered record. Defaults to "(chosen)". */
+  /** Under the option `defaultValue` picked. Defaults to "Suggested". */
+  suggested?: string;
+  /** Read aloud after each option picked. Defaults to "(chosen)". */
   chosen?: string;
 }
 
@@ -202,7 +210,11 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
     const current = questions[Math.min(step, questions.length - 1)];
     /* With no options there is nothing to press first: the field is open from the start. */
     const isWritten = (question: QuestionCardQuestion) => question.options.length === 0 && !!question.other;
-    const draftFor = (question: QuestionCardQuestion) => drafts[question.id] ?? (isWritten(question) ? { ...EMPTY_DRAFT, otherOpen: true } : EMPTY_DRAFT);
+    const blankFor = (question: QuestionCardQuestion): Draft => (isWritten(question) ? { ...EMPTY_DRAFT, otherOpen: true } : EMPTY_DRAFT);
+    const hasDefault = (question: QuestionCardQuestion) =>
+      question.mode !== 'multi' && question.options.some((option) => option.value === question.defaultValue);
+    const draftFor = (question: QuestionCardQuestion): Draft =>
+      drafts[question.id] ?? (hasDefault(question) ? { ...EMPTY_DRAFT, values: [question.defaultValue!] } : blankFor(question));
     const writeDraft = (question: QuestionCardQuestion, next: Draft) =>
       setDrafts((prev) => ({ ...prev, [question.id]: next }));
 
@@ -238,7 +250,7 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
          read as too quick, and a slip can be changed before it is passed. */
       const next: Draft = { values: [option.value], other: '', otherOpen: false };
       writeDraft(current, next);
-      if (!isSet) submit({ ...drafts, [current.id]: next });
+      if (!isSet && !hasDefault(current)) submit({ ...drafts, [current.id]: next });
     };
 
     const openOther = () => {
@@ -379,8 +391,8 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
     const lastStep = step === questions.length - 1;
     /* A footer only when there is something to press: a set always has one;
        a lone question needs one to send several picks, or to skip. */
-    const showSubmit = isSet || multi;
-    const showFooter = showSubmit || !!onSkip;
+    const showSubmit = isSet || multi || hasDefault(current);
+    const showFooter = showSubmit || !!onSkip || !!current.optional;
     const atCap = multi && draft.values.length >= (current.max ?? current.options.length);
 
     const submitDraft = () => {
@@ -439,11 +451,11 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
                   /* Several answers make each option a toggle; one answer
                      in a set marks the pick until it is sent. A lone
                      question's options are plain buttons: the tap sends. */
-                  aria-pressed={multi || isSet ? on : undefined}
+                  aria-pressed={showSubmit ? on : undefined}
                   disabled={multi && !on && atCap}
                   onClick={() => pick(option)}
                 >
-                  <OptionText base={baseClass} option={option} />
+                  <OptionText base={baseClass} option={option} suggested={hasDefault(current) && option.value === current.defaultValue ? labels.suggested : undefined} />
                   <Mark base={baseClass} chosen={on} multi={multi} />
                 </button>
               </li>
@@ -519,8 +531,17 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
               />
             )}
             <span className={`${baseClass}__spacer`} />
-            {onSkip && (
-              <Button variant="tertiary" size="compact" label={labels.skip} onClick={onSkip} />
+            {current.optional ? (
+              <Button variant="tertiary" size="compact" label={labels.skip} onClick={() => advance(blankFor(current))} />
+            ) : (
+              onSkip && (
+                <Button
+                  variant="tertiary"
+                  size="compact"
+                  label={questions.some((question) => question.optional) ? labels.skipAll : labels.skip}
+                  onClick={onSkip}
+                />
+              )
             )}
             {showSubmit && (
               <Button
@@ -607,6 +628,7 @@ const DEFAULT_QUESTION_CARD_LABELS: Required<QuestionCardLabels> = {
   next: 'Next',
   back: 'Back',
   skip: 'Skip',
+  skipAll: 'Skip all',
   skipped: 'Skipped',
   unanswered: 'Not answered',
   step: (current, total) => `${current} of ${total}`,
@@ -621,14 +643,16 @@ const DEFAULT_QUESTION_CARD_LABELS: Required<QuestionCardLabels> = {
           : max < total
             ? `Choose up to ${max}`
             : 'Choose one or more',
+  suggested: 'Suggested',
   chosen: '(chosen)',
 };
 
-function OptionText({ base, option }: { base: string; option: QuestionCardOption }) {
+function OptionText({ base, option, suggested }: { base: string; option: QuestionCardOption; suggested?: string }) {
+  const description = [suggested, option.description].filter(Boolean).join('. ');
   return (
     <span className={`${base}__text`}>
       <span className={`${base}__label`}>{option.label}</span>
-      {option.description && <span className={`${base}__description`}>{option.description}</span>}
+      {description && <span className={`${base}__description`}>{description}</span>}
     </span>
   );
 }

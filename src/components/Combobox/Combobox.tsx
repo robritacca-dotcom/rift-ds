@@ -73,6 +73,16 @@ type ComboboxOwnProps = {
   helperText?: string;
   /** The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid, so `error` is not needed alongside it; Field's spec owns the wiring. */
   errorText?: React.ReactNode;
+  /**
+   * Takes a value that is not in the list. While the text typed matches no
+   * option's label, a row under the matches offers it as it is; choosing the
+   * row, pressing Enter or leaving the field takes it, trimmed, as both the
+   * value and what the field shows. For a list that is only where people start,
+   * such as categories or job titles.
+   */
+  allowCustomValue?: boolean;
+  /** The words of that row, given the text typed. Defaults to `Use "<text>"`. */
+  customValueLabel?: (text: string) => string;
   /** Show a loading affordance in the menu — for async option fetching */
   loading?: boolean;
   /** Message shown when the filter matches no options */
@@ -148,6 +158,8 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
   error = false,
   helperText,
   errorText,
+  allowCustomValue = false,
+  customValueLabel = (text) => `Use "${text}"`,
   loading = false,
   emptyMessage = 'No results found',
   loadingMessage = 'Loading…',
@@ -205,16 +217,18 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
   const isGrouped = Boolean(groups && groups.length > 0);
   const inputId = id || name || generatedId;
 
-  // Normalise the selection to an array regardless of mode
-  const selectedValues = useMemo<string[]>(() => {
-    if (value === undefined || value === null) return [];
-    return Array.isArray(value) ? value : [value];
-  }, [value]);
-
   const allOptions = useMemo<ComboboxOption[]>(
     () => (isGrouped ? groups!.flatMap((g) => g.options) : options),
     [isGrouped, groups, options]
   );
+
+  // Normalise the selection to an array regardless of mode. An empty string is
+  // nothing chosen, unless an option carries it as its value.
+  const selectedValues = useMemo<string[]>(() => {
+    if (value === undefined || value === null) return [];
+    if (Array.isArray(value)) return value;
+    return value === '' && !allOptions.some((opt) => opt.value === '') ? [] : [value];
+  }, [value, allOptions]);
 
   const matches = useCallback(
     (option: ComboboxOption) => {
@@ -240,12 +254,19 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
   const selectedOptions = useMemo(
     () =>
       selectedValues
-        .map((v) => allOptions.find((opt) => opt.value === v))
+        .map((v) => allOptions.find((opt) => opt.value === v) ?? (allowCustomValue && v ? { value: v, label: v } : undefined))
         .filter((opt): opt is ComboboxOption => Boolean(opt)),
-    [selectedValues, allOptions]
+    [selectedValues, allOptions, allowCustomValue]
   );
 
   const singleSelected = !multiple ? selectedOptions[0] : undefined;
+
+  // The text typed, offered as a value of its own when no option reads the same.
+  const typedText = query.trim();
+  const readsAs = typedText ? allOptions.find((opt) => opt.label.toLowerCase() === typedText.toLowerCase()) : undefined;
+  const customOption: ComboboxOption | undefined =
+    allowCustomValue && typedText && !readsAs ? { value: typedText, label: customValueLabel(typedText) } : undefined;
+  const shownOptions = customOption ? [...filteredOptions, customOption] : filteredOptions;
 
   // In single mode the field shows the selected label until the user types
   const inputValue = isOpen || multiple ? query : singleSelected?.label ?? '';
@@ -305,11 +326,18 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
     onSearchChange?.(next);
   };
 
+  // Leaving the field with text typed takes it, so nothing typed is lost.
+  const takeTyped = () => {
+    const taken = readsAs ?? customOption;
+    if (allowCustomValue && !multiple && taken && !taken.disabled) emitChange([taken.value]);
+  };
+
   // Light dismiss through the shared layer stack: a press outside closes the
   // list, and never also closes a Dialog the combobox sits in.
   useLayer({
     open: isOpen,
     onDismiss: () => {
+      takeTyped();
       setIsOpen(false);
       setFocusedIndex(-1);
       setQuery('');
@@ -321,10 +349,10 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
   const moveFocus = (direction: 1 | -1) => {
     setFocusedIndex((prev) => {
       let next = prev + direction;
-      while (next >= 0 && next < filteredOptions.length && filteredOptions[next].disabled) {
+      while (next >= 0 && next < shownOptions.length && shownOptions[next].disabled) {
         next += direction;
       }
-      if (next < 0 || next >= filteredOptions.length) return prev;
+      if (next < 0 || next >= shownOptions.length) return prev;
       return next;
     });
   };
@@ -346,9 +374,12 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
         if (isOpen) moveFocus(-1);
         break;
       case 'Enter':
-        if (isOpen && focusedIndex >= 0 && filteredOptions[focusedIndex]) {
+        if (isOpen && focusedIndex >= 0 && shownOptions[focusedIndex]) {
           e.preventDefault();
-          handleSelect(filteredOptions[focusedIndex]);
+          handleSelect(shownOptions[focusedIndex]);
+        } else if (isOpen && allowCustomValue && (readsAs ?? customOption)) {
+          e.preventDefault();
+          handleSelect((readsAs ?? customOption)!);
         }
         break;
       case 'Escape':
@@ -364,6 +395,7 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
         }
         break;
       case 'Tab':
+        if (isOpen) takeTyped();
         setIsOpen(false);
         setFocusedIndex(-1);
         setQuery('');
@@ -381,9 +413,11 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
   }, [focusedIndex, isOpen]);
 
   const listboxId = `${inputId}-listbox`;
+  // The typed row's value can hold spaces, which an id cannot.
+  const optionId = (option: ComboboxOption) => `${inputId}-option${option === customOption ? '-custom' : `-${option.value}`}`;
   const activeOptionId =
-    focusedIndex >= 0 && filteredOptions[focusedIndex]
-      ? `${inputId}-option-${filteredOptions[focusedIndex].value}`
+    focusedIndex >= 0 && shownOptions[focusedIndex]
+      ? optionId(shownOptions[focusedIndex])
       : undefined;
 
   const hasErrorText = errorText != null && errorText !== false && errorText !== '';
@@ -405,7 +439,7 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
     return (
       <li
         key={option.value}
-        id={`${inputId}-option-${option.value}`}
+        id={optionId(option)}
         data-option-index={index}
         className={[
           `${baseClass}__option`,
@@ -566,7 +600,7 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
             </li>
           )}
 
-          {!loading && filteredOptions.length === 0 && (
+          {!loading && shownOptions.length === 0 && (
             <li className={`${baseClass}__status`} role="presentation">
               {emptyMessage}
             </li>
@@ -592,6 +626,8 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(({
                   ));
                 })()
               : filteredOptions.map((option, index) => renderOption(option, index)))}
+
+          {!loading && customOption && renderOption(customOption, filteredOptions.length)}
         </ul>
       )}
 

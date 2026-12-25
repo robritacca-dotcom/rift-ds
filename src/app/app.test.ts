@@ -559,3 +559,17 @@ describe('a choice that takes several', () => {
     expect(writeValue(field, [])).toBe('None');
   });
 });
+
+describe('a choice that takes an answer of their own', () => {
+  const spec = { category: { kind: 'choice', label: 'Category', description: 'What it is filed under.', options: [{ value: 'desks', label: 'Desks' }], other: { maxLength: 12, check: (text: string) => (/[<>]/.test(text) ? 'cannot hold < or >' : null) } } } as const;
+  it('keeps it trimmed, and reads an option in any case as that option', () => {
+    expect(validateParams(spec, { category: '  Spacecraft ' })).toEqual({ ok: true, params: { category: 'Spacecraft' } });
+    expect(validateParams(spec, { category: 'DESKS' })).toEqual({ ok: true, params: { category: 'desks' } });
+  });
+  it.each([['<b>', 'cannot hold < or >'], ['far too long a one', 'at most 12'], ['  ', 'must be text']])('refuses %j', (category, why) => {
+    expect(validateParams(spec, { category })).toMatchObject({ ok: false, problems: [expect.stringContaining(why)] });
+  });
+  it('is open in the schema a model reads, and names the options', () => {
+    expect(paramsSchema(spec)).toMatchObject({ properties: { category: { type: 'string', maxLength: 12, description: expect.stringContaining('desks') } } });
+  });
+});

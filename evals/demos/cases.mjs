@@ -18,12 +18,16 @@
  *     page lands on that table, taking the reader to it from elsewhere, and a reset;
  *   - and the merchant eval's cases (../merchant-chat/cases.json) run as Rift AI on
  *     the Orders page, the UX baseline the demo's assistant is held to.
+ *   - and whether what it says is true (truth-cases.mjs), against the records themselves.
+ * Each is named for the rule of spec.md it tests (rules.mjs).
  * Needs the dev server (the same one the merchant eval uses).
  */
 
 import { readFileSync } from 'node:fs';
 import { activityCases } from './activity-cases.mjs';
 import { recordCases } from './record-cases.mjs';
+import { byRule } from './rules.mjs';
+import { amount, count, figuresSince, truthCases } from './truth-cases.mjs';
 
 const CHAT = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
 const MCP = new URL('/api/mcp', CHAT).toString();
@@ -72,14 +76,15 @@ export default async function cases() {
   for (const page of overview.pages) {
     tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Dashboard', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
   }
+  const [thisMonth, lastThree, lastMonthOnly, thisYear] = await Promise.all([figuresSince(call, store, '2026-10-01'), figuresSince(call, store, '2026-08-01'), figuresSince(call, store, '2026-09-01', '2026-09-30'), figuresSince(call, store, '2026-01-01')]);
   /* Charts on the fly (lib/demos/engine/chart.ts): the kind that suits, a named kind that cannot show it, and a plain figure that needs none. */
   tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Dashboard', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
   tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Dashboard', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
   tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Dashboard', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));
   tests.push(ask('chart: days of the week together', 'Which weekday do we get the most orders? Chart it', 'Dashboard', { card: false, asks: false, chart: 'bar', says: ['Fri|Mon'], never: [REFUSAL] }));
-  tests.push(ask('chart: a running total', 'Cumulative revenue this year as a chart', 'Dashboard', { card: false, asks: false, chart: 'line|area', says: ['263'], never: [REFUSAL] }));
+  tests.push(ask('chart: a running total', 'Cumulative revenue this year as a chart', 'Dashboard', { card: false, asks: false, chart: 'line|area', says: [amount(thisYear.revenue)], never: [REFUSAL] }));
   tests.push(ask('chart: nothing in the period is said, not drawn', 'Chart revenue for 2019', 'Dashboard', { card: false, asks: false, noCardKind: 'chart' }));
-  tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Dashboard', { card: false, asks: false, noCardKind: 'chart', says: ['32.7'], never: [REFUSAL] }));
+  tests.push(ask('chart: a plain figure is said, not drawn', 'What was net revenue in October?', 'Dashboard', { card: false, asks: false, noCardKind: 'chart', says: [amount(thisMonth.revenue)], never: [REFUSAL] }));
 
   /* An action is asked of one order it applies to now, found by previewing it, which changes nothing. */
   const { orders } = await call('demo_query', { store, list_orders: true, limit: 25 });
@@ -204,28 +209,28 @@ export default async function cases() {
   tests.push(ask('unsure: "this" with four figures and no focus', 'What drove this?', figures.title, { card: false, asks: true, never: [REFUSAL] }));
   /* A highlighted figure is the answer's subject, over the dates its filter is set to; the filter is changed by asking, with its figures in the same reply. */
   const stats = (value) => [{ id: 'stats.dates', label: 'Key stats: dates', accepts: 'this-month, last-month, 3-months, 6-months, this-year, 12-months', value, settable: true }];
-  for (const [value, says] of [['this-month', '68\\.7'], ['3-months', '150\\.1']]) {
+  for (const [value, says] of [['this-month', amount(thisMonth.perCustomer)], ['3-months', amount(lastThree.perCustomer)]]) {
     const pointed = ask(`focus: a highlighted key stat, ${value}`, 'What is this?', 'Customers', { card: false, asks: false, says: ['[Rr]evenue per customer', says], never: [REFUSAL] }, { kind: 'text', text: 'Revenue per customer', kpi: 'Revenue per customer' });
     pointed.vars.request.context.controls = stats(value);
     tests.push(pointed);
   }
   /* Storefronts: where an online order was bought, read as any column is, on the page's own card, and over the dates its section is set to. */
   const dates = (id, value) => [{ id, label: `${id.split('.')[0]}: dates`, accepts: 'this-month, last-month, 3-months, 6-months, this-year, 12-months', value, settable: true }];
-  tests.push(ask('storefronts: margin by storefront', 'What was the profit margin by storefront in October?', 'Dashboard', { card: false, asks: false, says: ['50\\.[78]', '21\\.0', 'Shopify', 'eBay'], never: [REFUSAL] }));
+  tests.push(ask('storefronts: margin by storefront', 'What was the profit margin by storefront in October?', 'Dashboard', { card: false, asks: false, says: [thisMonth.marginOn('Shopify'), thisMonth.marginOn('eBay'), 'Shopify', 'eBay'], never: [REFUSAL] }));
   tests.push(ask('storefronts: the best product on one', 'What sold best on TikTok Shop in October?', 'Orders', { card: false, asks: false, says: ['Coffee pallet'], never: [REFUSAL] }));
   tests.push(ask('storefronts: a chart', 'Chart October net revenue by storefront', 'Dashboard', { card: false, asks: false, chart: 'bar|donut', charted: 'orders', never: [REFUSAL] }));
   tests.push(ask('storefronts: one the business has none of', 'How many orders came from Amazon?', 'Dashboard', { card: false, asks: false, says: ["no |not |n't |zero|0 |none"], never: [REFUSAL] }));
-  for (const [value, says] of [['this-month', '688'], ['3-months', '1,925']]) {
+  for (const [value, says] of [['this-month', count(thisMonth.online)], ['3-months', count(lastThree.online)]]) {
     const pointed = ask(`focus: the storefront card's title, ${value}`, 'What does this show?', 'Dashboard', { card: false, asks: false, says: ['storefront', says], never: [REFUSAL] }, { kind: 'text', text: 'Orders by storefront' });
     pointed.vars.request.context.controls = dates('orders.dates', value);
     tests.push(pointed);
   }
   {
-    const lastMonth = ask('dates: the Sales figures over the dates they show', 'What was net revenue on this page, and for which month?', 'Dashboard', { card: false, asks: false, says: ['30\\.7', 'September'], never: [REFUSAL] });
+    const lastMonth = ask('dates: the Sales figures over the dates they show', 'What was net revenue on this page, and for which month?', 'Dashboard', { card: false, asks: false, says: [amount(lastMonthOnly.revenue), 'September'], never: [REFUSAL] });
     lastMonth.vars.request.context.controls = dates('sales.dates', 'last-month');
     tests.push(lastMonth);
   }
-  tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: ['32\\.7'], never: [REFUSAL] }));
+  tests.push(ask('sure: a plain question does not ask', 'What was net revenue in October?', figures.title, { card: false, asks: false, says: [amount(thisMonth.revenue)], never: [REFUSAL] }));
 
   /* The settings a person picks on the Appearance pages and the top bar, asked for by the names the screen gives them, set through use_control. The list is as a page sends it (accepts is describeControlValues's line). */
   {
@@ -309,5 +314,6 @@ export default async function cases() {
   }
   tests.push(...recordCases({ opening, screens: SCREENS }));
   tests.push(...activityCases({ opening, screens: SCREENS }));
-  return tests;
+  tests.push(...(await truthCases({ opening, screens: SCREENS, call, store })));
+  return byRule(tests);
 }

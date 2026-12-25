@@ -5,6 +5,7 @@ import { Drawer } from './Drawer';
 import { useTrail, trailCrumbs } from '../../behaviors/useTrail';
 import { AppLayout } from '../AppLayout/AppLayout';
 import { AppToolbar } from '../AppToolbar/AppToolbar';
+import { Avatar } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
 import { Input } from '../Input/Input';
@@ -140,6 +141,22 @@ export const WithFooter: Story = {
       </div>
     </DrawerDemo>
   ),
+};
+
+/** A mark before the title, for a panel about one company or person: the description sits under the title, never under the mark. */
+export const WithMedia: Story = {
+  render: (args) => (
+    <DrawerDemo {...args} title="Northwind" description="Wholesale, customer since 2024" media={<Avatar name="Northwind" size="lg" />} triggerLabel="Open customer">
+      <p style={{ margin: 0 }}>Six orders this year.</p>
+    </DrawerDemo>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open customer' }));
+    const panel = within(document.body);
+    const title = (await panel.findByRole('heading', { name: 'Northwind' })).getBoundingClientRect();
+    const words = panel.getByText('Wholesale, customer since 2024').getBoundingClientRect();
+    await expect(Math.abs(title.left - words.left)).toBeLessThanOrEqual(1);
+  },
 };
 
 /**

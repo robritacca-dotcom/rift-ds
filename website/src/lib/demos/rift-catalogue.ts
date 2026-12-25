@@ -7,27 +7,26 @@
  * changed only by the actions in rift-record-actions.ts.
  *
  * Every record the demo can hold is here from the start, and `listed` says
- * whether the business has it: a ready-made product or shop waits unlisted
- * until it is added, and a deleted record is unlisted again. So adding and
+ * whether the business has it: a shop or an account waits unlisted until it is
+ * connected, and a deleted record is unlisted again. So adding and
  * deleting are edits like any other, undone the same way, and a store keeps ids
- * and picked values, never typed words, but for the few typed-text.ts lists: the
- * name a person gives a saved report, and who a customer is and how to reach
- * them (/privacy).
+ * and picked values, never typed words, but for the few typed-text.ts lists
+ * (/privacy).
  *
  * An id is the record's name as an address writes it, and no two records share
  * one (record-round-trip.test.ts), so a log names a record by its id alone. A
- * customer a person adds takes a place instead ("own-customer-1"), as a saved report
+ * customer or a product a person adds takes a place instead ("own-customer-1"), as a saved report
  * does, and goes by the name they gave it, which its edit holds: read a name with
  * `nameNow`, and find a record by one with `recordIdNamed`, never by its slug. Pure,
  * and client-safe.
  */
 
 import type { DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { CATEGORIES, LEDGER_TODAY, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows } from "@/data/order-ledger";
+import { CATEGORIES, LEDGER_TODAY, PEOPLE, REGIONS, SEGMENTS, STOREFRONTS, ledgerRows, LIST_PRICES, PAYMENT_TERMS, creditOf } from "@/data/order-ledger";
 import { ACCOUNT_ALERTS, ACCOUNT_SEEDS, ACCOUNT_USES, LINKED_THROUGH } from "./rift-accounts";
 import { validateParams, type ParamSpec, type ParamValues } from "./engine/params";
 import { CALENDAR_END, LONGEST_PLAN, NEW_PLAN, PLAN_IDS, PLAN_KINDS, PLAN_SEEDS, dayWords, planKind, planName, planWords } from "./rift-plans";
-import { emailProblem, nameProblem, phoneProblem } from "./typed-text";
+import { emailProblem, nameProblem, ownTerms, ownWords, phoneProblem } from "./typed-text";
 import { REPORT_DEFAULTS, REPORT_FIELDS, REPORT_IDS, REPORT_NAME, SAVED_IDS, UNSAVED_NAME, reportName, reportSettings, reportWords, settingLabel, type ReportField, type ReportSettings } from "./report-settings";
 
 type Values = Record<string, unknown>;
@@ -84,105 +83,93 @@ const storefrontName = new Map(STOREFRONT_OPTIONS.map(({ value, label }) => [val
 
 /* ------------------------------------------------------------ products */
 
-export const DESCRIPTION_STYLES = [
-  { value: "short", label: "Short" },
-  { value: "detailed", label: "Detailed" },
-  { value: "promotional", label: "Promotional" },
-] as const;
+/* What a new product, and a new customer, can be filed under: what this business has, then what other shops have. A start, not a limit: each takes the person's own words too. */
+const PRODUCT_CATEGORIES = [...Object.keys(CATEGORIES), "Beauty and health", "Books and media", "Home and kitchen", "Pet supplies", "Sports and outdoors", "Tools and hardware", "Toys and games", "Vehicles and parts"];
+const CUSTOMER_SEGMENTS = [...SEGMENTS, "Education", "Non-profit", "Reseller"];
 
-/* What each product is, in a phrase its descriptions are built from, and its price against its category's. */
-const PRODUCT_SEEDS: Readonly<Record<string, { about: string; at: number }>> = {
-  "Noise-cancelling headset": { about: "An over-ear headset that quiets a busy room on calls", at: 0.72 },
-  "4K monitor": { about: "A 27 inch 4K display with a stand that tilts and turns", at: 1.31 },
-  "Docking station": { about: "One cable to two screens, power and every port", at: 0.62 },
-  "Portable SSD": { about: "A pocket-sized 2 TB drive that shrugs off a drop", at: 0.66 },
-  Webcam: { about: "A sharp 1080p webcam with a privacy shutter", at: 0.61 },
-  "Standing desk": { about: "An electric desk that remembers four heights", at: 1.32 },
-  "Task chair": { about: "A mesh-backed chair with arms and lumbar that adjust", at: 0.86 },
-  "Filing cabinet": { about: "Three locking steel drawers on hidden casters", at: 0.63 },
-  "Conference table": { about: "A table for ten with power in the middle", at: 1.46 },
-  "Monitor arm": { about: "A gas-spring arm that frees the desk under a screen", at: 0.61 },
-  "Softshell jacket": { about: "A windproof work jacket with a fleece lining", at: 1.38 },
-  "Work boots": { about: "Waterproof boots with a composite toe", at: 1.46 },
-  "Merino base layer": { about: "A light wool layer that stays warm when damp", at: 0.92 },
-  "Hi-vis vest": { about: "A breathable vest with reflective tape front and back", at: 0.61 },
-  "Copy paper case": { about: "Ten reams of bright white 20 lb paper", at: 1.41 },
-  "Label printer tape": { about: "Five rolls of black-on-white laminated tape", at: 0.82 },
-  "Whiteboard kit": { about: "Markers, magnets, an eraser and cleaning spray", at: 0.97 },
-  "Archive boxes": { about: "Twelve lidded boxes that stack six high", at: 1.09 },
-  "Analytics seat": { about: "A year of reports and dashboards for one person", at: 1.05 },
-  "Backup licence": { about: "Nightly cloud backup for one server, for a year", at: 0.65 },
-  "Security suite": { about: "Endpoint protection for 25 devices, for a year", at: 1.35 },
-  "Design licence": { about: "A year of the full design toolset for one person", at: 0.83 },
-  "Pallet racking": { about: "A three-level bay rated for six pallets", at: 0.88 },
-  "Air compressor": { about: "A quiet 80 gallon compressor for shop tools", at: 1.36 },
-  "Forklift battery": { about: "A 36 volt battery that runs a full shift", at: 1.48 },
-  "Safety cabinet": { about: "A vented steel cabinet for flammable liquids", at: 0.74 },
-  "Coffee pallet": { about: "Forty cases of medium roast ground coffee", at: 1.47 },
-  "Snack assortment": { about: "Sixty single-serve snacks, sweet and salted", at: 0.94 },
-  "Bottled water case": { about: "Forty half-litre bottles of spring water", at: 0.63 },
-  "Tea selection": { about: "Eight black, green and herbal teas, 160 bags", at: 0.81 },
+/* What each product is, in a phrase its descriptions are built from. What it sells for is the ledger's (LIST_PRICES), so its orders and its page never disagree. */
+const PRODUCT_SEEDS: Readonly<Record<string, { about: string }>> = {
+  "Noise-cancelling headset": { about: "An over-ear headset that quiets a busy room on calls" },
+  "4K monitor": { about: "A 27 inch 4K display with a stand that tilts and turns" },
+  "Docking station": { about: "One cable to two screens, power and every port" },
+  "Portable SSD": { about: "A pocket-sized 2 TB drive that shrugs off a drop" },
+  Webcam: { about: "A sharp 1080p webcam with a privacy shutter" },
+  "Standing desk": { about: "An electric desk that remembers four heights" },
+  "Task chair": { about: "A mesh-backed chair with arms and lumbar that adjust" },
+  "Filing cabinet": { about: "Three locking steel drawers on hidden casters" },
+  "Conference table": { about: "A table for ten with power in the middle" },
+  "Monitor arm": { about: "A gas-spring arm that frees the desk under a screen" },
+  "Softshell jacket": { about: "A windproof work jacket with a fleece lining" },
+  "Work boots": { about: "Waterproof boots with a composite toe" },
+  "Merino base layer": { about: "A light wool layer that stays warm when damp" },
+  "Hi-vis vest": { about: "A breathable vest with reflective tape front and back" },
+  "Copy paper case": { about: "Ten reams of bright white 20 lb paper" },
+  "Label printer tape": { about: "Five rolls of black-on-white laminated tape" },
+  "Whiteboard kit": { about: "Markers, magnets, an eraser and cleaning spray" },
+  "Archive boxes": { about: "Twelve lidded boxes that stack six high" },
+  "Analytics seat": { about: "A year of reports and dashboards for one person" },
+  "Backup licence": { about: "Nightly cloud backup for one server, for a year" },
+  "Security suite": { about: "Endpoint protection for 25 devices, for a year" },
+  "Design licence": { about: "A year of the full design toolset for one person" },
+  "Pallet racking": { about: "A three-level bay rated for six pallets" },
+  "Air compressor": { about: "A quiet 80 gallon compressor for shop tools" },
+  "Forklift battery": { about: "A 36 volt battery that runs a full shift" },
+  "Safety cabinet": { about: "A vented steel cabinet for flammable liquids" },
+  "Coffee pallet": { about: "Forty cases of medium roast ground coffee" },
+  "Snack assortment": { about: "Sixty single-serve snacks, sweet and salted" },
+  "Bottled water case": { about: "Forty half-litre bottles of spring water" },
+  "Tea selection": { about: "Eight black, green and herbal teas, 160 bags" },
 };
 
-/* What the business's supplier carries that it does not sell yet. */
-const SUPPLIER_SEEDS: readonly { name: string; category: string; about: string; at: number }[] = [
-  { name: "Conference speaker", category: "Electronics", about: "A room speaker with six microphones", at: 0.76 },
-  { name: "Laptop stand", category: "Electronics", about: "A folding aluminium stand that lifts a screen to eye level", at: 0.14 },
-  { name: "Acoustic panel", category: "Furniture", about: "A felt panel that takes the echo out of a room", at: 0.31 },
-  { name: "Lounge chair", category: "Furniture", about: "A low upholstered chair for a waiting area", at: 1.15 },
-  { name: "Insulated gloves", category: "Apparel", about: "Grippy gloves lined for cold storage", at: 0.52 },
-  { name: "Shipping labels", category: "Office supplies", about: "A thousand thermal labels on a roll", at: 0.88 },
-  { name: "Scheduling seat", category: "Software", about: "A year of shift planning for one manager", at: 0.27 },
-  { name: "Hand truck", category: "Industrial", about: "A folding truck rated for 300 kilograms", at: 0.19 },
-  { name: "Dock leveller", category: "Industrial", about: "A hydraulic plate that bridges dock and trailer", at: 2.4 },
-  { name: "Sparkling water case", category: "Grocery", about: "Twenty-four cans in four flavours", at: 0.58 },
-];
-
-const CATEGORY_LINES: Readonly<Record<string, { detail: string; hook: string }>> = {
-  Electronics: { detail: "Comes with a two-year warranty and works with Windows and macOS.", hook: "Upgrade the desk you work at every day." },
-  Furniture: { detail: "Ships flat, with tools and a five-year warranty.", hook: "Make the room somewhere people want to work." },
-  Apparel: { detail: "Sizes XS to 3XL, machine washable.", hook: "Built for the weather you actually get." },
-  "Office supplies": { detail: "Sold by the case, with free returns on unopened boxes.", hook: "Stock up once and stop running out." },
-  Software: { detail: "Billed yearly, with onboarding and email support.", hook: "Get set up this afternoon." },
-  Industrial: { detail: "Delivered by freight, with installation on request.", hook: "Made for a floor that never stops." },
-  Grocery: { detail: "At least six months of shelf life on arrival.", hook: "Keep the break room full." },
+/* What is true of everything in a category, for the products whose description says more. */
+const CATEGORY_DETAILS: Readonly<Record<string, string>> = {
+  Electronics: "Comes with a two-year warranty and works with Windows and macOS.",
+  Furniture: "Ships flat, with tools and a five-year warranty.",
+  Apparel: "Sizes XS to 3XL, machine washable.",
+  "Office supplies": "Sold by the case, with free returns on unopened boxes.",
+  Software: "Billed yearly, with onboarding and email support.",
+  Industrial: "Delivered by freight, with installation on request.",
+  Grocery: "At least six months of shelf life on arrival.",
 };
-
-/** A product's description in one of its written styles. */
-export function describeProduct(values: Values): string {
-  const { detail, hook } = CATEGORY_LINES[String(values.category)] ?? CATEGORY_LINES.Electronics;
-  const about = `${String(values.about)}.`;
-  return values.description === "detailed" ? `${about} ${detail}` : values.description === "promotional" ? `${hook} ${about}` : about;
-}
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-function productSeed(name: string, category: string, about: string, at: number, listed: boolean, storefronts: string[], style: string): Values {
-  const { price, margin } = CATEGORIES[category];
-  /* Priced as a shop would: to the dollar, a cent short of it under a hundred. */
-  const listPrice = price * at < 100 ? Math.round(price * at) - 0.01 : Math.round((price * at) / 5) * 5 - 1;
-  return { name, listed, about, description: style, category, price: cents(listPrice), cost: cents(listPrice * (1 - margin)), storefronts };
+function productSeed(name: string, category: string, storefronts: string[]): Values {
+  const { margin } = CATEGORIES[category];
+  const price = LIST_PRICES[name];
+  const about = `${PRODUCT_SEEDS[name].about}.`;
+  return { name, listed: true, description: hashOf(name) % 2 ? `${about} ${CATEGORY_DETAILS[category]}` : about, category, price, cost: cents(price * (1 - margin)), storefronts };
 }
 
 /* ------------------------------------------------------------ customers */
 
-export const PAYMENT_TERMS = ["Due on receipt", "Net 15", "Net 30", "Net 45", "Net 60"] as const;
+export { PAYMENT_TERMS };
 /** What a customer's credit limit was, as a share of what it is, before the year's one raise. */
 export const CREDIT_STEPS = 0.5;
-const CREDIT: Readonly<Record<string, number>> = { Enterprise: 250_000, "Mid-market": 80_000, "Small business": 20_000, Consumer: 2_000, "Public sector": 150_000 };
 
-/** What a customer's credit limit is unless it is given one, from its size. */
-export const usualCredit = (segment: unknown) => CREDIT[String(segment)] ?? CREDIT["Small business"];
+/** What each payment term means, in the words a shop owner would use: shown wherever one is picked or read. */
+export const TERMS_MEAN: Readonly<Record<string, string>> = { "Due on receipt": "They pay as soon as they get the invoice", "Net 15": "They have 15 days to pay", "Net 30": "They have 30 days to pay", "Net 45": "They have 45 days to pay", "Net 60": "They have 60 days to pay" };
+/** What a customer's less obvious fields mean, in a few words: under the field in the form, and after its name in the question. */
+export const FIELD_MEANS: Readonly<Record<string, string>> = { segment: "what kind of customer", accountOwner: "who on your team looks after them", terms: "how long they have to pay", creditLimit: "the most they can owe you" };
 
-/** What a customer nobody has named yet goes by, and how many a person can add. */
-export const NEW_CUSTOMER = "New customer";
-export const MOST_CUSTOMERS = 24;
-export const CUSTOMER_IDS: readonly string[] = Array.from({ length: MOST_CUSTOMERS }, (_, at) => `own-customer-${at + 1}`);
-export const NO_CUSTOMER_ROOM = `The demo has room for ${MOST_CUSTOMERS} customers of your own, and it is full. Delete one first.`;
-/** Whether an id is a customer a person added, whose name is theirs and who has bought nothing. */
-export const isOwnCustomer = (id: unknown) => CUSTOMER_IDS.includes(String(id));
-/* What one starts as until it is told otherwise. Who to reach there is nobody's to make up. */
-const CUSTOMER_START: Values = { contact: null, email: null, phone: null, segment: "Small business", region: "North America", accountOwner: PEOPLE[0], terms: "Net 30", creditLimit: CREDIT["Small business"] };
+/** What a payment term means, one of a person's own number of days included. */
+export const termsMean = (terms: unknown): string | undefined => TERMS_MEAN[String(terms)] ?? (/^net \d+$/i.test(String(terms)) ? `They have ${String(terms).slice(4)} days to pay` : undefined);
+
+/** The kinds a person can add one of by any name of their own. */
+export type OwnKind = "customers" | "products";
+export const isOwnKind = (kind: unknown): kind is OwnKind => kind === "customers" || kind === "products";
+/** How many of each a person can add. */
+export const MOST_OWN = 24;
+const placesFor = (one: string, start: Values) => ({ one, /** What one nobody has named yet goes by. */ fresh: `New ${one}`, ids: Array.from({ length: MOST_OWN }, (_, at) => `own-${one}-${at + 1}`) as readonly string[], full: `The demo has room for ${MOST_OWN} ${one}s of your own, and it is full. Delete one first.`, start });
+/** Where each is kept: its places, and what one holds until somebody says, which is nothing, since none of it is the app's to make up. */
+export const OWN: Readonly<Record<OwnKind, ReturnType<typeof placesFor>>> = {
+  customers: placesFor("customer", { contact: null, email: null, phone: null, segment: null, region: null, accountOwner: null, terms: null, creditLimit: null }),
+  products: placesFor("product", { description: null, category: null, price: null, cost: null, storefronts: [] }),
+};
+/** Whether an id is a record a person added, whose name is theirs and which has no orders. */
+export const isOwn = (id: unknown) => OWN.customers.ids.includes(String(id)) || OWN.products.ids.includes(String(id));
+/** The one usual value a new customer has: the business's standard terms. It is shown already picked, in the form and in the question, and never filled in unseen. */
+export const USUAL_TERMS = "Net 30";
 
 /* A steady number from a name, for the values the ledger has none of. */
 const hashOf = (text: string) => {
@@ -200,10 +187,9 @@ function contactOf(name: string) {
   return { contact: `${first} ${last}`, email: `${first}.${last}@${slugOf(name)}.example`.toLowerCase(), phone: `(${200 + (Math.floor(hash / 4096) % 8) * 100 + 12}) 555-01${String(hash % 100).padStart(2, "0")}` };
 }
 
+/* What it may owe and how long it has are the ledger's too, which decides by them what is still unpaid. */
 function customerSeed(name: string, segment: string, region: string, accountOwner: string): Values {
-  const hash = hashOf(name);
-  const terms = segment === "Consumer" ? "Due on receipt" : PAYMENT_TERMS[1 + (hash % 4)];
-  return { name, listed: true, segment, region, ...contactOf(name), accountOwner, terms, creditLimit: CREDIT[segment] * (1 + (hash % 3) / 2) };
+  return { name, listed: true, segment, region, ...contactOf(name), accountOwner, ...creditOf(name, segment) };
 }
 
 /* ------------------------------------------------------------ all of them */
@@ -226,10 +212,9 @@ function build(): Record<CatalogueKind, Map<string, Values>> {
   }
   const inOrder = (places: Iterable<string>) => STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => [...places].includes(id));
   for (const [category, { products: names }] of Object.entries(CATEGORIES))
-    for (const name of names) products.set(slugOf(name), productSeed(name, category, PRODUCT_SEEDS[name].about, PRODUCT_SEEDS[name].at, true, inOrder(soldOn.get(name) ?? []), DESCRIPTION_STYLES[hashOf(name) % 2].value));
-  for (const { name, category, about, at } of SUPPLIER_SEEDS) products.set(slugOf(name), productSeed(name, category, about, at, false, ["website"], "short"));
-  /* The places for the customers a person adds. Who each is, is written when one is. */
-  for (const id of CUSTOMER_IDS) customers.set(id, { id, name: NEW_CUSTOMER, listed: false, ...CUSTOMER_START });
+    for (const name of names) products.set(slugOf(name), productSeed(name, category, inOrder(soldOn.get(name) ?? [])));
+  /* The places for the customers and products a person adds. What each is, is written when one is. */
+  for (const [kind, held] of [["customers", customers], ["products", products]] as const) for (const id of OWN[kind].ids) held.set(id, { id, name: OWN[kind].fresh, listed: false, ...OWN[kind].start });
   const storefronts = new Map(STOREFRONT_SEEDS.map(({ name, kind, fee, payout, into = MAIN_ACCOUNT }) => [slugOf(name), { name, listed: (STOREFRONTS as readonly string[]).includes(name), kind, fee, payout, into, status: "Open" } as Values]));
   /* What is sold by phone, through a partner or in the field: no storefront, so never listed as one, but its money goes into an account like any other's. */
   storefronts.set(DIRECT_SALES_ID, { name: DIRECT_SALES, direct: true, listed: false, kind: "Phone, partner and field sales", fee: 0, payout: "As paid", into: MAIN_ACCOUNT, status: "Open" });
@@ -268,8 +253,8 @@ export const catalogueIds = (kind: CatalogueKind): string[] => [...all()[kind].k
 
 /** The records of a kind that wait to be added, by id and name. No ledger is built to answer it, so a form's choices and a tool's description can be written anywhere. */
 export const UNLISTED: Readonly<Record<CatalogueKind, readonly { value: string; label: string }[]>> = {
-  products: SUPPLIER_SEEDS.map(({ name }) => ({ value: slugOf(name), label: name })),
-  customers: CUSTOMER_IDS.map((id) => ({ value: id, label: NEW_CUSTOMER })),
+  products: OWN.products.ids.map((id) => ({ value: id, label: OWN.products.fresh })),
+  customers: OWN.customers.ids.map((id) => ({ value: id, label: OWN.customers.fresh })),
   storefronts: STOREFRONT_OPTIONS.filter(({ label }) => !(STOREFRONTS as readonly string[]).includes(label)),
   accounts: ACCOUNT_SEEDS.filter(({ listed }) => !listed).map(({ name }) => ({ value: slugOf(name), label: name })),
   reports: SAVED_IDS.map((id) => ({ value: id, label: UNSAVED_NAME })),
@@ -279,26 +264,27 @@ export const UNLISTED: Readonly<Record<CatalogueKind, readonly { value: string; 
 /* ------------------------------------------------------------ the fields a change may write */
 
 const field = {
-  description: { kind: "choice", label: "Description", description: "Which of the product's written descriptions its page shows: short says what it is, detailed adds the specifics, promotional opens with a line that sells.", options: DESCRIPTION_STYLES, optional: true },
-  category: { kind: "choice", label: "Category", description: "The category it is filed under. Its past orders move with it.", options: asOptions(Object.keys(CATEGORIES)), optional: true },
-  price: { kind: "amount", label: "Price", description: "The list price in US dollars, for orders from now on. Past orders keep what was paid.", min: "0.01", max: "100000", optional: true },
-  cost: { kind: "amount", label: "Cost", description: "What one costs the business, in US dollars.", min: "0", max: "100000", optional: true },
+  description: { kind: "text", label: "Description", description: "What the product is, as its page says it. The person's own words, or yours when they ask you to write it, saying only what they told you or the record shows.", maxLength: 300, singleLine: true, check: nameProblem, optional: true },
+  productName: { kind: "text", label: "Product name", description: "What the product is called, exactly as the person said it. A new one always needs it; one with orders keeps the name they carry.", maxLength: 60, singleLine: true, check: nameProblem, optional: true },
+  category: { kind: "choice", label: "Category", description: "The category it is filed under. Its past orders move with it.", options: asOptions(PRODUCT_CATEGORIES), other: ownWords, optional: true },
+  price: { kind: "amount", label: "Price", description: "The list price in US dollars, for orders from now on. Past orders keep what was paid.", min: "0.01", max: "1000000000", optional: true },
+  cost: { kind: "amount", label: "Cost", description: "What one costs the business, in US dollars.", min: "0", max: "1000000000", optional: true },
   customerName: { kind: "text", label: "Customer name", description: "What the customer is called, exactly as the person said it. A new one always needs it; one with orders keeps the name they carry.", maxLength: 60, singleLine: true, check: nameProblem, optional: true },
   contact: { kind: "text", label: "Contact", description: "The person to reach at the customer, as given; never one you made up.", maxLength: 60, singleLine: true, check: nameProblem, optional: true },
   email: { kind: "text", label: "Email", description: "The contact's email address, as given; never one you made up. Nothing is sent to it.", maxLength: 100, singleLine: true, check: emailProblem, optional: true },
   phone: { kind: "text", label: "Phone", description: "The contact's phone number, as given; never one you made up.", maxLength: 40, singleLine: true, check: phoneProblem, optional: true },
-  segment: { kind: "choice", label: "Segment", description: "The kind of customer. Its past orders move with it.", options: asOptions(SEGMENTS), optional: true },
-  region: { kind: "choice", label: "Region", description: "Where the customer is based. An order keeps the region it shipped to.", options: asOptions(Object.keys(REGIONS)), optional: true },
-  accountOwner: { kind: "choice", label: "Account owner", description: "The person who looks after the account.", options: asOptions(PEOPLE), optional: true },
-  terms: { kind: "choice", label: "Payment terms", description: "How long the customer has to pay.", options: asOptions(PAYMENT_TERMS), optional: true },
+  segment: { kind: "choice", label: "Segment", description: "The kind of customer. Its past orders move with it.", options: asOptions(CUSTOMER_SEGMENTS), other: ownWords, optional: true },
+  region: { kind: "choice", label: "Region", description: "Where the customer is based. An order keeps the region it shipped to.", options: asOptions(Object.keys(REGIONS)), other: ownWords, optional: true },
+  accountOwner: { kind: "choice", label: "Account owner", description: "The person who looks after the account.", options: asOptions(PEOPLE), other: ownWords, optional: true },
+  terms: { kind: "choice", label: "Payment terms", description: "How long the customer has to pay, in days: a number of weeks or months said is counted, so 2 weeks is Net 14 and never the nearest on the list.", options: asOptions(PAYMENT_TERMS), other: ownTerms, optional: true },
   creditLimit: { kind: "amount", label: "Credit limit", description: "The most the customer may owe at once, in US dollars.", min: "0", max: "10000000", optional: true },
   fee: { kind: "number", label: "Fee %", description: "The share of each sale the storefront keeps, as a percentage, from its next payout on.", min: 0, max: 50, optional: true },
   payout: { kind: "choice", label: "Payouts", description: "How often the storefront pays out.", options: asOptions(PAYOUTS), optional: true },
   into: { kind: "choice", label: "Paid into", description: "The bank account its payouts go to, from the next one on.", options: asOptions(PAID_INTO), optional: true },
   status: { kind: "choice", label: "Status", description: "Open sells; Paused keeps the storefront and stops new orders.", options: asOptions(STOREFRONT_STATUSES), optional: true },
-  use: { kind: "choice", label: "Used for", description: "What the account is for.", options: asOptions(ACCOUNT_USES), optional: true },
-  owner: { kind: "choice", label: "Looked after by", description: "The person responsible for the account.", options: asOptions(PEOPLE), optional: true },
-  spendLimit: { kind: "amount", label: "Monthly spending limit", description: "The most that may leave the account in a month, in US dollars. Moving money between the business's own accounts does not count.", min: "0", max: "100000000", optional: true },
+  use: { kind: "choice", label: "Used for", description: "What the account is for.", options: asOptions(ACCOUNT_USES), other: ownWords, optional: true },
+  owner: { kind: "choice", label: "Looked after by", description: "The person responsible for the account.", options: asOptions(PEOPLE), other: ownWords, optional: true },
+  spendLimit: { kind: "amount", label: "Monthly budget", description: "What the person means to spend from the account in a month, in US dollars: the page warns near it and past it, and nothing is stopped at the bank. It is for a whole month: a cap on one payment or on who can pay is not something this app can set, so say so and change nothing. Moving money between the business's own accounts does not count.", min: "0", max: "100000000", optional: true },
   alerts: { kind: "choice", label: "Alerts", description: "Which payments its person is told about.", options: asOptions(ACCOUNT_ALERTS), optional: true },
 } as const satisfies ParamSpec;
 
@@ -312,15 +298,15 @@ export const planSubject = (id: unknown) => {
 export const PLAN_SUBJECT = "customers or products";
 /* What a plan holds. What it is about is an id the demo holds, never a word someone typed, wherever the param comes from. */
 const PLAN_FIELDS = {
-  kind: { kind: "choice", label: "Plan", description: "What it is: a follow-up with a customer, or a promotion or a restock of a product.", options: PLAN_KINDS.map(({ value, label }) => ({ value, label })), optional: true },
-  about: { kind: "record", label: "About", description: "The customer a follow-up is with, or the product a promotion or a restock is of, by its exact name.", entity: PLAN_SUBJECT, check: (id: string) => (planSubject(id) ? null : "must be one of the business's customers or products, by its exact name"), optional: true },
+  kind: { kind: "choice", label: "Plan", description: "What it is: a follow-up with a customer, a promotion or a restock of a product, or anything else they are planning, in their own short words (Trade show).", options: PLAN_KINDS.map(({ value, label }) => ({ value, label })), other: ownWords, optional: true },
+  about: { kind: "record", label: "About", description: "The customer a follow-up is with, or the product a promotion or a restock is of, by its exact name. Leave it out for a plan of their own kind that is about neither.", entity: PLAN_SUBJECT, check: (id: string) => (planSubject(id) ? null : "must be one of the business's customers or products, by its exact name"), optional: true },
   date: { kind: "date", label: "Date", description: `The day it is on, or starts on, as YYYY-MM-DD: ${LEDGER_TODAY} to ${CALENDAR_END}.`, min: LEDGER_TODAY, max: CALENDAR_END, optional: true },
   days: { kind: "number", label: "Days", description: "How many days it runs, 1 when it is a single day.", min: 1, max: LONGEST_PLAN, optional: true },
 } as const satisfies ParamSpec;
 
 /** What can be set on each kind of record: the one list the form, Rift AI's tool, an agent's preview, the readout and the record's own page are drawn from. */
 export const CATALOGUE_FIELDS = {
-  products: { price: field.price, cost: field.cost, category: field.category, description: field.description },
+  products: { name: field.productName, category: field.category, description: field.description, price: field.price, cost: field.cost },
   customers: { name: field.customerName, contact: field.contact, email: field.email, phone: field.phone, segment: field.segment, region: field.region, accountOwner: field.accountOwner, terms: field.terms, creditLimit: field.creditLimit },
   storefronts: { status: field.status, fee: field.fee, payout: field.payout, into: field.into },
   accounts: { use: field.use, owner: field.owner, spendLimit: field.spendLimit, alerts: field.alerts },
@@ -334,13 +320,13 @@ const money = (value: unknown) => {
 };
 
 /** What a field nobody has filled in reads as. */
-export const NOT_GIVEN = "Not given";
-/** A field's value as a person reads it: money, a percentage, or the choice's own words. `called` is what a plan is told of the customers a person added (recordNow). */
+export const NOT_GIVEN = "Not set";
+/** A field's value as a person reads it: money, a percentage, or the choice's own words. `called` is what a plan is told of the records a person added (recordNow). */
 export function fieldText(kind: CatalogueKind, name: string, value: unknown, called?: unknown): string {
   const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
   if (kind === "reports") return name === "name" ? String(value) : settingLabel(name as ReportField, value);
   if (kind === "plans" && value == null) return "Not set";
-  if (kind === "customers" && value == null) return NOT_GIVEN;
+  if (isOwnKind(kind) && value == null) return NOT_GIVEN;
   if (name === "about") return aboutName(value, called);
   if (kind === "plans" && name === "date") return dayWords(value);
   if (name === "days") return `${Number(value)} ${Number(value) === 1 ? "day" : "days"}`;
@@ -369,12 +355,12 @@ export function cleanEdit(kind: CatalogueKind, edit: Values, id?: string): Value
   if (kind === "reports") return Object.keys(REPORT_FIELDS).some((name) => name in edit) ? { ...clean, ...reportFields(edit) } : clean;
   if (kind === "plans") {
     const checked = validateParams(PLAN_FIELDS, Object.fromEntries(Object.keys(PLAN_FIELDS).flatMap((name) => (name in edit ? [[name, edit[name]]] : []))));
-    return checked.ok && checked.params.about && checked.params.date ? { ...clean, ...planFields(checked.params) } : clean;
+    return checked.ok && (checked.params.about || !planKind(checked.params.kind).on) && checked.params.date ? { ...clean, ...planFields(checked.params) } : clean;
   }
   if (kind === "products" && Array.isArray(edit.storefronts)) clean.storefronts = STOREFRONT_OPTIONS.map(({ value }) => value).filter((id) => (edit.storefronts as unknown[]).includes(id));
   for (const [name, spec] of Object.entries(CATALOGUE_FIELDS[kind] as ParamSpec)) {
-    /* A name is only ever given to a customer a person added: a seeded one's is on its orders. */
-    if (!(name in edit) || (name === "name" && !isOwnCustomer(id))) continue;
+    /* A name is only ever given to a record a person added: a seeded one's is on its orders. */
+    if (!(name in edit) || (name === "name" && !isOwn(id))) continue;
     const checked = validateParams({ [name]: spec }, { [name]: edit[name] });
     if (checked.ok) Object.assign(clean, fieldsFrom(kind, checked.params));
   }
@@ -393,77 +379,102 @@ export function reportFields(given: Values): Values {
 /** What a plan keeps: what it is, who or what it is about, when, and the name those give it. */
 export function planFields(given: Values): Values {
   const kind = planKind(given.kind).value;
-  return { kind, about: given.about, date: given.date, days: Math.round(Number(given.days)) || 1, name: planName(kind, aboutName(given.about, given.called), given.date) };
+  return { kind, about: given.about ?? null, date: given.date, days: Math.round(Number(given.days)) || 1, name: planName(kind, aboutName(given.about, given.called), given.date) };
 }
 
-/* What a plan is about, by the name a person gave it when it is a customer of theirs. */
-const aboutName = (about: unknown, called?: unknown): string => (called as Record<string, string> | undefined)?.[String(about)] ?? String(seededRecord(String(about))?.name ?? about);
+/* What a plan is about, by the name a person gave it when it is one they added. */
+const aboutName = (about: unknown, called?: unknown): string => (about == null ? "" : (called as Record<string, string> | undefined)?.[String(about)] ?? String(seededRecord(String(about))?.name ?? about));
 
-/** The names of the customers a person has added, by id, as the edits leave them, one deleted since included unless `listed`; undefined when there are none. */
+/** The names of the customers and products a person has added, by id, as the edits leave them, one deleted since included unless `listed`; undefined when there are none. */
 export function calledIn(edits: FlatEdits, listed = false): Record<string, string> | undefined {
-  const named = CUSTOMER_IDS.flatMap((id) => (edits[id]?.name && (!listed || edits[id].listed) ? [[id, String(edits[id].name)] as const] : []));
+  const named = [...OWN.customers.ids, ...OWN.products.ids].flatMap((id) => (edits[id]?.name && (!listed || edits[id].listed) ? [[id, String(edits[id].name)] as const] : []));
   return named.length ? Object.fromEntries(named) : undefined;
 }
 
-/** What a new customer's edit holds: everything, so nothing is left of one that had its place before. One deleted and added again, given no name, comes back as it was. */
-export function customerFields(values: Values, params: Values = {}): Values {
-  const given = fieldsFrom("customers", params);
-  if (!isOwnCustomer(values.id) || !given.name) return { listed: true, ...given };
-  return { listed: true, ...CUSTOMER_START, ...(given.segment ? { creditLimit: usualCredit(given.segment) } : {}), ...given };
+/** What a new customer's or product's edit holds: every field, blank where nothing was given, so nothing is left of one that had its place before. One deleted and added again, given no name, comes back as it was. */
+export function ownFields(kind: OwnKind, values: Values, params: Values = {}): Values {
+  const given = fieldsFrom(kind, params);
+  if (!isOwn(values.id) || !given.name) return { listed: true, ...given };
+  return { listed: true, ...OWN[kind].start, ...given };
 }
 
-/** Where a customer of this name goes: the one that has it now or had it before it was deleted, or the first place free. Undefined when there is no room. */
-export const customerPlace = (name: string, edits: FlatEdits = {}): string | undefined =>
-  recordIdNamed("customers", name, edits) ?? CUSTOMER_IDS.find((id) => !catalogueRecord(id, edits)!.listed && sameName(String(catalogueRecord(id, edits)!.name), name)) ?? recordIdNamed("customers", NEW_CUSTOMER, edits);
+/** Where one of this name goes: the one that has it now or had it before it was deleted, or the first place free. Undefined when there is no room. */
+export const ownPlace = (kind: OwnKind, name: string, edits: FlatEdits = {}): string | undefined =>
+  recordIdNamed(kind, name, edits) ?? OWN[kind].ids.find((id) => !catalogueRecord(id, edits)!.listed && sameName(String(catalogueRecord(id, edits)!.name), name)) ?? recordIdNamed(kind, OWN[kind].fresh, edits);
 
-/** What an add of a customer is given, before it is checked: the name it was asked for by, wherever that was put. */
-export const customerAsked = (named: readonly string[], params: unknown): Values => {
+/** What an add is given, before it is checked: the name it was asked for by, wherever that was put. */
+export const ownAsked = (kind: OwnKind, named: readonly string[], params: unknown): Values => {
   const given = typeof params === "object" && params !== null ? (params as Values) : {};
-  const name = given.name ?? named.find((each) => !sameName(each.trim(), NEW_CUSTOMER));
+  const name = given.name ?? named.find((each) => !sameName(each.trim(), OWN[kind].fresh));
   return name === undefined ? given : { ...given, name };
 };
 
-/** A customer to add, from its checked params: the place it takes, and what it is given there. One the demo held before keeps the name it had. */
-export function customerToAdd(params: ParamValues = {}, edits: FlatEdits = {}): { id: string; params: ParamValues } | { problem: string } {
+/** One to add, from its checked params: the place it takes, and what it is given there. One the demo held before keeps the name it had. */
+export function ownToAdd(kind: OwnKind, params: ParamValues = {}, edits: FlatEdits = {}): { id: string; params: ParamValues } | { problem: string } {
   const { name, ...rest } = params;
-  if (!name) return { problem: "Give the customer a name." };
-  const id = customerPlace(String(name), edits);
-  if (!id) return { problem: NO_CUSTOMER_ROOM };
+  if (!name) return { problem: `Give the ${OWN[kind].one} a name.` };
+  const id = ownPlace(kind, String(name), edits);
+  if (!id) return { problem: OWN[kind].full };
   return { id, params: sameName(String(catalogueRecord(id, edits)!.name), String(name)) ? rest : params };
 }
 
-/** Why a customer can't go by a name as things stand: another one does, or the app keeps it for something. Null when it can. */
-function customerNameProblem(name: string, edits: FlatEdits, own?: string): string | null {
+/** Why one can't go by a name as things stand: another one does, or the app keeps it for something. Null when it can. */
+function ownNameProblem(own: OwnKind, name: string, edits: FlatEdits, self?: string): string | null {
   const slug = slugOf(name);
-  const taken = (by: string) => `Customer name cannot be "${name}": ${by} is called that.`;
-  if (sameName(name, NEW_CUSTOMER) || isOwnCustomer(slug) || slug === "none" || /^ord-\d/.test(slug)) return `Customer name cannot be "${name}", which the app uses itself.`;
+  const { one } = OWN[own];
+  const label = CATALOGUE_FIELDS[own].name.label;
+  const taken = (by: string) => `${label} cannot be "${name}": ${by} is called that.`;
+  if (Object.values(OWN).some(({ fresh }) => sameName(name, fresh)) || isOwn(slug) || slug === "none" || /^ord-\d/.test(slug)) return `${label} cannot be "${name}", which the app uses itself.`;
   const kind = kindOfId(slug);
-  if (kind) return taken(kind === "customers" ? `${catalogueRecord(slug, edits)!.listed ? "another customer" : "a customer you deleted"}` : slug === DIRECT_SALES_ID ? "the app's own list of sales" : `one of your ${kind}`);
-  const other = listedRecords("customers", edits).some(({ id, values }) => id !== own && isOwnCustomer(id) && (sameName(String(values.name), name) || (slug !== "" && slugOf(String(values.name)) === slug)));
-  return other ? taken("another customer") : null;
+  if (kind) return taken(kind === own ? `${catalogueRecord(slug, edits)!.listed ? `another ${one}` : `a ${one} you deleted`}` : slug === DIRECT_SALES_ID ? "the app's own list of sales" : `one of your ${kind}`);
+  /* A plan finds a customer or a product by its name alone, so the two never share one. */
+  const other = ([own, own === "customers" ? "products" : "customers"] as const).find((each) => listedRecords(each, edits).some(({ id, values }) => id !== self && isOwn(id) && (sameName(String(values.name), name) || (slug !== "" && slugOf(String(values.name)) === slug))));
+  return other ? taken(other === own ? `another ${one}` : `one of your ${other}`) : null;
 }
 
-/* Why customers can't be added or changed as an action would leave them. */
-function customerProblem(action: string, params: ParamValues, edits: FlatEdits, ids: readonly string[]): string | null {
-  if (action === "add-customer") {
-    if (ids.length !== 1) return ids.length ? "Add one customer at a time." : null;
+/* What is one record's own, so it is set for one at a time. */
+const PERSONAL: Readonly<Record<OwnKind, readonly string[]>> = { customers: ["name", "contact", "email", "phone"], products: ["name", "description"] };
+
+/* Why customers or products can't be added or changed as an action would leave them. */
+function ownProblem(kind: OwnKind, adding: boolean, params: ParamValues, edits: FlatEdits, ids: readonly string[]): string | null {
+  const { one, fresh } = OWN[kind];
+  const spec = CATALOGUE_FIELDS[kind] as ParamSpec;
+  const itsOwn = (name: unknown) => `${spec.name.label} cannot be changed for ${String(name)}: its orders carry it.`;
+  if (adding) {
+    if (ids.length !== 1) return ids.length ? `Add one ${one} at a time.` : null;
     const now = catalogueRecord(ids[0], edits);
-    if (now?.listed) return `${String(now.name)} is already one of your customers.`;
-    if (!isOwnCustomer(ids[0])) return params.name ? `Customer name cannot be changed for ${String(now?.name)}: its orders carry it.` : null;
-    return params.name ? customerNameProblem(String(params.name), edits, ids[0]) : sameName(String(now?.name), NEW_CUSTOMER) ? "Give the customer a name." : null;
+    if (now?.listed) return `${String(now.name)} is already one of your ${kind}.`;
+    if (!isOwn(ids[0])) return params.name ? itsOwn(now?.name) : null;
+    return params.name ? ownNameProblem(kind, String(params.name), edits, ids[0]) : sameName(String(now?.name), fresh) ? `Give the ${one} a name.` : null;
   }
-  const personal = (["name", "contact", "email", "phone"] as const).filter((name) => params[name] !== undefined);
+  const personal = PERSONAL[kind].filter((name) => params[name] !== undefined);
   if (!personal.length) return null;
-  if (ids.length > 1) return `Give ${personal.map((name) => field[name === "name" ? "customerName" : name].label.toLowerCase()).join(" and ")} to one customer at a time.`;
-  if (params.name && ids[0] && !isOwnCustomer(ids[0])) return `Customer name cannot be changed for ${nameNow(ids[0], edits)}: its orders carry it.`;
-  return params.name ? customerNameProblem(String(params.name), edits, ids[0]) : null;
+  if (ids.length > 1) return `Give ${personal.map((name) => spec[name].label.toLowerCase()).join(" and ")} to one ${one} at a time.`;
+  if (params.name && ids[0] && !isOwn(ids[0])) return itsOwn(nameNow(ids[0], edits));
+  return params.name ? ownNameProblem(kind, String(params.name), edits, ids[0]) : null;
 }
 
-/** Params as a model or a person gives them, with a record named by its name turned into its id. */
+/** The answers of their own people have given a field so far, as the edits leave them: what a list offers beside its own choices, so a category typed once is picked the next time. */
+export function ownChoices(kind: CatalogueKind, name: string, edits: FlatEdits = {}, listed?: readonly { value: string }[]): string[] {
+  const spec = (CATALOGUE_FIELDS[kind] as ParamSpec)[name];
+  if (spec?.kind !== "choice" || !spec.other) return [];
+  const known = new Set((listed ?? spec.options).map(({ value }) => value));
+  const found = Object.entries(edits).flatMap(([id, edit]) => (typeof edit[name] === "string" && !known.has(edit[name]) && !id.startsWith("ORD-") && kindOfId(id) === kind && catalogueRecord(id, edits)!.listed ? [edit[name]] : []));
+  return [...new Set(found)];
+}
+
+/** Params as a model or a person gives them: a record named by its name is its id, and an answer someone gave before, in any case, is that one again. */
 export const namedIds = (spec: ParamSpec | undefined, params: unknown, edits: FlatEdits = {}): unknown => {
   if (typeof params !== "object" || params === null || !spec) return params;
-  const idOf = (name: string) => recordIdNamed("customers", name, edits) ?? (kindOfId(slugOf(name)) ? slugOf(name) : name);
-  return Object.fromEntries(Object.entries(params).map(([name, value]) => [name, spec[name]?.kind === "record" && typeof value === "string" ? idOf(value) : value]));
+  const idOf = (name: string) => recordIdNamed("customers", name, edits) ?? recordIdNamed("products", name, edits) ?? (kindOfId(slugOf(name)) ? slugOf(name) : name);
+  const again = (name: string, value: string) => CATALOGUE_KINDS.filter((kind) => (CATALOGUE_FIELDS[kind] as ParamSpec)[name]?.label === spec[name].label).flatMap((kind) => ownChoices(kind, name, edits)).find((each) => sameName(each, value.trim())) ?? value;
+  return Object.fromEntries(Object.entries(params).map(([name, value]) => {
+    const kind = spec[name];
+    /* A model may give a choice by the words the person read, a storefront's name for its id. */
+    const picked = (each: unknown) => (kind?.kind === "choice" && typeof each === "string" ? (kind.options.find(({ label }) => sameName(label, each.trim()))?.value ?? each) : each);
+    if (kind?.kind === "choice" && !kind.other) return [name, Array.isArray(value) ? value.map(picked) : picked(value)];
+    return [name, typeof value !== "string" ? value : kind?.kind === "record" ? idOf(value) : kind?.kind === "choice" && kind.other ? again(name, value) : value];
+  }));
 };
 
 /* Why plans can't stand as an action would leave them: about the wrong kind of record or one that has gone, or the same as another. */
@@ -475,8 +486,9 @@ function planProblem(action: string, params: ParamValues, edits: FlatEdits, ids:
     const plan = planFields({ ...(adding ? {} : catalogueRecord(id, edits)), ...params, called: calledIn(edits) });
     const { on, label } = planKind(plan.kind);
     const about = nameNow(String(plan.about), edits);
-    if (planSubject(plan.about) !== on) return `A ${label.toLowerCase()} is ${on === "customers" ? "with a customer" : "of a product"}, and ${about} is a ${on === "customers" ? "product" : "customer"}.`;
-    if ((adding || params.about) && !catalogueRecord(String(plan.about), edits)?.listed) return `${about} is not in your ${on} now.`;
+    if (on && !plan.about) return `Say which ${on === "customers" ? "customer the follow-up is with" : `product the ${label.toLowerCase()} is of`}.`;
+    if (on && planSubject(plan.about) !== on) return `A ${label.toLowerCase()} is ${on === "customers" ? "with a customer" : "of a product"}, and ${about} is a ${on === "customers" ? "product" : "customer"}.`;
+    if (plan.about && (adding || params.about) && !catalogueRecord(String(plan.about), edits)?.listed) return `${about} is not in your ${planSubject(plan.about)} now.`;
     if (others.has(String(plan.name))) return `${String(plan.name)} is already on the calendar.`;
     others.add(String(plan.name));
   }
@@ -513,7 +525,10 @@ export const savingAs = (settings: ReportSettings, name: string, edits: FlatEdit
 export function placeProblem(action: string, params: ParamValues | undefined, edits: FlatEdits = {}, ids: readonly string[] = []): string | null {
   if ((action === "add-report" || action === "edit-report") && params?.name) return ids.length > 1 ? "Name one report at a time." : reportNameProblem(String(params.name), edits, action === "edit-report" ? ids[0] : undefined);
   if ((action === "add-plan" || action === "edit-plan") && params) return planProblem(action, params, edits, ids);
-  if ((action === "add-customer" || action === "edit-customer")) return customerProblem(action, params ?? {}, edits, ids);
+  /* A new product goes on storefronts the business has. */
+  const away = action === "add-product" && Array.isArray(params?.storefronts) ? params.storefronts.find((id) => !catalogueRecord(String(id), edits)?.listed) : undefined;
+  if (away) return `${storefrontName.get(String(away)) ?? String(away)} is not one of the storefronts the business has. Add it first (add-storefront).`;
+  for (const kind of ["customers", "products"] as const) if (action === `add-${OWN[kind].one}` || action === `edit-${OWN[kind].one}`) return ownProblem(kind, action.startsWith("add-"), params ?? {}, edits, ids);
   if (params?.into && !listedRecords("accounts", edits).some(({ values }) => values.name === params.into)) return `${String(params.into)} is not connected, so no sales can be paid into it. Connect it first (add-account).`;
   if (action === "sell-on" && params?.storefront && !catalogueRecord(String(params.storefront), edits)?.listed) return `${storefrontName.get(String(params.storefront)) ?? String(params.storefront)} is not one of the storefronts the business has. Add it first (add-storefront).`;
   return null;
@@ -564,7 +579,7 @@ export function someOf<R>(rows: readonly R[], keep: (row: R) => boolean): R[] {
 
 /**
  * Any record as these edits leave it, an order's included. A plan about a
- * customer a person added is named by the name that customer goes by now, and
+ * customer or a product a person added is named by the name that one goes by now, and
  * carries those names (`called`), so an action on it can write its next name.
  */
 export function recordNow(id: string, edits: FlatEdits = {}): Values | undefined {
@@ -588,9 +603,9 @@ export const waitingRecords = (kind: CatalogueKind, edits: FlatEdits = {}): { va
     return values && !values.listed && !values.direct ? [{ value: id, label: String(values.name) }] : [];
   });
 
-/** What to say when an add names a record the demo does not hold: a new one is picked, never named. */
-export const cannotAdd = (kind: Exclude<CatalogueKind, "customers">, names: readonly string[], edits: FlatEdits = {}) =>
-  `This demo cannot add ${names.slice(0, 5).join(", ")}: new ${kind} come from a ready-made list, and a name of your own is not kept. There is still: ${waitingRecords(kind, edits).map(({ label }) => label).join(", ") || "none left"}.`;
+/** What to say when an add names a storefront or an account the app does not connect to: one is a service to connect, never a name to type. */
+export const cannotAdd = (kind: Exclude<CatalogueKind, OwnKind>, names: readonly string[], edits: FlatEdits = {}) =>
+  `${names.slice(0, 5).join(", ")} cannot be connected here. The ${kind} there are to connect: ${waitingRecords(kind, edits).map(({ label }) => label).join(", ") || "none left"}.`;
 
 /** The records of a kind the business has now, by id. */
 export const listedRecords = (kind: CatalogueKind, edits: FlatEdits = {}): { id: string; values: Values }[] =>
@@ -612,16 +627,24 @@ export const sellsOn = (values: Values, edits: FlatEdits = {}): string[] => stor
 
 /* ------------------------------------------------------------ the tables */
 
-/** A table's rows for a kind: what the orders add up to for each record the business has, with the record's own fields; a record with no order yet has its fields and no sales. */
+/** A table's rows for a kind: what the orders add up to for each record the business has, with the record's own fields; a record with no order in the table's months has its fields and no sales, so the list holds everyone the business knows. */
 export function catalogueRows(kind: CatalogueKind, ledger: readonly unknown[], summed: readonly DataTableRow[], blank: Values): DataTableRow[] {
   const edits = editsOf(ledger);
   const sums = new Map(summed.map((row) => [row.id, row.values]));
   return listedRecords(kind, edits).flatMap(({ id, values }) => {
     const name = String(values.name);
     const sales = sums.get(name);
-    /* A seeded record with no order in the table's span stays out of it, as it always has; one the reader added is there from the start. */
-    if (kind === "customers" && !sales && edits[id]?.listed === undefined) return [];
-    return [{ id: name, values: { ...blank, ...sales, ...values, [NAME_COLUMN[kind]]: name, ...(kind === "products" ? { storefronts: sellsOn(values, edits), description: describeProduct(values) } : {}) } }];
+    return [{ id: name, values: { ...blank, ...sales, ...values, [NAME_COLUMN[kind]]: name, ...(kind === "products" ? { storefronts: sellsOn(values, edits) } : {}) } }];
+  });
+}
+
+/** Columns with the answers people gave of their own beside each one's choices, so a table is filtered by those too. An order's category and segment are its product's and its customer's. */
+export function columnsNow<C extends { key: string; options?: readonly { value: string; label: string }[] }>(table: CatalogueKind | "orders", columns: readonly C[], edits: FlatEdits): C[] {
+  const fieldOf = (key: string): [CatalogueKind, string] => (table !== "orders" ? [table, key] : key === "category" ? ["products", key] : ["customers", key]);
+  return columns.map((column) => {
+    if (!column.options || (table === "orders" && !["category", "segment", "accountOwner"].includes(column.key))) return column;
+    const own = ownChoices(...fieldOf(column.key), edits, column.options);
+    return own.length ? { ...column, options: [...column.options, ...own.map((value) => ({ value, label: value }))] } : column;
   });
 }
 
@@ -633,16 +656,16 @@ export const PLACES: Readonly<Record<MadeKind, { ids: readonly string[]; fresh: 
 
 /**
  * The id of the record a person or a model names. Anything seeded is its name as
- * a slug; a customer a person added, a saved report or a plan is found by the
- * name it goes by, or by its id, and "New customer", "New report" or "New plan"
+ * a slug; a customer or a product a person added, a saved report or a plan is found by the
+ * name it goes by, or by its id, and "New customer", "New product", "New report" or "New plan"
  * is the first place that is free. A plan is
  * found without its day too, when only one reads that way. Undefined when there is none.
  */
 export function recordIdNamed(kind: CatalogueKind, name: string, edits: FlatEdits = {}): string | undefined {
   const slug = slugOf(name);
-  if (kind === "customers") {
-    if (sameName(name.trim(), NEW_CUSTOMER)) return CUSTOMER_IDS.find((id) => !catalogueRecord(id, edits)!.listed);
-    const own = CUSTOMER_IDS.filter((id) => edits[id]?.listed === true);
+  if (isOwnKind(kind)) {
+    if (sameName(name.trim(), OWN[kind].fresh)) return OWN[kind].ids.find((id) => !catalogueRecord(id, edits)!.listed);
+    const own = OWN[kind].ids.filter((id) => edits[id]?.listed === true);
     const found = own.find((id) => sameName(nameNow(id, edits), name.trim())) ?? (slug ? own.find((id) => slugOf(nameNow(id, edits)) === slug) : undefined);
     if (found) return found;
   }

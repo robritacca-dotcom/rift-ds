@@ -1,4 +1,4 @@
-/* The two marks over a bank link's opening screen.
+/* The two marks over the screens that connect a bank or a storefront.
    Everything else on it is the library's own. */
 
 .marks {
@@ -35,4 +35,18 @@
   inline-size: var(--icon-size-800);
   block-size: var(--icon-size-800);
   fill: currentColor;
+}
+
+/* A storefront's own logo behind the app's, on the seat every storefront mark has. */
+.shop {
+  --icon-size: 56px; /* the size of the two apps' icons above */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.access {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

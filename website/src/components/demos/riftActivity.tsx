@@ -71,7 +71,7 @@ const madeTitle = (count: number) => `Made ${count} changes`;
 const undoWords = (item?: Pick<ActivityLogEntry, "steps">) => (!item?.steps ? "Undo" : item.steps.length === 2 ? "Undo both" : "Undo all");
 /** Several changes in a sentence, for a pop-up and a message: "Refunded ORD-1, then cancelled ORD-2". */
 const inOrder = (steps: NonNullable<ActivityLogEntry["steps"]>) => steps.map(({ title }, index) => (index ? title.charAt(0).toLowerCase() + title.slice(1) : title)).join(", then ");
-/** "Yes, refund ORD-1000201" as a request's title: "Refund ORD-1000201?" */
+/** "Yes, refund ORD-1019956" as a request's title: "Refund ORD-1019956?" */
 const asRequest = (yes: string) => {
   const words = yes.replace(/^Yes, /, "");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}?`;

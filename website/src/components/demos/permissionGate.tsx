@@ -143,7 +143,7 @@ export type Answered = "once" | "always";
  */
 export function useAllowCard() {
   const gate = useDemoPermissions();
-  return ({ yes, waiting, detail, action, answered, onAlways }: { /** The catalogue's words for a yes, naming what it touches: "Yes, refund ORD-1000201". */ yes: string; waiting: boolean; detail?: string; /** What it does, by id: Always allow keeps each one that is on Ask first. With `onAlways`, what its press does. */ action?: string | readonly string[]; answered?: Answered; onAlways?: () => void }): Partial<ActionCardProps> => {
+  return ({ yes, waiting, detail, action, answered, onAlways }: { /** The catalogue's words for a yes, naming what it touches: "Yes, refund ORD-1019956". */ yes: string; waiting: boolean; detail?: string; /** What it does, by id: Always allow keeps each one that is on Ask first. With `onAlways`, what its press does. */ action?: string | readonly string[]; answered?: Answered; onAlways?: () => void }): Partial<ActionCardProps> => {
     if (!gate) return {};
     const asked = waiting && action && onAlways ? [...new Set([action].flat() as string[])].filter((one) => gate.step(one).step === "confirm") : [];
     const always = asked.length > 0;

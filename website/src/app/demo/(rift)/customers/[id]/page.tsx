@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RiftRecordPage } from "@/components/demos/RiftRecords";
-import { isOwnCustomer } from "@/lib/demos/rift-catalogue";
+import { isOwn } from "@/lib/demos/rift-catalogue";
 import { riftRecordName } from "@/lib/demos/rift-records";
 
 type Params = { params: Promise<{ id: string }> };
@@ -15,7 +15,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
   /* A customer the person added is named by their page alone: the server never sees what it is called. */
-  return { title: isOwnCustomer(id) ? "Customer" : (riftRecordName("customers", id) ?? id) };
+  return { title: isOwn(id) ? "Customer" : (riftRecordName("customers", id) ?? id) };
 }
 
 export default async function Page({ params }: Params) {

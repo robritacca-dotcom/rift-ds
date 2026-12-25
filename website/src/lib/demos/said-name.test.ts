@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readerGaveName, saidMessages } from "./said-name";
+import { readerGaveName, saidMessages, termsWereSaid, wasSaid } from "./said-name";
 
 const TITLE = "Net sales by region";
 const says = (...turns: string[]) => turns.map((content, at) => ({ role: at % 2 ? "assistant" : "user", content }));
@@ -25,8 +25,30 @@ describe("whether the reader named a report", () => {
     ["an answer that carries its question", TITLE, says("save this", "A quick question.", `What should it be called? ${TITLE}`)],
   ])("is given: %s", (_, name, messages) => expect(readerGaveName(name, TITLE, messages)).toBe(true));
 
+  it("knows a contact somebody typed from one nobody did", () => {
+    const said = says("new customer Bob's Burgers, ask for ada lin, Ada@Bobs.example, (212) 555-0123");
+    for (const text of ["Bob's Burgers", "Ada Lin", "ada@bobs.example", "212 555 0123"]) expect(wasSaid(text, said)).toBe(true);
+    for (const text of ["Bob Belcher", "bob@bobs.example", "212 555 0199"]) expect(wasSaid(text, said)).toBe(false);
+  });
+
   it("reads only messages a page sends", () => {
     expect(saidMessages([{ role: "user", content: "hi" }, { role: "user" }, null, "x"])).toEqual([{ role: "user", content: "hi" }]);
     expect(saidMessages("nope")).toEqual([]);
   });
+});
+
+describe("payment terms, however the reader counts them", () => {
+  it.each([
+    ["Net 14", "2 weeks"],
+    ["Net 14", "give them two weeks"],
+    ["Net 60", "2 months to pay"],
+    ["Net 75", "75 days"],
+    ["Due on receipt", "due on receipt please"],
+  ])("%s was said by %j", (terms, words) => expect(termsWereSaid(terms, says(words))).toBe(true));
+
+  it.each([
+    ["Net 30", "whatever is normal"],
+    ["Net 14", "3 weeks"],
+    ["Due on receipt", "net 30"],
+  ])("%s was not said by %j", (terms, words) => expect(termsWereSaid(terms, says(words))).toBe(false));
 });

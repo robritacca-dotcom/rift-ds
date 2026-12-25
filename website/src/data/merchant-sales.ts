@@ -9,10 +9,10 @@
  */
 
 export const MERCHANT_KPIS = [
-  { icon: "payments", label: "Net revenue", value: "$32.7M", delta: "+6.7%", trend: "up" },
+  { icon: "payments", label: "Net revenue", value: "$32.7M", delta: "+6.8%", trend: "up" },
   { icon: "shopping_cart", label: "Orders", value: "1,352", delta: "+9.5%", trend: "up" },
-  { icon: "receipt_long", label: "Average order", value: "$24,729", delta: "−2.9%", trend: "down" },
-  { icon: "percent", label: "Margin", value: "35.1%", delta: "+1.9 pts", trend: "up" },
+  { icon: "receipt_long", label: "Average order", value: "$24,737", delta: "−2.8%", trend: "down" },
+  { icon: "percent", label: "Margin", value: "35.1%", delta: "+2.0 pts", trend: "up" },
 ] as const;
 
 type KpiRow = { values: Record<string, unknown> };
@@ -96,15 +96,15 @@ export type MerchantCharts = {
 
 export const MERCHANT_CHARTS: MerchantCharts = {
   revenue: {
-    total: "$302.2M",
+    total: "$302.3M",
     delta: "+76.1%",
     trend: "up",
-    margin: "34.7%",
+    margin: "34.6%",
     average: "$25.2M",
-    marginRange: "33.2 to 36.0%",
+    marginRange: "33.1 to 35.9%",
     /* Net revenue in $M, then the margin rate in %, one per month. */
-    months: [18.07, 20.99, 22.87, 20.8, 26.02, 23.67, 26.23, 23.73, 26.02, 30.43, 30.65, 32.72],
-    margins: [33.4, 35.5, 33.7, 34.1, 36, 35.2, 35.7, 34.6, 35, 34.6, 33.2, 35.1],
+    months: [18.08, 21, 22.88, 20.8, 26.02, 23.67, 26.24, 23.73, 26.02, 30.44, 30.66, 32.73],
+    margins: [33.4, 35.4, 33.7, 33.7, 35.9, 35.1, 35.5, 34.7, 35.2, 34.6, 33.1, 35.1],
   },
   orders: {
     total: "12,656",

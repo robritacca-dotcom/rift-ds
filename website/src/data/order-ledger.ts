@@ -73,6 +73,76 @@ export const CATEGORIES: Record<string, { margin: number; returns: number; price
   Industrial: { margin: 0.24, returns: 0.05, price: 1250, products: ['Pallet racking', 'Air compressor', 'Forklift battery', 'Safety cabinet'] },
   Grocery: { margin: 0.12, returns: 0.02, price: 48, products: ['Coffee pallet', 'Snack assortment', 'Bottled water case', 'Tea selection'] },
 };
+const cents = (value: number) => Math.round(value * 100) / 100;
+/** A list price against its category's: to the dollar, a cent short of it under a hundred, as a shop would. */
+export const priceAt = (category: string, at: number) => {
+  const price = CATEGORIES[category].price * at;
+  return cents(price < 100 ? Math.round(price) - 0.01 : Math.round(price / 5) * 5 - 1);
+};
+/* Each product's price against its category's. */
+const PRICED_AT: Readonly<Record<string, number>> = {
+  'Noise-cancelling headset': 0.72,
+  '4K monitor': 1.31,
+  'Docking station': 0.62,
+  'Portable SSD': 0.66,
+  'Webcam': 0.61,
+  'Standing desk': 1.32,
+  'Task chair': 0.86,
+  'Filing cabinet': 0.63,
+  'Conference table': 1.46,
+  'Monitor arm': 0.61,
+  'Softshell jacket': 1.38,
+  'Work boots': 1.46,
+  'Merino base layer': 0.92,
+  'Hi-vis vest': 0.61,
+  'Copy paper case': 1.41,
+  'Label printer tape': 0.82,
+  'Whiteboard kit': 0.97,
+  'Archive boxes': 1.09,
+  'Analytics seat': 1.05,
+  'Backup licence': 0.65,
+  'Security suite': 1.35,
+  'Design licence': 0.83,
+  'Pallet racking': 0.88,
+  'Air compressor': 1.36,
+  'Forklift battery': 1.48,
+  'Safety cabinet': 0.74,
+  'Coffee pallet': 1.47,
+  'Snack assortment': 0.94,
+  'Bottled water case': 0.63,
+  'Tea selection': 0.81,
+};
+/** What each product sells for now: every order since its last price rise was charged this, before its discount. */
+export const LIST_PRICES: Readonly<Record<string, number>> = Object.fromEntries(Object.entries(CATEGORIES).flatMap(([category, { products }]) => products.map((name) => [name, priceAt(category, PRICED_AT[name])])));
+/** The one rise each category's prices had in the year, by how much and the day: orders before it paid the old price, and the Activity log has it on that day. */
+export const PRICE_RISES: Readonly<Record<string, { percent: number; on: string }>> = {
+  Electronics: { percent: 4, on: '2026-03-10' },
+  Furniture: { percent: 5, on: '2026-05-19' },
+  Apparel: { percent: 3, on: '2026-08-25' },
+  'Office supplies': { percent: 8, on: '2026-02-04' },
+  Software: { percent: 6, on: '2026-07-01' },
+  Industrial: { percent: 2, on: '2026-04-14' },
+  Grocery: { percent: 10, on: '2026-06-09' },
+};
+/** What a product cost to buy on a day. */
+export const priceOn = (product: string, category: string, day: string) => (day < PRICE_RISES[category].on ? cents(LIST_PRICES[product] / (1 + PRICE_RISES[category].percent / 100)) : LIST_PRICES[product]);
+
+export const PAYMENT_TERMS = ['Due on receipt', 'Net 15', 'Net 30', 'Net 45', 'Net 60'] as const;
+export const CREDIT_BY_SEGMENT: Readonly<Record<string, number>> = { Enterprise: 250_000, 'Mid-market': 80_000, 'Small business': 20_000, Consumer: 2_000, 'Public sector': 150_000 };
+/* A steady number from a name. */
+const hashOf = (text: string) => {
+  let hash = 2166136261;
+  for (let at = 0; at < text.length; at += 1) hash = Math.imul(hash ^ text.charCodeAt(at), 16777619);
+  return hash >>> 0;
+};
+/** How long a customer has to pay and the most it may owe, steady from its name. */
+export function creditOf(name: string, segment: string) {
+  const hash = hashOf(name);
+  return { terms: segment === 'Consumer' ? PAYMENT_TERMS[0] : PAYMENT_TERMS[1 + (hash % 4)], creditLimit: CREDIT_BY_SEGMENT[segment] * (1 + (hash % 3) / 2) };
+}
+/** The days terms give a customer to pay. */
+export const termDays = (terms: unknown) => Number(/^Net (\d+)$/i.exec(String(terms))?.[1] ?? 0);
+
 export const PEOPLE = ['Ada Okafor', 'Ben Larsen', 'Chloe Tan', 'Diego Ramos', 'Elif Kaya', 'Farah Aziz', 'Grace Lin', 'Hugo Martin', 'Ines Costa', 'Jonas Weber', 'Kira Sato', 'Liam Byrne', 'Maya Patel', 'Noor Haddad', 'Owen Reid', 'Priya Nair', 'Quinn Ellis', 'Rosa Vidal', 'Sam Choi', 'Tara Novak'];
 const CUSTOMER_A = ['Acme', 'Northwind', 'Globex', 'Initech', 'Umbrella', 'Stark', 'Wayne', 'Hooli', 'Vandelay', 'Soylent', 'Tyrell', 'Cyberdyne', 'Massive', 'Pied Piper', 'Wonka', 'Oscorp', 'Sterling', 'Dunder', 'Aperture', 'Gringotts', 'Monarch', 'Zenith', 'Bluth', 'Paper Street', 'Halcyon'];
 const CUSTOMER_B = ['Industries', 'Logistics', 'Retail', 'Holdings', 'Group', 'Labs', 'Supply', 'Partners', 'Systems', 'Foods', 'Energy', 'Health'];
@@ -163,7 +233,7 @@ export const LEDGER_COLUMNS = [
  * having been delivered. (lib/demos/engine/chart.ts reads them.)
  */
 export const LEDGER_CHART = {
-  leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out', included: 'Cancelled orders are counted too' },
+  leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost', 'refund'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out', included: 'Cancelled orders are counted too' },
   /* Bought on no storefront: by phone, through a partner or in the field. */
   blanks: { storefront: 'Direct sales' },
   rates: { of: 'onTime', column: 'status', values: ['Delivered', 'Returned'], note: 'Finished orders only' },
@@ -191,7 +261,6 @@ const AGE_SPREAD = 1 - Math.exp(-AGE_DECAY * DAYS);
 const UNPAID_FROM = 30;
 const UNPAID_DECAY = 35;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const round2 = (value: number) => Math.round(value * 100) / 100;
 
 function makeRows(): DataTableRow[] {
   const random = seeded(20261030);
@@ -229,16 +298,19 @@ function makeRows(): DataTableRow[] {
     const transit = Math.max(1, Math.round(carrier.transit + (random() - 0.4) * 4));
     const promised = placed + (daysToShip + carrier.transit + 2) * MS_PER_DAY;
     const isLate = random() < carrier.late;
-    const delivered = promised + (isLate ? Math.ceil(random() * 14) : 0) * MS_PER_DAY;
+    /* On time is any day up to the promise, by how long the carrier took. */
+    const delivered = isLate ? promised + Math.ceil(random() * 14) * MS_PER_DAY : Math.min(promised, placed + (daysToShip + transit) * MS_PER_DAY);
 
-    const units = 1 + Math.floor(Math.pow(random(), 3) * 200);
-    const unitPrice = round2(category.price * (0.6 + random() * 0.9));
+    /* How much was bought, as money first: the units are what that comes to at the price of the day. */
+    const spend = (1 + Math.floor(Math.pow(random(), 3) * 200)) * category.price * (0.6 + random() * 0.9);
+    const unitPrice = priceOn(product, categoryName, isoDay(placed));
+    const units = Math.max(1, Math.round(spend / unitPrice));
     const promo = random() < 0.28 ? pick(PROMOS) : '';
     const discountPct = promo ? Number(promo.match(/\d+/)![0]) : random() < 0.2 ? Math.floor(random() * 10) : 0;
-    const gross = round2(units * unitPrice);
-    const net = round2(gross * (1 - discountPct / 100));
-    const cost = round2(gross * (1 - category.margin) * (0.92 + random() * 0.16));
-    const margin = round2(net - cost);
+    const gross = cents(units * unitPrice);
+    const net = cents(gross * (1 - discountPct / 100));
+    const cost = cents(gross * (1 - category.margin) * (0.98 + random() * 0.04));
+    const margin = cents(net - cost);
     const returned = random() < category.returns;
 
     // Recent orders are still moving; the rest have finished, one way or the other, once their delivery day has come.
@@ -257,12 +329,12 @@ function makeRows(): DataTableRow[] {
     const payRoll = random();
     /* Most of what is unpaid is recent: an older order has had time to be settled, so few are still owed. */
     const settled = age > UNPAID_FROM && ((index * 2_654_435_761) % 1_000) / 1_000 >= Math.exp((UNPAID_FROM - age) / UNPAID_DECAY);
+    /* What is owed is settled below, once every order is known. */
     const payment =
       status === 'Returned' || status === 'Cancelled'
         ? 'Refunded'
         : settled ? 'Paid' : payRoll < 0.8 ? 'Paid' : payRoll < 0.92 ? 'Pending' : payRoll < 0.98 ? 'Overdue' : 'Failed';
     const fraudScore = Math.round(Math.pow(random(), 4) * 1000) / 10;
-    const risk = fraudScore > 60 || payment === 'Failed' ? 'High' : fraudScore > 25 || payment === 'Overdue' || late ? 'Medium' : 'Low';
 
     const tags: string[] = [];
     if (random() < 0.3) tags.push(pick(TAGS));
@@ -281,7 +353,7 @@ function makeRows(): DataTableRow[] {
         segment: customer.segment,
         status,
         payment,
-        risk,
+        risk: '',
         region: customer.region,
         country,
         category: categoryName,
@@ -299,33 +371,68 @@ function makeRows(): DataTableRow[] {
         warehouse: pick(WAREHOUSES),
         service,
         channel: pick(CHANNELS),
-        sku: `${categoryName.slice(0, 3).toUpperCase()}-${product.length}${Math.floor(random() * 9000) + 1000}`,
+        /* The draw is spent whatever the code is, so every order after this one keeps its own. */
+        sku: `${categoryName.slice(0, 3).toUpperCase()}-${1000 + (hashOf(product) % 9000) + 0 * random()}`,
         units,
         unitPrice,
         discountPct,
         grossRevenue: gross,
         cost,
         margin,
-        tax: round2(net * 0.08),
-        shippingCost: round2(4 + units * (service === 'Overnight' ? 2.4 : service === 'Express' ? 1.5 : 0.7)),
-        refund: returned && finished ? net : 0,
+        tax: cents(net * 0.08),
+        shippingCost: cents(4 + units * (service === 'Overnight' ? 2.4 : service === 'Express' ? 1.5 : 0.7)),
+        refund: 0,
         fulfilment: status === 'Placed' ? 5 : status === 'Picking' ? 30 : status === 'Cancelled' ? 0 : finished ? 100 : 70,
         onTime: moving && !late,
         returned: status === 'Returned',
         expedited: service === 'Express' || service === 'Overnight',
         tags,
         promo,
-        daysToShip,
-        transitDays: transit,
-        weightKg: round2(units * (0.4 + random() * 6)),
-        nps: Math.max(0, Math.min(10, Math.round(8.5 - daysLate * 0.45 + (random() - 0.5) * 4))),
+        /* Nothing is timed, tracked or rated before it happens. */
+        daysToShip: moving ? daysToShip : null,
+        transitDays: finished ? Math.round((Date.parse(isoDay(delivered)) - Date.parse(isoDay(placed + daysToShip * MS_PER_DAY))) / MS_PER_DAY) : null,
+        weightKg: cents(units * (0.4 + random() * 6)),
+        nps: ((score) => (finished ? score : null))(Math.max(0, Math.min(10, Math.round(8.5 - daysLate * 0.45 + (random() - 0.5) * 4)))),
         tickets: late || returned ? Math.floor(random() * 5) : random() < 0.05 ? 1 : 0,
         fraudScore,
-        tracking: `https://track.example.com/${orderId}`,
+        tracking: moving ? `https://track.example.com/${orderId}` : '',
       },
     };
     rows[index].values.storefront = storefrontOf(String(rows[index].values.channel), categoryName, net, index);
   }
+  /* Numbered in the order they were placed, as a shop's orders are. */
+  rows.sort((a, b) => String(a.values.placedOn).localeCompare(String(b.values.placedOn)));
+  rows.forEach((row, index) => {
+    const orderId = `ORD-${1_000_000 + index}`;
+    row.id = orderId;
+    row.values.orderId = orderId;
+    if (row.values.tracking) row.values.tracking = `https://track.example.com/${orderId}`;
+  });
+  /* A storefront takes the money as it ships, so only a customer billed directly owes any: pending until its terms run out, overdue after, and paid up front once it owes all it may. */
+  const owed = new Map<string, number>();
+  for (const { values } of rows) {
+    const [customer, net] = [String(values.customer), Number(values.netRevenue)];
+    if (values.payment !== 'Paid' && values.payment !== 'Refunded') {
+      const { terms, creditLimit } = creditOf(customer, String(values.segment));
+      const owes = (owed.get(customer) ?? 0) + net;
+      if (values.storefront) values.payment = values.shippedOn ? 'Paid' : values.payment === 'Failed' ? 'Failed' : 'Pending';
+      else if (owes > creditLimit) values.payment = 'Paid';
+      else {
+        owed.set(customer, owes);
+        if (values.payment !== 'Failed') values.payment = (TODAY_MS - Date.parse(String(values.placedOn))) / MS_PER_DAY > termDays(terms) ? 'Overdue' : 'Pending';
+      }
+    }
+    if (values.payment === 'Refunded') values.refund = net;
+    const fraudScore = Number(values.fraudScore);
+    values.risk = fraudScore > 60 || values.payment === 'Failed' ? 'High' : fraudScore > 25 || values.payment === 'Overdue' || Number(values.daysLate) > 0 ? 'Medium' : 'Low';
+  }
+  /* A tag that is not true of its order comes off: a first order is the customer's first, and a priority client is a business. */
+  const first = new Map<string, string>();
+  for (const { values } of rows) {
+    const [name, day] = [String(values.customer), String(values.placedOn)];
+    if (day < (first.get(name) ?? '9')) first.set(name, day);
+  }
+  for (const { values } of rows) values.tags = (values.tags as string[]).filter((tag) => (tag !== 'first-order' || values.placedOn === first.get(String(values.customer))) && (tag !== 'priority-client' || values.segment !== 'Consumer'));
   return rows;
 }
 

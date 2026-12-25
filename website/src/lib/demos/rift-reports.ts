@@ -16,7 +16,7 @@
  */
 
 import type { DataTableFilter as FilterRule } from "rift-ds/components/DataTable/DataTable";
-import { LEDGER_TODAY, STOREFRONTS } from "@/data/order-ledger";
+import { LEDGER_TODAY, STOREFRONTS, termDays } from "@/data/order-ledger";
 import { isOneMonth, monthAt, monthsFrom, periodName, statsPeriod, type StatsPeriod } from "./periods";
 import { catalogueRecord, editsOf, listedRecords, seededRecord, slugOf } from "./rift-catalogue";
 import { isSpending, moneyBehind } from "./rift-money";
@@ -107,7 +107,7 @@ function count(sums: Sums, values: Values) {
   if (values.shippedOn) {
     sums.shipped += 1;
     sums.shipping += num(values.shippingCost);
-    sums.shipDays += num(values.daysToShip);
+    sums.shipDays += num(values.daysToShip ?? daysBetween(values.placedOn, String(values.shippedOn)));
   }
   if (values.status === "Delivered" || values.status === "Returned") {
     sums.finished += 1;
@@ -435,8 +435,7 @@ const LATE = [
 /** What an order still to be paid says of its payment. */
 export const UNPAID = ["Pending", "Overdue", "Failed"];
 
-/** The days a customer has to pay, from their terms. */
-export const termDays = (terms: unknown) => Number(/^Net (\d+)$/.exec(String(terms))?.[1] ?? 0);
+export { termDays };
 
 function receivables(rows: readonly Row[], settings: ReportSettings): Omit<ReportResult, "settings" | "title" | "about" | "covers" | "empty"> {
   const fits = matcher(settings);

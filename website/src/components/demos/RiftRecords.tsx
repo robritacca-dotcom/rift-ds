@@ -25,6 +25,7 @@ import { BREAKPOINT_PHONE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
 import { Pagination } from "rift-ds/components/Pagination/Pagination";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
+import { PaymentCard } from "rift-ds/components/PaymentCard/PaymentCard";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Text } from "rift-ds/components/Text/Text";
 import { Button } from "rift-ds/components/Button/Button";
@@ -44,7 +45,7 @@ import { LEDGER_TODAY } from "@/data/order-ledger";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { RIFT_RECORD_KINDS, findRiftRecord, ordersOf, riftRecordAt, riftRecordId, riftRecordName, riftRecordPath, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { ROLLUP_YEAR, axisDollars, customerRows, inRollupYear, productRows, storefrontRows } from "@/lib/demos/rollups";
-import { DIRECT_SALES_ID, catalogueRecord, describeProduct, editsOf, fieldText, listedRecords, receivingAccount, salesSources, sellsOn, slugOf, someOf, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { termsMean, DIRECT_SALES_ID, catalogueRecord, editsOf, fieldText, listedRecords, receivingAccount, salesSources, sellsOn, slugOf, someOf, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { KIND_WORDS } from "@/lib/demos/rift-record-actions";
 import { LAST_SYNCED, LINKED_THROUGH } from "@/lib/demos/rift-accounts";
 import { moneyBehind, onTheWay, spendingByCategory, spendingByMonth, spentThisMonth, type Movement, type OrderMoney } from "@/lib/demos/rift-money";
@@ -54,6 +55,7 @@ import { DemoPageHeader, pageOf, useDemo, useRiftPlace } from "./RiftDemo";
 import { OpenRecordContext, RecordLink as Link } from "./RecordLink";
 import { RecordColumns, RecordTabs, Under, recordFacts, type RecordParts } from "./recordPanel";
 import { editedRows } from "./StatBand";
+import { CardBrand } from "./AccountMark";
 import { Marked, markOf } from "./BusinessMark";
 import { RecordActionButtons } from "./RecordActions";
 import { StatusBadge } from "./StatusBadge";
@@ -343,7 +345,7 @@ function customerRecord(host: Host, id: string): RecordParts | null {
   const field = (key: string) => fieldText("customers", key, who[key]);
   return {
     title: name,
-    description: `${String(who.segment)}, ${String(who.region)}`,
+    description: [who.segment, who.region].filter(Boolean).join(", ") || "Customer",
     banner: goneBanner("customers", id, who, edits),
     sections: [
       {
@@ -359,7 +361,7 @@ function customerRecord(host: Host, id: string): RecordParts | null {
           { term: "Segment", details: field("segment") },
           { term: "Region", details: field("region") },
           { term: "Account owner", details: field("accountOwner") },
-          { term: "Payment terms", details: field("terms") },
+          { term: "Payment terms", details: who.terms ? `${field("terms")}. ${termsMean(who.terms)}` : field("terms") },
           { term: "Credit limit", details: field("creditLimit") },
         ], host.loading, host.narrow ? "facts" : undefined),
       },
@@ -397,9 +399,10 @@ function productRecord(host: Host, id: string): RecordParts | null {
   const totals = productRows(orders).find((row) => row.id === name)?.values;
   const places = sellsOn(what, edits);
   const [price, cost] = [num(what.price), num(what.cost)];
+  const field = (key: string) => fieldText("products", key, what[key]);
   return {
     title: name,
-    description: String(what.category),
+    description: what.category == null ? "Product" : String(what.category),
     banner: goneBanner("products", id, what, edits),
     sections: [
       {
@@ -410,12 +413,12 @@ function productRecord(host: Host, id: string): RecordParts | null {
         boxed: true,
         body: (
           <Stack gap="400">
-            <Text tier="paragraph-sm">{describeProduct(what)}</Text>
+            {what.description == null ? null : <Text tier="paragraph-sm">{String(what.description)}</Text>}
             {recordFacts(host.density, [
-              { term: "Price", details: money(price) },
-              { term: "Cost", details: money(cost) },
-              { term: "Made on each", details: `${money(price - cost)}, ${price ? Math.round(((price - cost) / price) * 100) : 0}%` },
-              { term: "Category", details: String(what.category) },
+              { term: "Price", details: field("price") },
+              { term: "Cost", details: field("cost") },
+              { term: "Made on each", details: what.price == null || what.cost == null ? "Needs a price and a cost" : `${money(price - cost)}, ${price ? Math.round(((price - cost) / price) * 100) : 0}%` },
+              { term: "Category", details: field("category") },
               { term: "Sells on", details: places.length ? <Stack as="span" direction="row" wrap gap="300">{places.map((place) => <React.Fragment key={place}>{nameLink("storefronts", place)}</React.Fragment>)}</Stack> : "No storefront" },
             ], host.loading, host.narrow ? "facts" : undefined)}
           </Stack>
@@ -594,7 +597,7 @@ function orderMoney({ rows, density, narrow, loading }: Host, id: string, values
     values.payment === "Paid"
       ? `Paid by the customer. ${place} collects it when the order ships, then pays it into ${goesInto}.`
       : values.payment === "Refunded"
-        ? "Cancelled before it shipped, so the customer was never charged and nothing was paid out."
+        ? `Cancelled before it shipped, so ${place ?? "the business"} gave the customer all of it back and nothing was paid out.`
         : `Nothing has come in yet: the payment is ${String(values.payment).toLowerCase()}. Once paid, it goes into ${goesInto}.`;
   return {
     id: "money",
@@ -691,9 +694,25 @@ function accountRecord(host: Host, id: string): RecordParts | null {
   const gone = goneBanner("accounts", id, account, edits);
   return {
     title: name,
-    description: `${String(account.institution)}, ends in ${String(account.last4)}`,
-    banner: gone ?? (used >= 1 ? { variant: "error", title: "Over its limit.", description: `${dollars(spent)} has left it this month, against ${dollars(limit)}.` } : used >= 0.8 ? { variant: "warning", title: "Close to its limit.", description: `${dollars(limit - spent)} is left to spend this month.` } : null),
+    description: credit ? `${String(account.institution)} credit card` : `${String(account.institution)}, ends in ${String(account.last4)}`,
+    banner: gone ?? (used >= 1 ? { variant: "error", title: "Over its budget.", description: `${dollars(spent)} has left it this month, against ${dollars(limit)}.` } : used >= 0.8 ? { variant: "warning", title: "Close to its budget.", description: `${dollars(limit - spent)} is left to spend this month.` } : null),
     sections: [
+      /* A card is shown as the card itself, with only what the record holds: no expiry or full number is kept. */
+      ...(credit
+        ? [{
+            id: "card",
+            tab: "Overview",
+            aside: true,
+            body: (
+              <PaymentCard /* density: a card keeps its own proportions and fills its column at either */
+                brand={<CardBrand institution={String(account.institution)} />}
+                holderName={field("owner")}
+                last4={String(account.last4)}
+                cardLabel={({ holderName, last4 }) => `${name} ending in ${last4}, ${holderName}`}
+              />
+            ),
+          }]
+        : []),
       {
         id: "summary",
         title: "Summary",
@@ -714,13 +733,13 @@ function accountRecord(host: Host, id: string): RecordParts | null {
       },
       {
         id: "limit",
-        title: "Spending limit",
+        title: "Monthly budget",
         tab: "Overview",
         aside: true,
         boxed: true,
         body: (
           <Stack gap="200">
-            <Meter size={density} variant={used >= 1 ? "error" : used >= 0.8 ? "warning" : "info"} aria-label={`Spent of ${name}'s monthly limit`} value={Math.min(spent, limit)} max={Math.max(limit, 1)} locale="en-US" />
+            <Meter size={density} variant={used >= 1 ? "error" : used >= 0.8 ? "warning" : "info"} aria-label={`Spent of ${name}'s monthly budget`} value={Math.min(spent, limit)} max={Math.max(limit, 1)} locale="en-US" />
             <Text tier="paragraph-sm" tone="neutral">{`${dollars(spent)} of ${dollars(limit)} this month`}</Text>
           </Stack>
         ),
@@ -759,7 +778,7 @@ export function RiftRecordPage({ page, id }: { page: RiftRecordPage; id: string 
   if (!parts) return null;
   return (
     <>
-      <DemoPageHeader title={<Marked name={parts.title} size="row" />} description={parts.description} actions={page === "orders" ? <OrderActions key={id} id={id} shown={3} /> : <RecordActionButtons key={id} kind={page} id={id} />} />
+      <DemoPageHeader media={markOf(parts.title, "title")} title={parts.title} description={parts.description} actions={page === "orders" ? <OrderActions key={id} id={id} shown={3} /> : <RecordActionButtons key={id} kind={page} id={id} />} />
       <RecordColumns parts={parts} held={held} size={density} empty={page === "accounts" ? "Nothing has moved through this account." : `No orders for this ${RIFT_RECORD_KINDS[page].noun} in the last 12 months.`} />
     </>
   );
@@ -797,7 +816,7 @@ export function RiftRecordPanel() {
   useAppControl({
     id: "record.panel",
     label: "Record panel",
-    does: "Opens one record beside the page the reader is on, with its details: an order by its id (ORD-1000042), with its actions, or a customer, a product, a storefront or a bank account by its exact name (Task chair, eBay, Brex Card), with its details, totals and latest orders or payments. Use it when asked to open or show one. none closes it.",
+    does: "Opens one record beside the page the reader is on, with its details: an order by its id (ORD-1003768), with its actions, or a customer, a product, a storefront or a bank account by its exact name (Task chair, eBay, Brex Card), with its details, totals and latest orders or payments. Use it when asked to open or show one. none closes it.",
     values: { kind: "text", maxLength: 60 },
     value: beside ? (riftRecordName(beside.page, beside.id, edits) ?? beside.id) : "none",
     set: (next) => {
@@ -820,7 +839,7 @@ export function RiftRecordPanel() {
         linkComponent={Link}
         title={parts?.title ?? ""}
         /* A storefront and an account wear their logo here as their page's title does. */
-        heading={parts && markOf(parts.title) ? <Marked name={parts.title} size="row" /> : undefined}
+        media={parts && markOf(parts.title, "title")}
         description={parts?.description}
         closeLabel="Close panel"
         actions={

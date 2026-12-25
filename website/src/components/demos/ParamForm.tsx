@@ -5,7 +5,7 @@
  * param, of the kind it declares, so the page asks for exactly what Rift AI's
  * tool and an agent's demo_preview take, checked by the same validator. A
  * choice is a Dropdown, whatever its length, so a list can grow (more people,
- * more services) without the form changing shape, with a tick per row where it takes several; a record a Combobox of the ones the host lists for it, searchable by name
+ * more services) without the form changing shape, with a tick per row where it takes several, and a Combobox that takes typed words where the list is only a start (`other`); a record a Combobox of the ones the host lists for it, searchable by name
  * (`records`, read from the ledger as it stands); a time of day a TimePicker in
  * quarter hours; an amount a CurrencyInput, a number a NumberInput, a date a DateInput, minutes
  * an Input read as a duration ("1:30", "1.5h" or "90m", a bare number in
@@ -24,10 +24,14 @@ import { Combobox } from "rift-ds/components/Combobox/Combobox";
 import { Dropdown, type DropdownOption } from "rift-ds/components/Dropdown/Dropdown";
 import { TimePicker } from "rift-ds/components/TimePicker/TimePicker";
 import { Input } from "rift-ds/components/Input/Input";
+import { Textarea } from "rift-ds/components/Textarea/Textarea";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { formatDuration, parseDuration } from "rift-ds/format";
 import type { ParamSpec, ParamValues } from "@/lib/demos/engine/params";
+
+/* Text this long or longer is written in a box of several lines. */
+const LONG_TEXT = 200;
 
 export interface ParamFormProps {
   spec: ParamSpec;
@@ -39,6 +43,8 @@ export interface ParamFormProps {
   records?: (entity: string, values: ParamValues) => { value: string; label: string }[];
   /** A choice as its Dropdown shows it, such as with a company's logo: the option it is given, or one with an `icon`. */
   decorate?: (option: DropdownOption) => DropdownOption;
+  /** A line under a param's field: what it means, or that what it holds is only suggested ("Suggested"). */
+  hints?: Record<string, string | undefined>;
   currency?: string;
   locale?: string;
   size?: "default" | "compact";
@@ -48,7 +54,7 @@ export interface ParamFormProps {
   autoFocus?: boolean;
 }
 
-export function ParamForm({ spec, values, onValuesChange, problems = [], records, decorate = (option) => option, currency, locale, size = "default", columns = 1, autoFocus = false }: ParamFormProps) {
+export function ParamForm({ spec, values, onValuesChange, problems = [], records, decorate = (option) => option, hints = {}, currency, locale, size = "default", columns = 1, autoFocus = false }: ParamFormProps) {
   const set = (name: string, value: unknown) => onValuesChange({ ...values, [name]: value });
   /* A duration as typed, kept while it is being typed; the value is its whole minutes once it reads as one. */
   const [typed, setTyped] = React.useState<Record<string, string>>({});
@@ -57,7 +63,7 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
   /* One field per param, then the runs of when-fields (a date, a start, an end) set side by side, wrapping where the form is narrow. */
   const field = ([name, kind]: [string, ParamSpec[string]]) => {
         const errorText = problemOf(kind.label);
-        const common = { label: kind.label, error: Boolean(errorText), errorText };
+        const common = { label: kind.label, error: Boolean(errorText), errorText, ...(hints[name] ? { helperText: hints[name] } : {}) };
         switch (kind.kind) {
           case "choice":
             if (kind.multiple)
@@ -69,9 +75,27 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
                   {...common}
                   name={name}
                   multiple
+                  placeholder="Pick any"
                   options={kind.options.map((option) => decorate({ ...option }))}
                   values={Array.isArray(values[name]) ? (values[name] as string[]) : []}
                   onValuesChange={(value) => set(name, value)}
+                />
+              );
+            /* A list that is only where people start takes their own words too. */
+            if (kind.other)
+              return (
+                <Combobox
+                  key={name}
+                  /* density: the host's size, which the studio's dialog takes from useTemplateDensity */
+                  size={size}
+                  {...common}
+                  name={name}
+                  placeholder="Pick or type one"
+                  allowCustomValue
+                  clearable={kind.optional}
+                  options={kind.options.map((option) => decorate({ value: option.value, label: option.label }))}
+                  value={typeof values[name] === "string" ? (values[name] as string) : ""}
+                  onValueChange={(value) => set(name, Array.isArray(value) ? value[0] : value)}
                 />
               );
             return (
@@ -138,6 +162,8 @@ export function ParamForm({ spec, values, onValuesChange, problems = [], records
               />
             );
           case "text":
+            /* A passage, such as a description, has room to be read as it is written. */
+            if ((kind.maxLength ?? 0) >= LONG_TEXT) return <div key={name} style={{ gridColumn: "1 / -1" }}><Textarea /* density: the host's size, from useTemplateDensity */ size={size} {...common} name={name} rows={3} maxLength={kind.maxLength} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value: string) => set(name, value)} /></div>;
             return <Input key={name} /* density: the host's size, from useTemplateDensity */ size={size} {...common} name={name} autoFocus={autoFocus && name === Object.keys(spec)[0]} maxLength={kind.maxLength} value={typeof values[name] === "string" ? (values[name] as string) : ""} onValueChange={(value: string) => set(name, value)} />;
           default:
             return null;

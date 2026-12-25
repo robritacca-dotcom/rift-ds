@@ -46,6 +46,19 @@
   min-width: 0;
 }
 
+/* A mark before the title, centred on the title and its description. */
+.ds-page-header__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-400);
+  min-width: 0;
+}
+
+.ds-page-header__media {
+  display: flex;
+  flex: none;
+}
+
 .ds-page-header__title {
   margin: 0;
 }

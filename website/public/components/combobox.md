@@ -8,14 +8,14 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 - Import: `import { Combobox } from 'rift-ds';`
 - Deep import: `import { Combobox } from 'rift-ds/components/Combobox/Combobox';`
 - Rendering: client component (declares 'use client')
-- Size: 5.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/combobox
 - Schema: https://rift-ds.com/schema/components/combobox.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
 ## Alternatives
 
 - Use [Dropdown](https://rift-ds.com/components/dropdown.md) instead when the option list is short and static.
-- Use [Tag input](https://rift-ds.com/components/tag-input.md) instead when the entries are free text.
+- Use [Tag input](https://rift-ds.com/components/tag-input.md) instead when every entry is free text, with no list to start from.
 
 ## Combobox props
 
@@ -34,6 +34,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 | error | `boolean` | no | `false` | Error state: marks the control invalid and, in the older form without `errorText`, recolours the helper text as the error message. |
 | helperText | `string` | no |  | Helper text displayed below the control. With the older `error` flag and no `errorText`, it doubles as the error message. |
 | errorText | `ReactNode` | no |  | The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid, so `error` is not needed alongside it; Field's spec owns the wiring. |
+| allowCustomValue | `boolean` | no | `false` | Takes a value that is not in the list. While the text typed matches no option's label, a row under the matches offers it as it is; choosing the row, pressing Enter or leaving the field takes it, trimmed, as both the value and what the field shows. For a list that is only where people start, such as categories or job titles. |
+| customValueLabel | `((text: string) => string)` | no | `` (text) => `Use "${text}"` `` | The words of that row, given the text typed. Defaults to `Use "<text>"`. |
 | loading | `boolean` | no | `false` | Show a loading affordance in the menu — for async option fetching |
 | emptyMessage | `string` | no | `'No results found'` | Message shown when the filter matches no options |
 | loadingMessage | `string` | no | `'Loading…'` | Status text shown in the menu while `loading` is set. Defaults to "Loading…". |

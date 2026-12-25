@@ -23,8 +23,8 @@ import type { ChatQuestion, ChatQuestionAnswer, ChatQuestionSet, ChatReply, Chat
    draws them.
    ============================================ */
 
-/** Questions in one set. A longer interview belongs in a form, not a chat turn. */
-export const MAX_QUESTIONS = 4;
+/** Questions in one set: enough to ask everything one record holds, most of it `optional`. A longer interview belongs in a form, not a chat turn. */
+export const MAX_QUESTIONS = 8;
 /** Options in one question, before "Something else". */
 export const MAX_QUESTION_OPTIONS = 5;
 /** Answers to one question at the least, "Something else" counted: one is not a choice. A question with no options at all is no choice either but a field to write in, and needs `other`. */
@@ -84,6 +84,11 @@ function sanitizeQuestion(input: unknown, index: number): ChatQuestion | null {
     options,
   };
   if (raw.other === true) question.other = true;
+  if (raw.optional === true) question.optional = true;
+  /* A usual answer that is not on offer is left out: nothing is picked for them. */
+  const usual = str(raw.defaultValue).toLowerCase();
+  const picked = mode === 'single' && usual ? options.find(({ value, label }) => value.toLowerCase() === usual || label.toLowerCase() === usual) : undefined;
+  if (picked) question.defaultValue = picked.value;
   if (mode === 'multi') {
     const available = options.length + (question.other ? 1 : 0);
     const min = typeof raw.min === 'number' ? Math.floor(raw.min) : 1;
@@ -205,6 +210,8 @@ export const ASK_USER_INPUT_SCHEMA = {
             type: 'boolean',
             description: 'Offer a free-text "Something else" when the options may not cover every answer.',
           },
+          optional: { type: 'boolean', description: 'They can skip it, and it is left blank. Never fill in what they skipped.' },
+          defaultValue: { type: 'string', description: 'single only: the label of the option already picked, for a genuine usual answer.' },
           min: { type: 'integer', description: 'multi only: the fewest picks that make an answer.' },
           max: { type: 'integer', description: 'multi only: the most picks allowed.' },
         },

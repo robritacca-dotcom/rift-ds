@@ -44,6 +44,7 @@ const sources = [
     'README.md',
     'design.md',
     'agent-ready.md',
+    'spec.md',
     'content-design.md',
     'SECURITY.md',
     // Non-root instruction docs: CLAUDE.md sends readers to the evals README
@@ -66,7 +67,7 @@ const sources = [
 // here is fixed by extending the placeholder pattern, not by deleting the
 // reference.
 const pathPrefix =
-  /^(src|website|scripts|evals|\.claude|\.storybook|\.github|design\.md|content-design\.md|CLAUDE\.md|README\.md|SECURITY\.md)(\/|$)/;
+  /^(src|website|scripts|evals|\.claude|\.storybook|\.github|design\.md|content-design\.md|agent-ready\.md|spec\.md|CLAUDE\.md|README\.md|SECURITY\.md)(\/|$)/;
 const placeholder = /[<>*{}[\] $~]|ComponentName|MyComponent|my-component|component-slug|YYYY/;
 const deadPaths = [];
 let pathCount = 0;

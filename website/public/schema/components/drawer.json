@@ -52,6 +52,13 @@
           "description": "Content shown in place of the title text, such as a site's logo. The\n`title` still names the dialog, read by assistive tech from a visually\nhidden heading."
         },
         {
+          "name": "media",
+          "type": "ReactNode",
+          "typeKind": "reference",
+          "required": false,
+          "description": "A mark for what the panel shows, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark."
+        },
+        {
           "name": "actions",
           "type": "ReactNode",
           "typeKind": "reference",
@@ -253,7 +260,7 @@
     }
   ],
   "size": {
-    "gzip": 8945
+    "gzip": 9413
   },
   "alternatives": [
     {

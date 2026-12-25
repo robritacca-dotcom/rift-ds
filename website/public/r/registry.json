@@ -763,7 +763,7 @@
       "name": "page-header",
       "type": "registry:ui",
       "title": "Page header",
-      "description": "The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow."
+      "description": "The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow."
     },
     {
       "name": "pagination",
@@ -835,7 +835,7 @@
       "name": "question-card",
       "type": "registry:ui",
       "title": "Question card",
-      "description": "An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered."
+      "description": "An agent's question with answers to pick or type: one or several, a set asked a step at a time, kept as a record once answered."
     },
     {
       "name": "quote",

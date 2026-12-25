@@ -46,7 +46,7 @@ const LINES: ParamSpec = {
 
 const invoice = { status: "sent", total: "4200.00", balance: "4200.00" };
 
-/* The demos' stores keep an action's params, and /privacy names the one typed thing among them. */
+/* The demos' stores keep an action's params, and /privacy names the typed ones among them. */
 describe("what a demo keeps of a person's own words", () => {
   it("takes several of a choice as a list in its order, and one alone as a list of one", () => {
     const some: ParamSpec = { places: { kind: "choice", multiple: true, label: "Places", description: "Where it sells.", options: [{ value: "all", label: "Every place", exclusive: true }, { value: "a", label: "A" }, { value: "b", label: "B" }] } };
@@ -56,13 +56,14 @@ describe("what a demo keeps of a person's own words", () => {
     expect(paramsSchema(some)).toMatchObject({ properties: { places: { type: "array", items: { enum: ["all", "a", "b"] } } } });
   });
 
-  it("is a saved report's name and who a customer is, and nothing else", () => {
+  it("is a report's name, who a customer is, what a product is, and the business's own choices, and nothing else", () => {
     expect(DEMOS.map(({ id }) => id).sort()).toEqual(["rift", "studio"]);
     const typed = [...Object.entries(RIFT_ACTIONS), ...Object.entries(STUDIO_ACTIONS)].flatMap(([id, { params }]) =>
-      Object.entries((params ?? {}) as ParamSpec).flatMap(([name, kind]) => [[name, kind] as const, ...(kind.kind === "lines" ? Object.entries(kind.fields) : [])]).filter(([, kind]) => kind.kind === "text").map(([name]) => `${id}.${name}`),
+      Object.entries((params ?? {}) as ParamSpec).flatMap(([name, kind]) => [[name, kind] as const, ...(kind.kind === "lines" ? Object.entries(kind.fields) : [])]).filter(([, kind]) => kind.kind === "text" || (kind.kind === "choice" && kind.other)).map(([name]) => `${id}.${name}`),
     );
     const who = ["contact", "email", "name", "phone"];
-    expect(typed.sort()).toEqual([...who.map((name) => `add-customer.${name}`), "add-report.name", ...who.map((name) => `edit-customer.${name}`), "edit-report.name"]);
+    const decided = { product: ["name", "description", "category"], customer: [...who, "segment", "region", "accountOwner", "terms"], account: ["use", "owner"], plan: ["kind"], report: ["name"] };
+    expect(typed.sort()).toEqual(Object.entries(decided).flatMap(([one, names]) => names.flatMap((name) => [`add-${one}.${name}`, `edit-${one}.${name}`])).sort());
   });
 });
 

@@ -25,10 +25,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION } from './changeCard';
-import { ASK_USER_INPUT_SCHEMA, sanitizeQuestionSet } from './questions';
+import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
 import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
-import type { ChatCard, ChatEvent, ChatFeedbackVerdict, ChatModelOption, ChatPageAction, ChatTransportMessage } from './types';
+import type { ChatCard, ChatEvent, ChatFeedbackVerdict, ChatModelOption, ChatPageAction, ChatQuestionSet, ChatTransportMessage } from './types';
 
 /* ============================================
    Tools
@@ -75,6 +75,12 @@ export interface ChatToolResult {
    * action with no `id` is given one.
    */
   actions?: (Omit<ChatPageAction, 'id'> & { id?: string })[];
+  /**
+   * Questions the tool needs answered before it can go on, in `ask_user`'s
+   * shape: the reply ends with them exactly as given, under `intro`, so what is
+   * asked never rests on the model repeating it. Ignored without `askUser`.
+   */
+  questions?: { questions: unknown[]; intro?: string };
 }
 
 /** What a tool is told about the request it runs in. */
@@ -105,6 +111,23 @@ export interface ChatTool {
 /** The name of the built-in tool the model asks the visitor questions through. */
 export const ASK_USER_TOOL_NAME = 'ask_user';
 
+/* A small model now and then writes its call out as text. The reader never sees it: the text is held from here on, and the questions in it are asked. */
+const WRITTEN_CALL = `${ASK_USER_TOOL_NAME}({"`;
+/* Where such a call starts in the text so far, or where the end of the text could be the start of one; the text's length when neither. */
+const callStart = (text: string): number => {
+  const at = text.indexOf(WRITTEN_CALL);
+  if (at >= 0) return at;
+  for (let size = Math.min(WRITTEN_CALL.length - 1, text.length); size > 0; size -= 1) if (text.endsWith(WRITTEN_CALL.slice(0, size))) return text.length - size;
+  return text.length;
+};
+const writtenQuestions = (text: string, id: string): ChatQuestionSet | null => {
+  try {
+    return sanitizeQuestionSet(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), id);
+  } catch {
+    return null;
+  }
+};
+
 /**
  * What the model is told about asking. Lives in the tool's description, not
  * the system prompt, so switching it on never disturbs a cached prefix.
@@ -114,7 +137,7 @@ export const DEFAULT_ASK_USER_DESCRIPTION = [
   'Use it only when the most useful next step depends on their answer and the likely answers can be listed: which framework, which of these options, which parts apply.',
   'Do not use it for open questions, for confirming something they already said, or when you can simply answer. Most replies should not ask.',
   'Write the question in your reply first, then call this once, as your last action. The conversation waits for their answer.',
-  'Prefer one question. Use several (at most 4) only when you need all the answers before you can continue. mode is single when one answer fits and multi when several can be true together.',
+  `Prefer one question. Use several (at most ${MAX_QUESTIONS}) only when you need all the answers before you can continue. mode is single when one answer fits and multi when several can be true together.`,
   'Set other to true when the options may not cover every answer.',
 ].join(' ');
 
@@ -319,9 +342,11 @@ export interface ChatHandlerOptions {
    * end in questions the widget draws as answers to pick. Pass an object to
    * replace the guidance the model reads. Off by default. Calling it ends
    * the exchange: no further model call is made, so it never counts against
-   * `maxModelCalls` beyond the pass that asked.
+   * `maxModelCalls` beyond the pass that asked. `check` is the host's own say
+   * on the questions before the reader sees them: return what is wrong (an
+   * answer the app would not take) and the model is told, and asks again.
    */
-  askUser?: boolean | { description?: string };
+  askUser?: boolean | { description?: string; check?: (set: ChatQuestionSet) => string | null };
   /** Model calls per exchange: the first pass plus tool rounds. The last allowed pass withholds the tools. */
   maxModelCalls?: number;
   /** Caps thinking and response text together. */
@@ -735,12 +760,31 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           for (let call = 0; ; call += 1) {
             const lastCall = call === maxModelCalls - 1;
             let passWroteText = false;
+            /* Text not sent yet: a call the model writes out in words, or what may be the start of one. */
+            let held = '';
+            const say = (text: string) => {
+              if (!text) return;
+              if (!streamedText) {
+                reasoning.close();
+                streamedText = true;
+                firstTextMs = Date.now() - startedAt;
+              } else if (!passWroteText && answerText !== '') {
+                // Each pass writes on its own: without a break, the words
+                // around a tool round run together on one line.
+                answerText += '\n\n';
+                send({ type: 'delta', text: '\n\n' });
+              }
+              passWroteText = true;
+              answerText += text;
+              send({ type: 'delta', text });
+            };
             /* One quiet retry for a pass that fails before it wrote a word: nothing
                of it reached the visitor, so trying again costs them nothing, where
                a dropped connection (a kept-alive socket the API already closed) or
                an overloaded moment would otherwise end the reply in an error. The
                SDK's own retries stop once a stream has begun, which is where these land. */
             for (let attempt = 0; ; attempt += 1) {
+              held = '';
               try {
                 const stream = client.messages.stream(
                   {
@@ -772,25 +816,20 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                   }
                   if (event.type !== 'content_block_delta') continue;
                   if (event.delta.type === 'text_delta') {
-                    if (!streamedText) {
-                      reasoning.close();
-                      streamedText = true;
-                      firstTextMs = Date.now() - startedAt;
-                    } else if (!passWroteText && answerText !== '') {
-                      // Each pass writes on its own: without a break, the words
-                      // around a tool round run together on one line.
-                      answerText += '\n\n';
-                      send({ type: 'delta', text: '\n\n' });
-                    }
-                    passWroteText = true;
-                    answerText += event.delta.text;
-                    send({ type: 'delta', text: event.delta.text });
+                    held += event.delta.text;
+                    const upTo = askUserDefinition ? callStart(held) : held.length;
+                    say(held.slice(0, upTo));
+                    held = held.slice(upTo);
                   } else if (event.delta.type === 'thinking_delta') {
                     reasoning.push(event.delta.thinking);
                   }
                 }
 
                 final = await stream.finalMessage();
+                if (!held.startsWith(WRITTEN_CALL)) {
+                  say(held);
+                  held = '';
+                }
                 break;
               } catch (error) {
                 if (passWroteText || attempt >= PASS_RETRIES || upstream.signal.aborted || !isTransient(error)) throw error;
@@ -805,6 +844,37 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
             if (final.stop_reason === 'pause_turn' && !lastCall && !upstream.signal.aborted) {
               working.push({ role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] });
               continue;
+            }
+            /* Ends the reply on a set of questions, asked in words as well. */
+            const askNow = (set: ChatQuestionSet, intro?: string) => {
+              if (!streamedText) {
+                // The reply must ask in words too; a model that skipped them
+                // gets the question itself as its text.
+                const lead = intro ?? (set.questions.length === 1 ? set.questions[0].prompt : copy.questionsIntro);
+                reasoning.close();
+                streamedText = true;
+                firstTextMs = Date.now() - startedAt;
+                answerText += lead;
+                send({ type: 'delta', text: lead });
+              }
+              send({ type: 'question', set });
+            };
+            /* Questions the model wrote out as text are put to the reader as the card they were meant to be. */
+            const written = held ? writtenQuestions(held, `${exchangeId}-questions`) : null;
+            if (written && !(typeof options.askUser === 'object' && options.askUser.check?.(written)) && !upstream.signal.aborted) {
+              askNow(written);
+              break;
+            }
+            if (held && final.stop_reason !== 'tool_use' && !upstream.signal.aborted) {
+              if (!lastCall) {
+                working.push(
+                  { role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] },
+                  { role: 'user', content: `Those questions were not shown. Ask with the ${ASK_USER_TOOL_NAME} tool, offering only answers the app takes, or ask in words.` }
+                );
+                continue;
+              }
+              /* No call left to put it right: the words as written beat an empty reply. */
+              if (!streamedText) say(held);
             }
             if (final.stop_reason !== 'tool_use' || lastCall || upstream.signal.aborted) break;
 
@@ -822,20 +892,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               ? toolUses.find((block) => block.name === ASK_USER_TOOL_NAME)
               : undefined;
             const set = ask ? sanitizeQuestionSet(ask.input, `${exchangeId}-questions`) : null;
-            if (set) {
-              if (!streamedText) {
-                // The reply must ask in words too; a model that skipped them
-                // gets the question itself as its text.
-                const lead = set.questions.length === 1 ? set.questions[0].prompt : copy.questionsIntro;
-                reasoning.close();
-                streamedText = true;
-                firstTextMs = Date.now() - startedAt;
-                answerText += lead;
-                send({ type: 'delta', text: lead });
-              }
-              send({ type: 'question', set });
+            const refused = set && typeof options.askUser === 'object' ? (options.askUser.check?.(set) ?? null) : null;
+            if (set && !refused) {
+              askNow(set);
               break;
             }
+            let needed: { set: ChatQuestionSet; intro?: string } | null = null;
 
             /* A sort is stable, so tools of one kind keep the order they were called in. */
             const first = (block: Anthropic.Messages.ToolUseBlock) => Number(toolByName.get(block.name)?.runsFirst ?? false);
@@ -846,8 +908,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                   tool_use_id: block.id,
                   is_error: true,
                   content:
-                    'Those questions could not be shown. Each needs a short prompt and 2 to 5 distinct options (one is enough where other is true) of at most ' +
-                    `${SUGGESTION_MAX_CHARS} characters, and a set holds at most 4. Fix them, or ask in plain text.`,
+                    refused ??
+                    'Those questions could not be shown. Each needs a short prompt and 2 to 5 distinct options (one is enough where other is true, or none for an answer to type) of at most ' +
+                    `${SUGGESTION_MAX_CHARS} characters, and a set holds at most ${MAX_QUESTIONS}. Fix them, or ask in plain text.`,
                 });
                 continue;
               }
@@ -864,7 +927,13 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               for (const action of result.actions ?? []) {
                 send({ type: 'action', action: { ...action, id: action.id ?? crypto.randomUUID() } });
               }
+              const wanted = askUserDefinition && result.questions ? sanitizeQuestionSet(result.questions, `${exchangeId}-questions`) : null;
+              if (wanted) needed ??= { set: wanted, intro: result.questions?.intro };
               results.push({ type: 'tool_result', tool_use_id: block.id, content: result.text });
+            }
+            if (needed) {
+              askNow(needed.set, needed.intro);
+              break;
             }
             working.push(
               // The full content blocks go back, thinking included: the API

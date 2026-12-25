@@ -1,6 +1,6 @@
 # Question card
 
-An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered.
+An agent's question with answers to pick or type: one or several, a set asked a step at a time, kept as a record once answered.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 - Import: `import { QuestionCard } from 'rift-ds';`
 - Deep import: `import { QuestionCard } from 'rift-ds/components/QuestionCard/QuestionCard';`
 - Rendering: client component (declares 'use client')
-- Size: 9.7 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 9.9 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/question-card
 - Schema: https://rift-ds.com/schema/components/question-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -39,7 +39,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 
 ## Keyboard
 
-The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and a set or a multiple-choice question on its button. The component's own stories test these keys.
+The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and on its button in a set, with several answers to pick, or with one already suggested. The component's own stories test these keys.
 
 ## Types
 
@@ -60,33 +60,37 @@ interface QuestionCardAnswer {
 
 ### QuestionCardLabels
 
-Every word the card draws itself, for a host writing in another voice or language.
+Every word the card draws itself.
 
 ```ts
 interface QuestionCardLabels {
-  /** The last row's label when `other` is set. */
+  /** The last row, when `other` is set. */
   other: string;
-  /** The placeholder of the field that row opens. */
+  /** The placeholder of the field it opens. */
   otherPlaceholder: string;
-  /** The button that sends the answers. */
+  /** Sends the answers. */
   submit: string;
-  /** The button that moves to the next question in a set. */
+  /** Moves to the next question. */
   next: string;
-  /** The button that moves back a question in a set. */
+  /** Moves back a question. */
   back: string;
-  /** The button that declines to answer, shown when `onSkip` is passed. */
+  /** Declines to answer, or passes over an `optional` question. */
   skip: string;
-  /** The line an answered-by-skipping card shows. */
+  /** Declines the whole set. Defaults to "Skip all". */
+  skipAll?: string;
+  /** Shown once skipped. */
   skipped: string;
-  /** The line a card shows when the moment to answer passed. */
+  /** Shown when the moment to answer passed. */
   unanswered: string;
-  /** The step count beside a set's heading. */
+  /** The step count by a set's heading. */
   step: (current: number, total: number) => string;
-  /** The line above a one-answer question's options. */
+  /** Above a one-answer question's options. */
   chooseOne: string;
-  /** The line above a several-answer question's options, from its `min` and `max`. */
+  /** Above a several-answer question's options, from its `min` and `max`. */
   chooseMany: (min: number, max: number, total: number) => string;
-  /** Visually hidden text read after each picked option in the answered record. Defaults to "(chosen)". */
+  /** Under the option `defaultValue` picked. Defaults to "Suggested". */
+  suggested?: string;
+  /** Read aloud after each option picked. Defaults to "(chosen)". */
   chosen?: string;
 }
 ```
@@ -114,14 +118,18 @@ One question the card asks.
 interface QuestionCardQuestion {
   /** Stable identifier reported in the answer's `questionId`. */
   id: string;
-  /** The question in a few words, e.g. "Which framework?". Shown as the step's heading in a set, and the options' accessible name always. */
+  /** The question in a few words, e.g. "Which framework?". Always the options' accessible name. */
   prompt: string;
   /** `single` takes one option, `multi` any number of them. */
   mode?: 'single' | 'multi';
-  /** The answers on offer, in order. Empty, with `other`, for an answer only the person can write (a name): the card is then a text field. */
+  /** The answers on offer, in order. Empty, with `other`, makes the card a text field. */
   options: QuestionCardOption[];
-  /** Offer a last "Something else" row that opens a text field, for an answer the options do not hold. */
+  /** Offer a last "Something else" row that opens a text field. */
   other?: boolean;
+  /** Shows Skip on this question alone; its answer comes back empty. */
+  optional?: boolean;
+  /** `single` only: the `value` picked to start with, marked as a suggestion. */
+  defaultValue?: string;
   /** `multi` only: the fewest options that make an answer. Defaults to 1. */
   min?: number;
   /** `multi` only: the most options that can be picked. Defaults to all of them. */

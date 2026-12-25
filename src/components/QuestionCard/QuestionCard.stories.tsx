@@ -145,6 +145,37 @@ export const Written: Story = {
   },
 };
 
+/** Questions that can each be skipped, one with its usual answer already picked. A skipped one comes back empty. */
+export const Optional: Story = {
+  args: {
+    questions: [
+      { id: 'name', prompt: 'Customer name?', options: [], other: true },
+      { id: 'segment', prompt: 'Segment?', optional: true, options: [{ value: 'smb', label: 'Small business' }, { value: 'ent', label: 'Enterprise' }] },
+      { id: 'terms', prompt: 'Payment terms?', optional: true, defaultValue: '30', options: [{ value: '15', label: 'Net 15' }, { value: '30', label: 'Net 30' }] },
+      { id: 'credit', prompt: 'Credit limit?', optional: true, defaultValue: '20', options: [{ value: '20', label: '$20,000' }, { value: '80', label: '$80,000' }] },
+    ],
+    onSkip: fn(),
+  },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(await canvas.findByRole('button', { name: 'Skip all' })).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Customer name?' }), 'Bluebird Bakery{Enter}');
+    await userEvent.click(await canvas.findByRole('button', { name: 'Skip' }));
+    /* The usual answer is on show, picked and marked as a suggestion, and Next takes it. */
+    await expect(await canvas.findByRole('button', { name: 'Net 30 Suggested' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+    /* A usual answer can be skipped as well, and is then not given. */
+    await userEvent.click(await canvas.findByRole('button', { name: 'Skip' }));
+    await expect(args.onSkip).not.toHaveBeenCalled();
+    await expect(args.onValuesChange).toHaveBeenCalledWith([
+      { questionId: 'name', values: [], other: 'Bluebird Bakery' },
+      { questionId: 'segment', values: [] },
+      { questionId: 'terms', values: ['30'] },
+      { questionId: 'credit', values: [] },
+    ]);
+  },
+};
+
 /** One written question on its own: its words are over the field, and the record keeps both. */
 export const WrittenAlone: Story = {
   args: { questions: [{ id: 'name', prompt: 'Customer name?', options: [], other: true }] },

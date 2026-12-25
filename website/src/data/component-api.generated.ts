@@ -6376,6 +6376,20 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid, so `error` is not needed alongside it; Field's spec owns the wiring."
           },
           {
+            "name": "allowCustomValue",
+            "type": "boolean",
+            "required": false,
+            "description": "Takes a value that is not in the list. While the text typed matches no\noption's label, a row under the matches offers it as it is; choosing the\nrow, pressing Enter or leaving the field takes it, trimmed, as both the\nvalue and what the field shows. For a list that is only where people start,\nsuch as categories or job titles.",
+            "defaultValue": "false"
+          },
+          {
+            "name": "customValueLabel",
+            "type": "((text: string) => string)",
+            "required": false,
+            "description": "The words of that row, given the text typed. Defaults to `Use \"<text>\"`.",
+            "defaultValue": "(text) => `Use \"${text}\"`"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -10089,6 +10103,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "ReactNode",
             "required": false,
             "description": "Content shown in place of the title text, such as a site's logo. The\n`title` still names the dialog, read by assistive tech from a visually\nhidden heading."
+          },
+          {
+            "name": "media",
+            "type": "ReactNode",
+            "required": false,
+            "description": "A mark for what the panel shows, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark."
           },
           {
             "name": "actions",
@@ -16229,7 +16249,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Page header",
     "slug": "page-header",
     "category": "layout",
-    "description": "The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow.",
+    "description": "The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow.",
     "client": false,
     "importPath": "rift-ds/components/PageHeader/PageHeader",
     "barrel": "main",
@@ -16248,6 +16268,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "ReactNode",
             "required": false,
             "description": "A sentence under the title on what the page is for or what it holds."
+          },
+          {
+            "name": "media",
+            "type": "ReactNode",
+            "required": false,
+            "description": "A mark for what the page is about, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark. Decorative beside the name, so hide it from assistive tech unless it says more."
           },
           {
             "name": "breadcrumb",
@@ -17458,7 +17484,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
     "label": "Question card",
     "slug": "question-card",
     "category": "ai",
-    "description": "An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered.",
+    "description": "An agent's question with answers to pick or type: one or several, a set asked a step at a time, kept as a record once answered.",
     "client": true,
     "importPath": "rift-ds/components/QuestionCard/QuestionCard",
     "barrel": "main",

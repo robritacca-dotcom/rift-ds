@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 - Import: `import { Drawer } from 'rift-ds';`
 - Deep import: `import { Drawer } from 'rift-ds/components/Drawer/Drawer';`
 - Rendering: client component (declares 'use client')
-- Size: 8.9 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 9.4 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/drawer
 - Schema: https://rift-ds.com/schema/components/drawer.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -25,6 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 | title | `string` | yes |  | Drawer title. Note: this shadows the native `title` tooltip attribute, which Drawer does not expose. |
 | description | `string` | no |  | Optional subtitle under the title |
 | heading | `ReactNode` | no |  | Content shown in place of the title text, such as a site's logo. The `title` still names the dialog, read by assistive tech from a visually hidden heading. |
+| media | `ReactNode` | no |  | A mark for what the panel shows, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark. |
 | actions | `ReactNode` | no |  | Controls at the end of the header, before the close button: compact IconButtons, such as one that opens the same content as a full page. |
 | breadcrumb | `BreadcrumbItem[]` | no |  | The way the reader came to what the panel shows, drawn at the start of the header's row of buttons, as a page's trail sits in the app bar; the title then takes the header's full width under it. Each thing they opened, in order, ending on the one in view. For a panel whose content links on to more content (a client, then one of its invoices), so they can step back. An item with an `href` is a link, drawn through `linkComponent`; the last is the current one. It keeps to one line: the levels that do not fit fold behind an ellipsis button. A trail of one item draws nothing; start it with the page behind the panel for a trail that is always there. |
 | breadcrumbLabel | `string` | no | `'Panel breadcrumb'` | Accessible name of the breadcrumb's landmark, apart from the page's own. |

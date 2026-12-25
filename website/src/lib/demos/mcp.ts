@@ -13,6 +13,7 @@
  * the agent connected to.
  */
 
+import type { PaymentsAsk } from "./rift-payments";
 import type { ChartAsk } from "./engine/chart";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMOS, DEMO_COUNT, allDemoPages, demoById, demoByPrefix } from "@/data/demos";
@@ -204,14 +205,16 @@ export const demoOverview = (input: { store: string; agent_name?: string }) =>
     };
   }, agentName(input.agent_name));
 
-type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; report?: Record<string, unknown>; calendar?: { from?: string; to?: string }; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
+type QueryArgs = { store: string; agent_name?: string; table?: string; filters?: QueryInput["filters"]; search?: string; group_by?: string; metric?: string; metric_column?: string; order?: "asc" | "desc"; limit?: number; list_orders?: boolean; sort_by?: string; report?: Record<string, unknown>; calendar?: { from?: string; to?: string }; payments?: PaymentsAsk; chart?: Partial<Omit<ChartAsk, "filters" | "search">> };
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { edits, record } = await app.store.describe(code, agent.settings);
-    const table = input.table ?? undefined;
+    /* The payments are the accounts' own, so whoever may not read the accounts may not read them. */
+    const table = input.payments ? "accounts" : (input.table ?? undefined);
+    if (input.payments && !app.reads.payments) throw new DemoStoreError("This demo has no payments to read.");
     readableTable(app, record, table, agent);
     const held = await askToRead(code, record, table, agent);
     if (held) return held;
@@ -248,6 +251,11 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
     if (input.calendar) {
       if (!app.reads.calendar) throw new DemoStoreError("This demo has no calendar to read this way.");
       const read = app.reads.calendar(edits, input.calendar);
+      if ("problem" in read) throw new DemoStoreError(read.problem);
+      return read;
+    }
+    if (input.payments) {
+      const read = app.reads.payments!(edits, input.payments);
       if ("problem" in read) throw new DemoStoreError(read.problem);
       return read;
     }

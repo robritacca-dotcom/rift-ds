@@ -127,7 +127,7 @@ It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several acti
 - **The seed is shared and read-only**, generated the same way every time, so it costs nothing per visitor.
 - **Local until an agent joins.** A visitor who never connects an agent keeps their edits in the browser; no server store exists. A store opens only when they connect or an agent calls `demo_start`, and their edits go up into it then.
 - **Paired: one store per code** (`RIFT-…`) in Redis. The page, Rift AI and the agent all read and write it. Joining by code is also how two people share one on purpose.
-- **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. The exceptions: a saved report's name (owner, 2026-12-23), and a customer's name, contact, email and phone (owner, 2026-12-24), each one short line held to a shape (`website/src/lib/demos/typed-text.ts`) and on /privacy; and (owner, 2026-12-17) an agent's message to the page's assistant and that assistant's reply, the last few, length-capped, kept so the agent that sent it can read the answer, and handed back as data, never instructions. Size-capped, expiring a day after its last change.
+- **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. The exceptions: a saved report's name (owner, 2026-12-23), and a customer's name, contact, email and phone (owner, 2026-12-24), a product's name and description, and a person's own answer where a list is only a start (owner, 2026-12-24), each one short line held to a shape (`website/src/lib/demos/typed-text.ts`) and on /privacy; and (owner, 2026-12-17) an agent's message to the page's assistant and that assistant's reply, the last few, length-capped, kept so the agent that sent it can read the answer, and handed back as data, never instructions. Size-capped, expiring a day after its last change.
 - **Reads go through edits:** the seed with the store's edits applied.
 - **Plans:** a preview stores its plan under a short-lived id, and an apply runs the stored plan, never fresh arguments, so what was confirmed is what runs. A stale or spent plan is refused.
 - **Versions:** every write bumps the store's version. A plan whose targets changed since its preview is refused and previewed again; unrelated changes don't block it. Undo reverses the change it names, or the latest, whoever made it, and says whose it was. A record changed again since is put back field by field where its fields stand alone (`takenBack` in `website/src/lib/demos/engine/records.ts`), and otherwise left to the later change.
@@ -236,6 +236,7 @@ A real app keeps auth apart: the demo pairs by store code because its data is fi
 
 ## Tuning
 
+- What Rift AI must do and never do is [`spec.md`](../spec.md). A rule it can't keep by being told is moved into the server or the tool.
 - Every prompt or shape change is measured before it is kept. Test a rule over six or more direct calls per question with controls, never once.
 - State only the wanted shape in a prompt rule; quoting the unwanted phrasing makes the model copy it. Keep examples generic.
 - The dials are the answer's shape, the knowledge each layer carries and the size budget; the layers stay fixed.

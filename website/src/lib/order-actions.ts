@@ -16,7 +16,7 @@ import { defineAppAction, type ActionQuestion, type AppActionRow } from "@/lib/d
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { replayRecords, takenBack } from "@/lib/demos/engine/records";
-import { calledIn, cleanEdit, isMade, isOwnCustomer, kindOfId, slugOf, type FlatEdits, type RiftEntity } from "@/lib/demos/rift-catalogue";
+import { calledIn, cleanEdit, isMade, isOwn, kindOfId, slugOf, type FlatEdits, type RiftEntity } from "@/lib/demos/rift-catalogue";
 import { RECORD_ACTIONS, KIND_WORDS, changeNamed, factsAsked, fieldFacts, isRecordAction, possessive, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 
 /** The fields an order action may write, and only these. The index is a product's, a customer's or a storefront's own fields (lib/demos/rift-catalogue.ts), which the Rift demo keeps in the same map, by an id no order has. */
@@ -189,7 +189,7 @@ export function stepText(plan: ActionPlan, readout: ActionReadout, before: reado
 
 /**
  * A sequence as its card stacks it: for each step the change in its own words
- * ("Refund ORD-1000201", then "ORD-1000201 refunded" once made) over the first few
+ * ("Refund ORD-1019956", then "ORD-1019956 refunded" once made) over the first few
  * things it does and what it leaves alone. The one wording for Rift AI's card and
  * the dialog an agent's request opens.
  */
@@ -365,7 +365,7 @@ function orderSummary(action: OrderActionId, before: readonly Values[], refunded
   return `Shipped ${which}, worth ${worth}`;
 }
 
-/** What a change touches, by name where that is one record: "ORD-1000201", "Work boots", "3 orders". */
+/** What a change touches, by name where that is one record: "ORD-1019956", "Work boots", "3 orders". */
 export function whichRecords(plan: Pick<ActionPlan, "action" | "ids" | "params">, before: readonly Values[]): string {
   if (isRecordAction(plan.action)) return before.length ? changeNamed(plan.action, before, plan.params) : countOf(plan.action, plan.ids.length);
   return plan.ids.length === 1 ? plan.ids[0] : countOf(plan.action, plan.ids.length);
@@ -419,7 +419,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   };
 }
 
-/* A saved report, a plan or a customer a person added carries its id, since its name is its own; anything else's id is its name. */
+/* A saved report, a plan or a customer or product a person added carries its id, since its name is its own; anything else's id is its name. */
 const kindOfRecord = (values: Values) => kindOfId(String(values.id ?? slugOf(String(values.name)))) ?? "products";
 
 /** The record of an undo: the same orders, from what the change left them as (`before`) back to what they are now (`after`). */
@@ -435,7 +435,7 @@ export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout
     const listing = was.some((values, index) => Boolean(values.listed) !== Boolean(now[index].listed));
     const title = listing ? `${recordsNamed(kind, was)} ${now[0].listed ? "restored" : "taken out again"}` : `${recordsNamed(kind, was)} put back`;
     const rest = others.length ? undoReadoutFor(others.map((index) => before[index]), others.map((index) => after[index])) : null;
-    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && (isMade(kind) || was.some(({ id }) => isOwnCustomer(id))) ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
+    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && (isMade(kind) || was.some(({ id }) => isOwn(id))) ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
   }
   const count = before.length;
   const reversed = before.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(after[index].refund) || 0), 0);

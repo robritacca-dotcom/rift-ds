@@ -7,13 +7,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RiftRecordPage } from "@/components/demos/RiftRecords";
+import { isOwn } from "@/lib/demos/rift-catalogue";
 import { riftRecordName } from "@/lib/demos/rift-records";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  return { title: riftRecordName("products", id) ?? id };
+  /* A product the person added is named by their page alone: the server never sees what it is called. */
+  return { title: isOwn(id) ? "Product" : (riftRecordName("products", id) ?? id) };
 }
 
 export default async function Page({ params }: Params) {

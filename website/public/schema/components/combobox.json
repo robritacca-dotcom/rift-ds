@@ -124,6 +124,22 @@
           "description": "The error message, shown under the control while the helper text keeps its place. Setting it marks the control invalid, so `error` is not needed alongside it; Field's spec owns the wiring."
         },
         {
+          "name": "allowCustomValue",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Takes a value that is not in the list. While the text typed matches no\noption's label, a row under the matches offers it as it is; choosing the\nrow, pressing Enter or leaving the field takes it, trimmed, as both the\nvalue and what the field shows. For a list that is only where people start,\nsuch as categories or job titles.",
+          "default": false
+        },
+        {
+          "name": "customValueLabel",
+          "type": "((text: string) => string)",
+          "typeKind": "function",
+          "required": false,
+          "description": "The words of that row, given the text typed. Defaults to `Use \"<text>\"`.",
+          "defaultExpression": "(text) => `Use \"${text}\"`"
+        },
+        {
           "name": "loading",
           "type": "boolean",
           "typeKind": "primitive",
@@ -277,7 +293,7 @@
     }
   ],
   "size": {
-    "gzip": 5347
+    "gzip": 5553
   },
   "alternatives": [
     {
@@ -287,7 +303,7 @@
     },
     {
       "name": "TagInput",
-      "when": "the entries are free text",
+      "when": "every entry is free text, with no list to start from",
       "schemaUrl": "https://rift-ds.com/schema/components/tag-input.json"
     }
   ]

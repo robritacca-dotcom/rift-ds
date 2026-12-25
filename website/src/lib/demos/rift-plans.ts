@@ -1,9 +1,10 @@
 /**
  * What a person can put on the Rift demo's calendar themselves: a promotion or
- * a restock of a product, or a follow-up with a customer, on a day. A plan is a
+ * a restock of a product, a follow-up with a customer, or something of their own
+ * ("Trade show"), on a day. A plan is a
  * record like any other (rift-catalogue.ts), kept as a saved report is: a pool
  * of places, one taken when a plan is added. Its name is written from what it
- * is about and when, so nothing typed is ever kept. Pure, and it imports
+ * is, who or what it is about, and when. Pure, and it imports
  * nothing of the catalogue.
  */
 
@@ -15,7 +16,11 @@ export const PLAN_KINDS = [
   { value: "restock", label: "Restock", on: "products", said: "Restock" },
 ] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number]["value"];
-export const planKind = (kind: unknown) => PLAN_KINDS.find(({ value }) => value === kind) ?? PLAN_KINDS[0];
+/** What a plan of a kind is about and how it is said: one of the three, or what a person called theirs ("Trade show"), which is about nobody unless they say. */
+export const planKind = (kind: unknown): { value: string; label: string; on: "customers" | "products" | null; said: string } => {
+  const words = typeof kind === "string" ? kind.trim() : "";
+  return PLAN_KINDS.find(({ value }) => value === words) ?? (words ? { value: words, label: words, on: null, said: `${words}:` } : PLAN_KINDS[0]);
+};
 
 /** The last day the calendar looks ahead to, and so the last a plan can start on. */
 export const CALENDAR_END = "2027-01-31";
@@ -35,7 +40,7 @@ export const dayWords = (date: unknown) =>
 export const dayAfter = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** What a plan is, without its day: "Follow-up with Acme Supply Ltd". */
-export const planWords = (kind: unknown, about: string) => `${planKind(kind).said} ${about}`;
+export const planWords = (kind: unknown, about: string) => (about ? `${planKind(kind).said} ${about}` : planKind(kind).label);
 /** What a plan is called: "Follow-up with Acme Supply Ltd, Nov 5". */
 export const planName = (kind: unknown, about: string, date: unknown) => `${planWords(kind, about)}, ${dayWords(date)}`;
 

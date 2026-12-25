@@ -300,7 +300,7 @@ Token-styled typography for rendered markdown and rich agent output.
 
 ### Question card
 
-An agent's question with answers to pick: one or several, a set asked a step at a time, kept as a record once answered.
+An agent's question with answers to pick or type: one or several, a set asked a step at a time, kept as a record once answered.
 
 - Import: `import { QuestionCard } from 'rift-ds';`
 - Rendering: client component (declares 'use client')
@@ -1375,7 +1375,7 @@ A live scene behind the opening of a page, such as a map, that can dissolve into
 
 ### Page header
 
-The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow.
+The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow.
 
 - Import: `import { PageHeader } from 'rift-ds';`
 - Rendering: server-renderable (no 'use client')

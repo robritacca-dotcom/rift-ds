@@ -33,7 +33,7 @@ import { LINKED_THROUGH } from "@/lib/demos/rift-accounts";
 import { DEMO_TABLES, tablePart, type DrawnTableId } from "@/lib/demos/tables";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { nextView } from "@/lib/demos/engine/table-change";
-import { DIRECT_SALES_ID, NAME_COLUMN, editsOf, receivingAccount, salesSources, slugOf } from "@/lib/demos/rift-catalogue";
+import { DIRECT_SALES_ID, NAME_COLUMN, columnsNow, editsOf, receivingAccount, salesSources, slugOf } from "@/lib/demos/rift-catalogue";
 import { riftRecordId } from "@/lib/demos/rift-records";
 import { RECORD_ACTIONS, addActionOf } from "@/lib/demos/rift-record-actions";
 import { ROLLUP_YEAR, accountFigures, axisDollars, salesInto, salesIntoFigures, storefrontFigures } from "@/lib/demos/rollups";
@@ -108,9 +108,9 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
   const { setOpen } = useChatWidget();
   const columns = useMemo(() => {
     const render = MARKED[id];
-    const marked = withMarks(spec.columns, ["storefronts", "into"]);
+    const marked = withMarks(columnsNow(id, spec.columns, editsOf(edited)), ["storefronts", "into"]);
     return render ? marked.map((column) => (column.key === NAME_COLUMN[id] ? { ...column, render } : column)) : marked;
-  }, [id, spec]);
+  }, [id, spec, edited]);
   const { start, dialog } = useRecordActions();
   const add = RECORD_ACTIONS[addActionOf(id)];
   /* A row is named by its record; its id is looked up, since a customer the person added is not its name. */

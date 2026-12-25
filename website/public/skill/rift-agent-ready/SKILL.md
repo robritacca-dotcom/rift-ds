@@ -17,7 +17,7 @@ Whatever a person can press, set, open or read, the app's assistant and a connec
 
 **The agent uses the same app the person does.** For each feature it has the same screens, the same information, the same words, the same inputs and the same goals. It never has a choice the form does not offer, or a name for a field that the form does not use.
 
-**What it adds is speed.** It infers what the person means, fills in the inputs for them, and chains actions together.
+**What it adds is speed.** It infers what the person means, fills in the inputs with what they said, and chains actions together.
 
 ## The rules
 

@@ -34,7 +34,7 @@
         {
           "id": "accounts",
           "label": "Accounts",
-          "about": "The business's bank accounts, credit cards and spending limits, and every change to one. They are shown as linked through Plaid, but it is sample data: no bank is connected."
+          "about": "The business's bank accounts, credit cards and monthly budgets, and every change to one. They are shown as linked through Plaid, but it is sample data: no bank is connected."
         },
         {
           "id": "reports",
@@ -154,13 +154,13 @@
         {
           "id": "account-kpis",
           "label": "the accounts figures",
-          "about": "Three cards as of today: what the bank accounts hold, what the credit cards owe, and what left every account this month against its limits.",
+          "about": "Three cards as of today: what the bank accounts hold, what the credit cards owe, and what left every account this month against its budget.",
           "feature": "accounts"
         },
         {
           "id": "accounts-table",
           "label": "the accounts table",
-          "about": "One row per bank account or credit card: its bank, type, use, balance, what is on its way in from the storefronts, spending this month, monthly limit and who looks after it. An account's own page lists its activity, every payment in and out. Sample data. Connect an account from its toolbar; edit or disconnect one from its row.",
+          "about": "One row per bank account or credit card: its bank, type, use, balance, what is on its way in from the storefronts, spending this month, monthly budget and who looks after it. An account's own page lists its activity, every payment in and out. Sample data. Connect an account from its toolbar; edit or disconnect one from its row.",
           "feature": "accounts"
         },
         {
@@ -387,15 +387,15 @@
           "title": "Accounts",
           "indexTitle": "All accounts",
           "icon": "account_balance",
-          "description": "The business's bank accounts and credit cards, with what comes in from the storefronts, what goes out, and their limits. Sample data; no bank is connected.",
+          "description": "The business's bank accounts and credit cards, with what comes in from the storefronts, what goes out, and their budgets. Sample data; no bank is connected.",
           "feature": "accounts",
           "chatStarters": [
             "How much is in the bank?",
             "What do our cards owe?",
-            "Is any account near its limit?",
+            "Which account is near budget?",
             "Where does eBay pay into?",
             "What did we spend the most on?",
-            "Can you raise a limit?"
+            "Can you raise a budget?"
           ],
           "shows": [
             "account-kpis",

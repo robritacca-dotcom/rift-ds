@@ -2,7 +2,8 @@
  * Whether a report's name is one the reader gave. A model asked to "save this"
  * will sometimes hand over the report's own title as if it had been said, so
  * the server reads the conversation rather than take the model's word, and a
- * name nobody gave is asked for.
+ * name nobody gave is asked for. The same goes for who a customer is and how to
+ * reach them: what nobody typed is never saved (wasSaid).
  */
 
 /** One message of the conversation, as the page sent it. */
@@ -20,6 +21,18 @@ const ASKED = /\b(call(ed)?|name)\b[^?]*\?/i;
 /** The messages a request's body carries, for `readerGaveName`; none when they are not what a page sends. */
 export const saidMessages = (value: unknown): SaidMessage[] =>
   Array.isArray(value) ? value.filter((one): one is SaidMessage => typeof one?.role === "string" && typeof one?.content === "string") : [];
+
+/** Whether these words were typed anywhere in the conversation: a name, an email or a phone the model would save has to have been. */
+export const wasSaid = (text: unknown, messages: readonly SaidMessage[]): boolean => messages.some(({ content }) => plain(content).includes(plain(String(text))));
+
+const NUMBERS = ["", "one|a|1", "two|2", "three|3", "four|4", "five|5", "six|6", "seven|7", "eight|8", "nine|9", "ten|10", "eleven|11", "twelve|12"];
+/** Whether payment terms were given as a length of time: the days themselves, or the weeks or months that come to them ("2 weeks" is Net 14, "a month" Net 30). */
+export function termsWereSaid(terms: string, messages: readonly SaidMessage[]): boolean {
+  const days = Number(terms.replace(/\D/g, ""));
+  if (!days) return wasSaid("receipt", messages);
+  const said = (count: number, unit: string) => Number.isInteger(count) && Boolean(NUMBERS[count]) && messages.some(({ role, content }) => role === "user" && new RegExp(`\\b(${NUMBERS[count]})[ -]${unit}s?\\b`, "i").test(content));
+  return wasSaid(days, messages) || said(days / 7, "week") || said(days / 30, "month");
+}
 
 /**
  * Whether the reader named it: in the message being answered, in an earlier one

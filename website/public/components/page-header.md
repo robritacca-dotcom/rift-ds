@@ -1,6 +1,6 @@
 # Page header
 
-The top of a page: its breadcrumb, title, description and actions, folding the actions under the text when narrow.
+The top of a page: its breadcrumb, mark, title, description and actions, folding the actions under the text when narrow.
 
 Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
@@ -22,6 +22,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 | --- | --- | --- | --- | --- |
 | title | `ReactNode` | yes |  | The page's title, its heading. Note: this shadows the native `title` tooltip attribute, which PageHeader does not expose. |
 | description | `ReactNode` | no |  | A sentence under the title on what the page is for or what it holds. |
+| media | `ReactNode` | no |  | A mark for what the page is about, such as a company's logo or a person's Avatar: it stands before the title, with the description under the title and never under the mark. Decorative beside the name, so hide it from assistive tech unless it says more. |
 | breadcrumb | `BreadcrumbItem[]` | no |  | The trail above the title, from the top of the app to this page; the last item is this page and takes no `href`. It keeps to one line: the levels that do not fit fold behind an ellipsis button. |
 | breadcrumbFromBar | `boolean` | no | `false` | Shows the breadcrumb only while the app bar has handed it the trail: an AppToolbar with `leadingOverflow="page"` in the same AppLayout, too narrow to show it whole (and always on a phone, 600px and under). Wider, the bar carries the trail and the header starts at its title. |
 | breadcrumbMoreLabel | `string` | no | `'Show the levels between'` | Accessible name of the button that lists the breadcrumb's folded levels, where the row is too narrow for them all. |

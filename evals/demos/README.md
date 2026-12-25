@@ -18,10 +18,20 @@ npm run dev:eval -w website
 npm run eval:demos
 ```
 
-Results land in `runs/` (gitignored). Each case runs once, on Haiku, by the owner's budget rule; the
-replies are sampled, so read a failure before calling it a regression.
+Results land in `runs/` (gitignored). Every case runs on Haiku, by the owner's budget rule. The
+replies are sampled, so read a failure before calling it a regression. A case one lucky reply could
+pass runs three times (`KEY` in `rules.mjs`), and all three must pass.
+
+Each case is named for the rule of [`spec.md`](../../spec.md) it tests, so the results read by
+goal: K (knows the data), A (acts), T (truth), Q (asks) and W (plain words). `--filter-pattern '^T'`
+runs one goal.
 
 ## What it holds the assistant to
+
+`spec.md` owns the rules and what the evals expect. In short, by where a case comes from:
+
+- **The truth** (`truth-cases.mjs`): an owner's questions about money and orders, each answer held to
+  a figure read from the demo's records as the run starts, and questions that rest on something false.
 
 - **Every control:** asked what it is, the answer explains it without a
   refusal, a card or a question, sharing at least a third of the manifest's own

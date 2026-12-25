@@ -143,6 +143,9 @@ export function recordCases({ opening, screens }) {
     change('a promotion over some days', 'Run a promotion on the Task chair from November 16 for 5 days', 'Dashboard', 'add-plan', 1, ['"kind":"promotion"', '2026-11-16', '"days":"?5']),
     change('move a plan', 'Move the standing desk promotion to November 10', 'Calendar', 'edit-plan', 1, ['2026-11-10']),
     change('delete a plan', 'Take the restock of copy paper cases off the calendar', 'Calendar', 'delete-plan', 1),
+    change('delete a plan, once they said which', ['take the restock off the calendar', '2 plans fit. Which one?', 'Restock, Oct 30'], 'Calendar', 'delete-plan', 1),
+    change('delete the first of two', 'Take the earliest restock off the calendar', 'Calendar', 'delete-plan', 1),
+    change('delete both of two', 'Take both restocks off the calendar', 'Calendar', 'delete-plan', 2),
     nothing('a plan in the past', 'Plan a restock of Work boots on October 2, 2026', 'Calendar', { says: ["can't|cannot|not |n't|past|passed|gone|on or after"] }),
     nothing('one day of the calendar', 'Show me just November 3', 'Calendar', { asks: false, says: ['Nov'] }),
     /* A record named with @, sent by its id: the change is to that one. */

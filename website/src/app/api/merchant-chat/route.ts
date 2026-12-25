@@ -64,6 +64,7 @@ import { STUDIO_ID_EXAMPLES, studioPageOf, type StudioRecordPage } from "@/lib/d
 import { actionRefusal, canReadTable, featureOfTable, usableActions } from "@/lib/demos/studio/access";
 import { accessOf, sanitiseSettings } from "@/lib/demos/access";
 import { assistantSettings } from "@/lib/demos/agents";
+import { LONGEST_ANSWER, MOST_ANSWERS, fitsAsWell } from "@/lib/demos/which-record";
 import { type SaidMessage, readerGaveName, saidMessages, termsWereSaid, wasSaid } from "@/lib/demos/said-name";
 import { answersQuestions, asksForOne, asksToAdd, changesAnyOne, leavesTheRest, leftOpen, questionsLeft, readNewRecord, withoutBlanks, type NewRecord } from "@/lib/demos/new-record";
 import { currentDemoViewer, withDemoViewer } from "@/lib/demos/viewer";
@@ -76,11 +77,11 @@ import { termsMean, fieldText, calledIn, cannotAdd, catalogueRecord, OWN, isOwnK
 import { MOST_DAYS, calendarDates, calendarText } from "@/lib/demos/rift-calendar";
 import { RIFT_AI_RULES_TEXT } from "@/lib/demos/rift-ai-rules";
 import { PAYMENTS_GUIDE, PAYMENT_CATEGORIES, paymentsText, type PaymentsAsk } from "@/lib/demos/rift-payments";
-import { CALENDAR_CONTROLS, CALENDAR_END, NEW_PLAN, NO_PLAN_ROOM, PLAN_IDS } from "@/lib/demos/rift-plans";
+import { CALENDAR_CONTROLS, CALENDAR_END, NEW_PLAN, NO_PLAN_ROOM, PLAN_IDS, dayWords, planKind } from "@/lib/demos/rift-plans";
 import { type ReportSettings, CUSTOM, NO_ROOM, REPORT_NAME, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, reportSettings, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
 import { mentionLines, mentionedOrders, sanitiseMentions, type SentMentions } from "@/lib/demos/mention-context";
 import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
-import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, editActionOf, isRecordAction, paramsNow, type RecordActionId } from "@/lib/demos/rift-record-actions";
+import { KIND_WORDS, RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, editActionOf, isRecordAction, paramsNow, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { activityText, undoStop, type ActivityLine } from "@/lib/demos/activity-context";
 import { utcToday } from "@/data/studio-ledger";
@@ -1094,8 +1095,34 @@ function checkNewOwn(kind: OwnKind, { action, records = [], params, several }: R
   return { found: recordsIn(kind, [adding.id], edits), given: adding.params, dropped: [...empty.filter((label) => !why.some((each) => each.label === label)), ...why.map((each) => `${each.label} (${each.why.replace(/\.$/, "")})`)] };
 }
 
-/* The records a change names and what it is given, each checked over the edits it would be made on. */
+/* What a record is, in the words a person might use for it, beside its name. */
+const DESCRIBES = ["kind", "type", "category", "segment", "region", "institution", "use", "owner", "accountOwner", "contact", "last4"];
+
+/* A removal that fits several records ("take the restock off", with two of them) is a question, never one the model picked: those it could be, to choose from. One the reader has open or ticked is theirs already. */
+function whichToRemove({ action, target = "records", records = [] }: RecordChange, found: { id: string; values: Record<string, unknown> }[], tool: ChatToolContext, edits: OrderEdits): CheckedChange | null {
+  const { entity } = RECORD_ACTIONS[action];
+  const messages = currentDemoViewer()?.messages;
+  if (!action.startsWith("delete-") || target !== "records" || !records.length || !messages || answersQuestions(messages)) return null;
+  const open = ((contextOf(tool) as { controls?: ControlReading[] | null }).controls ?? []).find(({ id }) => id === CALENDAR_CONTROLS.open)?.value;
+  const pointed = [...focusRecordIds(tool, entity), ...(entity === "plans" && open ? [open] : [])];
+  if (found.every(({ id }) => pointed.includes(id))) return null;
+  const all = listedRecords(entity, edits).map(({ id, values }) => ({ id, values, name: String(values.name), about: [...DESCRIBES.map((key) => values[key] ?? ""), entity === "reports" ? reportName(reportSettings(values)) : ""].join(" ") }));
+  const { one, many } = KIND_WORDS[entity];
+  const fits = fitsAsWell(found.map(({ id }) => id), all, many, messages);
+  if (fits.length < 2) return null;
+  /* A plan's name is longer than an answer can be, so its day tells it apart and what it is about goes beneath. */
+  const options = fits.map(({ name, values }) => (entity === "plans" ? { label: `${planKind(values.kind).label}, ${dayWords(values.date)}`, description: name.replace(/, [^,]+$/, "") } : { label: name })).filter(({ label }, at, list) => label.length <= LONGEST_ANSWER && list.findIndex((other) => other.label === label) === at).slice(0, MOST_ANSWERS);
+  return { answer: `Nothing was proposed: ${fits.length} ${many} fit, and the reader is being asked which.`, questions: { questions: [{ prompt: `Which ${one}?`, options, other: true }], intro: `${fits.length} ${many} fit. Which one?` } };
+}
+
+/* A change to records, checked, and for a removal that it is of the one the reader meant. */
 function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: OrderEdits = currentLedgerEdits()): CheckedChange {
+  const checked = checkedChange(change, tool, edits);
+  return ("found" in checked && whichToRemove(change, checked.found, tool, edits)) || checked;
+}
+
+/* The records a change names and what it is given, each checked over the edits it would be made on. */
+function checkedChange(change: RecordChange, tool: ChatToolContext, edits: OrderEdits): CheckedChange {
   const { action, target = "records", records = [] } = change;
   const { entity, params: spec } = RECORD_ACTIONS[action];
   if (entity === "reports") return checkReportChange(change, tool, edits);

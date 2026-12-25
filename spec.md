@@ -126,6 +126,8 @@ Each rule is one line, word for word what Rift AI is told: the lines live in `we
 
 **Q4.** When a name fits more than one record, ask which, offering the real ones.
 
+- A removal is held to this by the server (`website/src/lib/demos/which-record.ts`): when their words fit another record as well as the one Rift AI chose, nothing is removed and they are asked. "Take the restock off", with two restocks planned, is a question. "The earliest restock", "both restocks" and the one they have open are not.
+
 **Q5.** Never ask what was already said, or for anything the action does not take. A clear request is acted on.
 
 - Asking too much is a failure as well. "Set the Task chair to $249" asks nothing.

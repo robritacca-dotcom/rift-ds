@@ -376,8 +376,11 @@ function scaffold(base, appDir, dryRun, files = templateFiles(base), targetOf = 
     /* A page `init app --ai` already wrote in its (app) group is this page: a second one at the same address breaks the build. */
     const page = /^app\/([^/(]+)\//.exec(targetOf(file))?.[1];
     const grouped = page && page !== 'api' && base !== FRAMEWORK_DIR ? join(appDir, '(app)', page) : null;
-    if (grouped && existsSync(grouped)) {
-      skipped.push(grouped);
+    /* And the other way round: a block added first keeps its page, and the (app) group gets none beside it. */
+    const inGroup = /^app\/\(app\)\/([^/]+)\//.exec(targetOf(file))?.[1];
+    const standing = [grouped, inGroup ? join(appDir, inGroup) : null].find((dir) => dir && existsSync(dir));
+    if (standing) {
+      skipped.push(standing);
       continue;
     }
     if (existsSync(dest)) {
@@ -625,6 +628,11 @@ function initBlock({ name, app, dryRun }) {
   console.log(`     so the tokens, the base sheet, the font and the colour mode are in place.`);
   if (block.peers) console.log(`     This block also needs: npm install ${block.peers.join(' ')}`);
   console.log(`  2. Open ${block.route} in your dev server. The files are yours: rename, restyle and grow them.`);
+  /* A page that reads the app has nothing to show, and says so as an error, until the app's route is there. */
+  const readsApp = block.files.some((file) => readFileSync(join(BLOCKS_DIR, ...file.split('/')), 'utf8').includes(`${PACKAGE_NAME}/app/client`));
+  if (readsApp && !existsSync(join(appDir, 'api', 'app', 'route.ts'))) {
+    console.log(`     It reads your app's own records and changes, which this project has none of yet: npx ${PACKAGE_NAME} init app --ai adds them.`);
+  }
   if (block.deprecated) console.log(`  The ${block.label} block is deprecated: it still works, and gets no further changes.`);
   if (block.category) console.log(`  3. It runs on sample data. What to connect: ${SITE_ORIGIN}/blocks/${block.name}`);
 }

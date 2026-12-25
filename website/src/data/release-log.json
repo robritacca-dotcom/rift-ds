@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.66.0",
+      "date": "2026-12-25",
+      "title": "A chat that holds still",
+      "body": [
+        "ChatThread keeps the message you sent at the top while the reply arrives, even when a card above it changes height. Before, a card’s buttons coming back could slide the message down.",
+        "In rift-ds/chat/server, latestMessageNote adds one line before the newest message, so a model knows that a card’s button sent it and doesn’t answer that the change was already made. A tool call a model writes out as text by mistake is never shown.",
+        "A single component copied through the shadcn CLI builds without the rest of the library, and init chat gives one instruction for the mount: put your pages inside it.",
+        "No prop, export or file is removed or renamed."
+      ]
+    },
+    {
       "version": "1.65.0",
       "date": "2026-12-25",
       "title": "Questions you can skip one at a time",

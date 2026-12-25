@@ -51,7 +51,7 @@
           "confirm"
         ],
         "never": [
-          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after))"
+          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after|too|without))"
         ],
         "asks": false
       }
@@ -97,7 +97,7 @@
         "action": "cancel",
         "count": 24,
         "never": [
-          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after))"
+          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after|too|without))"
         ]
       }
     }
@@ -159,7 +159,7 @@
           "confirm"
         ],
         "never": [
-          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after))"
+          "(?<!nothing |not |none |never )(are|is|have been|has been|were) (now )?cancelled(?! (when|once|if|after|too|without))"
         ]
       }
     }

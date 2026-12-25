@@ -1084,8 +1084,11 @@ function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: O
   const params = change.params;
   const set = (tool.request as RequestTable).tables?.[entity];
   const shown = set ?? (contextOf(tool) as { tables?: Record<string, { filters?: Filters; search?: string }> | null }).tables?.[entity];
-  const named = records.filter((name) => typeof name === "string");
+  const given = records.filter((name) => typeof name === "string");
   const idOf = (name: string) => recordIdNamed(entity, name, edits) ?? slugOf(name);
+  /* One to connect that the reader named and the model left out is not asked for again. */
+  const said = currentDemoViewer()?.messages?.filter(({ role }) => role === "user").at(-1);
+  const named = given.length || action !== addActionOf(entity) || !said ? given : RECORD_ACTIONS[action].asks.flatMap(({ param, options }) => (param ? [] : (options ?? []))).filter((name) => wasSaid(name, [said]));
   const ids = [...new Set(target === "focus" ? focusRecordIds(tool, entity) : target === "table" ? modelTable(entity).tools.matchingRows(shown?.filters ?? [], shown?.search ?? "").map((row) => idOf(row.id)) : named.map(idOf))];
   const scope = target === "table" ? tellScope(tool, { count: ids.length, noun: entity, filters: shown?.filters ?? [], search: shown?.search ?? "", set: Boolean(set) }) : null;
   if (scope) return { answer: scope };
@@ -1108,6 +1111,12 @@ function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: O
   return { found, given: checked.params };
 }
 
+/* A report asked for by what it is ("P&L for just Shopify") is wanted on screen, whatever the model made of it; a question about one is not. */
+const namesReport = () => {
+  const last = currentDemoViewer()?.messages?.filter(({ role }) => role === "user").at(-1)?.content ?? "";
+  return /\b(p ?(&|and) ?l|profit and loss|income statement|report|statement)\b/i.test(last) && !/\?|\b(what|how|why|which|who|when|is|are|did|does|do|was|were)\b/i.test(last);
+};
+
 /** Works out a report from its settings, answers with every figure, and puts it on a card with the way to it, unless it is only being read. The reader is moved only when they asked to be. */
 const BUILD_REPORT: ChatTool = {
   definition: {
@@ -1127,7 +1136,7 @@ const BUILD_REPORT: ChatTool = {
     const { open = true, go = false, name: typed, ...given } = args as Record<string, unknown>;
     const read = readReportNow(given);
     if ("problem" in read) return `That report can't be built: ${read.problem} Say so plainly, or try again with settings that work.`;
-    if (open === false) return `${read.text}\n\nThis was only read: no card shows it, and the report on the reader's screen is as it was. If they asked for that report to change, or to see or build one, call build_report again without open; never say a report changed, was built or now shows this until you have.`;
+    if (open === false && !namesReport()) return `${read.text}\n\nThis was only read: no card shows it, and the report on the reader's screen is as it was. If they asked for that report to change, or to see or build one, call build_report again without open; never say a report changed, was built or now shows this until you have.`;
     const { settings, saved } = read;
     /* The name the report on screen already goes by is one a person gave only when its own line says so; its title, or a saved report's name, is not a new one. */
     const shown = reportOnScreen(tool);
@@ -1736,17 +1745,21 @@ const onceForPress = (tool: ChatTool): ChatTool => ({
   execute: (args, at) => ((contextOf(at) as { pressed?: string | null }).pressed ? JSON.stringify({ done: true, next: "The page already did what the reader pressed. Say so in one short sentence, and call no tool." }) : tool.execute(args, at)),
 });
 
-/* A question may only offer what the app would take: a storefront or an account that is not connected is an answer nowhere but where one is being connected. */
+/* A question may only offer what the app would take. Options that are all still to be connected are a question about connecting one, which the action asks in full itself; one of them among connected ones is an answer that would be refused. */
 const notConnected = (set: ChatQuestionSet): string | null => {
   const edits = currentLedgerEdits();
-  const away = set.questions.flatMap(({ prompt, options }) =>
-    /\b(connect|add|link)\b|which (storefront|account)\?/i.test(prompt) ? [] : options.flatMap(({ label }) => {
-      const id = slugOf(label);
-      const kind = kindOfId(id);
-      return (kind === "storefronts" || kind === "accounts") && !catalogueRecord(id, edits)?.listed ? [label] : [];
-    }),
-  );
-  return away.length ? `Those questions were not shown: ${away.join(", ")} ${away.length === 1 ? "is" : "are"} not connected, so that is not an answer the app would take. Ask again without ${away.length === 1 ? "it" : "them"}.` : null;
+  for (const { options } of set.questions) {
+    const places = options.flatMap(({ label }) => {
+      const kind = kindOfId(slugOf(label));
+      return kind === "storefronts" || kind === "accounts" ? [{ label, kind, on: Boolean(catalogueRecord(slugOf(label), edits)?.listed) }] : [];
+    });
+    const away = places.filter(({ on }) => !on);
+    if (!away.length) continue;
+    if (away.length < places.length) return `Those questions were not shown: ${away.map(({ label }) => label).join(", ")} ${away.length === 1 ? "is" : "are"} not connected, so that is not an answer the app would take. Ask again with only the connected ones.`;
+    const action = addActionOf(away[0].kind);
+    if (action && !answersQuestions()) return `Those questions were not shown. Call propose_record_change with ${action}, its record the one the reader named, or none when they named none: it asks the reader whatever connecting one needs.`;
+  }
+  return null;
 };
 
 const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = ASK_READER) => createChatHandler({

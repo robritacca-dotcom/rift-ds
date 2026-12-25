@@ -2,7 +2,7 @@
 
 Hierarchical navigation trail showing the user's location within the site, folding its middle levels behind a button when the row is narrow.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.65.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.66.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: navigation
 - Import: `import { Breadcrumb } from 'rift-ds';`

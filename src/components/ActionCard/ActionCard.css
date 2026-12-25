@@ -30,8 +30,8 @@
   background-color: var(--ds-chat-card-bg);
 }
 
-/* A host moves focus to the card when the reader's own press took its buttons
-   away (AppChangeCard), as DecisionRow does, in the same ring. */
+/* The card takes focus when the reader's own press took its buttons away
+   (src/behaviors/ActionCardRoot.tsx), as DecisionRow does, in the same ring. */
 .ds-action-card:focus-visible {
   outline: 2px solid var(--color-action-primary-bg);
   outline-offset: 2px;

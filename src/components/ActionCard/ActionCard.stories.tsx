@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ActionCard, type ActionCardStatus } from './ActionCard';
 import { Button } from '../Button/Button';
 import { Prose } from '../Prose/Prose';
@@ -178,6 +178,104 @@ export const Lifecycle: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('12 projects archived');
     await userEvent.click(canvas.getByRole('button', { name: 'Undo' }));
     await expect(canvas.getByRole('status')).toHaveTextContent('Undone');
+  },
+};
+
+/** The host settles the card at once, or after its work (`delay`), and offers Undo or not. */
+function SettledByTheHost({ delay = 0, undoable = true, asks = false }: { delay?: number; undoable?: boolean; asks?: boolean }) {
+  const [status, setStatus] = useState<ActionCardStatus>('proposed');
+  const [allowed, setAllowed] = useState(false);
+  const settle = (next: ActionCardStatus) => () => {
+    if (delay) setTimeout(() => setStatus(next), delay);
+    else setStatus(next);
+  };
+  return (
+    <>
+      <ActionCard
+        title="Archive projects: 12 projects"
+        status={status}
+        onConfirm={settle('confirmed')}
+        onDismiss={settle('dismissed')}
+        onAlwaysAllow={
+          asks && !allowed
+            ? () => {
+                setAllowed(true);
+                settle('confirmed')();
+              }
+            : undefined
+        }
+        onUndo={undoable ? settle('undone') : undefined}
+      />
+      <input aria-label="Message" />
+    </>
+  );
+}
+
+const pressKey = async (canvasElement: HTMLElement, name: string) => {
+  within(canvasElement).getByRole('button', { name }).focus();
+  await userEvent.keyboard('{Enter}');
+};
+const onCard = (status: ActionCardStatus) => waitFor(() => expect(document.activeElement).toHaveClass(`ds-action-card--${status}`));
+const onUndo = (canvasElement: HTMLElement) => waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Undo' })).toHaveFocus());
+
+/** A press takes its own button away, and the card takes the focus on: Confirm hands it to Undo, and Undo to the record. */
+export const FocusFollowsThePress: Story = {
+  render: () => <SettledByTheHost />,
+  play: async ({ canvasElement }) => {
+    await pressKey(canvasElement, 'Confirm');
+    await onUndo(canvasElement);
+    await userEvent.keyboard('{Enter}');
+    await onCard('undone');
+  },
+};
+
+/** With nothing to undo, or nothing changed, the card itself holds the focus. */
+export const FocusStaysOnTheRecord: Story = {
+  render: () => (
+    <>
+      <div data-testid="confirmed"><SettledByTheHost undoable={false} /></div>
+      <div data-testid="dismissed"><SettledByTheHost /></div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await pressKey(canvas.getByTestId('confirmed'), 'Confirm');
+    await onCard('confirmed');
+    await pressKey(canvas.getByTestId('dismissed'), 'Dismiss');
+    await onCard('dismissed');
+  },
+};
+
+/** The host's work takes a moment: Always allow goes first and the card waits in its place, then Undo takes over. */
+export const FocusWaitsForTheHost: Story = {
+  render: () => <SettledByTheHost delay={200} asks />,
+  play: async ({ canvasElement }) => {
+    await pressKey(canvasElement, 'Always allow');
+    await onCard('proposed');
+    await onUndo(canvasElement);
+  },
+};
+
+/** A reader who moved on while the host worked is left where they are, in a field or on nothing at all. */
+export const FocusLeavesTheReaderAlone: Story = {
+  render: () => (
+    <>
+      <div data-testid="typing"><SettledByTheHost delay={200} /></div>
+      <div data-testid="away"><SettledByTheHost delay={200} /></div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const typing = canvas.getByTestId('typing');
+    await pressKey(typing, 'Confirm');
+    within(typing).getByRole('textbox').focus();
+    await within(typing).findByRole('button', { name: 'Undo' });
+    await expect(within(typing).getByRole('textbox')).toHaveFocus();
+    const away = canvas.getByTestId('away');
+    await pressKey(away, 'Confirm');
+    (document.activeElement as HTMLElement).blur();
+    await within(away).findByRole('button', { name: 'Undo' });
+    await expect(document.body).toHaveFocus();
   },
 };
 

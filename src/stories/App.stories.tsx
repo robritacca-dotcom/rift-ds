@@ -5,10 +5,12 @@ import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scr
 import { createAppServer, createMemoryData, createMemoryStore } from '../app/server';
 import type { ChatTransport } from '../chat/types';
 import { ChatProvider, ChatWidget, useChatWidget } from '../chat';
+import { createDemoTransport } from '../chat/demo';
 import '../chat/ChatWidget.css';
 import { Button } from '../components/Button/Button';
 import { Stack } from '../components/Stack/Stack';
 import { AppActivityPanel } from '../cli/templates/blocks/components/blocks/AppActivity';
+import { ACTION_RENDERERS } from '../cli/templates/chat/components/chat/proposals/renderers';
 import { shop, type Product } from './app-fixture';
 
 /**
@@ -336,5 +338,37 @@ export const UndoFromActivity: Story = {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
     await waitFor(() => expect(document.activeElement?.closest('.ds-drawer, .ds-dialog')).not.toBeNull());
     await expect(canvas.getAllByRole('button', { name: /Undid: Mug updated/ })).toHaveLength(1);
+  },
+};
+
+const scaffoldedProposal = (id: string) => ACTION_RENDERERS.proposal({ id, action: 'complete', ids: ['item-1'], skipped: {} });
+
+/** The card `init chat --actions` writes, as a project gets it: its Confirm and Dismiss leave focus on the card, with nothing of its own to wire. */
+export const TheScaffoldedCardKeepsFocus: Story = {
+  render: () => (
+    <ChatProvider transport={createDemoTransport()} followups={false} feedback={false}>
+      <div data-testid="confirm">{scaffoldedProposal('story-confirm')}</div>
+      <div data-testid="dismiss">{scaffoldedProposal('story-dismiss')}</div>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /* The other card first: a press on either starts a reply, and the example waits for it to end. */
+    for (const [card, name, status] of [
+      ['dismiss', 'Dismiss', 'dismissed'],
+      ['confirm', 'Confirm', 'confirmed'],
+    ]) {
+      const settled = () => canvas.getByTestId(card).querySelector(`.ds-action-card--${status}`);
+      const button = within(canvas.getByTestId(card)).getByRole('button', { name });
+      button.focus();
+      await waitFor(
+        async () => {
+          if (!settled()) await userEvent.keyboard('{Enter}');
+          expect(settled()).not.toBeNull();
+        },
+        { timeout: 10000, interval: 250 }
+      );
+      await expect(settled()).toHaveFocus();
+    }
   },
 };

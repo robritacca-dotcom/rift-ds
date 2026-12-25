@@ -221,6 +221,7 @@ const SUBTITLE_FULL =
    only while the site links to Figma. */
 const SUBTITLE_PHRASES = [
   `${COMPONENT_COUNT} components, from icons to complex charts.`,
+  "A full AI layer: chat, actions, approvals, undo.",
   "Swap complete themes with one attribute.",
   "Theme it from a DESIGN.md or any image.",
   "Three tiers of tokens, in the W3C DTCG format.",

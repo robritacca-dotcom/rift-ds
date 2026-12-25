@@ -1,6 +1,6 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "9d532258a5d8a0c1f64586407b6ca9ec3873771b5a38fb9487dd0617accd1286",
+  "from": "e3890114c6ac3c470cd76811d699b01220a54f5693a3972e4f8cfcf575f41a67",
   "font": "857c19481c86289d60bc352d404da45059d965ab0186907100fdccaa08e96aec",
   "icons": [
     "ac_unit",
@@ -614,7 +614,6 @@
     "responsive_layout",
     "restart_alt",
     "restaurant",
-    "restore",
     "restore_from_trash",
     "resume",
     "reviews",

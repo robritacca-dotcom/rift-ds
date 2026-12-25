@@ -18,7 +18,9 @@ const ITEMS = [
       <p>
         A React design system on npm as <code>rift-ds</code>: {COMPONENT_COUNT} components,
         the semantic tokens they are styled from, theme presets, ready-to-use blocks and an AI
-        chat you can drop into an app. Every page of this site is built from it.
+        layer for your app. Declare a feature once, and people, your app&apos;s own assistant and
+        outside agents can all use it, with permissions, undo and an activity log.{" "}
+        <Link href="/docs/agents">Agents</Link> shows how. Every page of this site is built from it.
       </p>
     ),
   },

@@ -11,3 +11,6 @@ export const REEL_FRAME_NAME = "rift-demo-reel";
 
 /** Whether this page is the home page's frame of the demo. */
 export const inReel = () => typeof window !== "undefined" && window.name === REEL_FRAME_NAME;
+
+/** What the script sends the frame's window once it is home again: the demo starts over at once, unasked, so the next time round opens on the page as it was. */
+export const REEL_RESET_EVENT = "rift-demo-reel:reset";

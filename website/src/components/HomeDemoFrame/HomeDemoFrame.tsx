@@ -6,24 +6,27 @@ import { MOTION_AUTOPLAY_INTERVAL_MS } from "rift-ds/tokens/motion";
 import { ReelCursor } from "@/components/ReelCursor/ReelCursor";
 import { syncTemplateFrame } from "@/components/TemplateFrame/TemplateFrame";
 import { BACKGROUND_ATTR, NO_BACKGROUND } from "@/lib/shaders/background-storage";
-import { REEL_FRAME_NAME } from "@/lib/demos/reel";
+import { REEL_FRAME_NAME, REEL_RESET_EVENT } from "@/lib/demos/reel";
 import { useTouchFirst } from "@/lib/use-touch-first";
 import styles from "./HomeDemoFrame.module.css";
-import { replayReplies } from "./replay";
+import { replayReplies, replyTo } from "./replay";
+import { ALLOW_SAYS, CANCELS, HOME_QUESTION, PICKED, PICKED_ASK, SHIPS, SHOW_SAYS } from "./script";
 
 /* ============================================
    The home page's window onto the Rift demo: its Dashboard, live in a
    same-origin iframe (it sizes itself from the viewport, so it needs one of
    its own) and scaled to the frame's width. A collaborator's cursor drives
-   it. Rift AI is asked what is waiting to ship from the Dashboard's own
-   composer, which opens the chat full screen; the chart it draws leads to
-   those orders, with the chat beside them; three are ticked, Rift AI is
-   asked to fulfil them, it is allowed once, its card is confirmed, the rows
-   turn Shipped, and Undo puts them back. The way home is the Dashboard's
-   row in the rail and a new chat, so the next time round opens on the page
-   as it was. It is the demo itself, so a change to the demo shows here with
-   nothing to redo, and the script presses its controls by the names a
-   reader hears.
+   it, through one simple story (owner, 2026-12-25): Rift AI is asked what
+   could go wrong from the Dashboard's own composer, which opens the chat full
+   screen; its chart leads to the Orders page, with the chat beside it; the
+   orders are ticked and Rift AI is asked to sort them out; it finds the ones that
+   should not go out, cancels two, holds one, clears the rest, says why, and is
+   allowed once; it says it is done and the rows show it; the chat is closed and the rail leads home, where the demo starts over for the next time round. It is
+   the demo itself, so a change to the demo shows here with nothing to redo, and
+   the script presses its controls by the names a reader hears.
+
+   The script never runs ahead of the page: it goes on only once Rift AI's
+   reply is on screen in full and the table shows what the reply says.
 
    Rift AI answers from saved replies (replay.ts), so no visit calls a model.
    The page knows it is being shown (lib/demos/reel.ts), so it never touches a
@@ -88,22 +91,18 @@ const SCROLL_CLEARANCE = 88;
 /* What the script looks for, by the names on the page. */
 const RAIL_LABEL = "Collapse sidebar";
 const HOME_COMPOSER = 'section[aria-label="Ask Rift AI"]';
-const HOME_QUESTION = "What is waiting to ship?";
 const HOME_SEND_LABEL = "Send message";
 const SHOW_LABEL = "Show orders";
 const HOME_LINK = `nav a[href="${PAGE}"], aside a[href="${PAGE}"]`;
-const NEW_CHAT_LABEL = "New chat";
 const CLOSE_LABEL = "Close chat";
 /* The chat's own buttons, never the page's. */
 const IN_CHAT = ".ds-chat-widget button";
 const TABLE_HEADING = "All orders";
-const ROWS = [0, 1, 2];
-const QUESTION = "Fulfil these";
 const SEND_LABEL = "Send";
 const ALLOW_LABEL = "Allow once";
-const AFTER = "Shipped";
-const BEFORE = "Placed";
-const UNDO_LABEL = "Undo";
+const JUMP_LABEL = "Scroll to the latest message";
+
+const plain = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ");
 
 /** Thrown into the script when the frame unmounts, to unwind it quietly. */
 const CANCELLED = Symbol("cancelled");
@@ -142,7 +141,8 @@ export default function HomeDemoFrame() {
   const [width, setWidth] = useState(0);
   const [near, setNear] = useState(false);
   const [seen, setSeen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  /* Which load of the page is up, counted, so one that reloads starts the script over; 0 before the first. */
+  const [loaded, setLoaded] = useState(0);
   const [ready, setReady] = useState(false);
   /* No script to play: motion is reduced, or a control was lost. */
   const [stopped, setStopped] = useState(false);
@@ -160,7 +160,7 @@ export default function HomeDemoFrame() {
       if (entry.isIntersecting) setNear(true);
       else if (touch) {
         setNear(false);
-        setLoaded(false);
+        setLoaded(0);
         setReady(false);
       }
     }, { rootMargin: touch ? "0px" : LOAD_MARGIN });
@@ -181,17 +181,21 @@ export default function HomeDemoFrame() {
     };
   }, [touch]);
 
-  /* The page inside follows the site's theme and preset, live. */
+  /* The page inside follows the site's theme and preset, live, and is put back
+     if it sets its own, as its scripts do on the way up. */
   useEffect(() => {
+    const doc = iframeRef.current?.contentDocument;
+    if (!loaded || !doc) return;
+    const shown = ["data-theme", "data-brand"];
+    const site = document.documentElement;
     const sync = () => {
-      const doc = iframeRef.current?.contentDocument;
-      if (doc) dressPage(doc);
+      if (shown.some((name) => site.getAttribute(name) !== doc.documentElement.getAttribute(name))) dressPage(doc);
     };
     sync();
     const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-brand"] });
+    for (const root of [site, doc.documentElement]) observer.observe(root, { attributes: true, attributeFilter: shown });
     return () => observer.disconnect();
-  }, []);
+  }, [loaded]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -287,8 +291,8 @@ export default function HomeDemoFrame() {
         return label.trim() === name && el.getBoundingClientRect().width > 0;
       });
     const control = (name: string, scope?: string) => waitFor(() => find(name, scope));
-    const inTable = (word: string) =>
-      Array.from(doc.querySelectorAll("tbody td")).filter((cell) => cell.textContent?.includes(word)).length;
+    const cellsWith = (word: string) => Array.from(doc.querySelectorAll("tbody td")).filter((cell) => cell.textContent?.includes(word));
+    const inTable = (word: string) => cellsWith(word).length;
 
     /** Types into a field the way a person does, through React's own setter. */
     const type = async (field: HTMLTextAreaElement, sentence: string) => {
@@ -334,45 +338,54 @@ export default function HomeDemoFrame() {
       await click(await control(send, `${scope} button`));
     };
 
+    /** Waits until the reply to a message is on screen, every word of it. */
+    const answered = (message: string) => {
+      const reply = replyTo(message);
+      if (!reply) throw new Error(`reel: no saved reply to ${message}`);
+      return waitFor(() => plain(doc.querySelector(".ds-chat-widget")?.textContent).includes(plain(reply.text)));
+    };
+
     /** Once round the story, from the Dashboard and back to it. */
     const tell = async () => {
-      replies.rewind();
       await sleep(READ_BEAT_MS);
 
-      /* From the Dashboard's composer into the chat, full screen. */
+      /* A question about the Dashboard, from its own composer into the chat, full screen. */
       await ask(HOME_COMPOSER, HOME_QUESTION, HOME_SEND_LABEL);
-      const show = await control(SHOW_LABEL, IN_CHAT);
+      await answered(HOME_QUESTION);
       await sleep(READ_BEAT_MS * 2);
 
       /* To the orders it counted, the chat beside them. */
-      await click(show);
-      await waitFor(() => find(TABLE_HEADING, "h2, h3") && inTable(BEFORE) > ROWS.length && inTable("Cancelled") === 0);
-      await sleep(READ_BEAT_MS);
+      await click(await control(SHOW_LABEL, IN_CHAT));
+      await waitFor(() => find(TABLE_HEADING, "h2, h3") && doc.querySelectorAll("tbody tr").length === PICKED && inTable("Shipped") === 0);
+      await answered(SHOW_SAYS);
+      await sleep(SHORT_BEAT_MS);
       await scrollToTable();
-      await sleep(SHORT_BEAT_MS);
-      for (const row of ROWS) {
-        await click(await waitFor(() => doc.querySelectorAll("tbody tr")[row]?.querySelector<HTMLElement>('input[type="checkbox"], [role="checkbox"]')));
-      }
-      await sleep(SHORT_BEAT_MS);
-      await ask(".ds-chat-widget", QUESTION, SEND_LABEL);
+      await sleep(READ_BEAT_MS);
 
-      const allow = await control(ALLOW_LABEL, IN_CHAT);
-      await sleep(READ_BEAT_MS * 1.5);
-      await click(allow);
-      await waitFor(() => inTable(AFTER) >= ROWS.length);
-      await sleep(READ_BEAT_MS * 1.5);
-      await click(await control(UNDO_LABEL, IN_CHAT));
-      await waitFor(() => inTable(AFTER) === 0 && inTable(BEFORE) >= ROWS.length);
-      await sleep(READ_BEAT_MS * 1.5);
-
-      /* Home, with the chat put away as it was found. */
-      await click(await waitFor(() => doc.querySelector<HTMLElement>(HOME_LINK)));
-      await waitFor(() => doc.querySelector(HOME_COMPOSER));
+      /* All of them ticked, and Rift AI left to decide. */
+      await click(await waitFor(() => doc.querySelector<HTMLElement>('thead input[type="checkbox"], thead [role="checkbox"]')));
       await sleep(SHORT_BEAT_MS);
-      await click(await control(NEW_CHAT_LABEL, IN_CHAT));
-      await sleep(SHORT_BEAT_MS / 2);
+      await ask(".ds-chat-widget", PICKED_ASK, SEND_LABEL);
+      await answered(PICKED_ASK);
+      await sleep(READ_BEAT_MS);
+      /* Down to why, under the card. */
+      await click(await control(JUMP_LABEL, ".ds-chat-widget button"));
+      await sleep(READ_BEAT_MS * 3);
+
+      /* Allowed once: the rows change, and Rift AI says so. */
+      await click(await control(ALLOW_LABEL, IN_CHAT));
+      await waitFor(() => inTable("Shipped") === SHIPS && inTable("Cancelled") === CANCELS);
+      /* The cursor goes to what changed, clear of the reply. */
+      await moveTo(cellsWith("Cancelled").at(-1)!);
+      await answered(ALLOW_SAYS);
+      await sleep(READ_BEAT_MS * 3);
+
+      /* Home, where the demo starts over with nothing of this round left. */
       await click(await control(CLOSE_LABEL, IN_CHAT));
+      await sleep(SHORT_BEAT_MS);
+      await click(await waitFor(() => doc.querySelector<HTMLElement>(HOME_LINK)));
       await waitFor(() => doc.querySelector(`${HOME_COMPOSER}:not([hidden])`));
+      win.dispatchEvent(new win.Event(REEL_RESET_EVENT));
     };
 
     const run = async () => {
@@ -383,7 +396,7 @@ export default function HomeDemoFrame() {
       while (alive) await tell();
     };
 
-    const replies = replayReplies(win);
+    const restore = replayReplies(win);
     run().catch((error) => {
       if (error === CANCELLED) return;
       console.warn("The home page demo stopped", error);
@@ -393,7 +406,7 @@ export default function HomeDemoFrame() {
 
     return () => {
       alive = false;
-      replies.restore();
+      restore();
       timers.forEach((id) => window.clearTimeout(id));
     };
   }, [loaded]);
@@ -425,7 +438,7 @@ export default function HomeDemoFrame() {
               if (!doc) return;
               dressPage(doc);
               doc.documentElement.toggleAttribute(PAUSED_ATTR, !visible.current);
-              setLoaded(true);
+              setLoaded((count) => count + 1);
             }}
           />
         </div>

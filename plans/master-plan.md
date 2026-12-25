@@ -25,24 +25,18 @@ In order:
 
    The full run is made once more before the ship, since the prompt changed after it.
 4. [x] **One set of install and AI docs.** Done 2026-12-25. Every install command was run as written in fresh Next.js and Vite projects against the package built from this branch, and each project builds. AI actions and Add AI chat are one page, `/docs/agents` (setup, backend and API only), linked from Get started; the old addresses redirect. Everything visual about the chat is on its component page. The page recommends `init app --ai` for a chat that changes records; `init chat --actions` still works. Found and fixed on the way: a single component copied through shadcn did not build (the shared base carried two files that needed components it did not bring), `npx shadcn init` stops in a project without Tailwind and the page did not say so, and the chat's mount had two contradicting instructions.
-5. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
-6. [ ] **A consumer loop.** After the live check, so it is built on everything fixed by then: what is live goes out in an npm release first. A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
+5. [x] **The home page: one simple recording, and the AI layer said in full.** Done 2026-12-25. The recording (`website/src/components/HomeDemoFrame/`) follows the owner's storyboard: a question on the Dashboard about what is due by Monday, the chat full screen with a chart by risk, on to those 17 orders, all ticked, then "Ship what is safe, cancel the likely fraud and hold anything unpaid". Rift AI decides which is which: 11 shipped, 2 cancelled and 4 held, on one card, with its reasons. Allow once, the rows change, then home and round again, with no Undo. The live assistant was asked the same and made the same choices. Each saved reply is kept under the exact words of the message it answers, the script waits until that reply and the table are both on screen, and `website/src/lib/demos/reel.test.ts` fails when what is said and what the demo does disagree. The hero, the first question on the page and the README describe the AI layer where they used to name a chat or "AI patterns".
+6. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
+7. [ ] **A consumer loop.** After the live check, so it is built on everything fixed by then: what is live goes out in an npm release first. A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
    - add to its UI the way a consumer would: a table, an action, a control, a page;
    - test, with nothing wired by hand, that Rift AI and an agent over MCP both pick each one up: actions (preview, apply, undo), context (the page, what is ticked and open), MCP reads and changes, permissions (Blocked, Ask first, Always allow, each agent on its own) and the activity log;
    - check first that a confirmed change is told as news, in an app made by `init app --ai` and in a chat made by `init chat --actions`: neither marks a press on the message yet, as the demo now does;
    - log every gap, fix it in the library, never in the app, and run the round again.
 
    Done when a round finds no gap.
-7. [ ] **The home page's recording: one simple story.** It is the live demo played by a script with saved replies (`website/src/components/HomeDemoFrame/`). The owner's storyboard:
-   1. On the home page, ask a question about something there; the chat goes full screen.
-   2. Go to a domain page (Orders, say), tick some rows and tell Rift AI to do something to them.
-   3. Press Allow once, see the confirmation, and see the page change.
-   4. Back to home, and loop. No Undo.
-
-   Today it makes no sense because its replies are one step out of place: a card's press now sends a message and gets a reply of its own, so "Show orders" uses up the answer meant for "Fulfil these". Rift AI asks to fulfil three orders before any is ticked, says they are Shipped while the rows say Placed, then says "Undone" while they say Shipped. Match each reply to the message it answers, never to its place in a list, and have a test fail when what is said and what the table shows disagree. Then watch a full loop, in light and dark.
 8. [ ] **The film and the post:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
 
-**Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 5 or 6 finds one is needed.
+**Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 6 or 7 finds one is needed.
 
 ## Settled by the owner, and still in force
 

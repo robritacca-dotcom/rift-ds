@@ -20,7 +20,7 @@
  * something.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import Link from "next/link";
 import { ChatLauncher, useChatAgentState, useChatWidget } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
@@ -53,6 +53,7 @@ import type { ReaderFocus } from "rift-ds/chat";
 import { riftFocus } from "./riftFocus";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
 import { PAGE_SUMMARIES } from "./sections";
+import { REEL_RESET_EVENT, inReel } from "@/lib/demos/reel";
 import { resetViewOf, tablePart, type DemoTableId, type DrawnTableId } from "@/lib/demos/tables";
 import { RIFT_RECORD_KINDS, riftRecordAt, riftRecordId, riftRecordName, riftRecordPath, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { OpenRecordContext, RecordLink } from "./RecordLink";
@@ -550,7 +551,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
-  const { open, setOpen, returnFocusRef } = useChatWidget();
+  const { open, setOpen, returnFocusRef, reset: resetChat } = useChatWidget();
   const connectAction = useConnectAction();
   /* Reset, from the bar on every page: the orders, the store, the focus, and the table on screen. */
   const { setFocus, leave } = useChatFocus();
@@ -573,6 +574,17 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       drawn.applyView(nextView(drawn.view, resetViewOf(table as DemoTableId)));
     }
   };
+  /* The home page's recording starts over at the end of each round, with nobody to ask. */
+  const startOver = useEffectEvent(() => {
+    resetAll();
+    resetChat();
+  });
+  useEffect(() => {
+    if (!inReel()) return;
+    const onReset = () => startOver();
+    window.addEventListener(REEL_RESET_EVENT, onReset);
+    return () => window.removeEventListener(REEL_RESET_EVENT, onReset);
+  }, []);
   /* A focus belongs to the page it was picked on: a move to another page drops
      it, so the composer's context names the page on screen, not a highlight or
      selection left behind on the last one. */

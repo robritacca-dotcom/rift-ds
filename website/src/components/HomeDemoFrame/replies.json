@@ -7,262 +7,176 @@
     "column": null
    }
   ],
-  "group_by": "category",
+  "group_by": "risk",
   "filters": [
    {
     "column": "status",
     "operator": "isAnyOf",
     "value": [
-     "Placed"
+     "Placed",
+     "Picking"
+    ]
+   },
+   {
+    "column": "promisedOn",
+    "operator": "between",
+    "value": [
+     "2026-10-30",
+     "2026-11-02"
     ]
    }
   ]
  },
  "replies": [
-  [
-   {
-    "type": "status",
-    "label": "Reading the orders"
-   },
-   {
-    "type": "status",
-    "label": "Drawing the chart",
-    "point": "Drew a chart of the orders"
-   },
-   {
-    "type": "card",
-    "card": {
-     "kind": "chart",
-     "data": {
-      "spec": {
-       "kind": "bar",
-       "title": "Orders by category",
-       "subtitle": "Orders · Oct 29 to Oct 30, 2026 · Status Placed",
-       "data": [
-        {
-         "label": "Furniture",
-         "s0": 15
-        },
-        {
-         "label": "Grocery",
-         "s0": 15
-        },
-        {
-         "label": "Industrial",
-         "s0": 14
-        },
-        {
-         "label": "Apparel",
-         "s0": 13
-        },
-        {
-         "label": "Office supplies",
-         "s0": 12
-        },
-        {
-         "label": "Electronics",
-         "s0": 9
-        },
-        {
-         "label": "Software",
-         "s0": 7
-        }
-       ],
-       "series": [
-        {
-         "key": "s0",
-         "label": "Orders",
-         "format": {
-          "style": "number",
-          "digits": 0
-         }
-        }
-       ],
-       "groupLabel": "Category",
-       "ranked": true,
-       "rows": {
-        "table": "orders",
-        "noun": "orders",
-        "filters": [
-         {
-          "column": "status",
-          "operator": "isAnyOf",
-          "value": [
-           "Placed"
-          ]
-         }
-        ],
-        "search": "",
-        "count": 85
+  {
+   "to": "What could go wrong with the orders we still have to ship by Monday? Chart it",
+   "steps": [
+    {
+     "label": "Reading the orders"
+    },
+    {
+     "label": "Checking due dates, payments and risk",
+     "point": "Compared due dates, payments and fraud scores"
+    },
+    {
+     "label": "Drawing the chart",
+     "point": "Drew a chart of the orders"
+    }
+   ],
+   "card": {
+    "kind": "chart",
+    "data": {
+     "spec": {
+      "kind": "bar",
+      "title": "Orders by risk",
+      "subtitle": "Orders · Status Placed or Picking · Promised Oct 30 to Nov 2, 2026",
+      "data": [
+       {
+        "label": "Low",
+        "s0": 11
+       },
+       {
+        "label": "Medium",
+        "s0": 3
+       },
+       {
+        "label": "High",
+        "s0": 3
        }
-      },
-      "shown": true,
-      "open": {
-       "title": "Orders",
-       "path": "/demo/orders"
-      }
-     }
-    }
-   },
-   {
-    "type": "delta",
-    "text": "You have "
-   },
-   {
-    "type": "delta",
-    "text": "85 orders "
-   },
-   {
-    "type": "delta",
-    "text": "waiting to "
-   },
-   {
-    "type": "delta",
-    "text": "ship. Furniture "
-   },
-   {
-    "type": "delta",
-    "text": "and Grocery "
-   },
-   {
-    "type": "delta",
-    "text": "lead, with "
-   },
-   {
-    "type": "delta",
-    "text": "15 each."
-   },
-   {
-    "type": "done"
-   }
-  ],
-  [
-   {
-    "type": "status",
-    "label": "Reading the orders"
-   },
-   {
-    "type": "status",
-    "label": "Looking it up",
-    "point": "Checked which orders can be marked fulfilled"
-   },
-   {
-    "type": "card",
-    "card": {
-     "kind": "order-action",
-     "data": {
-      "id": "7203d1c6-1144-458d-824b-d90b21121a24",
-      "action": "fulfil",
-      "ids": [
-       "ORD-1019955",
-       "ORD-1019956",
-       "ORD-1019958"
       ],
-      "skipped": {}
+      "series": [
+       {
+        "key": "s0",
+        "label": "Orders",
+        "format": {
+         "style": "number",
+         "digits": 0
+        }
+       }
+      ],
+      "groupLabel": "Risk",
+      "ranked": true,
+      "rows": {
+       "table": "orders",
+       "noun": "orders",
+       "filters": [
+        {
+         "column": "status",
+         "operator": "isAnyOf",
+         "value": [
+          "Placed",
+          "Picking"
+         ]
+        },
+        {
+         "column": "promisedOn",
+         "operator": "between",
+         "value": [
+          "2026-10-30",
+          "2026-11-02"
+         ]
+        }
+       ],
+       "search": "",
+       "count": 17
+      }
+     },
+     "shown": true,
+     "open": {
+      "title": "Orders",
+      "path": "/demo/orders"
      }
     }
    },
-   {
-    "type": "delta",
-    "text": "These 3 orders would"
+   "text": "17 orders are promised by Monday and have not left yet. Most are fine to go, but 3 are high risk: one payment failed, and two look like fraud."
+  },
+  {
+   "to": "Show me the orders behind that chart",
+   "steps": [
+    {
+     "label": "Reading the orders"
+    }
+   ],
+   "text": "Here are the 17 orders. Tick the ones you want to deal with and I’ll plan it."
+  },
+  {
+   "to": "Ship what is safe, cancel the likely fraud and hold anything unpaid",
+   "steps": [
+    {
+     "label": "Reading the orders"
+    },
+    {
+     "label": "Weighing each order",
+     "point": "Weighed payment, fraud score and due date for 17 orders"
+    },
+    {
+     "label": "Planning the changes",
+     "point": "Checked what each change would do"
+    }
+   ],
+   "card": {
+    "kind": "order-sequence",
+    "data": {
+     "id": "7203d1c6-1144-458d-824b-d90b21121a24",
+     "steps": [
+      {
+       "action": "fulfil",
+       "ids": [
+        "ORD-1019828",
+        "ORD-1019830",
+        "ORD-1019858",
+        "ORD-1019859",
+        "ORD-1019864",
+        "ORD-1019871",
+        "ORD-1019875",
+        "ORD-1019885",
+        "ORD-1019891",
+        "ORD-1019894",
+        "ORD-1019923"
+       ],
+       "skipped": {}
+      },
+      {
+       "action": "cancel",
+       "ids": [
+        "ORD-1019873",
+        "ORD-1019910"
+       ],
+       "skipped": {}
+      }
+     ]
+    }
    },
-   {
-    "type": "delta",
-    "text": " move from Placed to"
-   },
-   {
-    "type": "delta",
-    "text": " Shipped today. Nothing changes"
-   },
-   {
-    "type": "delta",
-    "text": " until you allow it"
-   },
-   {
-    "type": "delta",
-    "text": " on the card."
-   },
-   {
-    "type": "done"
-   }
-  ],
-  [
-   {
-    "type": "status",
-    "label": "Reading the orders"
-   },
-   {
-    "type": "delta",
-    "text": "Done. These "
-   },
-   {
-    "type": "delta",
-    "text": "3 orders "
-   },
-   {
-    "type": "delta",
-    "text": "are now "
-   },
-   {
-    "type": "delta",
-    "text": "Shipped, worth "
-   },
-   {
-    "type": "delta",
-    "text": "$48,644 in "
-   },
-   {
-    "type": "delta",
-    "text": "all. Undo "
-   },
-   {
-    "type": "delta",
-    "text": "puts them "
-   },
-   {
-    "type": "delta",
-    "text": "back to "
-   },
-   {
-    "type": "delta",
-    "text": "Placed."
-   },
-   {
-    "type": "done"
-   }
-  ],
-  [
-   {
-    "type": "status",
-    "label": "Reading the orders"
-   },
-   {
-    "type": "delta",
-    "text": "Undone. The "
-   },
-   {
-    "type": "delta",
-    "text": "3 orders "
-   },
-   {
-    "type": "delta",
-    "text": "are back "
-   },
-   {
-    "type": "delta",
-    "text": "to Placed, "
-   },
-   {
-    "type": "delta",
-    "text": "as they "
-   },
-   {
-    "type": "delta",
-    "text": "were."
-   },
-   {
-    "type": "done"
-   }
-  ]
+   "text": "11 are paid and low risk, so they can ship. 2 look like fraud, with scores over 70, so I’d cancel and refund them. I’d hold the other 4: ORD-1019862 has an $83,255 payment that failed, and 3 are medium risk, neither safe nor clearly fraud."
+  },
+  {
+   "to": "Yes, mark 11 orders fulfilled, then cancel 2 orders",
+   "steps": [
+    {
+     "label": "Reading the orders"
+    }
+   ],
+   "text": "Done. 11 orders are Shipped, and the 2 suspect ones are Cancelled with $8,135 refunded. The other 4 are still waiting, and ORD-1019862 needs a new payment first."
+  }
  ]
 }

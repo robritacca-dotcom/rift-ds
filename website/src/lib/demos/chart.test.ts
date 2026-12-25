@@ -71,6 +71,16 @@ describe("a chart drawn on the fly", () => {
     expect(spec.data).toEqual(asked.results.map(({ group, value }) => ({ label: group, s0: value })));
   });
 
+  it("never passes off one date's days as another's", () => {
+    const promised = { column: "promisedOn", operator: "between", value: ["2026-10-30", "2026-11-02"] } as never;
+    const promisedOnly = drawn({ measures: [count], group_by: "risk", filters: [promised] }).spec.subtitle;
+    expect(promisedOnly).toContain("Oct 30 to Nov 2, 2026");
+    expect(promisedOnly.match(/2026/g)).toHaveLength(1);
+    const placed = modelTable("orders").columns.find((column) => column.key === "placedOn")!.header;
+    expect(drawn({ measures: [count], group_by: "risk", filters: [october, promised] }).spec.subtitle).toContain(`· ${placed} Oct`);
+    expect(drawn({ measures: [count], group_by: "risk", filters: [october] }).spec.subtitle).toMatch(/^Orders · Oct/);
+  });
+
   it("keeps the page's rule: money leaves out cancelled orders and says so, unless the ask is about status", () => {
     const { spec, total } = drawn({ group_by: "category", filters: [october] });
     expect(spec.subtitle).toContain("Cancelled orders left out");

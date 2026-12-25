@@ -36,7 +36,7 @@ import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
-import type { ChartSpec } from "@/lib/demos/engine/chart";
+import { showRowsSays, type ChartSpec } from "@/lib/demos/engine/chart";
 import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
@@ -703,7 +703,7 @@ function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; 
           <CardAction
             iconLeft="table_view"
             label={`Show ${spec.rows.noun}`}
-            says={`Show me the ${spec.rows.noun} behind that chart`}
+            says={showRowsSays(spec.rows.noun)}
             press={async () => {
               /* The table is behind the chat: make room for what was asked to be shown. */
               changes.clear();

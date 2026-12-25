@@ -566,11 +566,13 @@ export function planChart(source: ChartSource, ask: ChartAsk): ChartPlan {
 
   /* What ran, in words: never the model's. */
   const dateColumn = dated ? key : source.columns.find((column) => column.type === "date")?.key;
-  if (!span && dateColumn) {
+  /* Narrowed by another date (promised, beside placed), the days these rows happen to span are left out, since they read as the ones asked for; days that were asked for say which date they are. */
+  const twoDates = filters.some((filter) => filter.column !== dateColumn && source.columns.some((column) => column.key === filter.column && column.type === "date"));
+  if (!span && dateColumn && (!twoDates || filters.some((filter) => filter.column === dateColumn))) {
     const dates = matched.map((row) => row.values[dateColumn]).filter(isDate).map((date) => date.slice(0, 10)).sort();
     if (dates.length) span = [dates[0], dates.at(-1)!];
   }
-  const period = span && periodWords(span);
+  const period = span && `${twoDates ? `${header(dateColumn!)} ` : ""}${periodWords(span)}`;
   const measured = measures.map(nameOf).map((name, index) => (index ? lower(name) : name)).join(" and ") + (ask.running ? ", running total" : "");
   const narrowed = filters.filter((filter) => filter.column !== dateColumn).map((filter) => filterWords(filter, header(filter.column), (value) => text(filter.column, value)));
   if (ask.search?.trim()) narrowed.push(`matching “${ask.search.trim()}”`);
@@ -603,11 +605,14 @@ const OPERATOR_WORDS: Partial<Record<DataTableFilter["operator"], string>> = { i
 function filterWords(filter: Filter, header: string, label: (value: unknown) => string): string {
   const word = OPERATOR_WORDS[filter.operator];
   const values = isValuelessOperator(filter.operator) ? [] : Array.isArray(filter.value) ? filter.value : [filter.value];
-  const said = filter.operator === "between" ? values.map(String).join(" to ") : values.length > 3 ? `${values.length} chosen` : values.map((value) => (typeof value === "number" ? value.toLocaleString(LOCALE) : label(value))).join(" or ");
+  const said = filter.operator === "between" ? (values.length === 2 && values.every(isDate) ? periodWords([String(values[0]).slice(0, 10), String(values[1]).slice(0, 10)]) : values.map(String).join(" to ")) : values.length > 3 ? `${values.length} chosen` : values.map((value) => (typeof value === "number" ? value.toLocaleString(LOCALE) : label(value))).join(" or ");
   return [header, word, said].filter(Boolean).join(" ");
 }
 
 /* ----------------------------------------------------- values, in words */
+
+/** What a press on a chart's way to its rows says, in the reader's words. The home page's recording has its reply saved under them. */
+export const showRowsSays = (noun: string) => `Show me the ${noun} behind that chart`;
 
 /** A value written in full, as a tooltip or a reply says it. */
 export function chartValue(value: number, format: ChartFormat, compact = false): string {

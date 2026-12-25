@@ -24,30 +24,30 @@ In order:
    - Adding a customer and planning something with them in one request stopped halfway about one time in eight. It is one change of two steps now.
 
    The full run is made once more before the ship, since the prompt changed after it.
-4. [ ] **The home page's recording: one simple story.** It is the live demo played by a script with saved replies (`website/src/components/HomeDemoFrame/`). The owner's storyboard:
-   1. On the home page, ask a question about something there; the chat goes full screen.
-   2. Go to a domain page (Orders, say), tick some rows and tell Rift AI to do something to them.
-   3. Press Allow once, see the confirmation, and see the page change.
-   4. Back to home, and loop. No Undo.
-
-   Today it makes no sense because its replies are one step out of place: a card's press now sends a message and gets a reply of its own, so "Show orders" uses up the answer meant for "Fulfil these". Rift AI asks to fulfil three orders before any is ticked, says they are Shipped while the rows say Placed, then says "Undone" while they say Shipped. Match each reply to the message it answers, never to its place in a list, and have a test fail when what is said and what the table shows disagree. Then watch a full loop, in light and dark.
-5. [ ] **One set of install and AI docs: correct, short, and said once.** Before the live check, so the consumer loop follows pages that are true.
+4. [ ] **One set of install and AI docs: correct, short, and said once.** Before the live check, so the consumer loop follows pages that are true.
    - **Prove every way in.** Each command and snippet on Get started, AI actions, Add AI chat, the README, `AGENTS.md` and the demo's own Get started is run as written, in a fresh project against the package built from this branch: the three install tabs, single components by shadcn, `init` and its `app`, `app --ai`, `feature`, `chat`, `chat --actions`, `block` and `mcp`, and the skills. What it says it writes is what it writes, and the app builds and runs with no key.
    - **One home for agents.** AI actions and Add AI chat become one Agents page, which Get started links to in a line. It opens with one choice (a chat alone, or an app whose records the chat and outside agents can change), then covers the assistant, its actions and permissions, outside agents over MCP, and going live. The old addresses redirect to their part of it.
    - **What is said twice today:** the levels to take (a table on AI actions, "three ways" and Packages on Add AI chat, two more entries on Get started); permissions and the Permissions and Activity pages; confirming a change, taught once by hand and once through the framework; and connecting over MCP. Reference detail for the chat (its parts, hooks and stream) moves to the AI chat component page.
    - **Settle one overlap in the package:** `init chat --actions` and `init app --ai` both scaffold a chat that proposes changes. The page recommends one; the other stays working, since the published commands only grow.
    - **Two kinds of agent, kept apart in words:** the coding agent that builds with Rift stays on Get started; the agents inside or connected to the reader's own app are the Agents page.
-6. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
-7. [ ] **A consumer loop.** After the live check, so it is built on everything fixed by then: what is live goes out in an npm release first. A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
+5. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
+6. [ ] **A consumer loop.** After the live check, so it is built on everything fixed by then: what is live goes out in an npm release first. A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
    - add to its UI the way a consumer would: a table, an action, a control, a page;
    - test, with nothing wired by hand, that Rift AI and an agent over MCP both pick each one up: actions (preview, apply, undo), context (the page, what is ticked and open), MCP reads and changes, permissions (Blocked, Ask first, Always allow, each agent on its own) and the activity log;
    - check first that a confirmed change is told as news, in an app made by `init app --ai` and in a chat made by `init chat --actions`: neither marks a press on the message yet, as the demo now does;
    - log every gap, fix it in the library, never in the app, and run the round again.
 
    Done when a round finds no gap.
+7. [ ] **The home page's recording: one simple story.** It is the live demo played by a script with saved replies (`website/src/components/HomeDemoFrame/`). The owner's storyboard:
+   1. On the home page, ask a question about something there; the chat goes full screen.
+   2. Go to a domain page (Orders, say), tick some rows and tell Rift AI to do something to them.
+   3. Press Allow once, see the confirmation, and see the page change.
+   4. Back to home, and loop. No Undo.
+
+   Today it makes no sense because its replies are one step out of place: a card's press now sends a message and gets a reply of its own, so "Show orders" uses up the answer meant for "Fulfil these". Rift AI asks to fulfil three orders before any is ticked, says they are Shipped while the rows say Placed, then says "Undone" while they say Shipped. Match each reply to the message it answers, never to its place in a list, and have a test fail when what is said and what the table shows disagree. Then watch a full loop, in light and dark.
 8. [ ] **The film and the post:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
 
-**Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 6 or 7 finds one is needed.
+**Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 5 or 6 finds one is needed.
 
 ## Settled by the owner, and still in force
 

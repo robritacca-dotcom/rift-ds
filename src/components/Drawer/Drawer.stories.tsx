@@ -379,7 +379,12 @@ export const DockedFoldsTheRail: Story = {
     const canvas = within(canvasElement);
     const shell = canvasElement.querySelector<HTMLElement>('.ds-app-layout')!;
     const rail = (expanded: boolean) => waitFor(() => expect(shell.classList.contains('ds-app-layout--expanded')).toBe(expanded));
-    const close = async () => userEvent.click(within(await canvas.findByRole('dialog')).getByRole('button', { name: /close/i }));
+    /* Closed once the seat has given its room back: a panel opened again within the same frame was never closed to the shell. */
+    const close = async () => {
+      await userEvent.click(within(await canvas.findByRole('dialog')).getByRole('button', { name: /close/i }));
+      await waitFor(() => expect(canvasElement.querySelector<HTMLElement>('.ds-app-layout__seat')!.offsetWidth).toBe(0));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    };
     await rail(true);
     await userEvent.click(canvas.getByRole('button', { name: 'Open signs' }));
     await rail(false);

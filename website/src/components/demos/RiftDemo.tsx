@@ -89,7 +89,8 @@ import { HomeAssistant } from "./HomeAssistant";
 import { useRecordMentions } from "./recordMentions";
 import { mentionsFrom } from "@/lib/demos/record-search";
 import { ActivityPanel, useUnreadActivity } from "./ActivityPanel";
-import { RiftActivityProvider, useRiftActivity } from "./riftActivity";
+import { ActivityLinesContext, RiftActivityProvider, useRiftActivity } from "./riftActivity";
+import type { ActivityLine } from "@/lib/demos/activity-context";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
@@ -386,12 +387,18 @@ function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) 
   useHeldRecords(events as readonly RecordEvent[], undo);
   const { beside } = useDemo();
   const pathname = usePathname();
+  /* The Activity list's lines, written by the list below, which reads the chat this feeds. */
+  const activityLines = React.useRef<() => ActivityLine[]>(() => []);
   /* The panel's record, or the one whose own page this is: "this order" means it. */
   const context = useCallback((said: readonly string[]) => {
     const record = beside ?? riftRecordAt(pathname);
-    return { settings: { assistant: settingsFrom(permissions()) }, record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id }, mentions: mentionsFrom(said, getEdits()) };
+    return { settings: { assistant: settingsFrom(permissions()) }, record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id }, mentions: mentionsFrom(said, getEdits()), activity: activityLines.current() };
   }, [permissions, beside, pathname, getEdits]);
-  return <MerchantChatProvider {...props} context={context} />;
+  return (
+    <ActivityLinesContext.Provider value={activityLines}>
+      <MerchantChatProvider {...props} context={context} />
+    </ActivityLinesContext.Provider>
+  );
 }
 
 /** The demo's one list of what waits for the reader and what is over (riftActivity.tsx), under the chat it links to. */
@@ -768,12 +775,12 @@ const starterPool = (page: DemoPage) => ({ pool: page.chatStarters.map((label) =
 
 /** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
-  /* Unfocused, the composer's note names the page in front, not the template's one page. */
-  const { page } = placeOf(usePathname());
+  /* Unfocused, the composer's note names the page in front, a report by its own name. */
+  const { page, report, trail } = useRiftPlace();
   /* The welcome's questions are the page's own pool, drawn per page. */
   const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
+  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
   useToastsClearOfPanel();
   /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();

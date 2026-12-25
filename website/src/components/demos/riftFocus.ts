@@ -23,7 +23,7 @@ export function riftFocus(focus: ReaderFocus): ChatFocus | null {
   }
   if (focus.kind === "record") {
     const page = RIFT_RECORD_PAGES.find((id) => RIFT_RECORD_KINDS[id].noun === focus.recordKind);
-    return page ? { kind: "record", page, id: focus.id, name: focus.label } : null;
+    return page ? { kind: "record", page, id: focus.id, name: focus.label } : ordersFocus(focus);
   }
   const base = ordersFocus(focus);
   if (base?.kind !== "text") return base;

@@ -25,6 +25,7 @@ import { pageFigure, salesDates, sectionOfFigure, statsPeriod } from "@/lib/demo
 import { inMoneyYear, moneyBehind, spendingByCategory, spendingByMonth, type Movement } from "@/lib/demos/rift-money";
 import { STUDIO_TABLES, STUDIO_TABLE_IDS } from "@/lib/demos/studio/tables";
 import { STUDIO_ACTION_IDS } from "@/lib/demos/studio/actions";
+import { sanitiseActivity } from "@/lib/demos/activity-context";
 import { RIFT_RECORD_KINDS, RIFT_RECORD_PAGES, riftRecordId, riftRecordName, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { STUDIO_RECORD_KINDS, studioPageOf } from "@/lib/demos/studio/kinds";
 
@@ -454,6 +455,10 @@ export function sanitiseTableContext(value: unknown): string | null {
     pressed: sanitisePressed(view.pressed),
     /* The record the reader has open (an order, an invoice, a client), so "this invoice" has a referent; null elsewhere. */
     record: sanitiseRecord(view.record, demo?.id),
+    /* What a panel beside the page shows when it is no record, by its title; null when none is open. */
+    openItem: typeof view.openItem === "string" && view.openItem.trim() ? view.openItem.replace(/\s+/g, " ").trim().slice(0, 160) : null,
+    /* The Activity list as the reader sees it (lib/demos/activity-context.ts); null from a page without one. */
+    activity: demo?.id === "rift" ? sanitiseActivity(view.activity) : null,
     /* The rows the reader ticked on a studio table, so "these" has a referent; null elsewhere. */
     ticked: sanitiseTicked(view.ticked, demo?.id),
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them (the template). */

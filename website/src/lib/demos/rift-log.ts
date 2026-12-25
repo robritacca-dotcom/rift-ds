@@ -82,16 +82,26 @@ export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
  * says, or cut across what was done since.
  */
 export function undoableChanges(events: readonly ChangeEvent[], now: number): ReadonlySet<string> {
+  return new Set([...undoStates(events, now)].flatMap(([line, { undo }]) => (undo === "yes" ? [line] : [])));
+}
+
+/** Every change that stands, by the id its line has: whether an Undo still makes sense, and the later changes in its way when it does not. */
+export function undoStates(events: readonly ChangeEvent[], now: number): ReadonlyMap<string, { undo: "yes" | "too-old" | "changed-since"; after: string[] }> {
   const undone = new Set(events.flatMap((event) => (event.kind === "undo" ? [event.change] : [])));
-  const open = new Map<string, boolean>();
-  const touchedSince = new Map<string, string>();
+  const lines = new Map<string, { at: number; after: Set<string> }>();
+  const touchedSince = new Map<string, string[]>();
   for (const event of [...events].reverse()) {
     if (event.kind !== "change") continue;
     const line = event.group ?? event.id;
     if (undone.has(event.id) || undone.has(line)) continue;
-    const overtaken = event.ids.some((id) => touchedSince.has(id) && touchedSince.get(id) !== line);
-    open.set(line, (open.get(line) ?? true) && !overtaken && now - event.at < UNDO_WINDOW_MS);
-    for (const id of event.ids) if (!touchedSince.has(id)) touchedSince.set(id, line);
+    const held = lines.get(line) ?? { at: event.at, after: new Set<string>() };
+    held.at = Math.min(held.at, event.at);
+    for (const id of event.ids) {
+      const since = touchedSince.get(id) ?? [];
+      for (const later of since) if (later !== line) held.after.add(later);
+      if (!since.includes(line)) touchedSince.set(id, [...since, line]);
+    }
+    lines.set(line, held);
   }
-  return new Set([...open].flatMap(([line, can]) => (can ? [line] : [])));
+  return new Map([...lines].map(([line, { at, after }]) => [line, { undo: now - at >= UNDO_WINDOW_MS ? "too-old" : after.size ? "changed-since" : "yes", after: [...after] }]));
 }

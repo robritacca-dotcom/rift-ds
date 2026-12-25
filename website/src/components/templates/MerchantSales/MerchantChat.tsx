@@ -847,11 +847,13 @@ function ChatWithToasts({ bridge, tables, storeCode, assistant, demo, pageTitle,
            assistant is and the page) always, so a page without a table (the Rift demo's Dashboard) still has it. */
         const view = bridge.current?.view;
         const focus = getFocus();
+        /* What else a panel beside the page shows, by its title. */
+        const openItem = [focus, ...getAlso()].find((entry) => entry?.kind === "item");
         const also = getAlso().map(focusForRequest).filter((entry) => entry !== undefined);
         const host = context?.(said);
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...host, ...(record ? { record } : {}) });
+        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, assistant, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...(openItem?.kind === "item" ? { openItem: openItem.name } : {}), ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {

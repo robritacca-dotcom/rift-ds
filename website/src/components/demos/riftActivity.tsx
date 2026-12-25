@@ -35,7 +35,8 @@ import { ToActivityContext } from "@/components/templates/MerchantSales/toActivi
 import { demoById } from "@/data/demos";
 import type { AgentAsk } from "@/lib/demos/client";
 import { riftHistory } from "@/lib/demos/rift-history";
-import { riftLog, undoableChanges } from "@/lib/demos/rift-log";
+import { MAX_ACTIVITY, type ActivityLine, type ActivityState } from "@/lib/demos/activity-context";
+import { riftLog, undoStates } from "@/lib/demos/rift-log";
 import { RIFT_ACTIONS, permissionsFor, whichRecords, type RiftActionId } from "@/lib/order-actions";
 import type { ActivityLogEntry, ActivityLogTab } from "../../../../src/cli/templates/blocks/components/blocks/ActivityLog";
 import { askWords, type AskReadout, type DemoStoreHandle } from "./agent";
@@ -78,6 +79,9 @@ const asRequest = (yes: string) => {
 /** Who made it, for whom: the second line, everywhere. */
 const forWhom = (client: string | undefined, person: string) => `${client ?? "Your agent"}, for ${person === "You" ? "you" : person}`;
 export const whoOf = (item: Pick<ActivityLogEntry, "source" | "client" | "person">) => (item.source === "page" ? "You, on the page" : forWhom(item.client, item.person));
+
+/** Where the list leaves its lines for the chat's requests, which are built above it. */
+export const ActivityLinesContext = createContext<React.RefObject<() => ActivityLine[]> | null>(null);
 
 function useRiftActivityState(demo: DemoStoreHandle, readout: AskReadout, openPage: (path: string) => boolean | void, closeRecord: () => void) {
   const { events, getEvents, valuesOf, cards, undoChange } = useOrderEdits();
@@ -177,7 +181,8 @@ function useRiftActivityState(demo: DemoStoreHandle, readout: AskReadout, openPa
         .map((entry) => ({ ...entry, /* Named for how many, with what each did under it: its facts told the steps by name alone. */ ...(entry.steps ? { title: madeTitle(entry.steps.length), facts: entry.facts?.slice(entry.steps.length) } : {}), categories: [entry.category], ids: [...new Set(events.flatMap((event) => (event.kind === "change" && (event.group ?? event.id) === entry.id ? event.ids : [])))] })),
     [events],
   );
-  const undoable = useMemo(() => undoableChanges(events, now), [events, now]);
+  const undoStateOf = useMemo(() => undoStates(events, now), [events, now]);
+  const undoable = useMemo<ReadonlySet<string>>(() => new Set([...undoStateOf].flatMap(([line, { undo }]) => (undo === "yes" ? [line] : []))), [undoStateOf]);
   const madeIds = new Set(made.map((item) => item.id));
   const closed = [...made, ...declined, ...answers.filter((item) => !over.has(item.id)), ...ended].sort((a, b) => b.at.localeCompare(a.at));
   /* A record's ids are kept beside the seeded year's lines, for their Show. */
@@ -197,6 +202,34 @@ function useRiftActivityState(demo: DemoStoreHandle, readout: AskReadout, openPa
     return change?.kind === "change" ? (change.group ?? change.id) : id;
   };
   const shownId = openId && became(openId);
+
+  /* The list as Rift AI reads it with each message: what waits, then the latest of the rest, and the line that is open wherever it sits. */
+  const stateOf = (item: RiftActivityItem): ActivityState => (item.waiting ? "waiting" : item.outcome === EXPIRED ? "expired" : item.outcome === "Not allowed" ? "not-allowed" : item.outcome ? "allowed" : item.undone ? "undone" : "stands");
+  const lineFor = (item: RiftActivityItem): ActivityLine => {
+    const standing = undoStateOf.get(item.id);
+    return {
+      id: item.id,
+      title: item.title,
+      ...(item.steps ? { steps: item.steps.map((step) => step.title) } : {}),
+      who: item.source === "page" ? "the reader, on the page" : item.source === "assistant" ? ASSISTANT : (item.client ?? "an agent"),
+      minutesAgo: (Date.now() - Date.parse(item.at)) / 60_000,
+      state: stateOf(item),
+      ids: item.ids,
+      /* One from before the visit is settled. */
+      undo: standing?.undo ?? "too-old",
+      ...(standing?.after.length ? { after: standing.after } : {}),
+      ...(item.id === shownId ? { open: true } : {}),
+    };
+  };
+  const linesRef = useContext(ActivityLinesContext);
+  useEffect(() => {
+    if (!linesRef) return;
+    linesRef.current = () => {
+      const listed = [...waiting, ...closed].slice(0, MAX_ACTIVITY);
+      const open = shownId && !listed.some((item) => item.id === shownId) ? find(shownId) : undefined;
+      return [...listed, ...(open ? [open] : [])].map(lineFor);
+    };
+  });
 
   /* ----------------------------------------------------------- the two ways */
 

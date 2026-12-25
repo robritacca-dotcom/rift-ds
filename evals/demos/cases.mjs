@@ -22,6 +22,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { activityCases } from './activity-cases.mjs';
 import { recordCases } from './record-cases.mjs';
 
 const CHAT = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
@@ -307,5 +308,6 @@ export default async function cases() {
     tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
   tests.push(...recordCases({ opening, screens: SCREENS }));
+  tests.push(...activityCases({ opening, screens: SCREENS }));
   return tests;
 }

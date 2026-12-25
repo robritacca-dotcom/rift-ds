@@ -28466,6 +28466,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "reserveSpace",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps room at the end of the page for the floating button, so nothing is\nleft under it once the page is scrolled to its end. Inside an AppLayout, or\nafter one, the layout keeps the room at the foot of its own content;\nanywhere else the launcher takes it where it is mounted, after the page.\nThere is none while the button is not showing. Defaults to false, for a\nhost that makes its own room or hides the button itself.",
+            "defaultValue": "false"
+          },
+          {
             "name": "panelId",
             "type": "string",
             "required": false,

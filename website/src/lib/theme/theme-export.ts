@@ -689,7 +689,7 @@ export { FONT_HOOKS };
     carrying a line this matches). */
 export const PICK_THEME_STEP = /^1\. \*\*Pick a shipped theme\.\*\*.*$/m;
 /** The Set up step that asks the person which shipped theme to wear. */
-export const ASK_THEME_STEP = /^(\d+)\. \*\*The theme\.\*\* Ask the person once which shipped theme.*$/m;
+export const ASK_THEME_STEP = /^### (\d+)\. The theme\n\nAsk the person once which shipped theme.*$/m;
 
 /** Every step of the starter that has the reader choose a shipped theme,
     each with what a themed file says in its place. A project holding a
@@ -710,7 +710,7 @@ export const THEME_CHOICE_STEPS: ReadonlyArray<{
   {
     pattern: ASK_THEME_STEP,
     rewrite: (name, number) =>
-      `${number}. **The theme.** This project's theme is ${name}, in its section below, so do not ask the person to pick a shipped one: import no preset stylesheet, set no \`data-brand\`, and apply it as that section says.`,
+      `### ${number}. The theme\n\nThis project's theme is ${name}, in its section below, so do not ask the person to pick a shipped one: import no preset stylesheet, set no \`data-brand\`, and apply it as that section says.`,
   },
 ];
 

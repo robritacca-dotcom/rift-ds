@@ -80,12 +80,19 @@ const INSTALL_SNIPPET = `npm install rift-ds`;
    held to them by scripts/validate-chat-widget.mjs, so the page and the
    terminal never show two layouts. */
 const LAYOUT_SNIPPET = `// app/layout.tsx
+import type { Metadata } from 'next';
 import 'rift-ds/tokens/tokens.css';
 import 'rift-ds/tokens/base.css';
 import '../components/rift/font.css';
 import { riftFont } from '../components/rift/font';
 import { ColorModeScript } from '../components/rift/ColorModeScript';
 import { RiftRoot } from '../components/rift/RiftRoot';
+
+/* Your app's name and what it is for: the browser tab, search results and shared links show them. */
+export const metadata: Metadata = {
+  title: 'Your app',
+  description: 'What it is for, in one sentence.',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -594,13 +601,15 @@ export default function GetStartedPage() {
               </p>
               <CodeBlock code={QUICK_START_SNIPPET} language="bash" showCopy onCopied={countInstall("quick-start")} />
               <p className={styles.sectionNote}>
-                Then make <code>app/layout.tsx</code> this, keep your metadata, and drop the{" "}
+                Then make <code>app/layout.tsx</code> this, with your own title and description, and drop the{" "}
                 <code>globals.css</code> import <code>create-next-app</code> added.
               </p>
               <CodeBlock code={LAYOUT_SNIPPET} language="tsx" showCopy />
               <p className={styles.sectionNote}>
-                Your first page is at <code>/dashboard</code>. Neither <code>init</code>{" "}
-                command overwrites a file. <Link href="/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
+                Your first page is at <code>/dashboard</code>, and at <code>/</code> in place of the
+                page <code>create-next-app</code> left there. Neither <code>init</code>{" "}
+                command overwrites a file you wrote. For an app with an assistant, take{" "}
+                <a href="#agents" className={styles.inlineLink}>the other start</a> instead of this one. <Link href="/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
                 lists the other starting pages.
               </p>
             </div>
@@ -854,8 +863,8 @@ export default function GetStartedPage() {
             <div id="agents" className={styles.subsection}>
               <h3 className={styles.subheading}>Agents in your app</h3>
               <p className={styles.sectionNote}>
-                Two commands write an app with an assistant, permissions, an activity log and MCP
-                for outside agents. It runs with no key.{" "}
+                These write an app with an assistant, permissions, an activity log and MCP for
+                outside agents, in place of the Next.js start above. It runs with no key.{" "}
                 <Link href="/docs/agents" className={styles.inlineLink}>Agents</Link> is the guide,
                 and covers a chat on its own too.
               </p>

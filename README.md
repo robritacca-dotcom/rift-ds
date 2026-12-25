@@ -35,7 +35,7 @@ npx rift-ds init app
 npx rift-ds init block dashboard
 ```
 
-`init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, then prints your root layout: make `app/layout.tsx` that, and drop the `globals.css` import `create-next-app` added. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). Neither overwrites a file, and the files are yours to change.
+`init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, then prints your root layout: make `app/layout.tsx` that, with your own title and description, and drop the `globals.css` import `create-next-app` added. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). It opens at `/` too, in place of the page `create-next-app` left there. Neither overwrites a file you wrote, and the files are yours to change. For an app with an assistant, use [that start](#an-app-with-an-assistant) instead: it has a frame of its own.
 
 In any other React app, import the token stylesheet and the base sheet once, then use components:
 
@@ -76,11 +76,13 @@ Swap the scripted transport for `createFetchTransport('/api/chat')` and the pane
 Say what a feature holds and what can be done to it, and the rest comes with it: its page, the chat's context and actions, an MCP endpoint for outside agents, a permission for each action, and a log of every change with its undo.
 
 ```bash
+npm install rift-ds
 npx rift-ds init app --ai
+npm install react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
 npx rift-ds init feature orders
 ```
 
-Both run with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
+The app opens at `/`, and takes the place of `init app` and `init block`. It runs with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
 
 ## Set up your agent
 

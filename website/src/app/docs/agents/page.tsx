@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
+import { AI_APP_SNIPPET } from "@/lib/install-snippets";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { Table } from "rift-ds/components/Table/Table";
@@ -29,9 +30,6 @@ const WAYS = [
   { id: "backend", want: "The chat panel over a backend you have", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#backend", section: "Your own backend" },
   { id: "headless", want: "The chat engine under your own UI", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#headless", section: "Your own UI" },
 ];
-
-const START_SNIPPET = `npx ${PACKAGE_NAME} init app --ai
-npx ${PACKAGE_NAME} init feature orders`;
 
 
 const FEATURE_SNIPPET = `import { defineEntity, defineFeature } from '${PACKAGE_NAME}/app';
@@ -117,7 +115,7 @@ const PROMISES = [
 
 const PERMISSIONS = [
   { id: "blocked", setting: "Blocked", what: "Never. The assistant says so and links to your Permissions page, the only place it can be allowed. An agent is refused, with nothing shown to you." },
-  { id: "ask", setting: "Ask first", what: "Each change waits on a card until the person allows it, once or always. An agent waits while your page shows the change." },
+  { id: "ask", setting: "Ask first", what: "Each change waits on a card until the person allows it, once or always. An agent waits while your page shows the change, and your yes makes it even if the agent has stopped waiting." },
   { id: "always", setting: "Always allow", what: "The change is made at once, and its card says what changed." },
 ];
 
@@ -457,11 +455,13 @@ export default function AgentsPage() {
       <section id="app" className={`${s.section} animate-in animate-delay-3`}>
         <SectionTitle title="An app with an assistant" />
         <p className={s.sectionNote}>
-          In a Next.js app router project, the first command writes a working app and the second adds
-          a feature to it. The first ends by printing the root layout to use and the peers to
-          install. Both run with no key and no database, on sample records and a scripted chat.
+          In a Next.js app router project, these write a working app, install what its chat needs and
+          add a feature to it. <code>init app --ai</code> ends by printing the root layout to use. The
+          app opens at <code>/</code> and runs with no key and no database, on sample records and a
+          scripted chat. It has a frame of its own, so it takes the place of{" "}
+          <code>init app</code> and <code>init block</code>.
         </p>
-        <CodeBlock code={START_SNIPPET} language="bash" showCopy />
+        <CodeBlock code={AI_APP_SNIPPET} language="bash" showCopy />
 
         <h3 className={s.propsHeading}>Write a feature</h3>
         <p className={s.sectionNote}>

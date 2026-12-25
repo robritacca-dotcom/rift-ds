@@ -412,23 +412,26 @@ export function RiftActivityProvider({ demo, readout, openPage, closeRecord, chi
   );
 }
 
-/** An item's buttons, the same in the bell and on the Activity page: Review while it waits, then the ways to it, and Undo while that still makes sense. */
+/** An item's buttons, the same in the bell and on the Activity page: Review while it waits, then the ways to it, and Undo while that still makes sense. On its own panel they are the footer, sized and placed as every record's. */
 export function ActivityActions({ item, here = false, onShow }: { item: RiftActivityItem; /** On its own panel on the Activity page. */ here?: boolean; /** Takes the reader to the records it touched. */ onShow: (ids: string[]) => void }) {
   const activity = useRiftActivity();
+  const density = useTemplateDensity();
+  const size = here ? density : "compact";
   if (item.waiting) return here ? <RequestAnswers id={item.id} /> : <Button /* reach: control activity.open */ /* density: compact by design, an action on an activity row */ variant="primary" tone="neutral" size="compact" iconLeft="front_hand" label="Review" onClick={() => activity.review(item.id)} />;
   const mine = item.source === "page";
   return (
-    <Stack direction="row" gap="200" wrap>
-      {here || mine ? null : <Button /* reach: control activity.open */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" iconLeft="history" label="Activity" onClick={() => activity.openActivity(item.id)} />}
-      <Button /* reach: control chat.open */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" iconLeft="chat_bubble" label="Chat" onClick={() => activity.discuss(item)} />
-      {(here || mine) && item.ids.length ? <Button /* reach: tool set_table */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" iconLeft="visibility" label="Show" onClick={() => onShow(item.ids)} /> : null}
-      {activity.undoable.has(item.id) ? <Button /* reach: tool undo_change */ /* density: compact by design, an action on an activity row */ variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoWords(item)} onClick={() => activity.undo(item)} /> : null}
+    <Stack direction="row" gap="200" justify={here ? "end" : "start"} wrap>
+      {here || mine ? null : <Button /* reach: control activity.open */ variant="secondary" tone="neutral" size={size} iconLeft="history" label="Activity" onClick={() => activity.openActivity(item.id)} />}
+      <Button /* reach: control chat.open */ variant="secondary" tone="neutral" size={size} iconLeft="chat_bubble" label="Chat" onClick={() => activity.discuss(item)} />
+      {(here || mine) && item.ids.length ? <Button /* reach: tool set_table */ variant="secondary" tone="neutral" size={size} iconLeft="visibility" label="Show" onClick={() => onShow(item.ids)} /> : null}
+      {activity.undoable.has(item.id) ? <Button /* reach: tool undo_change */ variant="secondary" tone="neutral" size={size} iconLeft="undo" label={undoWords(item)} onClick={() => activity.undo(item)} /> : null}
     </Stack>
   );
 }
 
-/** A request's three answers under its facts: the words of its card in the chat, without the card, since the panel's list already says what it would do. */
+/** A request's three answers in its panel's footer: the words of its card in the chat, without the card, since the panel's list already says what it would do. */
 function Answers({ detail, tone, confirmLabel = "Allow once", alwaysAllowLabel = "Always allow", dismissLabel = "Don't allow", onConfirm, onAlwaysAllow, onDismiss }: ActionCardProps) {
+  const size = useTemplateDensity();
   return (
     <Stack gap="300">
       {detail ? (
@@ -436,10 +439,10 @@ function Answers({ detail, tone, confirmLabel = "Allow once", alwaysAllowLabel =
           {detail}
         </Text>
       ) : null}
-      <Stack direction="row" gap="200" wrap>
-        <Button /* person only: an agent never answers for the person it is asking */ /* density: compact by design, as on the request's card */ variant="primary" tone={tone === "destructive" ? "destructive" : "default"} size="compact" label={confirmLabel} onClick={onConfirm} />
-        {onAlwaysAllow ? <Button /* person only: an agent never answers for the person it is asking */ /* density: compact by design, as on the request's card */ variant="secondary" size="compact" label={alwaysAllowLabel} onClick={onAlwaysAllow} /> : null}
-        <Button /* person only: an agent never answers for the person it is asking */ /* density: compact by design, as on the request's card */ variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />
+      <Stack direction="row" gap="200" justify="end" wrap>
+        <Button /* person only: an agent never answers for the person it is asking */ variant="primary" tone={tone === "destructive" ? "destructive" : "default"} size={size} label={confirmLabel} onClick={onConfirm} />
+        {onAlwaysAllow ? <Button /* person only: an agent never answers for the person it is asking */ variant="secondary" size={size} label={alwaysAllowLabel} onClick={onAlwaysAllow} /> : null}
+        <Button /* person only: an agent never answers for the person it is asking */ variant="secondary" tone="neutral" size={size} label={dismissLabel} onClick={onDismiss} />
       </Stack>
     </Stack>
   );

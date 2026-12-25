@@ -15,7 +15,7 @@
  * With `needsYou` the log is three tabs: All, Needs you, the requests that wait
  * for the person (`waiting` entries), and Closed, everything that is over: made,
  * undone or not allowed (`outcome`). A line's panel is its facts in one list with
- * its buttons under them (`actionsOf`, which a waiting row carries too): what a
+ * its buttons in the panel's footer (`actionsOf`, which a waiting row carries too): what a
  * request would do is its `facts`, said once. `panelOf` adds anything the panel
  * has to say before the list. Changes chained together are one line with its
  * `steps` numbered under it, and undone as one.
@@ -113,7 +113,7 @@ export interface ActivityLogProps {
   onTabChange?: (tab: ActivityLogTab) => void;
   /** What a line's panel says before its facts, when there is something to say. */
   panelOf?: (entry: ActivityLogEntry) => ReactNode;
-  /** A line's buttons: on a waiting row, and under the facts of any line's panel, where a request is answered. */
+  /** A line's buttons: on a waiting row, and in the footer of any line's panel, where a request is answered. */
   actionsOf?: (entry: ActivityLogEntry, where: 'row' | 'panel') => ReactNode;
   /** The id of the line that is open, for a page that owns it, such as one with another panel to close first. Without it the log keeps its own. */
   openId?: string | null;
@@ -232,12 +232,11 @@ export function ActivityLog({ entries: all, today, people = [], categories = [],
   const opening = shown ? panelOf?.(shown) : null;
   const buttons = shown ? actionsOf?.(shown, 'panel') : null;
   const facts =
-    opening || buttons || chain ? (
+    opening || chain ? (
       <Stack gap="500">
         {opening}
         {chain}
         {list}
-        {buttons}
       </Stack>
     ) : (
       list
@@ -350,7 +349,7 @@ export function ActivityLog({ entries: all, today, people = [], categories = [],
         <EmptyState icon="history" title="No activity yet" description={`Changes you, ${assistantName === 'Assistant' ? 'the assistant' : assistantName} or an agent make show here as they happen.`} size={size} />
       )}
       {narrow ? (
-        <Dialog open={Boolean(open)} onOpenChange={(next) => !next && setOpenId(null)} size="sm" title={shown?.title ?? ''}>
+        <Dialog open={Boolean(open)} onOpenChange={(next) => !next && setOpenId(null)} size="sm" title={shown?.title ?? ''} footer={buttons}>
           {facts}
         </Dialog>
       ) : (
@@ -363,6 +362,7 @@ export function ActivityLog({ entries: all, today, people = [], categories = [],
             closeLabel="Close panel"
             breadcrumb={shown ? [{ label: 'Activity', href: '#' }, { label: !needsYou ? fullTime(shown) : shown.waiting ? 'Needs you' : 'Closed' }] : undefined}
             linkComponent={BackToLog}
+            footer={buttons}
           >
             {facts}
           </Drawer>

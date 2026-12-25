@@ -85,9 +85,11 @@ it('asks the model again when the questions it wrote out are not ones the app ta
   expect(events.some((event) => event.type === 'question')).toBe(false);
 });
 
-it('never shows a tool call the model wrote out as text, and has it made properly', async () => {
-  /* As one arrived on 2026-12-25, cut across the deltas. */
-  const written = ['Adding it now.', '\n\nfind_', 'records\n<para', 'meter name="table">customers</parameter>\n</invoke>'];
+/* As two arrived on 2026-12-25, cut across the deltas. */
+it.each([
+  ['its markup', ['Adding it now.', '\n\nfind_', 'records\n<para', 'meter name="table">customers</parameter>\n</invoke>']],
+  ['an event', ['Adding it now.', '\n\neve', 'nt: find_rec', 'ords\n\n']],
+])('never shows a tool call the model wrote out as text (%s), and has it made properly', async (_shape, written) => {
   const passes = [written, ['It is added.']];
   const heard: Anthropic.Messages.MessageParam[][] = [];
   const stream = ({ messages }: { messages: Anthropic.Messages.MessageParam[] }) => {

@@ -113,8 +113,8 @@ export const ASK_USER_TOOL_NAME = 'ask_user';
 
 /* A small model now and then writes its call out as text. The reader never sees it: the text is held from here on, and a set of questions in it is asked. */
 const WRITTEN_QUESTIONS = `${ASK_USER_TOOL_NAME}({"`;
-/* The same for any other tool, whose call comes out as the markup it is made of, or as the tool's name on a line over it. */
-const writtenCalls = (tools: readonly string[], asks: boolean): string[] => [...(asks ? [WRITTEN_QUESTIONS] : []), ...(tools.length ? ['<invoke name="', '<parameter name="'] : []), ...tools.map((name) => `${name}\n<`)];
+/* The same for any other tool, whose call comes out as the markup it is made of, or as the tool's name on a line over it or after "event:". */
+const writtenCalls = (tools: readonly string[], asks: boolean): string[] => [...(asks ? [WRITTEN_QUESTIONS] : []), ...(tools.length ? ['<invoke name="', '<parameter name="'] : []), ...tools.flatMap((name) => [`${name}\n<`, `event: ${name}`])];
 /* Where such a call starts in the text so far, or where the end of the text could be the start of one; the text's length when neither. */
 const callStart = (text: string, calls: readonly string[]): number =>
   Math.min(

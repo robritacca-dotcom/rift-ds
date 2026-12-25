@@ -142,7 +142,9 @@ export default function AiActionsPage() {
         <SectionTitle title="Write a feature" />
         <p className={s.sectionNote}>
           A feature is one file: its records, and the actions on them. An action says what it needs
-          and what it writes. Anything a person leaves out of an edit stays as it was.
+          and what it writes. Anything a person leaves out of an edit stays as it was. An input that picks from a list
+          can take an answer of the person&apos;s own too (<code>other</code> on a{" "}
+          <code>choice</code>), for a list that is only where people start.
         </p>
         <CodeBlock code={FEATURE_SNIPPET} language="ts" showCopy />
         <p className={s.sectionNote}>The app is the list of them:</p>

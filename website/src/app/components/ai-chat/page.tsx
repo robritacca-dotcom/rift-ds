@@ -644,7 +644,11 @@ export default function AiChatPage() {
           asked a step at a time. The answer is sent as the next message, plain text for the
           model, and the card stays as the record of the choice. A set of more than one question
           holds the composer under <code>questionsPlaceholder</code> until it is answered or
-          skipped. On the server, <code>askUser</code> gives the model the tool it asks through;
+          skipped. A question can be skippable, start on a usual answer marked as suggested, or take
+          a typed one. On the server, <code>askUser</code> gives the model the tool it asks
+          through, and its <code>check</code> turns down a question your app would not take the
+          answers to. A tool that needs answers first returns <code>questions</code>, and the
+          reply ends on exactly those;
           a script attaches a <code>question</code> to a reply, with the replies its answers
           lead to.
         </p>

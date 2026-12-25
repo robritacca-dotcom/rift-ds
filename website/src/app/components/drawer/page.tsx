@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { trailCrumbs, useTrail } from "rift-ds/behaviors/useTrail";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
+import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Button } from "rift-ds/components/Button/Button";
 import { Input } from "rift-ds/components/Input/Input";
 import { Checkbox } from "rift-ds/components/Checkbox/Checkbox";
@@ -16,6 +17,7 @@ import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentI
 
 type OpenKey =
   | "default"
+  | "mark"
   | "left"
   | "top"
   | "bottom"
@@ -107,6 +109,27 @@ export default function DrawerPage() {
             Any content can live in the drawer body: forms, lists, or other
             components.
           </p>
+        </Drawer>
+      </section>
+
+      {/* With a mark */}
+      <section className={styles.section}>
+        <SectionTitle title="With a mark" />
+        <p className={styles.demoCaption}>
+          A logo or an avatar stands before the title, with the description
+          under the title.
+        </p>
+        <div className={styles.demoRow}>
+          <Button label="Open customer" variant="secondary" onClick={() => setOpen("mark")} />
+        </div>
+        <Drawer
+          open={isOpen("mark")}
+          onOpenChange={close}
+          media={<Avatar name="Northwind" size="lg" />}
+          title="Northwind"
+          description="Wholesale, customer since 2024"
+        >
+          <p style={{ margin: 0 }}>Six orders this year.</p>
         </Drawer>
       </section>
 

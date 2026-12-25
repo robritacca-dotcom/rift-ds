@@ -41,4 +41,5 @@ Every button, menu, setting and link the page draws names its way in for an assi
 
 - `npx vitest run --project site`, the website's type-check, `node scripts/validate-page-summaries.mjs`, `node scripts/validate-template-density.mjs`, `node scripts/validate-demo-reach.mjs`.
 - `npm run eval:demos` against the dev server.
+- A figure the page shows joins `website/src/lib/demos/ledger-truth.test.ts`, which holds the demo's numbers to each other and to the ledger.
 - Open the page, ask Rift AI "what am I looking at?", and ask it to take you there from another page.

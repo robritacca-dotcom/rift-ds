@@ -2,6 +2,7 @@ import React from "react";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Button } from "rift-ds/components/Button/Button";
 import Link from "next/link";
 import PageLinks from "../../../components/PageLinks/PageLinks";
@@ -39,6 +40,19 @@ export default function PageHeaderPage() {
                 <Button label="New project" iconLeft="add" />
               </>
             }
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="With a mark" />
+        <div className={styles.demoSurface}>
+          <PageHeader
+            headingLevel={2}
+            media={<Avatar name="Northwind" size="lg" />}
+            title="Northwind"
+            description="Wholesale, customer since 2024"
+            actions={<Button label="Edit" variant="secondary" />}
           />
         </div>
       </section>

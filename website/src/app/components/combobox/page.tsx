@@ -10,6 +10,8 @@ import styles from "./page.module.css";
 import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentInstallStrip";
 
 
+const jobTitles = ["Designer", "Engineer", "Product manager", "Researcher"].map((label) => ({ label, value: label }));
+
 const countries = [
   { label: "Australia", value: "au" },
   { label: "Brazil", value: "br" },
@@ -74,6 +76,7 @@ const regionGroups = [
 export default function ComboboxPage() {
   const [basic, setBasic] = useState<string | string[]>("");
   const [clearable, setClearable] = useState<string | string[]>("ca");
+  const [role, setRole] = useState<string | string[]>("");
   const [multi, setMulti] = useState<string | string[]>(["ca", "jp"]);
   const [grouped, setGrouped] = useState<string | string[]>("");
   const [described, setDescribed] = useState<string | string[]>("");
@@ -127,6 +130,26 @@ export default function ComboboxPage() {
             options={countries}
             value={clearable}
             onValueChange={setClearable}
+            clearable
+          />
+        </div>
+      </section>
+
+      {/* A value of their own */}
+      <section className={styles.section}>
+        <SectionTitle title="A value of their own" />
+        <div className={styles.demoBox}>
+          <p className={styles.demoCaption}>
+            Where the list is only a start, text that matches nothing is
+            offered as it was typed, and leaving the field keeps it.
+          </p>
+          <Combobox
+            label="Job title"
+            placeholder="Pick one or type your own"
+            options={jobTitles}
+            value={role}
+            onValueChange={setRole}
+            allowCustomValue
             clearable
           />
         </div>

@@ -27,7 +27,7 @@ A workflow there is a row of `website/src/lib/demos/studio/actions.ts`, not of t
 1. **The row**, as `new-demo-action` writes one: what it edits (`apply`) or makes (`creates`). Add `find` when it finds its own records (everything overdue), and `then` for the steps after its own, over the record it made.
 2. **Its words**: a case in `studioReadout` (`website/src/lib/demos/studio/records.ts`).
 3. **Its control** in the registry's `controls`, where a person starts it.
-4. **Its tests**: a case in `website/src/lib/demos/studio/round-trip.test.ts` (the types ask for it) and in `evals/demos/cases.mjs`.
+4. **Its tests**: a case in `website/src/lib/demos/studio/round-trip.test.ts` (the types ask for it) and in `evals/demos/cases.mjs`. Every case is filed under a rule of `spec.md` by its description (`evals/demos/rules.mjs`): where none of the patterns there fits, or a nearer one would misfile it, give the case its rule in `vars.rule`, or the run stops.
 
 It previews, applies and undoes as one change on every surface, and needs no tool, card or route edit.
 

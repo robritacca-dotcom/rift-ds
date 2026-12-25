@@ -497,7 +497,7 @@ export default function ChatInstallPage() {
               Each handler is a plain function from a request to a response, so it mounts on any
               framework. You set the prompt, the models, the tools and the limits. A tool can answer
               with a chart, a plan or a card. With <code>askUser</code> on, a reply can end in a
-              question with answers to pick, drawn in place of the follow-ups. With{" "}
+              question with answers to pick or type, drawn in place of the follow-ups. With{" "}
               <code>webSearch</code> on, the model can search and read the web, or only the sources
               you name (Web search, below). A limit answers as a normal reply, never a broken chat,
               and a reply that fails before its first word, from a dropped connection or a busy

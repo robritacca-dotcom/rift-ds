@@ -45,6 +45,18 @@ const THEME: QuestionCardQuestion = {
   ],
 };
 
+const PROJECT_NAME: QuestionCardQuestion = { id: "name", prompt: "What is it called?", options: [], other: true };
+
+const DEPLOY: QuestionCardQuestion = {
+  id: "deploy",
+  prompt: "Where will it run?",
+  options: [
+    { value: "vercel", label: "Vercel" },
+    { value: "own", label: "My own server" },
+  ],
+  defaultValue: "vercel",
+};
+
 /** A live card with its answered state, a skip when asked for, and a reset. */
 function Demo({
   questions,
@@ -134,6 +146,17 @@ export default function QuestionCardPage() {
           set folds to each question over its answer.
         </p>
         <Demo questions={[FRAMEWORK, SURFACES, THEME]} skippable />
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Typed, suggested and optional" />
+        <p className={styles.demoText}>
+          A question with no options is a field to type in. A usual answer
+          can start picked, marked as suggested, so it never passes for the
+          reader&apos;s own. An optional question has a Skip of its own, and
+          what was skipped comes back empty.
+        </p>
+        <Demo questions={[PROJECT_NAME, DEPLOY, { ...THEME, optional: true }]} skippable />
       </section>
 
       <section className={styles.section}>

@@ -62,6 +62,7 @@ import { STUDIO_ID_EXAMPLES, studioPageOf, type StudioRecordPage } from "@/lib/d
 import { actionRefusal, canReadTable, featureOfTable, usableActions } from "@/lib/demos/studio/access";
 import { accessOf, sanitiseSettings } from "@/lib/demos/access";
 import { assistantSettings } from "@/lib/demos/agents";
+import { type SaidMessage, readerGaveName, saidMessages } from "@/lib/demos/said-name";
 import { currentDemoViewer, withDemoViewer } from "@/lib/demos/viewer";
 import { allows, approvalKey, canSee, DEFAULT_ACTOR, asksToRead, blockedBy, levelOf, makesAtOnce, sanitiseActor, type ActorSettings, type AppAccess } from "@/lib/demos/engine/permissions";
 import { manifestFor } from "@/lib/demos/engine/manifest";
@@ -929,6 +930,12 @@ const changesReportShown = (tool: ChatToolContext, settings: ReportSettings, nam
 type CheckedChange = { found: { id: string; values: Record<string, unknown> }[]; given: ParamValues } | { answer: string };
 type RecordChange = { action: RecordActionId; target?: "records" | "focus" | "table"; records?: string[]; params?: Record<string, unknown> };
 
+/* The name a report is given, when the reader gave it: one the model chose for them is dropped, so they are asked. */
+const nameGiven = (name: unknown, settings: ReportSettings, shown: { called?: string }) => {
+  const messages = currentDemoViewer()?.messages;
+  return typeof name !== "string" || !messages || name === shown.called || readerGaveName(name, reportName(settings), messages) ? name : undefined;
+};
+
 /* A report saved, changed or deleted. A new one is saved under the name the reader gave it, now or when it was made, and they are asked for one when there is none; with no settings given it is the report on the reader's screen; a name alone renames a saved one. */
 function checkReportChange({ action, records = [], params = {} }: RecordChange, tool: ChatToolContext, edits: OrderEdits): CheckedChange {
   const adding = action === addActionOf("reports");
@@ -943,7 +950,8 @@ function checkReportChange({ action, records = [], params = {} }: RecordChange, 
   if (action === "delete-report") return { found, given: {} };
   const { name, naming: _naming, ...asked } = spreadMeasures(params);
   const refuse = (refused: string) => ({ answer: JSON.stringify({ proposed: 0, refused, next: "Nothing was proposed. Say why in a sentence, and what would work." }) });
-  const called = validateParams({ name: REPORT_NAME }, { name: name ?? (adding ? shown.called : undefined) });
+  const whose = adding ? nameGiven(name, reportSettings(Object.keys(asked).length ? asked : { ...shown.settings }), shown) : name;
+  const called = validateParams({ name: REPORT_NAME }, { name: whose ?? (adding ? shown.called : undefined) });
   if (!called.ok) return refuse(called.problems.join(" "));
   const given = Object.keys(asked).length ? asked : shown.settings && (adding || !called.params.name) ? { ...shown.settings } : {};
   if (!adding && called.params.name && !Object.keys(given).length) {
@@ -1029,7 +1037,7 @@ const BUILD_REPORT: ChatTool = {
     const { settings, saved } = read;
     /* The name the report on screen already goes by is one a person gave only when its own line says so; its title, or a saved report's name, is not a new one. */
     const shown = reportOnScreen(tool);
-    const checked = validateParams({ name: REPORT_NAME }, { name: typed && typed === shown.name && typed !== shown.called ? undefined : typed });
+    const checked = validateParams({ name: REPORT_NAME }, { name: typed && typed === shown.name && typed !== shown.called ? undefined : nameGiven(typed, settings, shown) });
     const name = checked.ok && checked.params.name ? String(checked.params.name) : undefined;
     const wrong = checked.ok ? (name && !saved ? reportNameProblem(name, currentLedgerEdits()) : null) : checked.problems.join(" ");
     if (wrong) return `Nothing was opened. ${wrong} Say so in a sentence and ask for another name with ask_user, offering two that would work, with other true.`;
@@ -1764,8 +1772,10 @@ const studioHandler = (access: AppAccess) => {
  */
 export async function POST(request: Request): Promise<Response> {
   let context: Record<string, unknown> = {};
+  let messages: SaidMessage[] = [];
   try {
-    const { path } = (await request.clone().json()) as { path?: unknown };
+    const { path, messages: sentMessages } = (await request.clone().json()) as { path?: unknown; messages?: unknown };
+    messages = saidMessages(sentMessages);
     if (typeof path === "string" && path.length <= MAX_EDITS_BODY) context = JSON.parse(path);
   } catch {
     /* A body the handler will refuse on its own. */
@@ -1799,7 +1809,7 @@ export async function POST(request: Request): Promise<Response> {
   const code = normaliseCode(context.store);
   /* What the reader lets Rift AI do on the demo: the store's word for it once there is one, otherwise the page's, rebuilt from the catalogue. */
   const sent = { assistant: sanitiseActor((context.settings as { assistant?: unknown } | undefined)?.assistant, [], RIFT_ACTION_IDS), pressed: Boolean(context.confirmation || sanitisePressed(context.pressed)) };
-  const viewing = <T,>(assistant: ActorSettings, run: () => T) => (demo ? withDemoViewer({ ...sent, said: sent.assistant.always ?? [], assistant }, run) : run());
+  const viewing = <T,>(assistant: ActorSettings, run: () => T) => (demo ? withDemoViewer({ ...sent, messages, said: sent.assistant.always ?? [], assistant }, run) : run());
   if (code) {
     try {
       const record = await readStore(code);

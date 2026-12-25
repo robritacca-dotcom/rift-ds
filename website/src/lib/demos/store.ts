@@ -16,7 +16,7 @@
  * each one and the assistant do, in the same record (lib/demos/agents.ts).
  * Beside the log it keeps what the page last reported (where it is, what is
  * ticked), a view an agent asked the page to show, an agent's previews
- * awaiting apply, and the last few messages an agent sent the page's own
+ * awaiting apply, its last few requests that were turned down or expired, and the last few messages an agent sent the page's own
  * assistant through the chat, each with that assistant's reply
  * (its conversation field): the one place words are kept, an agent's and
  * a model's, never a visitor's, held so the agent can read the answer.

@@ -217,13 +217,14 @@ export function LogPicture() {
 
 export function NoticePicture() {
   return (
-    <Picture label="A notice on the page: Claude marked 1 order fulfilled, with Show and Undo.">
+    <Picture label="A notice on the page: Claude marked 1 order fulfilled, with Activity, Chat and Undo.">
       <Panel bordered padding="compact">
         <div className={styles.notice}>
           <Logo client="Claude" />
           <Text tier="paragraph-sm">Claude marked 1 order fulfilled</Text>
           <span className={styles.noticeActions}>
-            <Button /* density: compact by design, a picture of a notice */ size="compact" variant="secondary" tone="neutral" label="Show" />
+            <Button /* density: compact by design, a picture of a notice */ size="compact" variant="secondary" tone="neutral" label="Activity" />
+            <Button /* density: compact by design, a picture of a notice */ size="compact" variant="secondary" tone="neutral" label="Chat" />
             <Button /* density: compact by design, a picture of a notice */ size="compact" variant="tertiary" tone="neutral" label="Undo" />
           </span>
         </div>

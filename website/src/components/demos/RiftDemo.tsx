@@ -453,7 +453,7 @@ function AgentEffects() {
     if (connection.status === "refused" && connection.dropped) toast({ title: "Your agent is disconnected", description: connection.notice, variant: "warning", holdWhileAway: true });
   }, [connection, toast]);
 
-  /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
+  /* What an agent changed lands as one toast per arrival, however many steps: who, what, the way to it in Activity and the chat, and one Undo for all of it.
      Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
   useEffect(
     () =>

@@ -606,7 +606,7 @@ export default function AppSidebarPage() {
       <section className={styles.section}>
         <SectionTitle title="A long nav" />
         <p className={styles.sectionBody}>
-          When the rows outgrow the rail, as a long nav or a roomy theme&apos;s taller rows do, the logo and the rows scroll in a block of their own above the profile, which never moves. An end with more beyond it fades out, and the collapsed rail hides its scrollbar, since the fade is the cue. Collapsed, the gaps between groups close up and a short divider on the icons&apos; axis marks each break where the expanded rail names the group. An item&apos;s icon can be a node, such as a theme swatch, centred on the same axis as the glyphs.
+          When the rows outgrow the rail, as a long nav or a roomy theme&apos;s taller rows do, the rows scroll in a block of their own between the logo and the profile, which never move. An end with more beyond it fades out, and the collapsed rail hides its scrollbar, since the fade is the cue. Collapsed, the gaps between groups close up and a short divider on the icons&apos; axis marks each break where the expanded rail names the group. An item&apos;s icon can be a node, such as a theme swatch, centred on the same axis as the glyphs.
         </p>
         <div className={`${styles.sidebarDemo} ${styles.sidebarDemoShort}`} data-anchor-ignore>
           <MockAppContent />

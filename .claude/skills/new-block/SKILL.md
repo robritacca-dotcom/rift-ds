@@ -43,7 +43,7 @@ Money is a decimal string, a date is written in the reader's locale (`useLocale`
 - **The preview**: the page in `website/src/data/block-previews.tsx`.
 - **The guide**: "Make it live" in `website/src/data/block-guides.ts`, naming the constants and functions a consumer replaces.
 - **The story**: `src/stories/Blocks.stories.tsx`, exported as the block's name in PascalCase, with a `play` that uses the page's main control.
-- **The stills**: `node scripts/capture-template-thumbnails.mjs`, then look at both pictures.
+- **The stills**: `node scripts/capture-template-thumbnails.mjs --only blocks`, after a website build, then look at the new block's two pictures.
 - **A grip a visitor can drag** gets a row in `scripts/gestures.json`; no check notices a missing one.
 - **A heavy route** gets a row in `scripts/route-budget.json` after the website build.
 

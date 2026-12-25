@@ -219,7 +219,7 @@
         },
         {
           "id": "appearance",
-          "label": "the appearance settings",
+          "label": "the theme settings",
           "about": "Every theme the app can wear, with a place to drop a DESIGN.md of the person's own, which the demo then wears. A pick applies at once and is kept in this browser.",
           "feature": null
         },
@@ -860,7 +860,7 @@
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
-          "does": "Fulfils, cancels or refunds the ticked orders directly, each with the same notice an agent's change gets: Show, then Undo.",
+          "does": "Fulfils, cancels or refunds the ticked orders directly, each with a notice: Show, then Undo.",
           "guide": {
             "group": "The tables",
             "icon": "check_box",
@@ -876,7 +876,7 @@
           "id": "record-actions",
           "label": "Add, edit and delete",
           "where": "the Customers, Products, Storefronts and Accounts tables, and each record's own page and panel",
-          "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with the same notice an agent's gets: Show, then Undo.",
+          "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with a notice: Show, then Undo.",
           "guide": {
             "group": "The tables",
             "icon": "edit",
@@ -975,11 +975,11 @@
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Show to see what it changed and an Undo; a table view an agent sets gets the same notice.",
+          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Activity to see what it did, Chat to talk about it, and an Undo; a table view an agent sets gets the same notice.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "campaign",
-            "brief": "Names the agent and what it changed, with Show and Undo."
+            "brief": "Names the agent and what it changed, with Activity, Chat and Undo."
           }
         },
         {

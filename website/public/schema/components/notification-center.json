@@ -226,15 +226,15 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every row\nand let the host bound the panel.",
+          "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every\nrow, up to `maxHeight` or the screen's own height.",
           "default": 6
         },
         {
           "name": "maxHeight",
-          "type": "string",
-          "typeKind": "primitive",
+          "type": "string | number",
+          "typeKind": "other",
           "required": false,
-          "description": "The tallest the panel may be, as a CSS length such as `50dvh`: the list\nscrolls under a header, tabs and footer that stay put. For rows too tall\nor too uneven for `maxVisibleItems` alone. Never taller than the screen\nwhatever it says, which is the limit when left out."
+          "description": "The tallest the panel may be, a CSS length such as `50dvh` or a number of pixels: the list\nscrolls under a header, tabs and footer that stay put. For rows too tall\nor too uneven for `maxVisibleItems` alone. Never taller than the screen\nwhatever it says, which is the limit when left out."
         },
         {
           "name": "roundMarks",

@@ -120,7 +120,7 @@ useAppControl({
 
 **Give the assistant one way to use them.** Send what `useAppControls` lists with each message as data, and give the model one tool that takes an id and a value. The page applies it with `set`, which checks the value and returns the one before, so Undo is setting it back.
 
-**Tell it what the person points at.** Ticked rows in a DataTable follow by themselves inside the chat's provider. A page that shows one record names it with `useReaderRecord` from `rift-ds/chat`.
+**Tell it what the person points at.** Ticked rows in a DataTable follow by themselves inside the chat's provider. A panel beside the page (a Drawer with `layout="docked"`) names itself by its title. A page or a panel that shows one record names it with `useReaderRecord` from `rift-ds/chat`, so the assistant has its id as well.
 
 ## Check your build
 

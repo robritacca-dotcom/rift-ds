@@ -26,7 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same dat
 | activeSubKey | `string` | no |  | Active sub-item key |
 | activeTertiaryKey | `string` | no |  | Active third-level item key, listed in the sidebar's side panel |
 | subNav | `"accordion" \| "panel"` | no | `'panel'` | Where sub-items show: straight into the sidebar's side panel, or its accordion (see AppSidebar). |
-| defaultExpanded | `boolean` | no | `true` | Whether sidebar starts expanded |
+| defaultExpanded | `boolean` | no | `true` | Whether sidebar starts expanded. The rail folds by itself while a docked Drawer leaves the page too little room, and comes back when it closes. |
 | logoText | `string` | no |  | Logo text next to icon |
 | logo | `ReactNode` | no |  | Custom logo element |
 | children | `ReactNode` | yes |  | Page content — centred in the main area |

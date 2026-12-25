@@ -74,7 +74,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Whether sidebar starts expanded",
+          "description": "Whether sidebar starts expanded. The rail folds by itself while a docked Drawer leaves the page too little room, and comes back when it closes.",
           "default": true
         },
         {

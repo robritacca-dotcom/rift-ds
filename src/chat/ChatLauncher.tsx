@@ -80,6 +80,15 @@ export interface ChatLauncherProps {
    * button does.
    */
   fab?: boolean;
+  /**
+   * Keeps room at the end of the page for the floating button, so nothing is
+   * left under it once the page is scrolled to its end. Inside an AppLayout, or
+   * after one, the layout keeps the room at the foot of its own content;
+   * anywhere else the launcher takes it where it is mounted, after the page.
+   * There is none while the button is not showing. Defaults to false, for a
+   * host that makes its own room or hides the button itself.
+   */
+  reserveSpace?: boolean;
   /** The panel's DOM id, for a host control's `aria-controls`. */
   panelId?: string;
   /**
@@ -159,6 +168,7 @@ export function ChatLauncher({
   children,
   surface = 'raised',
   fab = true,
+  reserveSpace = false,
 }: ChatLauncherProps) {
   const { open, setOpen, panelPhase, view, side, floating, returnFocusRef, send } =
     useChatWidget();
@@ -193,6 +203,15 @@ export function ChatLauncher({
   /* Presence outlives `open` by the exit beat, so the close animation is
      seen; every behaviour above keys on `open` and lets go immediately. */
   const renderPanel = (open || panelPhase === 'closing') && !hidden;
+
+  /* The room under the closed button, as an attribute on <html>, since an app
+     shell keeps it inside its own scroller (AppLayout.css reads the length). */
+  const keepsRoom = reserveSpace && fab && !hidden && !renderPanel;
+  useLayoutEffect(() => {
+    if (!keepsRoom || !hostAttribute) return;
+    document.documentElement.setAttribute('data-chat-launcher', '');
+    return () => document.documentElement.removeAttribute('data-chat-launcher');
+  }, [keepsRoom, hostAttribute]);
 
   /* The page's relationship to the panel, as an attribute on <html> so the
      host's styling needs no subscription anywhere else:
@@ -484,6 +503,8 @@ export function ChatLauncher({
   if (!renderPanel) {
     if (!fab) return null;
     return (
+      <>
+      {keepsRoom ? <div className="ds-chat-launcher__room" aria-hidden="true" /> : null}
       <div
         className="ds-chat-launcher__fab"
         onPointerEnter={DeferredChatWidget.preload}
@@ -519,6 +540,7 @@ export function ChatLauncher({
           }}
         />
       </div>
+      </>
     );
   }
 

@@ -1713,6 +1713,32 @@ const agentTransport: ChatTransport = async function* (messages) {
 /* The button says its state aloud, through the status region inside the launcher. */
 const spoken = (root: HTMLElement) => root.querySelector('.ds-chat-launcher__fab [role="status"]')?.textContent;
 
+/** `reserveSpace`: at the end of the page nothing is left under the button, and with the chat open no room is kept. */
+export const LauncherReservesItsSpace: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} followups={false} feedback={false}>
+      <AppLayout sections={[]} width="full">
+        <p style={{ margin: 0, minBlockSize: '120vh' }}>A page longer than the window.</p>
+        <p data-testid="end" style={{ margin: 0 }}>The end of the page, with <a href="#top">a link</a> to press.</p>
+      </AppLayout>
+      <ChatLauncher reserveSpace label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = await canvas.findByRole('button', { name: 'Ask Acme' });
+    const end = canvas.getByTestId('end');
+    /* All the way down, whichever of them scrolls: the shell's surface or the page. */
+    for (let at: HTMLElement | null = end; at; at = at.parentElement) at.scrollTop = at.scrollHeight;
+    await waitFor(() => expect(end.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top));
+    await expect(document.documentElement).toHaveAttribute('data-chat-launcher');
+    /* Open, the button is gone and so is its room. */
+    await userEvent.click(button);
+    await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-chat-launcher'));
+  },
+};
+
 /** Closing the panel mid-reply keeps the reply's progress on the button, through to its ending. */
 export const LauncherAgentState: Story = {
   render: (args) => (

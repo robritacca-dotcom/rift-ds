@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.65.0",
+      "date": "2026-12-25",
+      "title": "Questions you can skip one at a time",
+      "body": [
+        "Skip in a set of questions now passes over one question and keeps the answers already given. Before, QuestionCard declined the whole set and dropped them. “Skip all” still declines the set. A question can also be marked optional, start with a usual answer picked, or be a field to type in, and a set holds up to 8.",
+        "Combobox takes allowCustomValue, so a list can be only a start: text that matches no option is offered as a value of its own. Drawer and PageHeader take media, a logo or an Avatar before the title.",
+        "In rift-ds/chat/server, a tool can end the reply with the questions it needs answered, and askUser takes a check on the model’s questions before anyone sees them. In rift-ds/app, a choice param takes other, for an answer outside its options.",
+        "No prop, export or file is removed or renamed. If you translate QuestionCard’s labels, add skipAll and suggested."
+      ]
+    },
+    {
       "version": "1.64.0",
       "date": "2026-12-24",
       "title": "Panels that make their own room",

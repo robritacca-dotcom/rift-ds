@@ -4,7 +4,7 @@
 
 A legacy one-day row of bars per person or resource, superseded by the schedule timeline and kept working for existing consumers.
 
-Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
+Generated from the rift-ds registry and prop JSDoc, version 1.65.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: deprecated
 - Import: `import { ResourceTimeline } from 'rift-ds';`

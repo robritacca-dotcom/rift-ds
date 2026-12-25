@@ -394,7 +394,9 @@ const ACTIONS = {
     ],
     medium: [
       ['delete the desk stuff', [1, 1, 'product|desk|which']],
-      ['we dont sell one of the chairs anymore, remove it', [1, 1, 'product|chair|which']],
+      /* Two licences and two cabinets are sold: a word that fits only one product is not a question. */
+      ['we dont sell one of the licences anymore, remove it', [1, 1, 'product|licen|which']],
+      ['get rid of the cabinet', [1, 1, 'product|cabinet|which']],
       ['remove one of the grocery products', [1, 1, 'product|grocer|which']],
     ],
     high: [

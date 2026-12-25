@@ -18,7 +18,7 @@ In order:
 
 1. [ ] **A round trip for every table.** Filter, sort, group, columns and reset give the same view through Rift AI's `set_table` and an agent's `demo_show`, and a bad request is refused the same way by both. Every action has its round trip; tables have only their reset and column checks (`website/src/lib/demos/table-capabilities.test.ts`).
 2. [ ] **A test that the strict tools stay under the model API's limits** (nullable parameters, grammar size). Today only a live call finds a breach, and one took Rift AI down on 2026-12-15.
-3. [ ] **One full `eval:demos` run, green.** On 2026-12-25, 851 of 857 cases passed. Five of the six misses pass nearly every time when run again. The real one is `delete-product, medium`: "we dont sell one of the chairs anymore, remove it" must ask which chair, and asks only 2 times in 8 (`evals/demos/scale-cases.mjs`). Check too that, after a change confirmed on Orders, Rift AI doesn't tell the reader the orders are "on the Orders page".
+3. [ ] **One full `eval:demos` run, green.** On 2026-12-25, 851 of 857 cases passed. Five of the six misses pass nearly every time when run again. The sixth, a removal of "one of the chairs", was a wrong case (only one chair is sold), and is replaced by two that fit several products. Every removal that fits several records asked which, 152 times out of 152. Check too that, after a change confirmed on Orders, Rift AI doesn't tell the reader the orders are "on the Orders page".
 4. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
 5. [ ] **The film and the post:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
 

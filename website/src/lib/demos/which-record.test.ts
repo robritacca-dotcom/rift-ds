@@ -15,6 +15,8 @@ describe("a removal that fits several records", () => {
     expect(fits("customers", "wayne-industries-ltd", "delete wayne").length).toBeGreaterThan(1);
     expect(fits("customers", "wayne-industries-ltd", "remove wayne from our customers").length).toBeGreaterThan(1);
     expect(fits("accounts", "brex-card", "disconnect the credit card").sort()).toEqual(["american-express-gold", "brex-card"]);
+    for (const picked of ["backup-licence", "design-licence"]) expect(fits("products", picked, "we dont sell one of the licences anymore, remove it").sort()).toEqual(["backup-licence", "design-licence"]);
+    expect(fits("products", "filing-cabinet", "get rid of the cabinet").sort()).toEqual(["filing-cabinet", "safety-cabinet"]);
     expect(fits("storefronts", "tiktok-shop", "drop the social storefront").sort()).toEqual(["instagram", "tiktok-shop"]);
     expect(fits("storefronts", "tiktok-shop", "disconnect tiktok or instagram").sort()).toEqual(["instagram", "tiktok-shop"]);
   });
@@ -33,6 +35,9 @@ describe("a removal that is clear", () => {
     expect(fits("products", "work-boots", "Delete Work boots")).toEqual([]);
     expect(fits("accounts", "brex-card", "disconnect the brex card")).toEqual([]);
     expect(fits("storefronts", "ebay", "We're closing the eBay shop, delete it")).toEqual([]);
+  });
+  it("goes ahead when only one record fits, however it was put", () => {
+    expect(fits("products", "task-chair", "we dont sell one of the chairs anymore, remove it")).toEqual([]);
   });
   it("goes ahead when they asked for several", () => {
     for (const words of ["delete both restocks", "delete the restocks", "take all my restocks off"]) expect(fits("plans", ["plan-3", "plan-6"], words)).toEqual([]);

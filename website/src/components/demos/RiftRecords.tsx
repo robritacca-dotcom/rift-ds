@@ -42,7 +42,7 @@ import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAct
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { nextView } from "@/lib/demos/engine/table-change";
-import { RIFT_RECORD_KINDS, findRiftRecord, ordersOf, riftRecordId, riftRecordName, riftRecordPath, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
+import { RIFT_RECORD_KINDS, findRiftRecord, ordersOf, riftRecordAt, riftRecordId, riftRecordName, riftRecordPath, riftRecordValues, type RiftRecordPage } from "@/lib/demos/rift-records";
 import { ROLLUP_YEAR, axisDollars, customerRows, inRollupYear, productRows, storefrontRows } from "@/lib/demos/rollups";
 import { DIRECT_SALES_ID, catalogueRecord, describeProduct, editsOf, fieldText, listedRecords, receivingAccount, salesSources, sellsOn, slugOf, someOf, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { KIND_WORDS } from "@/lib/demos/rift-record-actions";
@@ -787,8 +787,9 @@ export function RiftRecordPanel() {
   const record = beside ?? shown;
   const parts = useRecordParts(record, true);
   const key = record ? `${record.page}/${record.id}` : "none";
-  /* The open record is what the reader points at until they point at something else: the note over the composer names it. */
-  useReaderRecord(beside ? { id: beside.id, label: riftRecordName(beside.page, beside.id) ?? beside.id, kind: RIFT_RECORD_KINDS[beside.page].noun } : null);
+  /* The open record, in the panel or on its own page, is what the reader points at until they point at something else: the note over the composer names it. */
+  const looking = beside ?? riftRecordAt(pathname);
+  useReaderRecord(looking ? { id: looking.id, label: riftRecordName(looking.page, looking.id) ?? looking.id, kind: RIFT_RECORD_KINDS[looking.page].noun } : null);
   /* Registered, so Rift AI and an agent open any record the reader can, as a link does. */
   useAppControl({
     id: "record.panel",

@@ -53,23 +53,41 @@ type FocusScopeOptions = {
    * then the first focusable of any kind, then the container itself.
    */
   initialFocus?: () => HTMLElement | null;
-  /** Make everything outside the scope inert while active. Default true. */
+  /** Make everything outside the scope inert while active. Default true. It may change while the scope is active: a panel that starts to cover the page takes focus and isolates it then. */
   inertOutside?: boolean;
+  /**
+   * For a panel drawn inside the app rather than in a portal of its own: the
+   * element around it whose other contents are the page it covers. Everything
+   * in it beside the panel's own ancestors is made inert as well.
+   */
+  inertWithin?: () => HTMLElement | null;
 };
 
-type InertScope = { panel: HTMLElement };
+type InertScope = { panel: HTMLElement; within?: () => HTMLElement | null };
 
 const inertScopes: InertScope[] = [];
 /** Elements this module made inert — never touches a consumer's own `inert`. */
 const inerted = new Set<HTMLElement>();
 
+/** What a scope may isolate: the body's children, what stands beside a panel inside the app, and whatever an earlier scope left inert. */
+const candidates = (scope: InertScope | undefined, root: HTMLElement | null): Element[] => {
+  const found = new Set<Element>([...document.body.children, ...inerted]);
+  if (scope && root?.contains(scope.panel)) {
+    for (let el: HTMLElement | null = scope.panel; el && el !== root; el = el.parentElement) {
+      for (const sibling of el.parentElement?.children ?? []) if (sibling !== el) found.add(sibling);
+    }
+  }
+  return [...found];
+};
+
 const applyInert = () => {
   const top = inertScopes[inertScopes.length - 1];
-  for (const child of Array.from(document.body.children)) {
+  const root = top?.within?.() ?? null;
+  for (const child of candidates(top, root)) {
     if (!(child instanceof HTMLElement)) continue;
     if (child.tagName === 'SCRIPT' || child.tagName === 'STYLE') continue;
     if (child.hasAttribute('aria-live')) continue;
-    const shouldBeInert = top !== undefined && !child.contains(top.panel);
+    const shouldBeInert = top !== undefined && !child.contains(top.panel) && (child.parentElement === document.body || Boolean(root?.contains(child)));
     if (shouldBeInert && !child.inert) {
       child.inert = true;
       inerted.add(child);
@@ -118,7 +136,9 @@ export function useFocusScope(
     optionsRef.current = options;
   });
 
+  const scopeRef = useRef<InertScope | null>(null);
   const { active } = options;
+  const isolates = options.inertOutside !== false;
   useEffect(() => {
     if (!active) return;
     const panel = ref.current;
@@ -144,7 +164,8 @@ export function useFocusScope(
     };
     tryInitialFocus();
 
-    const scope: InertScope = { panel };
+    const scope: InertScope = { panel, within: () => optionsRef.current.inertWithin?.() ?? null };
+    scopeRef.current = scope;
     if (optionsRef.current.inertOutside !== false) {
       inertScopes.push(scope);
       applyInert();
@@ -169,6 +190,7 @@ export function useFocusScope(
     return () => {
       cancelAnimationFrame(focusRaf);
       document.removeEventListener('keydown', handleKeyDown);
+      scopeRef.current = null;
       const index = inertScopes.indexOf(scope);
       if (index !== -1) {
         inertScopes.splice(index, 1);
@@ -181,4 +203,22 @@ export function useFocusScope(
       if (back) focusQuietly(back);
     };
   }, [active, ref]);
+
+  // Whether it isolates the page can change while it is open (a docked panel
+  // covers the page once the window is a phone's). The scope above settled it
+  // for the open itself, so then this finds nothing to do.
+  useEffect(() => {
+    const scope = scopeRef.current;
+    if (!active || !scope) return;
+    const index = inertScopes.indexOf(scope);
+    if (isolates === (index !== -1)) return;
+    if (!isolates) {
+      inertScopes.splice(index, 1);
+      applyInert();
+      return;
+    }
+    if (!scope.panel.contains(document.activeElement)) focusQuietly(getInitialFocus(scope.panel) ?? scope.panel);
+    inertScopes.push(scope);
+    applyInert();
+  }, [active, isolates]);
 }

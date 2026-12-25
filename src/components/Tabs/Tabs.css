@@ -110,6 +110,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The app shell's count badge, for a count that waits on the reader. */
+.ds-tabs__count--attention {
+  color: var(--color-count-badge-text);
+  background-color: var(--color-count-badge-bg);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--padding-200);
+  font-family: var(--font-caption-family);
+  font-size: var(--font-caption-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-caption-line-height);
+}
+
 /* ============================================
    ICON
    ============================================ */

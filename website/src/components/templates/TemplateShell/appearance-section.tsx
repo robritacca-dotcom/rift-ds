@@ -121,7 +121,7 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
   const layoutNow = TEMPLATE_LAYOUTS.find((option) => option.value === layout) ?? TEMPLATE_LAYOUTS[0];
   const sceneOn = useSiteBackground() !== NO_BACKGROUND;
   const scenesShown = useBackgroundsShown();
-  /* Default (contained) is the open template's own width, read off its
+  /* Wide (contained) is the open template's own width, read off its
      column (TemplateShell marks it), so the panel prints the number the
      page runs at. */
   const containedWidth = useSyncExternalStore(subscribeColumn, readContainedWidth, () => "");
@@ -172,7 +172,7 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
   useAppControl(!registered ? null : { id: "appearance.shell", label: "Shell", does: "Picks the app shell's layout: Classic edge to edge, Modern with a raised page, or Floating.", values: TEMPLATE_LAYOUTS.map((option) => option.value), value: layout, set: (value) => setTemplateLayout(value as TemplateLayout, scope), valueLabel: label(TEMPLATE_LAYOUTS) });
   useAppControl(
     registered && scope === "templates"
-      ? { id: "appearance.density", label: "Density", does: "Sizes every control and table row in the app: Compact or Default.", values: TEMPLATE_DENSITIES.map((option) => option.value), value: density, set: (value) => setTemplateDensity(value as TemplateDensity), valueLabel: label(TEMPLATE_DENSITIES) }
+      ? { id: "appearance.density", label: "Density", does: "Sizes every control and table row in the app: Compact or Comfortable.", values: TEMPLATE_DENSITIES.map((option) => option.value), value: density, set: (value) => setTemplateDensity(value as TemplateDensity), valueLabel: label(TEMPLATE_DENSITIES) }
       : null,
   );
   useAppControl(

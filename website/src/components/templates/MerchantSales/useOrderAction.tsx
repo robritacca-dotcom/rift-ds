@@ -28,7 +28,7 @@ export function useOrderAction(onShow?: (ids: string[]) => void) {
       /* Read before the change lands: the sentence says what the records were and what they became. */
       const { summary } = readoutFor(next, next.ids.map((id) => valuesOf(id) ?? {}));
       const undo = run(next, "bar");
-      /* The same toast Rift AI's and an agent's order changes land with: Show, then Undo. */
+      /* The page's own toast: Show, then Undo. */
       showOrderToast({
         description: `${summary}${skipped ? `; ${skipped} left alone` : ""}.`,
         onShow: onShow && (() => onShow(next.ids)),

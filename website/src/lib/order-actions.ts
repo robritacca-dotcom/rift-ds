@@ -83,6 +83,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     entity: "orders",
     needs: { orders: "write" },
     impact: "high",
+    approveIn: "app",
     risk: "destructive",
     undo: "revert",
     skip: (values) => (values.payment === "Refunded" ? "already refunded" : values.payment === "Paid" ? null : "not paid"),

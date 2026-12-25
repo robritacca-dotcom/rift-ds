@@ -7,7 +7,7 @@ import styles from "./page.module.css";
 /**
  * /demo: the Rift demo's landing page, with the site's header and footer. No
  * sidebar and no card grid of screens: a screen's whole point is the full
- * view, so the page shows each one live in a carousel, and the preview is the
+ * view, so the page shows each one in a carousel (live, or as a still on a phone), and the preview is the
  * navigation. The app itself starts at /demo/dashboard, in the (rift) group
  * beside this one; the screens shown here come from its registry
  * (data/demos/registry.json, every page with a `tryThis`).

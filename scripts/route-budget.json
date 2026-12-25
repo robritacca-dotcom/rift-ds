@@ -163,7 +163,13 @@
     "/demo/settings": {
       "js": 870000
     },
+    "/demo/settings/background": {
+      "js": 870000
+    },
     "/demo/settings/layout": {
+      "js": 870000
+    },
+    "/demo/settings/mode": {
       "js": 870000
     },
     "/demo/settings/permissions": {

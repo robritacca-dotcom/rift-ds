@@ -13,20 +13,31 @@ import { DemoStoreError, readStore, updateStore, type AccessAsk, type DemoStoreR
 
 type Wanted = { kind: "act"; action: string; /** Every action of a sequence that waits on the person: one question for them all. */ actions?: string[]; plan: string; client?: string; agent?: string } | { kind: "read"; feature: string; client?: string; agent?: string };
 
-const sameAsk = (ask: AccessAsk, wanted: Wanted) => ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan : ask.feature === wanted.feature && ask.agent === wanted.agent);
+const sameAsk = (ask: AccessAsk, wanted: Wanted) => !ask.ended && ask.kind === wanted.kind && (wanted.kind === "act" ? ask.plan === wanted.plan : ask.feature === wanted.feature && ask.agent === wanted.agent);
 
 /** What the person has said to this: their answer, spent as it is read, or the ask now waiting for them. Changes the record it is given. */
 export function settleAsk(record: DemoStoreRecord, wanted: Wanted): { answer: "once" | "no" } | { waiting: string } {
   record.asks ??= {};
   const found = Object.values(record.asks).find((ask) => sameAsk(ask, wanted));
   if (found?.answer) {
-    delete record.asks[found.id];
+    /* A no stays, for the Activity page; a yes becomes the change it lets through. */
+    if (found.answer === "no") record.asks[found.id] = { ...found, ended: { how: "declined", at: Date.now() } };
+    else delete record.asks[found.id];
     return { answer: found.answer };
   }
   if (found) return { waiting: found.id };
   const id = randomUUID();
   record.asks[id] = { id, at: Date.now(), ...wanted };
   return { waiting: id };
+}
+
+/** An answer the agent's own client took, for the request the page shows too. True when the page already said no, which stands. */
+export function answeredByClient(record: DemoStoreRecord, plan: string, answer: "yes" | "no"): boolean {
+  const found = Object.values(record.asks ?? {}).find((ask) => ask.plan === plan && !ask.ended);
+  if (!found) return false;
+  if (found.answer === "no" || answer === "no") record.asks![found.id] = { ...found, ended: { how: "declined", at: Date.now() } };
+  else delete record.asks![found.id];
+  return found.answer === "no";
 }
 
 /** The person's answer, from the page. Always is kept for the agent, and lets this one through too. */
@@ -37,7 +48,7 @@ export async function answerAsk(code: string, id: unknown, answer: unknown) {
   if (answer === "always" && waiting?.kind === "act" && waiting.agent) for (const action of waiting.actions ?? [waiting.action!]) await demoServerFor(code).setPermission(personOf(code), waiting.agent, action, "always");
   return updateStore(code, (record) => {
     const ask = typeof id === "string" ? record.asks?.[id] : undefined;
-    if (!ask) return { record, result: null };
+    if (!ask || ask.ended) return { record, result: null };
     if (answer === "always" && ask.kind === "read" && ask.agent) record.reads = { ...record.reads, [ask.agent]: [...new Set([...(record.reads?.[ask.agent] ?? []), ask.feature!])] };
     record.asks![ask.id] = { ...ask, answer: answer === "no" ? "no" : "once" };
     return { record, result: null };

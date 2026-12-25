@@ -62,6 +62,10 @@ export interface DemoAppStore {
   planSummary(code: string, planId: string): Promise<string | null>;
   /** Whether the person lets this agent make a held plan with nothing asked: every action in it always allowed. */
   makesAtOnce?(code: string, planId: string, client?: string): Promise<boolean>;
+  /** Puts a held plan's request on the page, and says whether the agent's own client may ask it too. Left out, it always may. */
+  asksInClient?(code: string, planId: string, client?: string): Promise<boolean>;
+  /** The person said no in the agent's own client. */
+  declinedInClient?(code: string, planId: string): Promise<void>;
   /** `confirmed`: the server itself saw the person agree, in the agent's own app. */
   apply(code: string, planId: string, client?: string, confirmed?: boolean): Promise<unknown>;
   /** The change named, or the latest that still stands. */
@@ -163,6 +167,8 @@ const riftApp: DemoApp = {
     previewSequence: (code, steps, client) => rift.previewSequence(code, steps as rift.SequenceTargets[], client),
     planSummary: rift.planSummary,
     makesAtOnce: rift.planMakesAtOnce,
+    asksInClient: rift.planAsksInClient,
+    declinedInClient: rift.planDeclinedInClient,
     apply: rift.applyPlan,
     undo: rift.undoLatest,
     requestView: rift.requestView,

@@ -46,7 +46,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same dat
 | emptyState | `ReactNode` | no |  | What to render when there are no children — defaults to a built-in empty state. |
 | emptyStateLabels | `Partial<Pick<EmptyStateProps, "title" \| "description">>` | no |  | The built-in empty state's copy, merged over the English defaults: title "Nothing new", description "Notifications will collect here as they arrive." Ignored when `emptyState` is set. |
 | locale | `string` | no |  | The BCP 47 locale the tab counts are written in, such as `ar-EG`. Defaults to the nearest LocaleProvider's, else `en-US`. |
-| maxVisibleItems | `number` | no | `6` | How many rows the list shows at full height before it scrolls: up to six by default, whatever their heights, with no scrollbar; from the seventh on, the list stays as tall as its first six and the rest are a scroll away behind a thin scrollbar. Pass `Infinity` to show every row and let the host bound the panel. |
+| maxVisibleItems | `number` | no | `6` | How many rows the list shows at full height before it scrolls: up to six by default, whatever their heights, with no scrollbar; from the seventh on, the list stays as tall as its first six and the rest are a scroll away behind a thin scrollbar. Pass `Infinity` to show every row, up to `maxHeight` or the screen's own height. |
+| maxHeight | `string \| number` | no |  | The tallest the panel may be, a CSS length such as `50dvh` or a number of pixels: the list scrolls under a header, tabs and footer that stay put. For rows too tall or too uneven for `maxVisibleItems` alone. Never taller than the screen whatever it says, which is the limit when left out. |
 | roundMarks | `boolean` | no | `true` | Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true circle whatever the theme's radius, through the shared mark hook, `--ds-mark-radius`, as Table's `roundMarks` does. On by default; pass `false` to give the marks the theme's own radius. |
 | loading | `boolean` | no | `false` | Holds three placeholder rows, a mark beside two lines, in the list while the notifications are being fetched. The header, tabs and footer stay. |
 | loadingLabel | `string` | no | `'Loading'` | Accessible name announced while `loading`. |
@@ -148,6 +149,8 @@ interface NotificationCenterTab {
   value: string;
   /** Count shown beside the label, e.g. the number of notifications in this filter. */
   count?: number;
+  /** Draws the count as the nav's count badge, for notifications that wait on the reader. */
+  attention?: boolean;
 }
 ```
 

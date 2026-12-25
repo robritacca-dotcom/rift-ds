@@ -23,6 +23,15 @@
  * theme with reduced motion: geometry does not change with the theme, and
  * reduced motion settles entry animations before anything is measured.
  *
+ * A page at rest shows none of its panels, so a second pass opens them:
+ * each row of `scripts/responsive-states.json` is a route, the steps a
+ * visitor takes there (`click`, a selector; `button`, a button's exact name)
+ * and the widths it applies to (`minWidth`, `maxWidth`; every width without
+ * them). Each is loaded afresh at each width, since what opens is not the
+ * same thing on a phone, and reported as `/route (name)`. `floats` marks a
+ * state that is a popover over the page, whose covering it is its job. A
+ * step that finds nothing to press is an `error`, never skipped in silence.
+ *
  * What each kind means:
  *   offscreen  an element reaches past the viewport's edge with nothing
  *              between it and the page that scrolls or clips it.
@@ -37,6 +46,10 @@
  *              A control in a fixed or sticky layer floats by design and is
  *              left out, as is an empty stretched link under a card's own
  *              controls when a press on them reaches them.
+ *   covered    a line of text is partly under something else: one end of it
+ *              reads and the other does not, as when a panel laps the page's
+ *              end. Measured on what is in the window. On a page at rest a
+ *              fixed or sticky layer floats by design and is left out.
  *   error      the page failed to load or threw during the sweep, so
  *              nothing on it was measured. Reported first.
  *
@@ -55,6 +68,8 @@
  *                           consumer app built with the package
  *     --widths <a,b,...>    override the width ladder
  *     --quick               a five-step ladder instead of every breakpoint
+ *     --states-only         only the states, for re-checking a panel
+ *     --no-states           only the pages at rest
  *     --concurrency <n>     pages swept in parallel (default 4)
  *     --shots <dir>         save a marked screenshot of each finding there
  *     --json <file>         write the grouped findings as JSON
@@ -254,7 +269,7 @@ const accepted = (f) =>
   );
 
 /** Runs in the page: measures the current layout and returns its findings. */
-function inspect() {
+function inspect(resting = false) {
   const vw = document.documentElement.clientWidth;
   const out = [];
 
@@ -401,6 +416,8 @@ function inspect() {
         record('spill', host, `${quote(node)} runs ${by} out of its box`);
         break;
       }
+      // A popover opens in the top layer, where no box around it cuts it.
+      if (n.matches(':popover-open')) break;
     }
   }
   for (const [el, texts] of cutBy) {
@@ -482,10 +499,65 @@ function inspect() {
     }
   }
 
+  /* covered: a line with one end readable and the other under something
+     that is neither it nor what holds it. Whole lines under a bar or a dialog
+     are simply behind it; a line cut through is a layer lapping the page. */
+  const vh = window.innerHeight;
+  /* A line a scroller or a clip already cuts is not covered there: what
+     stands past the cut is beside it. */
+  const cutBefore = (host, xs, y) => {
+    for (let n = host; n && !isRoot(n); n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.position === 'fixed') return false;
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const c = n.getBoundingClientRect();
+      if (xs[0] < c.left || xs[2] > c.right || y < c.top || y > c.bottom) return true;
+    }
+    return false;
+  };
+  /* A sticky cell or header over the rows its own scroller moves under it. */
+  const sticksOver = (cover, host) => {
+    for (let n = cover; n && !isRoot(n) && !n.contains(host); n = n.parentElement) if (getComputedStyle(n).position === 'sticky') return true;
+    return false;
+  };
+  const lines = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const coveredBy = new Map();
+  for (let node = lines.nextNode(); node; node = lines.nextNode()) {
+    const host = node.parentElement;
+    if (!node.textContent.trim() || !host || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'OPTION'].includes(host.tagName)) continue;
+    if (!shown(host) || isIcon(host) || getComputedStyle(host).pointerEvents === 'none' || clippedAway(host)) continue;
+    range.selectNodeContents(node);
+    for (const t of range.getClientRects()) {
+      if (t.width < 24 || t.height < 6) continue;
+      const y = (t.top + t.bottom) / 2;
+      const xs = [t.left + 2, (t.left + t.right) / 2, t.right - 2];
+      if (y < 0 || y >= vh || xs[0] < 0 || xs[2] >= vw || cutBefore(host, xs, y)) continue;
+      const over = xs.map((x) => document.elementFromPoint(x, y)).map((el) => (!el || el === host || host.contains(el) || el.contains(host) ? null : el));
+      if (!over.some(Boolean) || over.every(Boolean)) continue;
+      const cover = over.find(Boolean);
+      if (sticksOver(cover, host) || cover.tagName === 'NEXTJS-PORTAL') continue;
+      /* The layer the cover belongs to: its nearest positioned ancestor. */
+      let layer = cover;
+      while (layer.parentElement && !isRoot(layer.parentElement) && getComputedStyle(layer).position === 'static') layer = layer.parentElement;
+      if (layer.contains(host)) continue;
+      if (!coveredBy.has(layer)) coveredBy.set(layer, []);
+      coveredBy.get(layer).push(quote(node));
+      break;
+    }
+  }
+  /* On a page at rest, what is fixed to the window (a launcher, a floating bar) stands over whatever scrolls by, and a line passing under its edge is not lost. Something a press opened is held to more. */
+  const fixedToWindow = (el) => {
+    for (let n = el; n && !isRoot(n); n = n.parentElement) if (floats(getComputedStyle(n))) return true;
+    return false;
+  };
+  for (const [el, texts] of coveredBy) if (!resting || !fixedToWindow(el)) record('covered', el, `cuts through ${texts.length} line(s) under it, e.g. ${texts.slice(0, 3).join(', ')}`);
+
   return out;
 }
 
 const SETTLE_MS = 250;
+const STEP_MS = 8_000;
+const STATES = JSON.parse(readFileSync(join(repoRoot, 'scripts/responsive-states.json'), 'utf8')).states;
 
 async function sweepRoute(context, origin, route, widths) {
   const page = await context.newPage();
@@ -502,7 +574,7 @@ async function sweepRoute(context, origin, route, widths) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.waitForTimeout(SETTLE_MS);
-      let seen = await page.evaluate(inspect);
+      let seen = await page.evaluate(inspect, true);
       /* A layout a ResizeObserver sets (a toolbar's fold, a chart's width)
          can land after the settle on a heavy page, so a first measure can
          see the last width's layout. A layout finding is kept only when a
@@ -513,7 +585,7 @@ async function sweepRoute(context, origin, route, widths) {
       const loading = width === widths[0];
       if (seen.some((f) => loading || f.kind !== 'truncated')) {
         await page.waitForTimeout(SETTLE_MS * 4);
-        const again = new Set((await page.evaluate(inspect)).map((f) => `${f.kind}|${f.label}|${f.path}`));
+        const again = new Set((await page.evaluate(inspect, true)).map((f) => `${f.kind}|${f.label}|${f.path}`));
         seen = seen.filter((f) => (f.kind === 'truncated' && !loading) || again.has(`${f.kind}|${f.label}|${f.path}`));
       }
       for (const f of seen) found.push({ ...f, route, width });
@@ -524,6 +596,48 @@ async function sweepRoute(context, origin, route, widths) {
     await page.close();
   }
   return found;
+}
+
+/* Opens what a state opens, as a visitor would. */
+async function takeSteps(page, steps) {
+  for (const step of steps) {
+    const target = step.button ? page.getByRole('button', { name: step.button, exact: true }) : page.locator(step.click);
+    /* A bar's fold can hold the same button more than once: the one drawn. */
+    await target.filter({ visible: true }).first().click({ timeout: STEP_MS });
+    await page.waitForTimeout(SETTLE_MS * 2);
+  }
+}
+
+async function loadLight(page, origin, route) {
+  await page.goto(origin + route, { waitUntil: 'load', timeout: 45_000 });
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-theme-setting', 'light');
+    return document.fonts.ready;
+  });
+  await page.waitForTimeout(SETTLE_MS * 4);
+}
+
+const stateRoute = (state) => `${state.route} (${state.name})`;
+
+async function sweepState(context, origin, state, width) {
+  const page = await context.newPage();
+  const route = stateRoute(state);
+  try {
+    await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+    await loadLight(page, origin, state.route);
+    await takeSteps(page, state.steps);
+    await page.waitForTimeout(SETTLE_MS * 2);
+    const first = await page.evaluate(inspect);
+    if (!first.length) return [];
+    await page.waitForTimeout(SETTLE_MS * 2);
+    const again = new Set((await page.evaluate(inspect)).map((f) => `${f.kind}|${f.label}|${f.path}`));
+    return first.filter((f) => again.has(`${f.kind}|${f.label}|${f.path}`) && !(state.floats && f.kind === 'covered')).map((f) => ({ ...f, route, width }));
+  } catch (err) {
+    return [{ kind: 'error', label: `state: ${state.name}`, path: '', detail: err.message.split('\n')[0], route, width }];
+  } finally {
+    await page.close();
+  }
 }
 
 /**
@@ -540,7 +654,7 @@ function group(findings) {
     g.routes.get(f.route).add(f.width);
     if (f.width < g.first.width) g.first = f;
   }
-  const order = ['error', 'offscreen', 'clipped', 'spill', 'overlap', 'truncated'];
+  const order = ['error', 'offscreen', 'clipped', 'covered', 'spill', 'overlap', 'truncated'];
   return [...groups.values()]
     .map((g) => ({
       kind: g.kind,
@@ -563,8 +677,9 @@ async function shoot(browser, origin, groups, dir) {
     const file = join(dir, `${String(n).padStart(3, '0')}-${g.kind}.png`);
     try {
       await page.setViewportSize({ width: g.example.width, height: VIEWPORT_HEIGHT });
-      await page.goto(origin + g.example.route, { waitUntil: 'load', timeout: 45_000 });
-      await page.waitForTimeout(SETTLE_MS * 2);
+      const state = STATES.find((row) => stateRoute(row) === g.example.route);
+      await loadLight(page, origin, state?.route ?? g.example.route);
+      if (state) await takeSteps(page, state.steps);
       const handle = await page.$(g.example.path);
       if (!handle) continue;
       await handle.evaluate((el) => {
@@ -603,12 +718,15 @@ async function main() {
   const only = list(option('routes'));
   const paths = list(option('paths'));
   if (paths && !option('origin')) throw new Error('--paths sweeps another app, so it needs --origin');
-  const routes = paths ?? staticSiteRoutes().filter((r) => !only || only.some((p) => r === p || r.startsWith(`${p}/`)));
+  const wanted = (r) => !only || only.some((p) => r === p || r.startsWith(`${p}/`));
+  const routes = flag('states-only') ? [] : (paths ?? staticSiteRoutes().filter(wanted));
+  const states = paths || flag('no-states') ? [] : STATES.filter((state) => wanted(state.route)).flatMap((state) => widths.filter((w) => w >= (state.minWidth ?? 0) && w <= (state.maxWidth ?? Infinity)).map((width) => ({ state, width })));
   const concurrency = Number(option('concurrency') ?? 4);
   const server = option('origin') ? { origin: option('origin').replace(/\/$/, ''), stop: () => {} } : await startServer();
   const browser = await chromium.launch();
   const started = Date.now();
   console.log(`Sweeping ${routes.length} route(s) at ${widths.length} width(s): ${widths.join(', ')}`);
+  if (states.length) console.log(`  and ${new Set(states.map(({ state }) => stateRoute(state))).size} open state(s), ${states.length} loads`);
   if (storage.length) console.log(`  with stored: ${storage.map(([k, v]) => `${k}=${v}`).join(', ')}`);
   try {
     const context = await sweepContext(browser);
@@ -622,6 +740,7 @@ async function main() {
           done += 1;
           if (done % 20 === 0) console.log(`  ${done}/${routes.length}`);
         }
+        for (let next = states.shift(); next; next = states.shift()) findings.push(...(await sweepState(context, server.origin, next.state, next.width)));
       }),
     );
     await context.close();

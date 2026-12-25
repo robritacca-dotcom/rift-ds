@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useContext, useRef, useId } from 'react';
+import React, { useContext, useRef, useId, useSyncExternalStore } from 'react';
 import { IconButton } from '../IconButton/IconButton';
 import { Breadcrumb, type BreadcrumbItem } from '../Breadcrumb/Breadcrumb';
 import { useLinkComponent, type LinkComponent } from '../../behaviors/LinkProvider';
@@ -9,11 +9,24 @@ import './Drawer.css';
 import '../../behaviors/direction.css';
 import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
+import { BREAKPOINT_MOBILE_PX, mediaBelow } from '../../tokens/breakpoints';
 import { ShellSeatContext } from '../../behaviors/shellSeat';
+import { useOpenPanel } from '../../behaviors/openPanel';
 import { useMounted } from '../../behaviors/useMounted';
 import { useLayer } from '../../behaviors/useLayer';
 import { useFocusScope } from '../../behaviors/useFocusScope';
 import { useScrollLock } from '../../behaviors/useScrollLock';
+
+/* A phone has no room beside the page, so a docked panel covers it there. */
+const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
+const subscribePhone = (onChange: () => void) => {
+  /* A test's DOM may have none: it is never a phone there. */
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const media = window.matchMedia(PHONE_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+};
+const readPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
 
 /** Props owned by Drawer itself — everything else falls through to the panel. */
 type DrawerOwnProps = {
@@ -82,7 +95,8 @@ type DrawerOwnProps = {
    * leaves the page live beside the panel, for a detail view that follows a
    * list: no scrim, no trap, and a press outside never closes it. Focus still
    * moves into the panel on open; on close it returns to the opener only if
-   * it is still inside the panel.
+   * it is still inside the panel. Ignored with `layout="docked"`, which is
+   * modal only on a phone.
    */
   modal?: boolean;
   /**
@@ -91,8 +105,10 @@ type DrawerOwnProps = {
    * every edge as a raised, rounded card. `docked` makes it part of the
    * app shell: inside an AppLayout it opens at the far end of the page,
    * under the bar and before a docked chat, and the page gives it the room.
-   * It is never modal and always sits at the `end`. Outside a shell, and on
-   * a phone, it floats.
+   * It always sits at the `end`, and is modal only on a phone, where it is
+   * a page of its own over the whole screen. Outside a shell it floats.
+   * A chat that follows the reader (ReaderFocusProvider) names it by its
+   * `title` while it is open.
    */
   layout?: 'flush' | 'floating' | 'docked';
   /** Accessible name of the close button. */
@@ -155,7 +171,11 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     const Link = useLinkComponent(linkComponent);
     const docked = layout === 'docked';
     const side = docked ? 'end' : sideProp;
-    const modal = modalProp && !docked;
+    /* Over the whole screen it is all there is, so it holds focus and the page behind it stays put. */
+    const phone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+    const covers = docked && phone;
+    const modal = docked ? covers : modalProp;
+    useOpenPanel(docked && open ? title : null);
     const seat = useContext(ShellSeatContext);
     const panelRef = useRef<HTMLDivElement | null>(null);
     const titleId = useId();
@@ -199,6 +219,8 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       initialFocus: resolveInitialFocus,
       trap: modal,
       inertOutside: modal,
+      /* In the shell's seat the page is around the panel, not beside its portal. A chat outside the shell stays live, since it opens over the panel. */
+      inertWithin: () => (covers ? (seat?.closest<HTMLElement>('.ds-app-layout') ?? null) : null),
       // The page stays live beside a non-modal drawer, so by the time it
       // closes focus may already be where the reader put it. Only a focus
       // still inside the panel goes back to the opener.
@@ -224,6 +246,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       `${baseClass}--${size}`,
       layout === 'floating' || docked ? `${baseClass}--floating` : '',
       docked && seat ? `${baseClass}--docked` : '',
+      docked ? `${baseClass}--phone-page` : '',
       modal ? '' : `${baseClass}--non-modal`,
       open ? `${baseClass}--open` : '',
       className,
@@ -234,7 +257,7 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     const hasTrail = Boolean(breadcrumb && breadcrumb.length > 1);
     const drawer = (
       <div className={classes} data-state={open ? 'open' : 'closed'}>
-        {modal && <div className={`${baseClass}__scrim`} onClick={handleScrimClick} />}
+        {modal && !covers && <div className={`${baseClass}__scrim`} onClick={handleScrimClick} />}
 
         {/* data-state is the open state as an attribute, for a consumer's
             styles and tests; the drawer stays mounted so it can slide shut,

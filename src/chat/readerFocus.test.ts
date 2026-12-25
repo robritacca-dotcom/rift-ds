@@ -19,6 +19,20 @@ describe('createReaderFocus', () => {
     expect(focus.read().focus).toMatchObject({ kind: 'rows', count: 2 });
   });
 
+  it('names an open panel by its title, until a record says what it holds', () => {
+    const focus = createReaderFocus();
+    const panel = {};
+    focus.send({ type: 'panel', owner: panel, label: 'Refunded 3 orders' });
+    expect(focus.read().focus).toMatchObject({ kind: 'record', label: 'Refunded 3 orders' });
+    focus.send({ type: 'record', record: { id: 'x', label: 'Zenith', kind: 'customer' } });
+    expect(focus.read()).toMatchObject({ focus: { label: 'Zenith' }, others: [] });
+    focus.send({ type: 'record', record: null });
+    focus.send({ type: 'panel', owner: panel, label: 'Shipped 6 orders' });
+    expect(focus.read().focus).toMatchObject({ label: 'Shipped 6 orders' });
+    focus.send({ type: 'panel', owner: panel, label: null });
+    expect(focus.read().focus).toBeNull();
+  });
+
   it('falls back to what is still ticked or open, never to nothing', () => {
     const focus = createReaderFocus();
     focus.send({ type: 'rows', owner: customers, rows: ticks('customers', ['Acme']) });

@@ -31,7 +31,9 @@ export type ChatFocus =
   /** A highlight and its source: the KPI card it sits in, or the order and column, the section around it, and what it sits in (`describeSelection`). */
   | { kind: "text"; text: string; kpi: string | null; orderId: string | null; column: string | null; section: string | null; selection?: ChatSelection; /** The customer or product whose row it sits in (the Rift demo's). */ record?: { table: RowsTable; name: string }; /** The rows a highlight runs across, when it holds several (the Rift demo's). */ rows?: { table: "orders" | RowsTable; ids: string[] } }
   /** The record open beside the page (the Rift demo's), by its id and its name. */
-  | { kind: "record"; page: "orders" | RowsTable; id: string; name: string };
+  | { kind: "record"; page: "orders" | RowsTable; id: string; name: string }
+  /** Anything else open beside the page, by its panel's title: a line of the activity log, say. Every docked panel names itself (rift-ds's Drawer), so none is missed. */
+  | { kind: "item"; name: string };
 
 export type RowsTable = "customers" | "products" | "storefronts" | "accounts";
 const ROW_NOUNS = { customers: "customer", products: "product", storefronts: "storefront", accounts: "account" } as const;
@@ -62,7 +64,7 @@ const ORDER_ID = /^ORD-\d{7}$/;
  */
 export function ordersFocus(focus: ReaderFocus): ChatFocus | null {
   if (focus.kind === "rows") return focus.table === "orders" ? { kind: "orders", ids: [...focus.ids], all: focus.all } : null;
-  if (focus.kind === "record") return null;
+  if (focus.kind === "record") return { kind: "item", name: focus.label };
   const { selection, place, range } = focus;
   const orderId = place.row && ORDER_ID.test(place.row) ? place.row : null;
   const holder = range.commonAncestorContainer;
@@ -245,6 +247,7 @@ export function focusLabel(focus: ChatFocus | null, pageView: PageView, pageTitl
     };
   }
   if (focus.kind === "record") return { label: focus.name, note: `Looking at ${focus.name}`, icon: RECORD_ICONS[focus.page] };
+  if (focus.kind === "item") return { label: focus.name, note: `Looking at “${focus.name}”`, icon: "article" };
   const count = focus.ids.length.toLocaleString("en-US");
   const noun = focus.kind === "rows" ? focus.table : "orders";
   if (focus.all) return { label: `All ${count} ${noun}`, note: `Looking at all ${count} ${noun}`, icon: "table_rows" };
@@ -259,6 +262,13 @@ export function focusLabel(focus: ChatFocus | null, pageView: PageView, pageTitl
  * is for an app whose records are not orders (Fernwork Studio).
  */
 export function focusStarters(focus: ChatFocus, orders = true): Starter[] {
+  if (focus.kind === "item") {
+    return [
+      { id: "focus-item-about", label: "Tell me more about this" },
+      { id: "focus-item-changed", label: "What did this change?" },
+      { id: "focus-item-stands", label: "Does this still stand?" },
+    ];
+  }
   if (!orders) {
     return [
       { id: "focus-text-explain", label: "What does this mean?" },
@@ -317,12 +327,12 @@ export function focusStarters(focus: ChatFocus, orders = true): Starter[] {
 }
 
 /* An open record as the one row it is in its table. */
-const rowOf = ({ page, id, name }: Extract<ChatFocus, { kind: "record" }>): Exclude<ChatFocus, { kind: "text" | "record" }> => (page === "orders" ? { kind: "orders", ids: [id], all: false } : { kind: "rows", table: page, ids: [name], all: false });
+const rowOf = ({ page, id, name }: Extract<ChatFocus, { kind: "record" }>): Exclude<ChatFocus, { kind: "text" | "record" | "item" }> => (page === "orders" ? { kind: "orders", ids: [id], all: false } : { kind: "rows", table: page, ids: [name], all: false });
 
 /** The focus as the request carries it: the ids capped, the text cut to length. The server rebuilds the rest. */
 export function focusForRequest(focus: ChatFocus | null) {
-  /* An open record goes as the request's `record`, not its focus. */
-  if (!focus || focus.kind === "record") return undefined;
+  /* An open record goes as the request's `record`, and anything else open as its `openItem`, not its focus. */
+  if (!focus || focus.kind === "record" || focus.kind === "item") return undefined;
   if (focus.kind === "text") return { ...focus, text: focus.text.slice(0, MAX_FOCUS_TEXT) };
   return { kind: focus.kind, ...(focus.kind === "rows" ? { table: focus.table } : {}), count: focus.ids.length, all: focus.all, ids: focus.all ? [] : focus.ids.slice(0, MAX_FOCUS_IDS) };
 }
@@ -335,9 +345,11 @@ export function focusForRequest(focus: ChatFocus | null) {
  * shows, once the selection settles, with the written chips standing in.
  */
 export function useFocusStarters(focus: ChatFocus | null, active: boolean, { demo, orders = true }: { /** The demo's registry id, when its records are not orders. */ demo?: string; orders?: boolean } = {}) {
-  const request = focus ? JSON.stringify({ focus: focusForRequest(focus.kind === "record" ? rowOf(focus) : focus), ...(demo ? { assistant: "Rift AI", demo } : {}) }) : null;
+  const request = focus && focus.kind !== "item" ? JSON.stringify({ focus: focusForRequest(focus.kind === "record" ? rowOf(focus) : focus), ...(demo ? { assistant: "Rift AI", demo } : {}) }) : null;
   const fallback = React.useMemo(() => (focus ? focusStarters(focus, orders) : []), [focus, orders]);
-  return useGeneratedStarters(request, { endpoint: "/api/merchant-chat/starters", active, fallback });
+  const generated = useGeneratedStarters(request, { endpoint: "/api/merchant-chat/starters", active, fallback });
+  /* What a panel shows is known by its title alone, so its chips are the written ones. */
+  return focus?.kind === "item" ? { starters: fallback, pending: false, key: `item-${focus.name}` } : generated;
 }
 
 /* ---------------------------------------------------------- the chip */

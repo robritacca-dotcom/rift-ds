@@ -69,6 +69,9 @@ const UNSAID: Presses = { say: () => {}, speak: () => {} };
 /** Sends a card's press as the reader's message. */
 export const useSay = () => (React.useContext(PressContext) ?? UNSAID).say;
 
+/** Sends a press made off the chat's cards, such as a change opened in the chat from a list, as the reader's message with what it was about. */
+export const useSpeak = () => (React.useContext(PressContext) ?? UNSAID).speak;
+
 export interface CardActionProps extends Pick<ButtonProps, "label" | "iconLeft" | "variant"> {
   /** The press in the reader's own words, sent as their message: "Take me back to Orders". */
   says: string;

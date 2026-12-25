@@ -218,7 +218,9 @@ export default function NotificationCenterPage() {
         <SectionTitle title="A working inbox" />
         <p className={styles.demoText}>
           Up to six rows show at full height; from the seventh on the list
-          keeps that height and scrolls. The inbox holds
+          keeps that height and scrolls. Set <code>maxHeight</code>, such as <code>50dvh</code>, to
+          stop it sooner when rows are tall, and <code>attention</code> on a tab whose count is waiting on
+          the reader. The inbox holds
           placeholder rows while it loads, and Reload in
           the header’s menu plays that again. The tabs filter and the
           counts follow the data. Open a row to

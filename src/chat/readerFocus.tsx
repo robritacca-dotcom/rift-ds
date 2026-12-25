@@ -5,8 +5,8 @@
  *
  * `ReaderFocusProvider` goes once around the page and its chat, and that is
  * the whole of it: every DataTable whose rows can be ticked reports its ticks,
- * every highlight on the page is read with what it sits in, and
- * `useReaderRecord` names the record that is open. A ChatProvider under it
+ * every highlight on the page is read with what it sits in, a docked Drawer
+ * names itself by its title, and `useReaderRecord` says which record that is. A ChatProvider under it
  * sends what the reader points at with every request, its widget names it over
  * the composer, and createChatHandler checks it and tells the model to look
  * there first. The last thing pointed at wins, falling back to what is still
@@ -22,6 +22,7 @@
  * chat's own words are never the page's.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { OpenPanelContext, type OpenPanelListener } from '../behaviors/openPanel';
 import { TickedRowsContext, type TickedRowsListener } from '../behaviors/tickedRows';
 import { describeSelection, readSelection, useHeldHighlight, type SelectedText } from './selection';
 import { createReaderFocus, wordEdges, type ReaderFocus, type ReaderFocusStore, type ReaderPlace } from './readerFocusState';
@@ -83,10 +84,12 @@ function read(selected: SelectedText, root: Element, ignore?: string): Extract<R
   return { kind: 'text', selection, place: placeOf(selected, rowName), range: selected.range };
 }
 
-/** Follows what the reader points at in everything under it: ticked rows, highlighted text and the open record. */
+/** Follows what the reader points at in everything under it: ticked rows, highlighted text, the open record and the panel open beside the page. */
 export function ReaderFocusProvider({ children, page, within = PAGE, ignore, tickedRows = true }: ReaderFocusProviderProps) {
   const store = useMemo(() => createReaderFocus(), []);
   const onTicks = useCallback<TickedRowsListener>((owner, rows) => store.send({ type: 'rows', owner, rows }), [store]);
+
+  const onPanel = useCallback<OpenPanelListener>((owner, label) => store.send({ type: 'panel', owner, label }), [store]);
 
   const lastPage = useRef(page);
   useEffect(() => {
@@ -120,8 +123,10 @@ export function ReaderFocusProvider({ children, page, within = PAGE, ignore, tic
   return (
     <ReaderFocusContext.Provider value={store}>
       <TickedRowsContext.Provider value={tickedRows ? onTicks : null}>
-        <HeldFocus store={store} />
-        {children}
+        <OpenPanelContext.Provider value={onPanel}>
+          <HeldFocus store={store} />
+          {children}
+        </OpenPanelContext.Provider>
       </TickedRowsContext.Provider>
     </ReaderFocusContext.Provider>
   );

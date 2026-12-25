@@ -877,7 +877,7 @@
       "description": "An edge-anchored panel, modal by default, beside a live page, or docked in an app shell, for filters, detail views, and mobile navigation.",
       "category": "overlays",
       "client": true,
-      "partPatterns": [{ "pattern": "dialog", "part": "modal drawer, the default" }],
+      "partPatterns": [{ "pattern": "dialog", "part": "modal drawer, the default, and a docked one on a phone" }],
       "alternatives": [
         { "name": "Dialog", "when": "the task sits in the middle of the screen and needs the reader’s full attention" }
       ]

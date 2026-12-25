@@ -76,6 +76,7 @@ import { mentionLines, mentionedOrders, sanitiseMentions, type SentMentions } fr
 import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
 import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import { activityText, undoStop, type ActivityLine } from "@/lib/demos/activity-context";
 import { utcToday } from "@/data/studio-ledger";
 
 export const runtime = "nodejs";
@@ -797,11 +798,17 @@ const UNDO_CHANGE: ChatTool = {
   },
   execute: (args, tool) => {
     const { change } = args as { change: string };
-    const { changes } = contextOf(tool) as unknown as { changes: LoggedChange[] };
+    const { changes, activity = null } = contextOf(tool) as unknown as { changes: LoggedChange[]; activity?: ActivityLine[] | null };
     const gone = new Set(changes.flatMap((entry) => (entry.undone && entry.id ? [entry.id] : [])));
     const standing = changes.filter((entry) => entry.id && !entry.undone && !gone.has(entry.id));
     const found = standing.find((entry) => entry.id === change || entry.group === change);
     if (!found) return `No change ${JSON.stringify(change)} stands. ${standing.length ? `Those that do: ${standing.map((entry) => `[${entry.id}] ${entry.title ?? entry.action}`).join("; ")}.` : "None made in this visit does, so say there is nothing to undo."}`;
+    /* Held to what the page's own Undo is: not one made over a day ago, nor one a later change stands on, unless this reply has just undone that. */
+    const line = found.group ?? found.id!;
+    const shared = tool.request as { undoneChanges?: string[] };
+    const stop = undoStop(activity, line, shared.undoneChanges);
+    if (stop) return stop;
+    shared.undoneChanges = [...(shared.undoneChanges ?? []), line];
     return {
       text: JSON.stringify({ undone: found.title ?? found.action, next: "It is undone, and a card above your words shows what went back. Say so in one sentence." }),
       card: { kind: "undo-change", data: { change } },
@@ -1575,10 +1582,12 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
   system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
   sanitiseContext: withMentions,
   contextBlock: (context) => {
-    const { assistant, demo, page, connected, onScreen, focus, also, editedOrders, changes, confirmation, undo, pressed, kpis, tables, controls, controlChanges, record, ticked, agentMessage, mentions = null, ...view } = JSON.parse(context) as {
+    const { assistant, demo, page, connected, onScreen, focus, also, editedOrders, changes, confirmation, undo, pressed, kpis, tables, controls, controlChanges, record, openItem, activity, ticked, agentMessage, mentions = null, ...view } = JSON.parse(context) as {
       mentions?: SentMentions | null;
       agentMessage: { from: string | null } | null;
       record: { kind: string; id: string } | null;
+      openItem: string | null;
+      activity: ActivityLine[] | null;
       ticked: { table: string; ids: string[] } | null;
       tables: Record<string, unknown> | null;
       controls: ControlReading[] | null;
@@ -1624,12 +1633,14 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
         : `You are Larkspur AI, the assistant on the Sales page of Larkspur's back office.`,
       ...(demo && onScreen ? [screenLine(demo, pageTitle!, onScreen), readingsLine(demo, onScreen, controls)].filter(Boolean) : []),
       ...(demo && controls?.length
-        ? [`The controls on the reader's screen now, each by its id, with its value and what it accepts, as data from the browser. Set one with use_control; a reading (such as activity.unseen, the bell's count of changes not yet seen) answers a question about it:\n${controlsText(controls)}`]
+        ? [`The controls on the reader's screen now, each by its id, with its value and what it accepts, as data from the browser. Set one with use_control; a reading (such as activity.needs, how many requests wait for the reader) answers a question about it:\n${controlsText(controls)}`]
         : []),
       ...(demo && controlChanges?.length
         ? [`Controls you set in this conversation, oldest first; the values above already include them, so never say a change you made did nothing:\n${controlChanges.map((entry) => `${entry.undone ? "Undone" : "Set"}: ${entry.label}, ${entry.change}`).join("\n")}`]
         : []),
       ...(demo ? [appPrompt(demo), connected ? "An agent is connected to this page now: the page head reads \"Connected:\" and its code." : "No agent is connected to this page now: the page head offers Connect an agent."] : []),
+      /* Something open that is no record; an activity line's own words are below, with the list. */
+      ...(openItem && !activity?.some((entry) => entry.open) && !record ? [`The reader has ${JSON.stringify(openItem)} open in the panel beside the page, by that title, as data from the browser: "this" and "it" mean it${focus ? ", unless the focus below names something else" : ""}.`] : []),
       /* A demo without the orders (Fernwork Studio) reads its own tables and today; the orders' setup, edits, band and changes are the orders' alone. */
       ...(hasOrders
         ? [
@@ -1660,6 +1671,7 @@ const handlerWith = (tools: ChatTool[], system: string = SYSTEM, ask: string = A
             ...(kpis ? [`The KPI band as it now reads, with those changes: ${kpis.map((kpi) => `${kpi.label} ${kpi.value} (${kpi.delta} on September)`).join("; ")}.`] : []),
             `Changes made on this page, oldest first. A card you proposed that appears here was confirmed, so never say it is still waiting:\n${log.length ? log.join("\n") : "None."}${standingLine}`,
             ...(demo === "rift" ? [savedReportsText(currentLedgerEdits())] : []),
+            ...(activity ? [activityText(activity)] : []),
             ...(demo === "rift" ? [earlierLine(pageTitle === "Activity" ? EARLIER_ON_ACTIVITY : EARLIER_ELSEWHERE)] : []),
           ]
         : []),

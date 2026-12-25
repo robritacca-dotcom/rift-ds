@@ -24,13 +24,16 @@ export const undidLine = (summary: string) => `Undid: ${lowerFirst(summary)}`;
 
 const AREAS: Readonly<Record<RiftEntity, string>> = { orders: "Orders", products: "Products", customers: "Customers", storefronts: "Storefronts", accounts: "Accounts", reports: "Reports", plans: "Calendar" };
 /* The feature a change was to, by the Permissions page's own names; a sequence over several is named by its first. */
-const areaOf = (actions: readonly RiftActionId[]) => AREAS[entityOf(actions[0])];
+export const areaOf = (actions: readonly RiftActionId[]) => AREAS[entityOf(actions[0])];
 
-export function riftLog(events: readonly ChangeEvent[]): AppLogEntry[] {
+/** A line of the log. Changes made in one go are one line, whose `steps` say what each did. */
+export type RiftLogEntry = AppLogEntry & { steps?: { title: string; facts: { label: string; value: string }[] }[] };
+
+export function riftLog(events: readonly ChangeEvent[]): RiftLogEntry[] {
   const person = demoById("rift")!.roles[0].person;
   const lines = activityOf(events as readonly RecordEvent[], { entities: ["orders"], valuesOf: (_entity, id) => seededValues(id), apply: (action, values, params) => RIFT_ACTIONS[action as RiftActionId].apply(values, params) });
   return lines
-    .map((line): AppLogEntry => {
+    .map((line): RiftLogEntry => {
       const made = events.filter((event): event is Extract<ChangeEvent, { kind: "change" }> => event.kind === "change" && (event.group ?? event.id) === line.change);
       let readout = worded.get(line.id);
       if (!readout) {
@@ -45,7 +48,7 @@ export function riftLog(events: readonly ChangeEvent[]): AppLogEntry[] {
         const orders = orderFacts(at(line.before).filter((values) => "orderId" in values));
         const steps = made.map((event) => [RIFT_ACTIONS[event.action].label, countOf(event.action, event.ids.length)] as [string, string]);
         const facts = line.kind === "undo" ? undoReadoutFor(at(line.before), at(line.after)).facts : made.length === 1 ? did[0].facts : steps;
-        readout = { title: summary, summary, facts: [...facts, ...orders] };
+        readout = { title: summary, summary, facts: [...facts, ...orders], ...(line.kind === "change" && did.length > 1 ? { steps: did.map(({ summary: title, facts }) => ({ title, facts })) } : {}) };
         if (worded.size >= MAX_WORDED) worded.clear();
         worded.set(line.id, readout);
       }
@@ -59,6 +62,7 @@ export function riftLog(events: readonly ChangeEvent[]): AppLogEntry[] {
         ...(line.source === "bar" ? {} : { client: line.source === "chat" ? ASSISTANT : (line.client ?? "Your agent") }),
         ...(line.source !== "bar" && line.approved ? { permission: line.approved } : {}),
         facts: readout.facts.map(([label, value]) => ({ label, value })),
+        ...(readout.steps ? { steps: readout.steps.map(({ title, facts }) => ({ title, facts: facts.map(([label, value]) => ({ label, value })) })) } : {}),
         ...(line.kind === "change" && !line.stands ? { undone: true } : {}),
         ...(line.kind === "undo" ? { undoes: line.change } : {}),
         category: areaOf(made.map((event) => event.action)),
@@ -66,4 +70,38 @@ export function riftLog(events: readonly ChangeEvent[]): AppLogEntry[] {
       };
     })
     .reverse();
+}
+
+/** How long a change made in the visit can be undone from a list: after a day the business has moved on. */
+export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The changes an Undo still makes sense for, by the id their line has: made within
+ * the last day, still standing, and with nothing newer that stands on any record
+ * they touched. An older one is history: taking it back would undo less than it
+ * says, or cut across what was done since.
+ */
+export function undoableChanges(events: readonly ChangeEvent[], now: number): ReadonlySet<string> {
+  return new Set([...undoStates(events, now)].flatMap(([line, { undo }]) => (undo === "yes" ? [line] : [])));
+}
+
+/** Every change that stands, by the id its line has: whether an Undo still makes sense, and the later changes in its way when it does not. */
+export function undoStates(events: readonly ChangeEvent[], now: number): ReadonlyMap<string, { undo: "yes" | "too-old" | "changed-since"; after: string[] }> {
+  const undone = new Set(events.flatMap((event) => (event.kind === "undo" ? [event.change] : [])));
+  const lines = new Map<string, { at: number; after: Set<string> }>();
+  const touchedSince = new Map<string, string[]>();
+  for (const event of [...events].reverse()) {
+    if (event.kind !== "change") continue;
+    const line = event.group ?? event.id;
+    if (undone.has(event.id) || undone.has(line)) continue;
+    const held = lines.get(line) ?? { at: event.at, after: new Set<string>() };
+    held.at = Math.min(held.at, event.at);
+    for (const id of event.ids) {
+      const since = touchedSince.get(id) ?? [];
+      for (const later of since) if (later !== line) held.after.add(later);
+      if (!since.includes(line)) touchedSince.set(id, [...since, line]);
+    }
+    lines.set(line, held);
+  }
+  return new Map([...lines].map(([line, { at, after }]) => [line, { undo: now - at >= UNDO_WINDOW_MS ? "too-old" : after.size ? "changed-since" : "yes", after: [...after] }]));
 }

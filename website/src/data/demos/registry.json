@@ -190,7 +190,7 @@
         {
           "id": "activity-log",
           "label": "the activity log",
-          "about": "Everything the agents did, newest first: Rift AI and each connected agent, the person it worked for, what changed and what it came to, and whether it still stands. What the person changed by hand is in the bell instead.",
+          "about": "What waits for the reader and everything the agents did, newest first, in three tabs: All, Needs you (requests from Rift AI and connected agents that only the reader answers) and Closed (what was made, undone or not allowed). Each line has the agent, the person it worked for, what changed and what it came to. It opens with a way to the chat, and Undo while that still makes sense: within a day, with nothing newer on the same records. What the person changed by hand is in the bell instead.",
           "feature": null
         },
         {
@@ -219,8 +219,20 @@
         },
         {
           "id": "appearance",
-          "label": "the appearance settings",
-          "about": "How the app looks, every choice in view: the theme, light or dark, and the light behind the dashboard, with a place to drop a DESIGN.md of the person's own, which the demo then wears. Each applies at once and is kept in this browser.",
+          "label": "the theme settings",
+          "about": "Every theme the app can wear, with a place to drop a DESIGN.md of the person's own, which the demo then wears. A pick applies at once and is kept in this browser.",
+          "feature": null
+        },
+        {
+          "id": "background",
+          "label": "the background setting",
+          "about": "The light behind the dashboard, on or off, each choice drawn. It shows in dark mode only. A pick applies at once and is kept in this browser.",
+          "feature": null
+        },
+        {
+          "id": "mode",
+          "label": "the mode setting",
+          "about": "Light, dark, or whatever the device is set to, each choice drawn. A pick applies at once and is kept in this browser.",
           "feature": null
         },
         {
@@ -548,9 +560,9 @@
           "path": "/demo/activity",
           "title": "Activity",
           "icon": "history",
-          "description": "Everything your agents did, newest first: what changed, which agent did it, and for whom.",
+          "description": "What needs your answer, and everything your agents did, newest first: what changed, which agent did it, and for whom.",
           "sample": true,
-          "tryThis": "Ask Rift AI to change something. It appears here with what it did. Undo is on the notice and under the bell.",
+          "tryThis": "Ask Rift AI to change something, then close the chat. The request waits under Needs you. Answer it there or in the chat.",
           "feature": null,
           "shows": [
             "activity-log"
@@ -612,7 +624,7 @@
               "id": "design-system",
               "path": "/demo/how-it-works/design-system",
               "title": "The design system",
-              "icon": "palette",
+              "icon": "design_services",
               "description": "The tokens, themes, shell and components every page here is drawn with.",
               "feature": null,
               "chatStarters": [
@@ -676,20 +688,58 @@
           "title": "Appearance",
           "indexTitle": "Theme",
           "icon": "palette",
-          "description": "How the app looks: its theme, or one read from your own DESIGN.md, its colour mode and its background.",
+          "description": "The app's theme: its colours, type and corners, or a look read from your own DESIGN.md.",
           "feature": null,
           "shows": [
             "appearance"
           ],
           "chatStarters": [
             "What can I change here?",
-            "Switch to dark mode",
             "Can I use my own brand?",
-            "What does Background change?",
-            "Switch to light mode",
+            "How do the themes differ?",
+            "Try the Velvet theme",
+            "What is a DESIGN.md?",
             "Take me to Layout"
           ],
           "children": [
+            {
+              "id": "background",
+              "path": "/demo/settings/background",
+              "title": "Background",
+              "icon": "diamond",
+              "description": "The light behind the dashboard, on or off. It shows in dark mode only.",
+              "feature": null,
+              "shows": [
+                "background"
+              ],
+              "chatStarters": [
+                "What does Background change?",
+                "Turn the background off",
+                "Turn the background on",
+                "Why is it dark mode only?",
+                "Show me the dashboard",
+                "Take me to Mode"
+              ]
+            },
+            {
+              "id": "mode",
+              "path": "/demo/settings/mode",
+              "title": "Mode",
+              "icon": "routine",
+              "description": "Light, dark, or whatever your device is set to.",
+              "feature": null,
+              "shows": [
+                "mode"
+              ],
+              "chatStarters": [
+                "Switch to dark mode",
+                "Switch to light mode",
+                "Follow my device's setting",
+                "Which mode am I in?",
+                "What does System do?",
+                "Take me to Theme"
+              ]
+            },
             {
               "id": "layout",
               "path": "/demo/settings/layout",
@@ -755,11 +805,11 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and an Undo on each. A count shows the changes you haven't seen, which Rift AI and a connected agent can read too. Its menu marks them all seen, or clears the list; the Activity page keeps what the agents did.",
+          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks everything read, and keeps every line.",
           "guide": {
             "group": "The top bar",
             "icon": "notifications",
-            "brief": "Every change, who made it, and an Undo on each."
+            "brief": "What needs your answer, and every change with who made it."
           }
         },
         {
@@ -810,7 +860,7 @@
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
-          "does": "Fulfils, cancels or refunds the ticked orders directly, each with the same notice an agent's change gets: Show, then Undo.",
+          "does": "Fulfils, cancels or refunds the ticked orders directly, each with a notice: Show, then Undo.",
           "guide": {
             "group": "The tables",
             "icon": "check_box",
@@ -826,7 +876,7 @@
           "id": "record-actions",
           "label": "Add, edit and delete",
           "where": "the Customers, Products, Storefronts and Accounts tables, and each record's own page and panel",
-          "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with the same notice an agent's gets: Show, then Undo.",
+          "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with a notice: Show, then Undo.",
           "guide": {
             "group": "The tables",
             "icon": "edit",
@@ -925,11 +975,11 @@
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Show to see what it changed and an Undo; a table view an agent sets gets the same notice.",
+          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Activity to see what it did, Chat to talk about it, and an Undo; a table view an agent sets gets the same notice.",
           "guide": {
             "group": "Changes and who may make them",
             "icon": "campaign",
-            "brief": "Names the agent and what it changed, with Show and Undo."
+            "brief": "Names the agent and what it changed, with Activity, Chat and Undo."
           }
         },
         {
@@ -979,8 +1029,8 @@
         {
           "id": "appearance",
           "label": "Appearance",
-          "where": "the Theme and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
-          "does": "On Theme: Theme (the look, with three examples read from a DESIGN.md), Mode (System, Light or Dark) and Background (the light behind the dashboard, On or Off, in dark mode only). On Layout: Shell (Classic, Modern or Floating), Density (Compact or Default, for every control) and Content width (how wide the page runs). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
+          "where": "the Theme, Background, Mode and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
+          "does": "Theme (the look, with three examples read from a DESIGN.md), Background (the light behind the dashboard, On or Off, in dark mode only) and Mode (System, Light or Dark) each have a page. On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
           "guide": {
             "group": "Settings",
             "icon": "palette",

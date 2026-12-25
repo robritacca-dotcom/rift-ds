@@ -82,13 +82,15 @@ import { RIFT_CARDS } from "./ReportCard";
 import type { AppSidebarSection } from "rift-ds/components/AppSidebar/AppSidebar";
 import { InPageLinks } from "../../../../src/cli/templates/blocks/components/blocks/inPage";
 import { nextView } from "@/lib/demos/engine/table-change";
-import { AgentAskDialog, useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
+import { useAgentPageReport, useAgentViewRequests, useConnectAction as useSharedConnectAction } from "./agent";
 import { PageArrival, arrivalBlock, arrivalHead, arrivalPage } from "./arrival";
 import { DemoSearch } from "./DemoSearch";
 import { HomeAssistant } from "./HomeAssistant";
 import { useRecordMentions } from "./recordMentions";
 import { mentionsFrom } from "@/lib/demos/record-search";
-import { ActivityPanel, useActivity } from "./ActivityPanel";
+import { ActivityPanel, useUnreadActivity } from "./ActivityPanel";
+import { ActivityLinesContext, RiftActivityProvider, useRiftActivity } from "./riftActivity";
+import type { ActivityLine } from "@/lib/demos/activity-context";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
 import { usePathname, useRouter } from "next/navigation";
@@ -172,7 +174,7 @@ const sectionsFor = (pages: DemoPage[]) =>
     icon: page.icon,
     href: page.path,
     ...(page.children?.length
-      ? { children: [{ key: `${page.id}-index`, label: indexTitle(page), href: page.path, /* Beside pages with icons, it wears the group's. */ ...(page.children.some((child) => child.railGroup) ? { icon: page.icon } : {}) }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, ...(child.railGroup ? { group: child.railGroup, icon: child.icon } : {}) }))] }
+      ? { children: [{ key: `${page.id}-index`, label: indexTitle(page), /* The group's own page wears the group's icon. */ icon: page.icon, href: page.path }, ...page.children.map((child) => ({ key: child.id, label: child.title, href: child.path, icon: child.icon, ...(child.railGroup ? { group: child.railGroup } : {}) }))] }
       : {}),
   }));
 
@@ -190,6 +192,10 @@ const withReports = (sections: AppSidebarSection[], saved: ReturnType<typeof use
 /** The rail with Reset demo last under Settings, a press rather than a page (owner, 2026-12-24): it starts the whole demo over, confirmed first (ResetDemoDialog). */
 const withReset = (sections: AppSidebarSection[], reset: () => void): AppSidebarSection[] =>
   sections.map((section) => (section.placement === "end" ? { ...section, items: [...(section.items ?? []), { key: "reset", /* reach: control demo.reset */ label: "Reset demo", icon: "restart_alt", onClick: reset }] } : section));
+
+/** The rail with the count of what waits for the reader on Activity, while anything does. */
+const withNeeds = (sections: AppSidebarSection[], waiting: number): AppSidebarSection[] =>
+  waiting ? sections.map((section) => ({ ...section, items: section.items?.map((item) => (item.key === "activity" ? { ...item, badge: waiting } : item)) })) : sections;
 
 /** The rail's account row: the person using the demo, and the pages that are theirs. */
 const ACCOUNT = {
@@ -257,9 +263,6 @@ type DemoValue = RecordPanelState<RiftRecord> & {
   /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
   seenAt: number;
   setSeenAt: (at: number) => void;
-  /** When the reader last cleared the bell's list: it shows what came after. 0 until they do. */
-  clearedAt: number;
-  setClearedAt: (at: number) => void;
   /** The reports as they are set but not saved, by the id in their address; null puts one back as it opens. */
   reportViews: ReportViews;
   setReportView: (id: string, view: ReportView | null) => void;
@@ -348,13 +351,12 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     [openPage],
   );
   const [seenAt, setSeenAt] = React.useState(0);
-  const [clearedAt, setClearedAt] = React.useState(0);
   const [reportViews, setReportViews] = React.useState<ReportViews>({});
   const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
   const value = useMemo(
-    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, clearedAt, setClearedAt }),
-    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt, clearedAt],
+    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
+    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
@@ -364,8 +366,10 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
         <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={riftFocus} renderers={RIFT_CARDS}>
-          <AgentEffects />
-          {children}
+          <RiftActivityHost>
+            <AgentEffects />
+            {children}
+          </RiftActivityHost>
         </RiftChatHost>
       </OrderEditsProvider>
       </DemoAppProvider>
@@ -383,12 +387,28 @@ function RiftChatHost(props: React.ComponentProps<typeof MerchantChatProvider>) 
   useHeldRecords(events as readonly RecordEvent[], undo);
   const { beside } = useDemo();
   const pathname = usePathname();
+  /* The Activity list's lines, written by the list below, which reads the chat this feeds. */
+  const activityLines = React.useRef<() => ActivityLine[]>(() => []);
   /* The panel's record, or the one whose own page this is: "this order" means it. */
   const context = useCallback((said: readonly string[]) => {
     const record = beside ?? riftRecordAt(pathname);
-    return { settings: { assistant: settingsFrom(permissions()) }, record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id }, mentions: mentionsFrom(said, getEdits()) };
+    return { settings: { assistant: settingsFrom(permissions()) }, record: record && { kind: RIFT_RECORD_KINDS[record.page].noun, id: record.id }, mentions: mentionsFrom(said, getEdits()), activity: activityLines.current() };
   }, [permissions, beside, pathname, getEdits]);
-  return <MerchantChatProvider {...props} context={context} />;
+  return (
+    <ActivityLinesContext.Provider value={activityLines}>
+      <MerchantChatProvider {...props} context={context} />
+    </ActivityLinesContext.Provider>
+  );
+}
+
+/** The demo's one list of what waits for the reader and what is over (riftActivity.tsx), under the chat it links to. */
+function RiftActivityHost({ children }: { children: React.ReactNode }) {
+  const { demo, openPage, setBeside } = useDemo();
+  return (
+    <RiftActivityProvider demo={demo} readout={useRiftAskReadout()} openPage={openPage} closeRecord={() => setBeside(null)}>
+      {children}
+    </RiftActivityProvider>
+  );
 }
 
 /** How the demo connects an agent, from the bar or the Permissions page: opening a store carries the page's own order changes into it, and what the reader let Rift AI do. */
@@ -433,7 +453,7 @@ function AgentEffects() {
     if (connection.status === "refused" && connection.dropped) toast({ title: "Your agent is disconnected", description: connection.notice, variant: "warning", holdWhileAway: true });
   }, [connection, toast]);
 
-  /* What an agent changed lands as one toast per arrival, however many steps: who, what, a Show to the orders it touched and one Undo for all of it.
+  /* What an agent changed lands as one toast per arrival, however many steps: who, what, the way to it in Activity and the chat, and one Undo for all of it.
      Its timer holds while the reader is away (holdWhileAway), so it is there when they look back from the agent's reply. */
   useEffect(
     () =>
@@ -444,8 +464,10 @@ function AgentEffects() {
         const undid = batch.filter((entry) => entry.undone);
         const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
         const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
-        /* The same toast the bar's and Rift AI's order changes land with: Show, then Undo for all of it. */
+        /* The same toast Rift AI's changes land with, worded as the Activity page words them (riftActivity.tsx). An undo of its own has no line there, so it is said here. */
         showOrderToast({
+          source: "mcp",
+          changes: undid.length ? undefined : made.flatMap((entry) => entry.id ?? []),
           description,
           variant: made.length ? "positive" : "info",
           holdWhileAway: true,
@@ -503,12 +525,12 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const { active, section, inSection, report, trail: placed } = useRiftPlace();
   const trail = usePermissionsTrail(active, placed);
   const { onOpen: connectAgent } = useRiftConnect();
-  const agentReadout = useRiftAskReadout();
+  const needs = useRiftActivity();
   const permissions = useDemoPermissions()!;
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
   const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
+  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -522,8 +544,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     resetEdits();
     permissions.reset();
     demo.reset();
+    needs.reset();
     setSeenAt(0);
-    setClearedAt(0);
     clearReportViews();
     setCalendar(CALENDAR_START);
     /* A toast still up offers to undo a change that is gone. */
@@ -567,12 +589,22 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     [active, router, setPendingOrder],
   );
   const agentState = useChatAgentState();
-  /* The bell counts what came after the reader last marked the activity seen, kept by the providers so Rift AI and an agent read the same count. */
-  const activity = useActivity(seenAt, clearedAt);
+  /* The bell counts what waits for the reader, and wears a dot for a change that came after they last marked the activity seen, kept by the providers so Rift AI and an agent read the same. */
+  const unread = useUnreadActivity(seenAt);
+  const waiting = needs.waiting.length;
   /* The demo's own controls, registered as the library's register theirs (rift-ds/behaviors/AppControls), so Rift AI and an agent read and set them too. */
-  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes the reader has not yet seen in the Activity panel: the bell's count.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
-  useAppControl({ id: "activity.seen", label: "Activity: mark all seen", does: "Marks every change in the Activity panel seen, which clears the bell's count.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
-  useAppControl({ id: "activity.clear", label: "Activity: clear all", does: "Empties the Activity panel's list. The changes stand, and the Activity page keeps the agents' own.", values: ["clear-all"], value: "", set: () => setClearedAt(Date.now()) });
+  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes the reader has not yet seen in the Activity panel, which put a dot on the bell.", values: { kind: "number", min: 0, max: 100000 }, value: String(unread) });
+  useAppControl({ id: "activity.seen", label: "Activity: mark all as read", does: "Marks everything in the Activity panel read, which clears its dots. It all stays listed, and a request is counted until it is answered.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
+  useAppControl({ id: "activity.needs", label: "Activity: needs you", does: "How many requests from Rift AI and outside agents wait for the reader to allow or not: the red count on the bell, the rail and the Needs you tab. Only the reader answers them.", values: { kind: "number", min: 0, max: 100000 }, value: String(waiting) });
+  useAppControl({
+    id: "activity.tab",
+    label: "Activity: tab",
+    does: "The tab in front in the Activity panel and on the Activity page: all, what needs the reader, or what is closed.",
+    values: ["all", "needs", "closed"],
+    value: needs.tab,
+    valueLabel: (value) => ({ all: "All", needs: "Needs you", closed: "Closed" })[value] ?? value,
+    set: (next) => needs.setTab(next as typeof needs.tab),
+  });
   useAppControl({
     id: "agent.connection",
     label: "Outside agent",
@@ -654,7 +686,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     const changed = Object.keys(edits).some((id) => kindOfId(id) === "storefronts");
     return changed ? listedRecords("storefronts", edits).map(({ values }) => String(values.name)) : STOREFRONTS;
   }, [edits]);
-  const sections = useMemo(() => withReset(withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, draftName), () => setConfirmingReset(true)), [storefronts, pickStorefront, saved, draftName]);
+  const sections = useMemo(() => withNeeds(withReset(withReports(withStorefronts(sectionsFor(DEMO.pages), storefronts, pickStorefront), saved, draftName), () => setConfirmingReset(true)), waiting), [storefronts, pickStorefront, saved, draftName, waiting]);
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   const appearanceMenus = useAppearanceMenus({ background: true, importedTheme: true });
@@ -707,8 +739,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
                control after the first into its More menu, except one that opens a
                panel or is a link. The bell stays; the appearance menus fold. How it works is in the rail alone. */
             actions={[
-              /* The bell is the demo's activity: every change, whoever made it, each with its Undo. */
-              { id: "activity", icon: "notifications", label: "Activity", badge: activity.unread > 0 ? activity.unread : undefined, panel: <ActivityPanel seenAt={seenAt} clearedAt={clearedAt} onSeen={() => setSeenAt(Date.now())} onClear={() => setClearedAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
+              /* The bell is the demo's activity: every change, whoever made it, and what waits for the reader, which is what it counts. */
+              { id: "activity", icon: "notifications", label: "Activity", badge: waiting || (unread > 0 ? true : undefined), panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
               /* How the app looks, a menu each, as the site's header has them (owner, 2026-12-24); the Appearance pages show the same choices in full. */
               ...appearanceMenus,
             ]}
@@ -734,7 +766,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       </TemplateShell>
       <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} onOpen={openPage} actions={searchActions} />
       <ResetDemoDialog open={confirmingReset} onOpenChange={setConfirmingReset} reset={resetAll} changed={Object.keys(edits).length > 0} />
-      <AgentAskDialog demo={DEMO.id} handle={demo} readout={agentReadout} />
     </InPageLinks>
   );
 }
@@ -744,12 +775,12 @@ const starterPool = (page: DemoPage) => ({ pool: page.chatStarters.map((label) =
 
 /** The assistant: the library's ChatLauncher, opened from the bar's Ask AI, docked in the shell's own mode. */
 function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
-  /* Unfocused, the composer's note names the page in front, not the template's one page. */
-  const { page } = placeOf(usePathname());
+  /* Unfocused, the composer's note names the page in front, a report by its own name. */
+  const { page, report, trail } = useRiftPlace();
   /* The welcome's questions are the page's own pool, drawn per page. */
   const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
+  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { title: "Rift AI", logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
   useToastsClearOfPanel();
   /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();

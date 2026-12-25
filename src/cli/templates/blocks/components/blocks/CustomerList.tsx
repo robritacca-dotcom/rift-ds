@@ -8,7 +8,7 @@
  * with sample customers in the app shell.
  *
  * The record opens in a Drawer with `layout="docked"`: inside the app shell
- * the page moves over to make room for it, and on a phone it floats. To list
+ * the page moves over to make room for it, and on a phone it covers the screen. To list
  * something else, change `Customer` and COLUMNS. This file is yours.
  */
 

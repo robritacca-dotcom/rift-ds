@@ -1475,7 +1475,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "defaultExpanded",
             "type": "boolean",
             "required": false,
-            "description": "Whether sidebar starts expanded",
+            "description": "Whether sidebar starts expanded. The rail folds by itself while a docked Drawer leaves the page too little room, and comes back when it closes.",
             "defaultValue": "true"
           },
           {
@@ -10178,14 +10178,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "modal",
             "type": "boolean",
             "required": false,
-            "description": "Whether the drawer takes over the page. `true` (the default) draws the\nscrim, traps focus, locks scroll and makes the page behind inert. `false`\nleaves the page live beside the panel, for a detail view that follows a\nlist: no scrim, no trap, and a press outside never closes it. Focus still\nmoves into the panel on open; on close it returns to the opener only if\nit is still inside the panel.",
+            "description": "Whether the drawer takes over the page. `true` (the default) draws the\nscrim, traps focus, locks scroll and makes the page behind inert. `false`\nleaves the page live beside the panel, for a detail view that follows a\nlist: no scrim, no trap, and a press outside never closes it. Focus still\nmoves into the panel on open; on close it returns to the opener only if\nit is still inside the panel. Ignored with `layout=\"docked\"`, which is\nmodal only on a phone.",
             "defaultValue": "true"
           },
           {
             "name": "layout",
             "type": "\"floating\" | \"flush\" | \"docked\"",
             "required": false,
-            "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card. `docked` makes it part of the\napp shell: inside an AppLayout it opens at the far end of the page,\nunder the bar and before a docked chat, and the page gives it the room.\nIt is never modal and always sits at the `end`. Outside a shell, and on\na phone, it floats.",
+            "description": "How the panel meets the edge. `flush` (the default) runs to the edge with\na hairline on the side facing the page; `floating` holds the panel off\nevery edge as a raised, rounded card. `docked` makes it part of the\napp shell: inside an AppLayout it opens at the far end of the page,\nunder the bar and before a docked chat, and the page gives it the room.\nIt always sits at the `end`, and is modal only on a phone, where it is\na page of its own over the whole screen. Outside a shell it floats.\nA chat that follows the reader (ReaderFocusProvider) names it by its\n`title` while it is open.",
             "values": [
               "docked",
               "floating",
@@ -15813,8 +15813,14 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "maxVisibleItems",
             "type": "number",
             "required": false,
-            "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every row\nand let the host bound the panel.",
+            "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every\nrow, up to `maxHeight` or the screen's own height.",
             "defaultValue": "6"
+          },
+          {
+            "name": "maxHeight",
+            "type": "string | number",
+            "required": false,
+            "description": "The tallest the panel may be, a CSS length such as `50dvh` or a number of pixels: the list\nscrolls under a header, tabs and footer that stay put. For rows too tall\nor too uneven for `maxVisibleItems` alone. Never taller than the screen\nwhatever it says, which is the limit when left out."
           },
           {
             "name": "roundMarks",

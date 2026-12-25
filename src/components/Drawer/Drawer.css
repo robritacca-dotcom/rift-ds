@@ -230,8 +230,7 @@
    divider before the page, and revealed from
    that edge by a clip on the curve the page
    gives way on, as the shell's side panel is.
-   A phone keeps the floating card over the
-   page.
+   On a phone it is a page of its own (below).
    ============================================ */
 
 @media (min-width: 769px) {
@@ -275,6 +274,22 @@
 
   .ds-drawer.ds-drawer--docked.ds-drawer--open .ds-drawer__panel.ds-drawer__panel {
     clip-path: inset(0);
+  }
+}
+
+/* A phone has no room beside the page: a docked panel is the whole screen, edge to edge, clear of the notch and the home bar. */
+@media (max-width: 768px) {
+  .ds-drawer.ds-drawer--phone-page {
+    padding: 0;
+    --ds-drawer-offset: 100%;
+  }
+
+  .ds-drawer.ds-drawer--phone-page.ds-drawer--floating .ds-drawer__panel {
+    width: 100%;
+    padding-block: calc(var(--padding-500) + env(safe-area-inset-top, 0px)) calc(var(--padding-500) + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 

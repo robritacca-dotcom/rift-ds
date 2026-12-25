@@ -22,6 +22,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { activityCases } from './activity-cases.mjs';
 import { recordCases } from './record-cases.mjs';
 
 const CHAT = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
@@ -231,8 +232,8 @@ export default async function cases() {
     const setting = (id, label, accepts, value) => ({ id, label, accepts, value, settable: true });
     const settings = [
       setting('appearance.background', 'Background', 'on | off', 'on'),
-      setting('appearance.content', 'Content width', 'narrow | contained ("Default") | full ("Full width")', 'contained'),
-      setting('appearance.density', 'Density', 'compact | default', 'default'),
+      setting('appearance.content', 'Content width', 'narrow | contained ("Wide") | full ("Full width")', 'contained'),
+      setting('appearance.density', 'Density', 'compact | default ("Comfortable")', 'compact'),
       setting('appearance.mode', 'Mode', 'system | light | dark', 'system'),
       setting('appearance.shell', 'Shell', 'flush ("Classic") | inset ("Modern") | floating', 'inset'),
       setting('appearance.theme', 'Theme', 'mono ("Smoke") | coral ("Getaway") | warm ("Ember") | plum ("Signal") | gold ("Volt") | marquee | zest | forest | terminal | tide | contrast ("Blueprint") | violet ("Velvet") | pink ("Bubblegum") | apple | spotify | meta | imported ("Your DESIGN.md")', 'mono'),
@@ -254,7 +255,8 @@ export default async function cases() {
     set('dark mode', 'Switch to dark mode', ['appearance.mode', 'dark']);
     set('the background', 'Turn off the light behind the dashboard', ['appearance.background', 'off']);
     set('a shell by its name', 'Use the Classic layout', ['appearance.shell', 'flush'], 'Appearance');
-    set('the density', 'Make the tables and buttons smaller', ['appearance.density', 'compact']);
+    set('the density', 'Make the tables and buttons bigger', ['appearance.density', 'default']);
+    set('the density, by its name', 'Switch to the Comfortable density', ['appearance.density', 'default']);
     set('the content width', 'Let the page run the full width of my screen', ['appearance.content', 'full'], 'Layout');
     set('a reset', 'Reset the demo', ['demo.reset', 'press']);
     set('a line of the activity log', 'Open the refund to Wayne Energy', ['activity.open', 'log-2'], 'Activity', [
@@ -306,5 +308,6 @@ export default async function cases() {
     tests.push({ ...test, description, vars: { ...test.vars, description, expect, request: { ...test.vars.request, context } } });
   }
   tests.push(...recordCases({ opening, screens: SCREENS }));
+  tests.push(...activityCases({ opening, screens: SCREENS }));
   return tests;
 }

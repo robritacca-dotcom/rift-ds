@@ -26,7 +26,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same dat
 | activeSubKey | `string` | no |  | Active sub-item key |
 | activeTertiaryKey | `string` | no |  | Active third-level item key, listed in the sidebar's side panel |
 | subNav | `"accordion" \| "panel"` | no | `'panel'` | Where sub-items show: straight into the sidebar's side panel, or its accordion (see AppSidebar). |
-| defaultExpanded | `boolean` | no | `true` | Whether sidebar starts expanded |
+| defaultExpanded | `boolean` | no | `true` | Whether sidebar starts expanded. The rail folds by itself while a docked Drawer leaves the page too little room, and comes back when it closes. |
 | logoText | `string` | no |  | Logo text next to icon |
 | logo | `ReactNode` | no |  | Custom logo element |
 | children | `ReactNode` | yes |  | Page content — centred in the main area |
@@ -144,7 +144,7 @@ interface AppSidebarSection {
    * it, from the top; `end` seats it at the foot of the rail, above the footer,
    * so controls (an Appearance group, say) stand apart from the pages. List end
    * sections last: they keep their order and stack upward from the foot. On a
-   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * rail too short for both, the gap closes and the rail's rows scroll as one list,
    * and the phone drawer lists every section in order.
    * @default 'start'
    */

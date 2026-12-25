@@ -12,9 +12,9 @@ import { ledgerRows } from "@/data/order-ledger";
 import { agentOn, carryPermissions, demoServerFor, personOf } from "./agents";
 import { answerAsk } from "./approvals";
 import { demoLog } from "./log";
-import { demoApply, demoMakesAtOnce, demoPreview, demoStart, demoUndo } from "./mcp";
+import { demoApply, demoAsksInClient, demoDeclined, demoMakesAtOnce, demoPreview, demoStart, demoUndo } from "./mcp";
 import { pageChange } from "./rift";
-import { readStore } from "./store";
+import { keepAsks, PLAN_TTL_MS, readStore } from "./store";
 import { allowEverything, setPermission } from "./studio/testing";
 
 type Result = { content: { text: string }[]; isError?: boolean };
@@ -132,5 +132,54 @@ describe("the Rift demo asks before an agent uses a function", () => {
     expect(set.slice(0, 3)).toEqual([["fulfil", "always"], ["cancel", "blocked"], ["refund", "blocked"]]);
     expect(set).toHaveLength(RIFT_ACTION_IDS.length);
     for (const [id, permission] of set.slice(3)) expect(permission, id).toBe(RIFT_ACTIONS[id as (typeof RIFT_ACTION_IDS)[number]].impact === "high" ? "ask" : "always");
+  });
+});
+
+describe("a request an agent's own client could answer", () => {
+  const held = async (action: string) => {
+    const store = await openStore();
+    const { plan_id } = read(await demoPreview({ store, action, order_ids: placed.slice(0, 1), agent_name }));
+    return { store, plan_id, agent_name };
+  };
+
+  it("is on the page too, and the client's yes makes it and clears it", async () => {
+    const input = await held("cancel");
+    expect(await demoAsksInClient(input)).toBe(true);
+    expect(await asking(input.store)).toHaveLength(1);
+    expect(read(await demoApply(input, true)).applied).toBe(true);
+    expect((await readStore(input.store)).asks).toEqual({});
+  });
+
+  it("answered on the page is not asked again, and a no there stands", async () => {
+    const input = await held("cancel");
+    await demoAsksInClient(input);
+    await answerAsk(input.store, (await asking(input.store))[0].id, "no");
+    expect(await demoAsksInClient(input)).toBe(false);
+    expect(read(await demoApply(input, true))).toMatchObject({ applied: false, declined: true });
+  });
+
+  it("turned down in the client is kept as turned down", async () => {
+    const input = await held("cancel");
+    await demoAsksInClient(input);
+    await demoDeclined(input);
+    const [ask] = Object.values((await readStore(input.store)).asks!);
+    expect(ask).toMatchObject({ ended: { how: "declined" }, held: { action: "cancel", ids: placed.slice(0, 1) } });
+  });
+
+  it("is the page's alone for an action its app approves only there", async () => {
+    const input = await held("refund");
+    expect(RIFT_ACTIONS.refund.approveIn).toBe("app");
+    expect(await demoAsksInClient(input)).toBe(false);
+    expect(read(await demoApply(input, true))).toMatchObject({ applied: false, needs_approval: true });
+    await answerAsk(input.store, (await asking(input.store))[0].id, "once");
+    expect(read(await demoApply(input, true)).applied).toBe(true);
+  });
+
+  it("left unanswered expires, with what it would have done", async () => {
+    const input = await held("refund");
+    await demoApply(input);
+    const record = structuredClone(await readStore(input.store));
+    for (const one of [...Object.values(record.plans), ...Object.values(record.asks!)]) one.at -= PLAN_TTL_MS;
+    expect(Object.values(keepAsks(record))).toMatchObject([{ ended: { how: "expired" }, held: { action: "refund", ids: placed.slice(0, 1) } }]);
   });
 });

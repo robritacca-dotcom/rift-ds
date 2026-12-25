@@ -59,8 +59,8 @@ describe("demo_apply's native confirm", () => {
     expect(read(await demoConfirmQuestion({ store, plan_id: single.body.plan_id })).error).toBe(true);
   });
 
-  it("says a decline changed nothing", () => {
-    expect(read(demoDeclined()).body).toMatchObject({ applied: false, declined: true });
+  it("says a decline changed nothing", async () => {
+    expect(read(await demoDeclined()).body).toMatchObject({ applied: false, declined: true });
   });
 });
 

@@ -64,6 +64,8 @@ interface Tab {
   icon?: string | React.ReactNode;
   /** A count after the label (unread items, results), written in the resolved locale; the tab's name carries it through `countLabel`. */
   count?: number;
+  /** Draws the count as the nav's count badge, for one that waits on the reader rather than one that only informs. It is colour alone, so the tab's `label` says it too ("Needs you"). */
+  attention?: boolean;
   /** Whether this tab is disabled */
   disabled?: boolean;
   /** The id of the `role="tabpanel"` element this tab shows, written as the tab's `aria-controls`. Set it when you render the panels yourself; with `content`, Tabs names its own panel and this id is used for it. */

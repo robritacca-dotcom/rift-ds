@@ -7,8 +7,8 @@
  *
  * The chat follows the reader: text they highlight on any page is what "this"
  * means, with nothing to wire. Put your pages inside, <ChatMount>{children}</ChatMount>,
- * and rows they tick in a DataTable, and a record named with useReaderRecord,
- * count too. To answer from more than the words on the screen, give the route
+ * and rows they tick in a DataTable, a docked Drawer they have open and a
+ * record named with useReaderRecord count too. To answer from more than the words on the screen, give the route
  * a tool that looks a row up by its id.
  *
  * Two modes, switched by NEXT_PUBLIC_CHAT_DEMO in .env.local:

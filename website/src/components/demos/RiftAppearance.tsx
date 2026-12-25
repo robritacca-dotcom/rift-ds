@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Rift demo's Appearance: Theme and Layout, every choice of how the app looks,
+ * The Rift demo's Appearance: Theme, Background, Mode and Layout, every choice of how the app looks,
  * all in view. The choices and what each does are the shell's own Appearance section
  * (TemplateShell/appearance-section.tsx), which every other template lists in its rail,
  * so a choice added there is here once it has a row in ABOUT. They are drawn as the
@@ -33,13 +33,13 @@ const ExportThemeDialog = dynamic(() => import("@/components/ThemeSource/ExportT
 /** What the file picker offers. */
 const ACCEPT = ".md,.markdown,.txt";
 
-type SettingsPage = "Theme" | "Layout";
+type SettingsPage = "Theme" | "Background" | "Mode" | "Layout";
 
 /** Each setting's page, its sentence, and what the picture on a choice shows, by its row's key in the Appearance section. A row with none here is not drawn. */
 const ABOUT: Record<string, { page: SettingsPage; about: string; draw?: (value: string) => AppDrawingProps }> = {
   "appearance-theme": { page: "Theme", about: "The colours, type and corners of the whole app." },
-  "appearance-mode": { page: "Theme", about: "Light, dark, or whatever your device is set to.", draw: (value) => ({ mode: value as AppDrawingProps["mode"] }) },
-  "appearance-background": { page: "Theme", about: "The light behind the dashboard. It shows in dark mode only.", draw: (value) => ({ mode: "dark", scene: value === "on" }) },
+  "appearance-mode": { page: "Mode", about: "Light, dark, or whatever your device is set to.", draw: (value) => ({ mode: value as AppDrawingProps["mode"] }) },
+  "appearance-background": { page: "Background", about: "The light behind the dashboard. It shows in dark mode only.", draw: (value) => ({ mode: "dark", scene: value === "on" }) },
   "appearance-layout-Shell": { page: "Layout", about: "How the side rail and the page sit together.", draw: (value) => ({ shell: value as TemplateLayout }) },
   "appearance-layout-Density": { page: "Layout", about: "The size of every control and table row.", draw: (value) => ({ density: value as TemplateDensity }) },
   "appearance-layout-Content width": { page: "Layout", about: "How wide the page runs on a large screen.", draw: (value) => ({ width: value as TemplateWidth }) },
@@ -130,14 +130,15 @@ function DesignMdDrop() {
 
 function Setting({ row }: { row: AppSidebarItem }) {
   const size = useTemplateDensity();
-  const { about, draw } = ABOUT[row.key];
+  const { page, about, draw } = ABOUT[row.key];
   /* A choice is picked here; an entry that leads elsewhere (the playground) is a link beside them. */
   const choices = (row.children ?? []).filter((choice) => !choice.href);
   const links = (row.children ?? []).filter((choice) => choice.href);
   const label = labelOf(row);
   return (
     <SettingsRow
-      label={label}
+      /* A page of one setting is named by its title. */
+      label={label === page ? undefined : label}
       description={about}
       control={links.length ? links.map(({ key, label: words, href }) => <Button key={key} size={size} variant="secondary" tone="neutral" label={words} iconRight="open_in_new" href={href} target="_blank" />) : undefined}
       below={
@@ -176,6 +177,16 @@ function RiftSettings({ page }: { page: SettingsPage }) {
 export function RiftDemoAppearance() {
   useAppContext("appearance");
   return <RiftSettings page="Theme" />;
+}
+
+export function RiftDemoBackground() {
+  useAppContext("background");
+  return <RiftSettings page="Background" />;
+}
+
+export function RiftDemoMode() {
+  useAppContext("mode");
+  return <RiftSettings page="Mode" />;
 }
 
 export function RiftDemoLayout() {

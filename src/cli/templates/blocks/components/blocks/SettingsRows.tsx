@@ -42,7 +42,8 @@ export function SettingsGroup({ title, label = 'More settings', roomy, children 
 
 /**
  * One setting: the label and its sentence, its value, its control, and an
- * icon tile leading it when it reports a status.
+ * icon tile leading it when it reports a status. Leave the label out when the
+ * page's title already names its one setting.
  */
 export function SettingsRow({
   label,
@@ -53,7 +54,7 @@ export function SettingsRow({
   status,
   below,
 }: {
-  label: string;
+  label?: string;
   description?: ReactNode;
   value?: ReactNode;
   control?: ReactNode;
@@ -69,7 +70,7 @@ export function SettingsRow({
         </span>
       ) : null}
       <div className={styles.text}>
-        <span className={styles.label}>{label}</span>
+        {label ? <span className={styles.label}>{label}</span> : null}
         {description ? <span className={styles.description}>{description}</span> : null}
       </div>
       {value !== undefined || control ? (

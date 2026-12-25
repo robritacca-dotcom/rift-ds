@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../components/Button/Button';
 import { DataTable } from '../components/DataTable/DataTable';
+import { Drawer } from '../components/Drawer/Drawer';
 import { Stack } from '../components/Stack/Stack';
 import { Stat } from '../components/Stat/Stat';
 import { ChatProvider } from './ChatProvider';
@@ -108,5 +109,40 @@ export const Default: Story = {
       await userEvent.click(canvas.getByRole('button', { name: 'Clear context' }));
       await note('Walks page');
     });
+  },
+};
+
+function PanelPage() {
+  const [open, setOpen] = useState(false);
+  return (
+    <main>
+      <Button label="Open the trail report" onClick={() => setOpen(true)} />
+      <Drawer open={open} onOpenChange={setOpen} layout="docked" title="Bridge out at Pine valley">
+        Reported this morning by a walk leader.
+      </Drawer>
+    </main>
+  );
+}
+
+/** A docked Drawer names itself: the page passes nothing to the chat, and the note still says what is open. */
+export const NamesTheOpenPanel: Story = {
+  render: () => (
+    <ReaderFocusProvider>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 24, height: 640 }}>
+        <PanelPage />
+        <ChatProvider followups={false} feedback={false}>
+          <ChatWidget title="Assistant" context={{ label: 'Trail reports' }} />
+        </ChatProvider>
+      </div>
+    </ReaderFocusProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const note = async (words: RegExp) => waitFor(() => expect(canvasElement.querySelector('.ds-composer')).toHaveTextContent(words));
+    await note(/Trail reports/);
+    await userEvent.click(canvas.getByRole('button', { name: 'Open the trail report' }));
+    await note(/Bridge out at Pine valley/);
+    await userEvent.click(within(await within(document.body).findByRole('dialog')).getByRole('button', { name: /close/i }));
+    await note(/Trail reports/);
   },
 };

@@ -331,7 +331,9 @@ export default function AppLayoutPage() {
           A record opens beside the page in a Drawer with layout set to docked.
           Render it inside the layout and it takes the seat the shell keeps at
           the far end of the page, under the bar, so opening it narrows the
-          page rather than covering the shell. It follows the layout the same
+          page rather than covering the shell. Where the two do not fit beside an
+          expanded rail, the rail folds first and comes back when the panel
+          closes. It follows the layout the same
           way a chat does, and with a chat docked too the panel sits between
           the page and the chat. The Drawer page covers its header, its trail
           and its keys.

@@ -100,6 +100,26 @@ export default function TabsPage() {
         </div>
       </section>
 
+      {/* A count that needs you */}
+      <section className={styles.section}>
+        <SectionTitle title="A count that needs you" />
+        <p className={styles.introBody}>
+          Set <code>attention</code> on a tab whose count is waiting on the reader, and the count is
+          drawn as the filled red badge a nav shows. A plain count only says how many there are.
+        </p>
+        <div className={styles.variantStack}>
+          <Tabs
+            tabs={[
+              { label: "All", value: "all", count: 14 },
+              { label: "Needs you", value: "needs", count: 2, attention: true },
+              { label: "Closed", value: "closed" },
+            ]}
+            value="all"
+            onValueChange={() => {}}
+          />
+        </div>
+      </section>
+
       {/* Full width */}
       <section className={styles.section}>
         <SectionTitle title="Full width" />

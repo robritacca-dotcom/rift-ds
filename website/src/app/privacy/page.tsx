@@ -64,8 +64,8 @@ export default function PrivacyPage() {
             you make to its demo records, and the text you highlight or the
             rows you tick on that page go to Anthropic, and none of it is
             stored unless you connect an agent, which the Rift demo&apos;s own
-            section below covers. While the assistant is open, a highlight or
-            a tick is sent as you make it, before you type anything, so it can
+            section below covers. While the assistant is open, a highlight,
+            a tick or a record you open is sent as you make it, before you type anything, so it can
             suggest questions about it.
           </p>
           <p className={styles.body}>
@@ -101,7 +101,9 @@ export default function PrivacyPage() {
             agent, the changes you make to them are kept only in your
             browser tab, and your messages to its assistant go to Anthropic and are not
             stored. With your messages it sends the page you are on, the changes made on it, the record you have open (an order, a customer, a product, a
-            storefront, an account or a report), the plan or day open on the calendar, the text you highlight, the
+            storefront, an account or a report), the plan or day open on the calendar, the title of anything else open beside the page,
+            the latest lines of your Activity list (what waits for your answer, what was changed, turned down
+            or left unanswered, when, and the name of the agent that asked), the text you highlight, the
             rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which
             panels are open) and what you have let the assistant do, which are
@@ -116,7 +118,8 @@ export default function PrivacyPage() {
             shows (which page, the orders you have ticked, the table
             filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,
             such as its theme, its density and whether a panel is open), and
-            the previews an agent is waiting to apply, under its name. It also
+            the previews an agent is waiting to apply, under its name, and its
+            last few requests that you turned down or left unanswered. It also
             keeps when your agent last called and whether that call failed, so
             the page can show it at work. It keeps the list of agents that have
             joined, by the name each gives, whether you have disconnected one,

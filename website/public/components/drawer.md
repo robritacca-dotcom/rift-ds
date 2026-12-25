@@ -35,8 +35,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same dat
 | side | `"top" \| "bottom" \| "left" \| "right" \| "start" \| "end"` | no | `'right'` | Edge the panel slides in from. `left` and `right` are the screen's edges in any reading direction; `start` and `end` follow it, so a `start` drawer opens on the left in English and on the right in Arabic. |
 | size | `"sm" \| "md" \| "lg"` | no | `'md'` | Panel size along the axis it slides on |
 | dismissible | `boolean` | no | `true` | Whether ESC, scrim click, and the close button can dismiss |
-| modal | `boolean` | no | `true` | Whether the drawer takes over the page. `true` (the default) draws the scrim, traps focus, locks scroll and makes the page behind inert. `false` leaves the page live beside the panel, for a detail view that follows a list: no scrim, no trap, and a press outside never closes it. Focus still moves into the panel on open; on close it returns to the opener only if it is still inside the panel. |
-| layout | `"floating" \| "flush" \| "docked"` | no | `'flush'` | How the panel meets the edge. `flush` (the default) runs to the edge with a hairline on the side facing the page; `floating` holds the panel off every edge as a raised, rounded card. `docked` makes it part of the app shell: inside an AppLayout it opens at the far end of the page, under the bar and before a docked chat, and the page gives it the room. It is never modal and always sits at the `end`. Outside a shell, and on a phone, it floats. |
+| modal | `boolean` | no | `true` | Whether the drawer takes over the page. `true` (the default) draws the scrim, traps focus, locks scroll and makes the page behind inert. `false` leaves the page live beside the panel, for a detail view that follows a list: no scrim, no trap, and a press outside never closes it. Focus still moves into the panel on open; on close it returns to the opener only if it is still inside the panel. Ignored with `layout="docked"`, which is modal only on a phone. |
+| layout | `"floating" \| "flush" \| "docked"` | no | `'flush'` | How the panel meets the edge. `flush` (the default) runs to the edge with a hairline on the side facing the page; `floating` holds the panel off every edge as a raised, rounded card. `docked` makes it part of the app shell: inside an AppLayout it opens at the far end of the page, under the bar and before a docked chat, and the page gives it the room. It always sits at the `end`, and is modal only on a phone, where it is a page of its own over the whole screen. Outside a shell it floats. A chat that follows the reader (ReaderFocusProvider) names it by its `title` while it is open. |
 | closeLabel | `string` | no | `'Close drawer'` | Accessible name of the close button. |
 | initialFocus | `RefObject<HTMLElement \| null>` | no |  | The element that takes focus when the panel opens: a ref to a field or button inside it. Without one, a child that focused itself on mount (`autoFocus`, when the drawer is mounted already open) keeps focus, and otherwise focus lands on the first control, which is the close button. The drawer stays mounted while closed, so `autoFocus` alone cannot move focus on a later open; pass this ref for that. |
 | className | `string` | no | `''` | Additional CSS classes — applied to the portal container, not the panel |
@@ -45,7 +45,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.63.0. The same dat
 
 Every row is pressed by an automated test, in a left-to-right and a right-to-left layout.
 
-The modal drawer, the default follows the WAI-ARIA dialog pattern (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+The modal drawer, the default, and a docked one on a phone follows the WAI-ARIA dialog pattern (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
 
 | Key | What it does |
 | --- | --- |

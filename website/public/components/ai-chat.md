@@ -422,7 +422,7 @@ interface AppSidebarSection {
    * it, from the top; `end` seats it at the foot of the rail, above the footer,
    * so controls (an Appearance group, say) stand apart from the pages. List end
    * sections last: they keep their order and stack upward from the foot. On a
-   * rail too short for both, the gap closes and the rail scrolls as one list,
+   * rail too short for both, the gap closes and the rail's rows scroll as one list,
    * and the phone drawer lists every section in order.
    * @default 'start'
    */

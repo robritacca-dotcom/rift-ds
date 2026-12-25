@@ -226,8 +226,15 @@
           "type": "number",
           "typeKind": "primitive",
           "required": false,
-          "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every row\nand let the host bound the panel.",
+          "description": "How many rows the list shows at full height before it scrolls: up to\nsix by default, whatever their heights, with no scrollbar; from the\nseventh on, the list stays as tall as its first six and the rest are a\nscroll away behind a thin scrollbar. Pass `Infinity` to show every\nrow, up to `maxHeight` or the screen's own height.",
           "default": 6
+        },
+        {
+          "name": "maxHeight",
+          "type": "string | number",
+          "typeKind": "other",
+          "required": false,
+          "description": "The tallest the panel may be, a CSS length such as `50dvh` or a number of pixels: the list\nscrolls under a header, tabs and footer that stay put. For rows too tall\nor too uneven for `maxVisibleItems` alone. Never taller than the screen\nwhatever it says, which is the limit when left out."
         },
         {
           "name": "roundMarks",
@@ -476,7 +483,7 @@
     },
     "NotificationCenterTab": {
       "kind": "interface",
-      "definition": "interface NotificationCenterTab {\n  /** Display label */\n  label: string;\n  /** Unique tab identifier */\n  value: string;\n  /** Count shown beside the label, e.g. the number of notifications in this filter. */\n  count?: number;\n}"
+      "definition": "interface NotificationCenterTab {\n  /** Display label */\n  label: string;\n  /** Unique tab identifier */\n  value: string;\n  /** Count shown beside the label, e.g. the number of notifications in this filter. */\n  count?: number;\n  /** Draws the count as the nav's count badge, for notifications that wait on the reader. */\n  attention?: boolean;\n}"
     }
   },
   "externalTypes": {

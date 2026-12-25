@@ -163,7 +163,7 @@
     "note": "The digits pick an option by its position, and Enter or Space choose the focused one. A lone question answers on the pick, and on its button in a set, with several answers to pick, or with one already suggested."
   },
   "size": {
-    "gzip": 9866
+    "gzip": 9956
   },
   "alternatives": [
     {

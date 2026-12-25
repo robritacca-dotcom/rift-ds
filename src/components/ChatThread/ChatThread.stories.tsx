@@ -291,3 +291,74 @@ export const HoldsWhileTheReplyArrives: Story = {
     await expect(Math.abs(thread.scrollTop - read)).toBeLessThanOrEqual(1);
   },
 };
+
+/* A sent turn pinned at the top, under a card whose foot the play sizes. */
+const HoldingUnderDemo = () => {
+  const [sent, setSent] = useState(false);
+  return (
+    <div style={stage}>
+      <ChatThread style={{ flex: 1 }}>
+        {EXCHANGES.flatMap(({ q, a }) => [
+          <ChatMessage key={q} role="user">
+            {q}
+          </ChatMessage>,
+          <ChatMessage key={a} role="assistant">
+            {a}
+          </ChatMessage>,
+        ])}
+        <ChatMessage role="assistant">
+          <div data-testid="foot" style={{ height: '40px' }}>
+            Allowed once
+          </div>
+        </ChatMessage>
+        {sent && (
+          <ChatMessage role="user" data-testid="pinned">
+            Yes, cancel these 2 orders
+          </ChatMessage>
+        )}
+        {sent && <ChatMessage role="assistant">Done.</ChatMessage>}
+      </ChatThread>
+      <Button variant="secondary" size="compact" label="Send" onClick={() => setSent(true)} />
+    </div>
+  );
+};
+
+/**
+ * Regression guard. The card a reader pressed stands above their message, and
+ * its buttons go while the reply arrives and come back when it ends. The sent
+ * turn must stay where it was pinned through both, and a reader who has
+ * scrolled away must not be pulled back.
+ */
+export const HoldsWhileACardAboveChanges: Story = {
+  render: () => <HoldingUnderDemo />,
+  play: async ({ canvasElement, canvas, userEvent }) => {
+    const thread = canvasElement.querySelector<HTMLElement>('.ds-chat-thread')!;
+    await userEvent.click(await canvas.findByRole('button', { name: 'Send' }));
+    const pinned = await canvas.findByTestId('pinned');
+    const foot = canvas.getByTestId('foot');
+    const top = () => Math.round(pinned.getBoundingClientRect().top - thread.getBoundingClientRect().top);
+    const inset = parseFloat(getComputedStyle(thread.firstElementChild!).paddingTop);
+    /* While the turn is still gliding up. */
+    foot.style.height = '8px';
+    await waitFor(() => expect(Math.abs(top() - inset)).toBeLessThanOrEqual(1), { timeout: 3000 });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    for (const height of [72, 0, 40]) {
+      foot.style.height = `${height}px`;
+      await nextFrame();
+      await nextFrame();
+      await nextFrame();
+      await expect(Math.abs(top() - inset)).toBeLessThanOrEqual(1);
+    }
+
+    thread.dispatchEvent(new WheelEvent('wheel', { deltaY: -60, bubbles: true }));
+    thread.scrollTo({ top: thread.scrollTop - 60, behavior: 'instant' });
+    await nextFrame();
+    await nextFrame();
+    const read = thread.scrollTop;
+    foot.style.height = '72px';
+    await nextFrame();
+    await nextFrame();
+    await expect(Math.abs(thread.scrollTop - read)).toBeLessThanOrEqual(1);
+  },
+};

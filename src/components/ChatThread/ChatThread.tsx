@@ -12,6 +12,10 @@ const JUMP_THRESHOLD_PX = 24;
 /* The keys that scroll a focused thread, or move focus to somewhere it scrolls to. */
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab']);
 
+/** Where a turn sits when it is pinned: at the top, under the content's own inset. */
+const pinnedTop = (content: HTMLElement, turn: HTMLElement) =>
+  turn.offsetTop - (parseFloat(getComputedStyle(content).paddingTop) || 0);
+
 /** Props owned by ChatThread itself — everything else falls through to the root element. */
 type ChatThreadOwnProps = {
   /**
@@ -94,6 +98,11 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
     /* The scroll offset the newest turn is anchored at, kept reachable by
        the spacer for the whole exchange — not just at send time. */
     const anchorTop = useRef<number | null>(null);
+    /* The turn that offset belongs to, when a send pinned one: what is above
+       it can still change height (a card pressed earlier gets its buttons
+       back once the reply ends), and the turn keeps its place, not the
+       offset. */
+    const anchorTurn = useRef<HTMLElement | null>(null);
     /* Whether the view is resting on that offset. True from the moment the
        send's glide arrives until the reader scrolls away, and again when
        they come back to it. While it is, anything else that moves the
@@ -162,6 +171,21 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
         const gutter = container.offsetWidth - container.clientWidth;
         container.style.setProperty('--ds-chat-thread-gutter', `${gutter}px`);
       };
+      /* Moves the anchor with its turn, by as much as what is above it has
+         grown or shrunk, and takes a view resting on it along. A glide still
+         on its way is sent on to the new offset. */
+      const followTurn = () => {
+        const turn = anchorTurn.current;
+        const was = anchorTop.current;
+        if (was == null || !turn || !content.contains(turn)) return;
+        const top = pinnedTop(content, turn);
+        if (Math.abs(top - was) <= 1) return;
+        anchorTop.current = top;
+        sizeSpacer();
+        if (holding.current) container.scrollTo({ top, behavior: 'instant' });
+        else if (!readerScrolls.current) container.scrollTo({ top });
+      };
+
       const observer = new ResizeObserver(() => {
         syncGutter();
         /* Growing the spacer restores the scroll RANGE, but never in time:
@@ -179,6 +203,7 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
            A reader who left the anchor, or a glide still on its way, is
            somewhere inside the range and stays there, except at the very
            bottom of it, which is the signature of a clamp. */
+        followTurn();
         const top = anchorTop.current;
         const wasClamped =
           top != null &&
@@ -278,8 +303,9 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
     };
 
     /** A new offset to anchor at, or none: the view rests on it once it arrives there. */
-    const anchorAt = (top: number | null) => {
+    const anchorAt = (top: number | null, turn: HTMLElement | null = null) => {
       anchorTop.current = top;
+      anchorTurn.current = turn;
       holding.current = false;
       readerScrolls.current = false;
     };
@@ -371,8 +397,8 @@ export const ChatThread = React.forwardRef<HTMLDivElement, ChatThreadProps>(
          and collapsing the (still grown) spacer first would clamp the
          scroll position upward for the start of the glide — a flash of
          the earlier conversation before the new turn scrolls up. */
-      const targetTop = target.offsetTop - paddingTop;
-      anchorAt(targetTop);
+      const targetTop = pinnedTop(content, target);
+      anchorAt(targetTop, target);
       sizeSpacer();
       // After sizing, so the range reaches back to where the reader was.
       restoreClamp(container);

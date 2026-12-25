@@ -22,6 +22,8 @@ import {
   demoAgentTabs,
 } from './demo';
 import { ModelPicker } from '../components/ModelPicker/ModelPicker';
+import { Button } from '../components/Button/Button';
+import { Drawer } from '../components/Drawer/Drawer';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { AppToolbar } from '../components/AppToolbar/AppToolbar';
 
@@ -1712,6 +1714,35 @@ const agentTransport: ChatTransport = async function* (messages) {
 
 /* The button says its state aloud, through the status region inside the launcher. */
 const spoken = (root: HTMLElement) => root.querySelector('.ds-chat-launcher__fab [role="status"]')?.textContent;
+
+function PanelBesideTheButton(args: ChatWidgetProps) {
+  const [open, setOpen] = useState(true);
+  return (
+    <ChatProvider transport={createDemoTransport(FAST)} followups={false} feedback={false}>
+      <AppLayout sections={[]}>
+        <Button label="Open the record" onClick={() => setOpen(true)} />
+        <Drawer open={open} onOpenChange={setOpen} layout="docked" title="A record" footer={<Button label="Undo" variant="secondary" tone="neutral" size="compact" />}>
+          <p style={{ margin: 0, minBlockSize: '120vh' }}>More than the panel can show at once.</p>
+        </Drawer>
+      </AppLayout>
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  );
+}
+
+/** A docked panel's foot stands above the closed chat button, with no `reserveSpace` asked for: every part of its buttons can be pressed. */
+export const LauncherClearsADockedPanel: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => <PanelBesideTheButton {...args} />,
+  play: async () => {
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await screen.findByRole('button', { name: 'Ask Acme' });
+    await waitFor(() => {
+      const { left, right, top, height } = undo.getBoundingClientRect();
+      for (const x of [left + 4, (left + right) / 2, right - 4]) expect(undo.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+    });
+  },
+};
 
 /** `reserveSpace`: at the end of the page nothing is left under the button, and with the chat open no room is kept. */
 export const LauncherReservesItsSpace: Story = {

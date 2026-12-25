@@ -1626,13 +1626,18 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
 /* `reserveSpace`: the button's height with its inset above and below, after the
    page, so nothing is left under it at the end of the scroll. An AppLayout
    keeps the same room inside its own content instead (AppLayout.css). */
-html[data-chat-launcher] {
+html[data-chat-launcher="reserve"] {
   --ds-chat-launcher-room: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
+}
+
+/* A docked Drawer's foot stands in the button's own corner, so it clears the button whether or not the page does. */
+html[data-chat-launcher] {
+  --ds-chat-launcher-foot: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
 }
 
 /* On a phone a notice at the foot of the screen is as wide as it, so it rises clear of the button, its Undo and close with it. */
 @media (max-width: 768px) {
-  html[data-chat-launcher] {
+  html[data-chat-launcher="reserve"] {
     --ds-toast-inset-bottom: calc(var(--control-height-default) + var(--ds-chat-inset));
   }
 }

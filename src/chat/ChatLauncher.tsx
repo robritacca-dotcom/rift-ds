@@ -204,14 +204,16 @@ export function ChatLauncher({
      seen; every behaviour above keys on `open` and lets go immediately. */
   const renderPanel = (open || panelPhase === 'closing') && !hidden;
 
-  /* The room under the closed button, as an attribute on <html>, since an app
-     shell keeps it inside its own scroller (AppLayout.css reads the length). */
-  const keepsRoom = reserveSpace && fab && !hidden && !renderPanel;
+  /* The closed button, as an attribute on <html>: a docked Drawer always keeps its
+     foot above it (Drawer.css), and with `reserveSpace` the page's end does too, which
+     an app shell keeps inside its own scroller (AppLayout.css reads the length). */
+  const showsFab = fab && !hidden && !renderPanel;
+  const keepsRoom = reserveSpace && showsFab;
   useLayoutEffect(() => {
-    if (!keepsRoom || !hostAttribute) return;
-    document.documentElement.setAttribute('data-chat-launcher', '');
+    if (!showsFab || !hostAttribute) return;
+    document.documentElement.setAttribute('data-chat-launcher', keepsRoom ? 'reserve' : '');
     return () => document.documentElement.removeAttribute('data-chat-launcher');
-  }, [keepsRoom, hostAttribute]);
+  }, [showsFab, keepsRoom, hostAttribute]);
 
   /* The page's relationship to the panel, as an attribute on <html> so the
      host's styling needs no subscription anywhere else:

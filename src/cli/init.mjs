@@ -11,7 +11,9 @@
  * the skills regenerate with every site deploy while the package moves
  * only on a release, so a bundled list (or a bundled copy of the files)
  * would always be the staler one. Re-running overwrites what is there;
- * that is the refresh story.
+ * that is the refresh story. It also leaves the agent starter at the
+ * project root as AGENTS.md when there is none, for the agents that read
+ * that file and not the skills folder; one that exists is never touched.
  *
  * `init chat` scaffolds the chat widget into a Next.js app router project:
  * the three route files under app/api/chat/, the guardrails module beside
@@ -26,10 +28,11 @@
  * way, from dist/bin/templates/app/: a root wrapper that hands Next's Link
  * to every link-rendering component, a component that renders the
  * colour-mode script before first paint, and the base theme's face through
- * next/font, all under components/rift/. It never edits the root layout
- * (every app already has one, and its metadata is the app's own): it prints the whole layout to use instead,
- * importing tokens.css, base.css and the font, rendering the script and
- * wrapping the body, and points at init block for a first page.
+ * next/font, all under components/rift/. The root layout then imports
+ * tokens.css, base.css and the font, renders the script and wraps the body:
+ * create-next-app's own layout, while nobody has touched it, is replaced
+ * with that one, and a layout someone wrote is never edited (its metadata
+ * and providers are the app's own), so the layout to use is printed instead.
  *
  * `init block <name>` copies one block, a whole starting page, from
  * dist/bin/templates/blocks/: the files its registry.json entry lists,
@@ -76,6 +79,7 @@ const PACKAGE_NAME = '__PACKAGE_NAME__';
 const CHAT_SLUG = '__CHAT_SLUG__';
 const MANIFEST_URL = `${SITE_ORIGIN}/skill/manifest.json`;
 const DEFAULT_DIR = join('.claude', 'skills');
+const STARTER_FILE = 'AGENTS.md';
 const FETCH_TIMEOUT_MS = 20000;
 const TEMPLATES_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'templates');
 const TEMPLATES_DIR = join(TEMPLATES_ROOT, 'chat');
@@ -152,7 +156,8 @@ init
   ${DEFAULT_DIR}/, one folder per skill, so a skill-capable coding agent
   carries the library's install, theming and catalogue rules into every
   session. Re-run any time to refresh; the files regenerate with every
-  site deploy.
+  site deploy. Leaves the same rules as AGENTS.md at the project root, for
+  agents that read that file, unless the project has one.
 
   --skill <name>  Install one skill instead of all of them
   --dir <dir>     Folder that receives one folder per skill (default: ${DEFAULT_DIR})
@@ -163,11 +168,12 @@ init app
   Sets a Next.js app router project up for the library, under
   components/rift/: a root wrapper that routes every link through Next's
   Link, a component that applies the stored colour mode before first paint,
-  and the base theme's font. Prints the root layout to use; it never edits
-  the layout itself.
-  Existing files are never overwritten. The one page taken out is the
-  untouched placeholder create-next-app leaves at /, by --ai and by the
-  first init block, so the app opens on a page of its own.
+  and the base theme's font. The root layout create-next-app wrote is
+  replaced with one that uses them, only while it is untouched; otherwise
+  the layout to use is printed.
+  Files you wrote are never overwritten. The untouched placeholder
+  create-next-app leaves at / is taken out too, by --ai and by the first
+  init block, so the app opens on a page of its own.
 
   --ai            Also write a working app: features you declare once, with
                   the chat, an MCP endpoint, permissions, the activity log and
@@ -294,6 +300,10 @@ async function init({ only, dir, out }) {
       ? `✓ Agent skill installed: ${names}. Skill-capable agents load it automatically.`
       : `✓ ${selected.length} agent skills installed: ${names}. Skill-capable agents load them automatically.`
   );
+  if (!wanted && !existsSync(STARTER_FILE)) {
+    writeFileSync(STARTER_FILE, await get(`${SITE_ORIGIN}/${STARTER_FILE}`));
+    console.log(`▸ ${STARTER_FILE} (the same rules, for agents that read this file)`);
+  }
   if (out) {
     console.log(`\n--out is deprecated. Use --dir to choose the folder that holds the skill folders.`);
   }
@@ -389,6 +399,13 @@ function isStarterPage(file) {
     imports.every((from) => from === 'next/image' || from === './page.module.css')
   );
 }
+
+/* create-next-app's root layout with its spaces taken out, with Tailwind or without. */
+const STARTER_LAYOUT =
+  /^importtype\{Metadata\}from"next";import\{Geist,Geist_Mono\}from"next\/font\/google";import"\.\/globals\.css";constgeistSans=Geist\(\{variable:"--font-geist-sans",subsets:\["latin"\],?\}\);constgeistMono=Geist_Mono\(\{variable:"--font-geist-mono",subsets:\["latin"\],?\}\);exportconstmetadata:Metadata=\{title:"CreateNextApp",description:"Generatedbycreatenextapp",?\};exportdefaultfunctionRootLayout\(\{children,?\}:(LayoutProps<"\/">|Readonly<\{children:React\.ReactNode;?\}>|\{children:React\.ReactNode;?\})\)\{return\(<htmllang="en"(className=(\{`[^`]*`\}|"[^"]*"))?><body(className=(\{`[^`]*`\}|"[^"]*"))?>\{children\}<\/body><\/html>\);\}$/;
+
+/** Whether a root layout is the one create-next-app writes, whole and untouched. One changed anywhere is someone's own. */
+const isStarterLayout = (text) => STARTER_LAYOUT.test(text.replace(/\s+/g, ''));
 
 /** Whether a layout already carries metadata of its own, rather than create-next-app's. */
 const hasOwnMetadata = (text) => /export\s+(const\s+metadata|(async\s+)?function\s+generateMetadata|const\s+generateMetadata)\b/.test(text) && !/Create Next App/i.test(text);
@@ -564,35 +581,45 @@ function initApp({ app, dryRun, ai }) {
     ? text.replace(`import type { Metadata } from 'next';`, `import type { Metadata, Viewport } from 'next';`).replace(`\n\n/* Your app's`, `\nimport { app } from '${relative(appDir, join(dirname(appDir), 'features')).split('\\').join('/')}';\n\n/* Your app's`).replace(`'Your app'`, 'app.name').replace(`\nexport default`, `\n/* On a phone the chat ends above the keyboard. */\nexport const viewport: Viewport = { interactiveWidget: 'resizes-content' };\n\nexport default`)
     : text.replace(`'Your app'`, () => title);
   const shown = kept ? named.replace(/\/\* Your app's[\s\S]*?\n};\n\n/, '').replace(/^import type \{ Metadata(, Viewport)? \} from 'next';\n/, ai ? `import type { Viewport } from 'next';\n` : '').replace(/\nimport \{ app \} from .*/, '') : named;
-  console.log(
-    kept
-      ? `\nNext, make your root layout (${layoutFile}) this, and keep the metadata it exports now:\n`
-      : `\nNext, make your root layout (${layoutFile}) this, with your app's own ${ai ? 'description' : 'title and description'}:\n`
-  );
-  for (const line of shown.split('\n')) console.log(line ? `  ${line}` : '');
-  console.log(`\nIf the layout imports a globals.css from create-next-app, drop that import (or empty the file):`);
-  console.log(`its body colours and font would cover the library's.`);
+  const current = layoutNow ? readFileSync(layoutNow, 'utf8') : '';
+  if (layoutNow?.endsWith('.tsx') && isStarterLayout(current)) {
+    if (!dryRun) writeFileSync(layoutNow, `${shown}\n`);
+    console.log(`${dryRun ? '○' : '▸'} ${layoutFile} (in place of create-next-app's own, which nobody had changed)`);
+    console.log(`\nWrite your app's own ${ai ? 'description' : 'title and description'} in its metadata.`);
+  } else if (/\bRiftRoot\b/.test(current)) {
+    console.log(`· ${relative(process.cwd(), layoutNow)} already uses RiftRoot, left as it is`);
+  } else {
+    console.log(
+      kept
+        ? `\nNext, make your root layout (${layoutFile}) this, and keep the metadata it exports now:\n`
+        : `\nNext, make your root layout (${layoutFile}) this, with your app's own ${ai ? 'description' : 'title and description'}:\n`
+    );
+    for (const line of shown.split('\n')) console.log(line ? `  ${line}` : '');
+    console.log(`\nIf the layout imports a globals.css from create-next-app, drop that import (or empty the file):`);
+    console.log(`its body colours and font would cover the library's.`);
+  }
   console.log(`\nPick a shipped theme before the first screen: the base theme is a neutral starting point, not a look.`);
   console.log(`Import ${PACKAGE_NAME}/tokens/presets/<id>.css after tokens.css and set data-brand="<id>" on <html>.`);
   console.log(`Compare them at ${SITE_ORIGIN}/playground.`);
-  console.log(`A shipped theme brings its own faces: once you pick one, drop the font.css and riftFont lines above, or the app ships a font it never shows.`);
+  console.log(`A shipped theme brings its own faces: once you pick one, drop the layout's font.css and riftFont lines, or the app ships a font it never shows.`);
   console.log(`A project with a theme.css from the playground already has its look: skip this, and follow that file's own steps for the font.`);
   if (ai) {
-    console.log(`\nThen:`);
-    console.log(`  1. Install what the chat and the store import:\n       npm install ${CHAT_PEERS.filter((peer) => peer !== 'recharts').join(' ')}`);
-    console.log(`  2. Name it: name in features/index.ts is the sidebar's, the first page's and the browser tab's.`);
+    const missing = CHAT_PEERS.filter((peer) => peer !== 'recharts' && !existsSync(resolve('node_modules', ...peer.split('/'))));
     const home = homePage(appDir);
     const theirs = home && !(dryRun && isStarterPage(home));
-    console.log(
+    const steps = [
+      ...(missing.length ? [`Install what the chat and the store import:\n       npm install ${missing.join(' ')}`] : []),
       theirs
-        ? `  3. Start the app and open /products: ${relative(process.cwd(), home)} is yours and was left as it is, so / still shows it.\n     It runs on sample records and a scripted chat, with no key.`
-        : `  3. Start the app and open /. It runs on sample records and a scripted chat, with no key.`
-    );
-    console.log(`  4. Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.`);
-    console.log(`     Products is a sample to read and copy. With a feature of your own in, take it out: its two lines in\n     features/index.ts, features/products.ts and the products folder under ${relative(process.cwd(), join(appDir, '(app)'))}.`);
-    console.log(`     This is the whole app, with its own frame: init app without --ai and init block app-shell or dashboard are the other way to start, not a next step.`);
-    console.log(`  5. For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`);
-    console.log(`  6. Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then a deployed app refuses everyone.`);
+        ? `Start the app (npm run dev) and open /products: ${relative(process.cwd(), home)} is yours and was left as it is, so / still shows it.\n     It runs on sample records and a scripted chat, with no key.`
+        : `Start the app (npm run dev) and open /. It runs on sample records and a scripted chat, with no key.`,
+      `Name it: name in features/index.ts is the sidebar's, the first page's and the browser tab's.`,
+      `Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.\n     Products is a sample to read and copy. With a feature of your own in, take it out: its two lines in\n     features/index.ts, features/products.ts and the products folder under ${relative(process.cwd(), join(appDir, '(app)'))}.\n     This is the whole app, with its own frame: init app without --ai and init block app-shell or dashboard are the other way to start, not a next step.`,
+      `Let an agent such as Claude use this app: open Permissions, press Connect an agent, and run the command it shows.\n     (init mcp connects ${PACKAGE_NAME}'s documentation, not this app.)`,
+      `For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`,
+      `Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then npm start and a deployed app refuse everyone.`,
+    ];
+    console.log(`\nThen:`);
+    steps.forEach((step, index) => console.log(`  ${index + 1}. ${step}`));
     console.log(`How it works: ${SITE_ORIGIN}/docs/agents#app`);
     return;
   }
@@ -717,7 +744,7 @@ function initBlock({ name, app, dryRun }) {
         : `\n✓ ${block.label} block added: ${written.length} files written, ${skipped.length} left alone.`
   );
   console.log(`\nNext:`);
-  console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app and make your root layout the one it prints,`);
+  console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app, and check your root layout uses RiftRoot,`);
   console.log(`     so the tokens, the base sheet, the font and the colour mode are in place.`);
   if (block.peers) console.log(`     This block also needs: npm install ${block.peers.join(' ')}`);
   console.log(`  2. Open ${opens ? '/ or ' : ''}${block.route} in your dev server. The files are yours: rename, restyle and grow them.`);

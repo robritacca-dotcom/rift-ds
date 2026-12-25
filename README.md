@@ -27,7 +27,15 @@ Everything deep lives on the docs site: **[rift-ds.com](https://rift-ds.com/)**,
 
 ## Install
 
-In a Next.js app router project (a fresh `create-next-app` included), three commands give you a themed first page:
+Open your coding agent in the folder your app belongs in, an empty one included, and give it this line:
+
+```text
+Run "curl -s https://rift-ds.com/AGENTS.md", read all of it, then set up rift-ds in this folder by following it.
+```
+
+It builds a running app, tells you the address to open, and leaves the skills and rules its later sessions need. Say in the same message what the app is for, and whether you want a website or an app with no assistant; otherwise you get [an app with an assistant](#an-app-with-an-assistant). If your agent cannot run commands, paste the text of [AGENTS.md](https://rift-ds.com/AGENTS.md) instead.
+
+To do it by hand, in a Next.js app router project (a fresh `create-next-app` included), three commands give you a first page:
 
 ```bash
 npm install rift-ds
@@ -35,7 +43,7 @@ npx rift-ds init app
 npx rift-ds init block dashboard
 ```
 
-`init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, then prints your root layout: make `app/layout.tsx` that, with your own title and description, and drop the `globals.css` import `create-next-app` added. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). It opens at `/` too, in place of the page `create-next-app` left there. Neither overwrites a file you wrote, and the files are yours to change. For an app with an assistant, use [that start](#an-app-with-an-assistant) instead: it has a frame of its own.
+Then run `npm run dev` and open `/`. `init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, and writes the root layout that uses them in place of `create-next-app`'s. If you have changed your layout, it leaves yours alone and prints the one to use. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). Neither overwrites a file you wrote, and the files are yours to change. For an app with an assistant, use [that start](#an-app-with-an-assistant) instead: it has a frame of its own.
 
 In any other React app, import the token stylesheet and the base sheet once, then use components:
 
@@ -76,23 +84,16 @@ Swap the scripted transport for `createFetchTransport('/api/chat')` and the pane
 Say what a feature holds and what can be done to it, and the rest comes with it: its page, the chat's context and actions, an MCP endpoint for outside agents, a permission for each action, and a log of every change with its undo.
 
 ```bash
-npm install rift-ds
+npm install rift-ds react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
 npx rift-ds init app --ai
-npm install react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
-npx rift-ds init feature orders
+npm run dev
 ```
 
-The app opens at `/`, and takes the place of `init app` and `init block`. It runs with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
+The app opens at `/`, and takes the place of `init app` and `init block`. It runs with no key and no database, on sample records and a scripted chat; `npx rift-ds init feature orders` adds a feature of your own. To let Claude or another agent use it, open Permissions in the app and press Connect an agent. `npm start` and a deployed app refuse everyone until you add your sign-in in `server/app.ts`. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
 
 ## Set up your agent
 
-The quickest start is one file: save [AGENTS.md](https://rift-ds.com/AGENTS.md) at your project root, or paste it into your agent. It holds the install, the setup, the rules, and where to look things up.
-
-```bash
-curl -o AGENTS.md https://rift-ds.com/AGENTS.md
-```
-
-With it, the agent sets the whole project up: the package, the app, the skills, the MCP endpoint, a theme and a first page, then tells you what is in place. To do the agent's half by hand, `init` installs the generated agent skills into your project. The skills cover the library's rules, moving existing screens onto the tokens and components, auditing styles against them, and writing a shader scene of your own.
+The line under [Install](#install) does all of this for you. In a project that already has the package, `init` installs the generated agent skills in `.claude/skills/`, and leaves the same rules as `AGENTS.md` for agents that read that file, unless you have one. The skills cover the library's rules, moving existing screens onto the tokens and components, auditing styles against them, and writing a shader scene of your own.
 
 ```bash
 npx rift-ds init
@@ -104,7 +105,7 @@ The MCP endpoint serves the component catalogue, per-component prop APIs, the to
 npx rift-ds init mcp
 ```
 
-That adds the endpoint to the project's `.mcp.json` (and to `.cursor/mcp.json` or `.vscode/mcp.json` when the project has that folder), so every session opened in it has the tools. Any other client takes `https://rift-ds.com/api/mcp` as an HTTP server.
+That adds the endpoint to the project's `.mcp.json` (and to `.cursor/mcp.json` or `.vscode/mcp.json` when the project has that folder), so every session opened in it has the tools. This is the library's documentation, not the server of an app you build. Any other client takes `https://rift-ds.com/api/mcp` as an HTTP server.
 
 Every component's prop contract is also plain markdown (append `.md` to its docs URL) and a JSON schema at `/schema/components/<slug>.json`, the tokens are published in the DTCG format and as `rift-ds/tokens/values` ([schemas](https://rift-ds.com/docs/schemas)), and [llms.txt](https://rift-ds.com/llms.txt) indexes every machine surface. A theme made in the [playground](https://rift-ds.com/playground) exports as one AGENTS.md that carries the setup, your theme in words and its CSS, so the agent can read the look as well as the code. Then just ask: "Build a settings page with Rift components."
 

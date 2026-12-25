@@ -455,9 +455,9 @@ export default function AgentsPage() {
       <section id="app" className={`${s.section} animate-in animate-delay-3`}>
         <SectionTitle title="An app with an assistant" />
         <p className={s.sectionNote}>
-          In a Next.js app router project, these write a working app, install what its chat needs and
-          add a feature to it. <code>init app --ai</code> ends by printing the root layout to use. The
-          app opens at <code>/</code> and runs with no key and no database, on sample records and a
+          In a Next.js app router project, these install the package with what its chat needs, write a
+          working app and start it. <code>npx rift-ds init feature orders</code> then adds a feature of
+          your own. The app opens at <code>/</code> and runs with no key and no database, on sample records and a
           scripted chat. It has a frame of its own, so it takes the place of{" "}
           <code>init app</code> and <code>init block</code>.
         </p>
@@ -528,9 +528,11 @@ export default function AgentsPage() {
       <section id="outside-agents" className={s.section}>
         <SectionTitle title="Outside agents" />
         <p className={s.sectionNote}>
-          The app is an MCP server at <code>/api/mcp</code>. A person makes a key for an agent, such
-          as Claude, on the Permissions page, and the agent sends it with every call. It finds the
-          same records and makes the same changes as the assistant.
+          The app is an MCP server at <code>/api/mcp</code> on its own address. To connect Claude, open
+          Permissions in the running app, press Connect an agent and run the command it shows, which
+          carries a key for that agent alone. It finds the same records and makes the same changes as
+          the assistant. <code>npx rift-ds init mcp</code> is something else: it connects this
+          library&apos;s documentation for the agent that writes your code.
         </p>
         <p className={s.sectionNote}>
           MCP has no permissions for a single action, so your app keeps them and checks them on every

@@ -50,7 +50,7 @@ export type ChangeSource = ActionLogEntry['source'];
 
 /** A change that could not be made, in words for a person or a model. */
 export class AppError extends Error {
-  readonly code: 'not-found' | 'invalid' | 'blocked' | 'permission' | 'stale' | 'busy' | 'closed' | 'irreversible';
+  readonly code: 'not-found' | 'invalid' | 'blocked' | 'permission' | 'stale' | 'busy' | 'closed' | 'irreversible' | 'signed-out';
   constructor(code: AppError['code'], message: string) {
     super(message);
     this.name = 'AppError';

@@ -2,82 +2,60 @@
 
 You are building React UI with rift-ds 1.66.1. Follow this file before writing any code with it. It was generated from the library's registries, so every name in it exists.
 
-## Set up, start to finish
+## Set up
 
-When the person asks you to set the project up, or this is the first time you work with rift-ds in it, run the whole of this in order. Every command only adds to the project and is safe to run again, so run them without asking first. When you finish, the project has the package, a working app that opens at `/`, the agent skills, the MCP endpoint and a theme.
+When the person asks you to set the project up, or it has no rift-ds yet, run one of these two blocks in the folder the app belongs in, from top to bottom. Every line is safe to run again and none overwrites a file someone wrote, so run them without asking.
 
-**Choose the app first.** There are two, each a whole app with a frame of its own, so take one and never both:
-
-- **With an assistant** (`init app --ai`): the app has records, and people, its own assistant and outside agents all change them. It comes with the chat, an MCP endpoint, a permission for each action, a log with undo and a page for each feature, inside `AppFrame`. It takes the place of plain `init app` and of `init block`. Take this one when the person wants AI in the app or asks for everything rift-ds has.
-- **Without one** (`init app`, then `init block`): pages on sample data, inside `AppShell`. Take this one for a site, or an app with no assistant.
-
-If what the person said does not settle it, ask once, in the same message as anything else the steps below have you ask.
-
-### 1. A Next.js project
-
-Skip this in a project that has one. In a folder that holds only this file, or this file and an agent's own folders, `create-next-app .` refuses to run, and its own `AGENTS.md` would replace this one. These commands make the project beside this file and move it up, so this file stays as it is:
+**An app with an assistant.** Build this one, unless the person asked for a website or for an app with no assistant:
 
 ```bash
-npx create-next-app@latest new-app --yes --no-agents-md
-mv new-app/* new-app/.[!.]* .
-rmdir new-app
-```
-
-`next dev` later adds a short marked block of Next's own notes at the end of this file. Everything above it stays as it is, and the block can stay too.
-
-Then set `name` in `package.json` to the app's own name, in lowercase words joined by hyphens. In a project that is not Next.js, follow Install anywhere else and Setup by hand below in place of steps 2 to 4, and still do the rest.
-
-### 2. The package and the app
-
-With an assistant:
-
-```bash
-npm install rift-ds
+[ -f package.json ] || (npx create-next-app@latest new-app --yes --no-agents-md --skip-install && { mv -n new-app/* new-app/.[a-z]* .; rm -rf new-app; })
+npm install rift-ds react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
 npx rift-ds init app --ai
-npm install react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
-npx rift-ds init
-npx rift-ds init mcp
+npx rift-ds init && npx rift-ds init mcp
+npm run dev
 ```
 
-Without one:
+**A website, or an app with no assistant:**
 
 ```bash
+[ -f package.json ] || (npx create-next-app@latest new-app --yes --no-agents-md --skip-install && { mv -n new-app/* new-app/.[a-z]* .; rm -rf new-app; })
 npm install rift-ds
-npx rift-ds init app
-npx rift-ds init block dashboard
-npx rift-ds init
-npx rift-ds init mcp
+npx rift-ds init app && npx rift-ds init block dashboard
+npx rift-ds init && npx rift-ds init mcp
+npm run dev
 ```
 
-- `init app` writes `components/rift/`: the wrapper that routes every link through Next's `Link`, the script that applies the stored colour mode before first paint, and the base theme's font. With `--ai` it also writes the app.
-- `init block <name>` copies in a whole starting page, laid out for desktop and phone: `app-shell`, `dashboard`, `analytics`, `list`, `calendar`, `roadmap`, `chat`, `planner`, `notifications`, `settings`, `sign-in`, `sign-in-split`, `landing`, `pricing`, `docs`, `permissions`, `activity` and `shader-scene`. With no name it lists them.
-- `init` writes the library's agent skills to `.claude/skills/`, where Claude Code loads them every session. For another agent, `npx skills add robritacca-dotcom/rift-ds` installs the same skills where that agent looks.
-- `init mcp` adds https://rift-ds.com/api/mcp, as `rift-ds`, to the project's `.mcp.json` (Claude Code), and to `.cursor/mcp.json` or `.vscode/mcp.json` when the project has that folder. It needs no key. Clients load a server when a session starts, so its tools will not appear in this session; the rules below carry the work until they do.
+The last line keeps running, so run it in the background. **Then open http://localhost:3000**, or the address it prints if that port is taken: the app is at `/`, with no key and no account. Look at it at a desktop and a phone width, and fix any error in the browser's console or the server's before you go on.
 
-The files are the project's own from then on. No command overwrites one a person wrote. The page `create-next-app` left at `/` is the one thing replaced, and only while it is untouched, so `/` opens the app. If the project has a page of its own there, it stays, and you link it to the app instead.
+Take one block, never both: each is a whole app with a frame of its own. To add a chat to the second one, run `npx rift-ds init chat` and follow what it prints (AI chat, below).
 
-### 3. The root layout
+- The first line makes a Next.js app in this folder, and does nothing where there is a `package.json`. It works in an empty folder, and in one that already holds this file, a README or a `.git`, all of which stay as they are.
+- If `init app` prints a root layout, the project had one of its own: make `app/layout.tsx` that, and keep what was yours. Otherwise the layout is already written.
+- A page someone wrote at `/` stays. Link it to the app.
+- In a project that is not Next.js, use Install anywhere else and Setup by hand below in place of `init app`, and run the rest.
 
-`init app` prints the root layout to use. Make `app/layout.tsx` exactly that, then:
+### Make it theirs
 
-- Write the app's own `title` and `description` in its `metadata`, which take the place of "Create Next App". A layout that already has metadata of its own keeps it.
-- Drop any `globals.css` import `create-next-app` left there: its body colours and font cover the library's.
+- **Name.** With an assistant, set `name` in `features/index.ts`; without, `PRODUCT_NAME` in `components/blocks/AppShell.tsx` and the `title` in `app/layout.tsx`. Write the `description` in `app/layout.tsx` too.
+- **What it holds.** With an assistant, run `npx rift-ds init feature <name>`, named in the plural, and say in `features/<name>.ts` what each one holds and what can be done to it. Products is a sample to copy: with a feature of the app's own in, take out its two lines in `features/index.ts`, `features/products.ts` and `app/(app)/products/`. Every new page goes under `app/(app)/`.
+- **Pages.** Without an assistant, start each page from a block, `npx rift-ds init block <name>`: `app-shell`, `dashboard`, `analytics`, `list`, `calendar`, `roadmap`, `chat`, `planner`, `notifications`, `settings`, `sign-in`, `sign-in-split`, `landing`, `pricing`, `docs`, `permissions`, `activity` and `shader-scene`. `/` shows the first one until you write `app/page.tsx`.
+- **Theme.** Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet, set `data-brand` as that section says, and drop the layout's `font.css` and `riftFont` lines. With no view, keep the base theme and say so.
 
-### 4. The app's own name and pages
+### Two MCP servers, two jobs
 
-With an assistant, set `name` in `features/index.ts`: the sidebar, the first page and the browser tab read it. Then add the first real feature with `npx rift-ds init feature <name>`, named in the plural, and say in `features/<name>.ts` what each one holds and what can be done to it. Products is a sample, there to read and copy. Once a feature of the app's own is in, take the sample out: its import and its line in `features/index.ts`, `features/products.ts`, and `app/(app)/products/`. If the person has not said what the app holds, leave Products in and tell them it is a sample. Every new page goes under `app/(app)/`, which puts it inside `AppFrame`.
+- **rift-ds's documentation**, https://rift-ds.com/api/mcp, is for you, the agent writing the code. `init mcp` adds it to the project as `rift-ds`. It knows nothing about this app.
+- **The app's own server**, `/api/mcp` on the app's address, lets Claude or another agent use the app: read its records and change them, within the permissions the person sets. `init mcp` does not connect it, and you cannot do it for them. The person opens Permissions in the running app, presses **Connect an agent**, names it and runs the `claude mcp add` command it shows. Only an app with an assistant has one.
 
-Without one, set `PRODUCT_NAME` in `components/blocks/AppShell.tsx`. `/` shows the first block you added until you write `app/page.tsx` yourself. Start every new screen from a block, or inside `AppShell`, never from a blank file.
+### Tell the person
 
-### 5. The theme
+When it runs, say in a line each:
 
-Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet and set `data-brand` as that section says, and drop the base font lines `init app` printed. If they have no view, keep the base theme and say so.
-
-### 6. Prove it runs
-
-Run the type check (`npx next typegen`, which writes the types of the pages as they are now, then `npx tsc --noEmit`) and start the dev server. Load `/` and the first page at a desktop and a phone width, and fix any error, in the browser's console or the server's, before going on. With an assistant, make one change from the page and one from the chat, and undo both on Activity. All of it runs with no key: the chat plays a script until `.env.local` holds one, and `server/app.ts` is where a real sign-in and database go before it is deployed.
-
-Then tell the person what is in place, one line each: the package and its version, which of the two apps it is, the root layout, the skills and where they are, the MCP configs that gained the endpoint and that it loads in their next session (Claude Code asks once to approve `rift-ds`), the theme, and the pages. Name any step that did not finish, and why. Suggest they commit the MCP config so everyone who opens the project has it.
+- The address to open, and that `npm run dev` starts it again. `npm start` and a deployed app refuse everyone until a real sign-in is added in `server/app.ts` (with an assistant), since the sample person is for development only.
+- Which of the two apps it is, its theme and its pages, and that its data is a sample.
+- With an assistant: how to connect their own agent, in the words above. Never report `init mcp` as that connection. The chat plays a script until `.env.local` holds a key (`.env.chat.example` says which).
+- What later sessions start with: the skills in `.claude/skills/` (Claude Code), `AGENTS.md` (other agents), and the documentation server, which loads in their next session, when Claude Code asks once to approve `rift-ds`.
+- Anything that did not finish, and why.
 
 ## Before the first screen
 
@@ -120,7 +98,7 @@ import { Button } from 'rift-ds';
 
 ## An app with an assistant
 
-The app `init app --ai` writes (Set up, start to finish) declares each feature once and wires nothing by hand: one file under `features/` says what a record holds and what can be done to it, and its pages, the chat, the MCP endpoint, a permission for each action and a log of every change follow. `npx rift-ds init feature orders` adds one. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in https://rift-ds.com/skill/rift-agent-ready/SKILL.md. Read them before you add a page, a control or an action.
+The app `init app --ai` writes (Set up) declares each feature once and wires nothing by hand: one file under `features/` says what a record holds and what can be done to it, and its pages, the chat, the MCP endpoint, a permission for each action and a log of every change follow. `npx rift-ds init feature orders` adds one. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in https://rift-ds.com/skill/rift-agent-ready/SKILL.md. Read them before you add a page, a control or an action.
 
 ## AI chat
 
@@ -141,7 +119,7 @@ For a chat on its own, do not build the UI by hand. `npx rift-ds init chat` scaf
 
 If you have the MCP endpoint below, call its `check_code` tool on each CSS and TSX file you write, and fix what it finds before showing the screen. It checks the token names, raw values, restyling, hand-written controls, prop values and deprecated APIs below, and lists what it cannot judge.
 
-If you do not have it yet, `npx rift-ds init mcp` connects it for the project (step 2 of Set up). It loads in the next session, so until then hold the code to the rules above by reading it. A client that `init mcp` does not configure takes https://rift-ds.com/api/mcp as an HTTP server named `rift-ds` (https://rift-ds.com/docs/get-started#agent-quickstart).
+If you do not have it yet, `npx rift-ds init mcp` connects it for the project (Set up). It loads in the next session, so until then hold the code to the rules above by reading it. A client that `init mcp` does not configure takes https://rift-ds.com/api/mcp as an HTTP server named `rift-ds` (https://rift-ds.com/docs/get-started#agent-quickstart).
 
 The library ships no checker that runs in the app itself: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
 

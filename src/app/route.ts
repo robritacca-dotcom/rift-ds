@@ -13,7 +13,7 @@ export interface AppHandlerOptions {
   maxBodyChars?: number;
 }
 
-const STATUS: Record<AppError['code'], number> = { 'not-found': 404, invalid: 400, blocked: 403, permission: 403, stale: 409, busy: 503, closed: 409, irreversible: 409 };
+const STATUS: Record<AppError['code'], number> = { 'not-found': 404, invalid: 400, blocked: 403, permission: 403, stale: 409, busy: 503, closed: 409, irreversible: 409, 'signed-out': 401 };
 const HEADERS = { 'Cache-Control': 'no-store' };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: HEADERS });
 

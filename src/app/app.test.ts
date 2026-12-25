@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defineApp, defineEntity, defineFeature, planChange, writeValue } from './index';
 import { paramsSchema, validateParams } from './params';
 import { biggerShop, shop, type Product } from '../stories/app-fixture';
-import { createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
+import { AppError, createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
 import type { AppDefinition } from './index';
 
 const ADA = { id: 'ada', name: 'Ada' };
@@ -418,6 +418,18 @@ describe('nothing from outside is believed', () => {
     expect((await handle(new Request('https://shop.test/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'no' }))).status).toBe(400);
     const nobody = createAppHandler(start(shop, { person: () => null }).server);
     expect((await nobody(new Request('https://shop.test/api/app'))).status).toBe(401);
+    expect(await (await nobody(new Request('https://shop.test/api/app'))).json()).toMatchObject({ error: 'Sign in first.', code: 'signed-out' });
+  });
+
+  it('says why it is closed when the app has no sign-in yet, and still refuses', async () => {
+    const closed = start(shop, {
+      person: () => {
+        throw new AppError('signed-out', 'Sign-in is not set up yet.');
+      },
+    }).server;
+    const answer = await createAppHandler(closed)(new Request('https://shop.test/api/app'));
+    expect(answer.status).toBe(401);
+    expect(await answer.json()).toEqual({ error: 'Sign-in is not set up yet.', code: 'signed-out' });
   });
 });
 

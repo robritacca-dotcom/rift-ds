@@ -33,7 +33,7 @@ type AppLayoutOwnProps = {
    * @default 'panel'
    */
   subNav?: 'accordion' | 'panel';
-  /** Whether sidebar starts expanded */
+  /** Whether sidebar starts expanded. The rail folds by itself while a docked Drawer leaves the page too little room, and comes back when it closes. */
   defaultExpanded?: boolean;
   /** Logo text next to icon */
   logoText?: string;
@@ -294,19 +294,22 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       if (!seatBox || !page) return;
       const probe = root.querySelector<HTMLElement>(`.${baseClass}__nav-end`);
       let last = -1;
-      // What folding the rail gave the page, so the room is always judged as it would be with the rail expanded.
+      // What folding the rail gave the page, so the room is always judged as it would be with the rail expanded. Two extents
+      // compare only with the side panel in one state; what the fold gave holds when that opens or closes after it.
       let given = 0;
       let railExtent = 0;
+      let railSide = false;
       const publish = () => {
         // Under an open side panel the page runs on, so the panel's width is not the page's to share. Floating stands the panel beside the page.
-        const side = layout === 'floating' ? null : root.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
-        const pair = Math.round(page.offsetWidth + seatBox.offsetWidth - (side?.offsetWidth ?? 0));
+        const side = root.querySelector<HTMLElement>('.ds-app-sidebar__panel--visible');
+        const pair = Math.round(page.offsetWidth + seatBox.offsetWidth - (layout === 'floating' ? 0 : (side?.offsetWidth ?? 0)));
         const isExpanded = root.classList.contains(`${baseClass}--expanded`);
-        const extent = (probe?.offsetWidth ?? 0) - (side?.offsetWidth ?? 0);
+        const extent = probe?.offsetWidth ?? 0;
         if (isExpanded) {
           railExtent = extent;
+          railSide = side !== null;
           given = 0;
-        } else if (railExtent) given = Math.max(0, railExtent - extent);
+        } else if (railExtent && railSide === (side !== null)) given = Math.max(0, railExtent - extent);
         const open = seatBox.querySelector(':scope > .ds-drawer--open') !== null && getComputedStyle(seatBox).display !== 'contents';
         // A chat being dragged wider renders nothing until the pointer lets go.
         if (!document.documentElement.hasAttribute('data-chat-resizing')) setPanelFit(!open ? 'closed' : pair - given < PAGE_AND_PANEL_ROOM ? 'tight' : 'roomy');
@@ -320,8 +323,12 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       observer.observe(seatBox);
       // The rail's settled extent, which moves with no transition.
       if (probe) observer.observe(probe);
+      // Letting go of a chat's grip resizes nothing, and settles what the drag held back.
+      const released = new MutationObserver(publish);
+      released.observe(document.documentElement, { attributes: true, attributeFilter: ['data-chat-resizing'] });
       return () => {
         observer.disconnect();
+        released.disconnect();
         root.style.removeProperty('--ds-app-layout-pair');
       };
     }, [layout]);

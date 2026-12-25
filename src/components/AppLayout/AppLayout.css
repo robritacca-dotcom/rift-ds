@@ -965,11 +965,11 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
    far end of the page, under the bar, before a
    docked chat. It is empty and takes no room
    until one opens; then the page gives way on
-   the rail's own curve. The page keeps a working
-   width, so where there is not room for both the
-   seat narrows and the drawer laps the page's
-   end, never the bar or the chat. Above the
-   phone step: a phone's drawer floats.
+   the rail's own curve. Where there is not
+   room for both, the seat narrows, then the rail
+   folds, then the page narrows; the bar and the
+   chat are never covered. Above the phone step:
+   on a phone the drawer is the whole screen.
    ============================================ */
 @media (max-width: 768px) {
   .ds-app-layout__seat {

@@ -350,17 +350,17 @@ type NotificationCenterOwnProps = {
    * How many rows the list shows at full height before it scrolls: up to
    * six by default, whatever their heights, with no scrollbar; from the
    * seventh on, the list stays as tall as its first six and the rest are a
-   * scroll away behind a thin scrollbar. Pass `Infinity` to show every row
-   * and let the host bound the panel.
+   * scroll away behind a thin scrollbar. Pass `Infinity` to show every
+   * row, up to `maxHeight` or the screen's own height.
    */
   maxVisibleItems?: number;
   /**
-   * The tallest the panel may be, as a CSS length such as `50dvh`: the list
+   * The tallest the panel may be, a CSS length such as `50dvh` or a number of pixels: the list
    * scrolls under a header, tabs and footer that stay put. For rows too tall
    * or too uneven for `maxVisibleItems` alone. Never taller than the screen
    * whatever it says, which is the limit when left out.
    */
-  maxHeight?: string;
+  maxHeight?: number | string;
   /**
    * Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true
    * circle whatever the theme's radius, through the shared mark hook,
@@ -523,7 +523,7 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
         {...rest}
         ref={ref}
         className={classes}
-        style={maxHeight ? ({ '--ds-notification-center-max-height': maxHeight, ...style } as React.CSSProperties) : style}
+        style={maxHeight !== undefined ? ({ '--ds-notification-center-max-height': typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight, ...style } as React.CSSProperties) : style}
       >
         <header className={`${baseClass}__header`}>
           <div className={`${baseClass}__heading`}>

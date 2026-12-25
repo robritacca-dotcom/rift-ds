@@ -276,7 +276,7 @@ export function ActivityLog({ entries: all, today, people = [], categories = [],
           />
         </>
       )}
-      {tab === 'needs' ? (
+      {tab === 'needs' && !loading ? (
         waiting.length ? (
           <div>
             {waiting.map((entry) => (

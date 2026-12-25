@@ -395,6 +395,19 @@ export const DockedFoldsTheRail: Story = {
     await new Promise((resolve) => setTimeout(resolve, 400));
     await rail(true);
     await close();
+    /* A chat dragged wider settles when its grip is let go, which resizes nothing itself. */
+    const host = shell.parentElement!;
+    host.style.inlineSize = '1190px';
+    await userEvent.click(canvas.getByRole('button', { name: 'Open signs' }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await rail(true);
+    document.documentElement.setAttribute('data-chat-resizing', '');
+    host.style.inlineSize = '1060px';
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await rail(true);
+    document.documentElement.removeAttribute('data-chat-resizing');
+    await rail(false);
+    await close();
   },
 };
 
@@ -414,6 +427,10 @@ export const DockedOnAPhone: Story = {
       expect([Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
       expect(panel.contains(document.activeElement)).toBe(true);
     });
+    /* The page it covers is out of reach of a screen reader too, though the panel stands inside the same shell. */
+    const opener = canvas.getByRole('button', { name: 'Open signs', hidden: true });
+    expect(opener.closest('[inert]')).not.toBeNull();
+    expect(panel.closest('[inert]')).toBeNull();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Open signs' })).toHaveFocus());
   },

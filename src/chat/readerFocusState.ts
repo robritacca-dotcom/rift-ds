@@ -29,6 +29,7 @@ export interface ReaderPlace {
 
 /** The record the reader has open. */
 export interface ReaderRecord {
+  /** Its id in the host's data. A panel known only by its title has that title here, equal to `label`. */
   id: string;
   /** What it is called, as the reader knows it. */
   label: string;

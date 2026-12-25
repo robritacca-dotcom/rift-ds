@@ -5,8 +5,8 @@
  *
  * `ReaderFocusProvider` goes once around the page and its chat, and that is
  * the whole of it: every DataTable whose rows can be ticked reports its ticks,
- * every highlight on the page is read with what it sits in, and
- * `useReaderRecord` names the record that is open. A ChatProvider under it
+ * every highlight on the page is read with what it sits in, a docked Drawer
+ * names itself by its title, and `useReaderRecord` says which record that is. A ChatProvider under it
  * sends what the reader points at with every request, its widget names it over
  * the composer, and createChatHandler checks it and tells the model to look
  * there first. The last thing pointed at wins, falling back to what is still

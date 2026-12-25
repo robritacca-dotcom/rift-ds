@@ -20,11 +20,13 @@ import { useScrollLock } from '../../behaviors/useScrollLock';
 /* A phone has no room beside the page, so a docked panel covers it there. */
 const PHONE_QUERY = mediaBelow(BREAKPOINT_MOBILE_PX);
 const subscribePhone = (onChange: () => void) => {
+  /* A test's DOM may have none: it is never a phone there. */
+  if (typeof window.matchMedia !== 'function') return () => {};
   const media = window.matchMedia(PHONE_QUERY);
   media.addEventListener('change', onChange);
   return () => media.removeEventListener('change', onChange);
 };
-const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
+const readPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
 
 /** Props owned by Drawer itself — everything else falls through to the panel. */
 type DrawerOwnProps = {
@@ -93,7 +95,8 @@ type DrawerOwnProps = {
    * leaves the page live beside the panel, for a detail view that follows a
    * list: no scrim, no trap, and a press outside never closes it. Focus still
    * moves into the panel on open; on close it returns to the opener only if
-   * it is still inside the panel.
+   * it is still inside the panel. Ignored with `layout="docked"`, which is
+   * modal only on a phone.
    */
   modal?: boolean;
   /**
@@ -216,6 +219,8 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       initialFocus: resolveInitialFocus,
       trap: modal,
       inertOutside: modal,
+      /* In the shell's seat the page is around the panel, not beside its portal. A chat outside the shell stays live, since it opens over the panel. */
+      inertWithin: () => (covers ? (seat?.closest<HTMLElement>('.ds-app-layout') ?? null) : null),
       // The page stays live beside a non-modal drawer, so by the time it
       // closes focus may already be where the reader put it. Only a focus
       // still inside the panel goes back to the opener.

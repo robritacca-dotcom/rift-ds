@@ -107,7 +107,7 @@ function lineOf(focus: SentReaderFocus): string {
     const which = focus.all ? `every row the ${JSON.stringify(focus.label)} table shows as it is filtered now (${focus.count})` : `${focus.count} ${focus.count === 1 ? 'row' : 'rows'} of the ${JSON.stringify(focus.label)} table`;
     return `${which}${focus.ids.length && !focus.all ? `, by id: ${JSON.stringify(focus.ids)}` : ''}`;
   }
-  if (focus.kind === 'record') return `the ${focus.recordKind ?? 'record'} ${JSON.stringify(focus.label)} (id ${JSON.stringify(focus.id)}), open on their screen`;
+  if (focus.kind === 'record') return `the ${focus.recordKind ?? 'record'} ${JSON.stringify(focus.label)}${focus.id === focus.label ? '' : ` (id ${JSON.stringify(focus.id)})`}, open on their screen`;
   return `the text ${JSON.stringify(focus.selection.text)}`;
 }
 

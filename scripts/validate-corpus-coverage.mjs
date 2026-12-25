@@ -91,14 +91,10 @@ const CONDENSED_ROUTES = new Map([
   ['/docs/get-started',
     'the shortfall is the install and import code samples, which the page shows ' +
     'as code blocks — the chat links the page rather than reciting snippets'],
-  ['/docs/chat',
-    'the shortfall is the install, mount, route and transport code samples, which ' +
-    'the page shows as code blocks — the chat links the page rather than reciting ' +
-    'snippets, and its prose (the three ways in, the env table, the event list) is carried'],
-  ['/docs/ai-actions',
-    'the shortfall is the code samples, the words on the sample cards and the two ' +
-    'blocks\' placeholder rows; the corpus carries every paragraph of the guide, which ' +
-    'states the same rules the cards and the table show'],
+  ['/docs/agents',
+    'the shortfall is the command, feature, route, server and transport code samples, which ' +
+    'the page shows as code blocks — the chat links the page rather than reciting snippets, ' +
+    'and its prose (the ways in, the settings, the env table, the event list) is carried'],
   ['/demo',
     'the shortfall is the screens\' one-line descriptions and what to try on each, ' +
     'which live in the demo registry (website/src/data/demos/registry.json) outside the ' +

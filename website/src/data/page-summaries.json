@@ -174,14 +174,14 @@
         }
       ]
     },
-    "/docs/chat": {
-      "title": "AI chat",
-      "text": "How to add the chat: one command for the full install, the panel over your own endpoint, or the headless engine.",
+    "/docs/agents": {
+      "title": "Agents",
+      "text": "How to put an assistant in your app and let outside agents use it: an app from its features, the chat alone, your own backend or your own UI.",
       "chips": [
         {
-          "id": "command",
-          "label": "What does init chat write?",
-          "prompt": "What files does npx rift-ds init chat write into my app?"
+          "id": "choose",
+          "label": "Which way in should I take?",
+          "prompt": "Which of the ways to add an assistant to my app should I take?"
         },
         {
           "id": "events",
@@ -191,36 +191,36 @@
       ],
       "starters": [
         {
-          "id": "what",
-          "label": "What is the chat widget?"
+          "id": "choose",
+          "label": "Which way in should I take?"
+        },
+        {
+          "id": "start",
+          "label": "How do I start an app?"
+        },
+        {
+          "id": "ask",
+          "label": "What does Ask first do?"
+        },
+        {
+          "id": "agents",
+          "label": "How are agents held back?"
         },
         {
           "id": "install",
           "label": "How do I install the chat?"
         },
         {
-          "id": "server",
-          "label": "What does the handler do?"
+          "id": "demo",
+          "label": "Can I try it without a key?"
         },
         {
           "id": "transport",
           "label": "What is a transport?"
         },
         {
-          "id": "demo",
-          "label": "Can I try it without a key?"
-        },
-        {
-          "id": "cards",
-          "label": "How do cards show in a reply?"
-        },
-        {
-          "id": "threads",
-          "label": "How do threads and tabs work?"
-        },
-        {
-          "id": "parts",
-          "label": "Which components does it use?"
+          "id": "live",
+          "label": "What do I set to go live?"
         }
       ]
     },
@@ -308,52 +308,6 @@
         {
           "id": "parts",
           "label": "Which components does it use?"
-        }
-      ]
-    },
-    "/docs/ai-actions": {
-      "title": "AI actions",
-      "text": "Declare a feature, its records and its actions. The chat, MCP, permissions and the activity log come with it, and every change is shown and can be undone.",
-      "chips": [
-        {
-          "id": "difference",
-          "label": "What does Ask first do?",
-          "prompt": "What happens when an assistant is asked for an action on Ask first?"
-        },
-        {
-          "id": "blocked",
-          "label": "What does Blocked do?",
-          "prompt": "What happens when an assistant or an outside agent is asked for a blocked action?"
-        }
-      ],
-      "starters": [
-        {
-          "id": "difference",
-          "label": "What does Ask first do?"
-        },
-        {
-          "id": "blocked",
-          "label": "What does Blocked do?"
-        },
-        {
-          "id": "log",
-          "label": "What comes with a feature?"
-        },
-        {
-          "id": "server",
-          "label": "What does the server check?"
-        },
-        {
-          "id": "blocks",
-          "label": "How do I start an app?"
-        },
-        {
-          "id": "agents",
-          "label": "How are agents held back?"
-        },
-        {
-          "id": "uses",
-          "label": "Can I use only the chat?"
         }
       ]
     },

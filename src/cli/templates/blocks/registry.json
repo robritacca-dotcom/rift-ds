@@ -425,7 +425,7 @@
         "components/blocks/NotificationList.tsx",
         "components/blocks/NotificationList.module.css"
       ],
-      "documentedAt": "/docs/ai-actions"
+      "documentedAt": "/docs/agents"
     },
     {
       "name": "activity",
@@ -456,7 +456,7 @@
         "components/blocks/NotificationList.tsx",
         "components/blocks/NotificationList.module.css"
       ],
-      "documentedAt": "/docs/ai-actions"
+      "documentedAt": "/docs/agents"
     },
     {
       "name": "shader-scene",

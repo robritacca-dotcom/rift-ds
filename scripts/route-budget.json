@@ -178,6 +178,9 @@
     "/demo/storefronts": {
       "js": 856000
     },
+    "/docs/agents": {
+      "html": 40000
+    },
     "/labs/raceway-chat": {
       "html": 54000
     },

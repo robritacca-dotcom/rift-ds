@@ -171,8 +171,7 @@ const FOUNDATION_ICONS: Record<string, string> = {
 export const DOC_ITEM_ICONS: Record<string, string> = {
   "/overview": "account_tree",
   "/docs/get-started": "rocket_launch",
-  "/docs/chat": "forum",
-  "/docs/ai-actions": "verified_user",
+  "/docs/agents": "smart_toy",
   "/docs/shaders": "landscape",
   "/docs/schemas": "data_object",
   "/docs/figma": "draw",
@@ -490,8 +489,7 @@ export const docsSidebarLinks: NavLink[] = [
   { href: "/docs/get-started", label: "Get started", description: "Install the package and theme it" },
   { href: "/docs/shaders", label: "Shaders", description: "A scene of your own, in your theme's colours" },
   { href: "/docs/figma", label: "Figma kit", description: "Every component in Figma, on the same tokens" },
-  { href: "/docs/ai-actions", label: "AI actions", description: "Features that bring chat, MCP and permissions" },
-  { href: "/docs/chat", label: "Add AI chat", description: "One command, the panel alone, or the engine" },
+  { href: "/docs/agents", label: "Agents", description: "Add an assistant, its permissions and MCP" },
   { href: "/docs/schemas", label: "Schemas", description: "Component contracts and tokens as JSON" },
   { href: "/skills", label: "Skills", description: "The agent skills that maintain the site" },
   { href: "/blueprints/claude", label: "Claude MD", description: "The agent instructions behind this repo" },
@@ -504,7 +502,7 @@ export const docsSidebarLinks: NavLink[] = [
 export const docsSidebarGroups: SidebarGroup[] = groupLinks(docsSidebarLinks, [
   { id: "start", label: "Start", hrefs: ["/overview", "/docs/get-started"] },
   { id: "build", label: "Build", hrefs: ["/docs/shaders", "/docs/figma"] },
-  { id: "ai", label: "Add AI", hrefs: ["/docs/ai-actions", "/docs/chat"] },
+  { id: "ai", label: "Add AI", hrefs: ["/docs/agents"] },
   {
     id: "reference",
     label: "Reference",

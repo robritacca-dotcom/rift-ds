@@ -30,7 +30,7 @@ describe("the visitor's screen", () => {
   });
 
   it("points at the corpus for a page it already carries, rather than sending its words twice", () => {
-    expect(pageScreenLines("/docs/chat")?.join("\n")).toContain("Site pages section, under /docs/chat");
+    expect(pageScreenLines("/docs/agents")?.join("\n")).toContain("Site pages section, under /docs/agents");
   });
 
   it("names the theme, mode and placement the browser reports", () => {

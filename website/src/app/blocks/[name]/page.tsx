@@ -94,7 +94,7 @@ export default async function BlockPage({ params }: Params) {
         </ol>
         <p className={s.sectionNote}>
           To add an assistant that can read and change the page, follow{" "}
-          <Link href="/docs/ai-actions" className={s.inlineLink}>AI actions</Link>.
+          <Link href="/docs/agents#app" className={s.inlineLink}>Agents</Link>.
         </p>
       </section>
 

@@ -54,7 +54,7 @@ The whole AI chat ships as one widget: the panel with its docked, overlay and ta
 npx rift-ds init chat
 ```
 
-Add `--actions` for a chat that proposes changes to the page's records and applies one only when the reader confirms it on the card.
+To let the chat change records too, start with [an app with an assistant](#an-app-with-an-assistant) instead.
 
 The panel alone, with no route behind it, is three imports:
 
@@ -68,7 +68,7 @@ import { createDemoTransport, DEMO_RENDERERS } from 'rift-ds/chat/demo';
 </ChatProvider>
 ```
 
-Swap the scripted transport for `createFetchTransport('/api/chat')` and the panel talks to your route. Every prop it takes is on [its component page](https://rift-ds.com/components/ai-chat), and the three ways to add it, with the protocol and the server options, are on [the AI chat docs page](https://rift-ds.com/docs/chat).
+Swap the scripted transport for `createFetchTransport('/api/chat')` and the panel talks to your route. Every prop it takes is on [its component page](https://rift-ds.com/components/ai-chat), and the ways to add it, with the protocol and the server options, are on [Agents](https://rift-ds.com/docs/agents).
 
 ## An app with an assistant
 
@@ -79,7 +79,7 @@ npx rift-ds init app --ai
 npx rift-ds init feature orders
 ```
 
-Both run with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [The AI actions guide](https://rift-ds.com/docs/ai-actions) has the rest.
+Both run with no key and no database, on sample records and a scripted chat. Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
 
 ## Set up your agent
 

@@ -4,8 +4,7 @@ import type { ArchMap } from "@/components/ArchitectureMap/types";
  * The chat widget's anatomy as an architecture map: the client half, from
  * the provider that holds the conversation to the surface that draws it,
  * and the one function type that joins it to any backend. Editorial data,
- * like the maps on /overview: the server half is /overview's own
- * chatExchangeMap, reused on /chat rather than redrawn.
+ * like the maps on /overview, whose chatExchangeMap is the server half.
  */
 export const widgetMap: ArchMap = {
   id: "chat-widget",

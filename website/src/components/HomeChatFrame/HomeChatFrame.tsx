@@ -105,7 +105,7 @@ const HEADER_MIN = 900;
 
 const HEADER_LINKS = [
   { href: "/components/ai-chat", label: "Component", icon: "category" },
-  { href: "/docs/chat", label: "Docs", icon: "menu_book" },
+  { href: "/docs/agents", label: "Docs", icon: "menu_book" },
   { href: TARGET_HREF, label: "Playground", icon: "palette" },
 ];
 

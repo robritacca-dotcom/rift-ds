@@ -11,7 +11,7 @@
  * /components/<slug>, which joins the component `category` it names in the
  * components index, sidebar and summaries through `componentPages` in
  * website/src/data/component-pages.ts (the one merged list of components
- * and widgets every component surface reads), and /docs/chat, how to add it.
+ * and widgets every component surface reads), and /docs/agents, how to add it.
  * The site corpus carries it, and /api/mcp serves its `documented` props
  * through the component API. scripts/validate-chat-widget.mjs holds every
  * field to what it describes.

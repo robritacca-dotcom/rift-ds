@@ -46,7 +46,7 @@ export default function GetStartedPage() {
             id: "ai-app",
             title: "Build an app like this one",
             text: "Say what a feature holds and what can be done to it. Its page, chat, MCP tools, permissions and activity log follow.",
-            links: [{ href: "/docs/ai-actions", label: "AI actions" }],
+            links: [{ href: "/docs/agents#app", label: "Agents" }],
             aside: <InstallCode code={AI_APP_SNIPPET} snippet="init-app-ai" />,
           },
           {

@@ -34,7 +34,7 @@
  *   6. The surfaces that document the widget exist: its page under
  *      website/src/app/components/<slug>/ (the props and every option, held
  *      to the component page rules by validate-website-surfaces.mjs), the
- *      docs page website/src/app/docs/chat/page.tsx (how to add it) and a
+ *      docs page website/src/app/docs/agents/page.tsx (how to add it) and a
  *      `### ChatWidget` section in design.md; and its `category` is a
  *      registered component category, since its page joins that section.
  *   7. Every `documented` export is a component the barrel exports.
@@ -48,7 +48,7 @@
  *      ignore rule would swallow (it did, on 2026-10-13: the local smoke
  *      passed and CI could not open the file), so this check fails locally
  *      for exactly the file a consumer would never receive.
- *   9. The docs page (website/src/app/docs/chat/page.tsx) states
+ *   9. The docs page (website/src/app/docs/agents/page.tsx) states
  *      what the command writes and which env it reads: its SCAFFOLD_FILES
  *      list is held to the template files and its ENV_VARS names to
  *      .env.chat.example, in both directions, so a template added or an env
@@ -195,8 +195,8 @@ for (const widget of registry.widgets ?? []) {
   if (!existsSync(join(repoRoot, 'website', 'src', 'app', 'components', widget.slug, 'page.tsx'))) {
     errors.push(`${at}: website/src/app/components/${widget.slug}/page.tsx does not exist`);
   }
-  if (!existsSync(join(repoRoot, 'website', 'src', 'app', 'docs', 'chat', 'page.tsx'))) {
-    errors.push(`${at}: website/src/app/docs/chat/page.tsx does not exist (how to add the chat)`);
+  if (!existsSync(join(repoRoot, 'website', 'src', 'app', 'docs', 'agents', 'page.tsx'))) {
+    errors.push(`${at}: website/src/app/docs/agents/page.tsx does not exist (how to add the chat)`);
   }
   if (!components.categories.some((category) => category.id === widget.category)) {
     errors.push(`${at}: category "${widget.category}" is not a category in src/components/registry.json`);
@@ -395,9 +395,9 @@ for (const scaffoldName of ['chat', 'app', 'blocks']) {
 /* 9. The full-install page mirrors the scaffold's file list and env names. */
 {
   const templatesDir = join(repoRoot, 'src', 'cli', 'templates', 'chat');
-  const pagePath = join(repoRoot, 'website', 'src', 'app', 'docs', 'chat', 'page.tsx');
+  const pagePath = join(repoRoot, 'website', 'src', 'app', 'docs', 'agents', 'page.tsx');
   if (!existsSync(pagePath)) {
-    errors.push('website/src/app/docs/chat/page.tsx does not exist (how to add the chat)');
+    errors.push('website/src/app/docs/agents/page.tsx does not exist (how to add the chat)');
   } else if (existsSync(templatesDir)) {
     const page = read(pagePath);
     const templateFiles = [];
@@ -416,16 +416,16 @@ for (const scaffoldName of ['chat', 'app', 'blocks']) {
     const actionsOnly = (file) => variant.test(file) || file.startsWith('components/chat/proposals/');
     const listOf = (name) => {
       const match = page.match(new RegExp(`\\b${name}\\s*=\\s*\\[([^\\]]*)\\]`));
-      if (!match) errors.push(`docs/chat/page.tsx has no ${name} list`);
+      if (!match) errors.push(`docs/agents/page.tsx has no ${name} list`);
       return match ? [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
     };
     const compare = (name, files) => {
       const listed = listOf(name);
       for (const file of files) {
-        if (!listed.includes(file)) errors.push(`docs/chat/page.tsx ${name} is missing template "${file}"`);
+        if (!listed.includes(file)) errors.push(`docs/agents/page.tsx ${name} is missing template "${file}"`);
       }
       for (const file of listed) {
-        if (!files.includes(file)) errors.push(`docs/chat/page.tsx ${name} lists "${file}", which src/cli/templates/chat/ does not write`);
+        if (!files.includes(file)) errors.push(`docs/agents/page.tsx ${name} lists "${file}", which src/cli/templates/chat/ does not write`);
       }
     };
     compare('SCAFFOLD_FILES', templateFiles.filter((file) => !actionsOnly(file)));
@@ -434,12 +434,12 @@ for (const scaffoldName of ['chat', 'app', 'blocks']) {
     const envNames = [...envExample.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
     const envMatch = page.match(/ENV_VARS\s*=\s*\[([\s\S]*?)\n\];/);
     const pageEnv = envMatch ? [...envMatch[1].matchAll(/name:\s*"([A-Z][A-Z0-9_]*)"/g)].map((m) => m[1]) : [];
-    if (!envMatch) errors.push('docs/chat/page.tsx has no ENV_VARS table');
+    if (!envMatch) errors.push('docs/agents/page.tsx has no ENV_VARS table');
     for (const name of envNames) {
-      if (!pageEnv.includes(name)) errors.push(`docs/chat/page.tsx ENV_VARS is missing "${name}" from .env.chat.example`);
+      if (!pageEnv.includes(name)) errors.push(`docs/agents/page.tsx ENV_VARS is missing "${name}" from .env.chat.example`);
     }
     for (const name of pageEnv) {
-      if (!envNames.includes(name)) errors.push(`docs/chat/page.tsx ENV_VARS lists "${name}", which .env.chat.example does not set`);
+      if (!envNames.includes(name)) errors.push(`docs/agents/page.tsx ENV_VARS lists "${name}", which .env.chat.example does not set`);
     }
   }
 }

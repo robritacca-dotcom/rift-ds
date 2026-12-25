@@ -398,7 +398,7 @@ ${Object.entries(widget.subpaths)
   })
   .join('\n')}
 
-Every prop is documented at ${origin}/components/${widget.slug} (the contract as markdown at ${origin}/components/${widget.slug}.md, and through the MCP \`get_component\` tool by the name \`${widget.name}\`); how to add it, the protocol and the server options are at ${origin}/docs/chat. A scripted transport (\`scriptChat()\`, and the ready-made story in \`${PACKAGE_NAME}/chat/demo\`) runs the widget with no model, route or key, for previews and tests.
+Every prop is documented at ${origin}/components/${widget.slug} (the contract as markdown at ${origin}/components/${widget.slug}.md, and through the MCP \`get_component\` tool by the name \`${widget.name}\`); how to add it, the protocol and the server options are at ${origin}/docs/agents. A scripted transport (\`scriptChat()\`, and the ready-made story in \`${PACKAGE_NAME}/chat/demo\`) runs the widget with no model, route or key, for previews and tests.
 
 ## An app with an assistant
 
@@ -418,7 +418,7 @@ A feature is one file, \`features/<name>.ts\`: \`defineEntity\` (its words, its 
 
 The rules such an app keeps, and how to check them, are the \`${skillName('agent-ready')}\` skill. Read it before adding a page, a control or an action.
 
-All of it is optional: the components, the chat widget over your own transport, and \`createChatHandler\` with your own tools each work without it. ${origin}/docs/ai-actions has the guide.
+All of it is optional: the components, the chat widget over your own transport, and \`createChatHandler\` with your own tools each work without it. ${origin}/docs/agents has the guide.
 
 ## Timings in JavaScript
 
@@ -940,11 +940,11 @@ npx ${BIN_NAME} init app --ai
 npx ${BIN_NAME} init feature orders
 \`\`\`
 
-The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/ai-actions is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in ${origin}/skill/${skillName('agent-ready')}/SKILL.md. Read them before you add a page, a control or an action.
+The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in ${origin}/skill/${skillName('agent-ready')}/SKILL.md. Read them before you add a page, a control or an action.
 
 ## AI chat
 
-For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, \`<ChatMount>{children}</ChatMount>\`: "this" then means the rows the reader ticked in a \`DataTable\`, the docked \`Drawer\` they have open or the record a page names with \`useReaderRecord\`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/chat covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
+For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, \`<ChatMount>{children}</ChatMount>\`: "this" then means the rows the reader ticked in a \`DataTable\`, the docked \`Drawer\` they have open or the record a page names with \`useReaderRecord\`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/agents covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
 
 ## Rules
 

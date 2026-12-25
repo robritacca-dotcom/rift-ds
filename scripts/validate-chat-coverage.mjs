@@ -7,7 +7,9 @@
  * checks, both free — no API calls:
  *
  *   1. Golden-set facts — every `metadata.requiredFacts` string in
- *      evals/chat/golden-set.json must appear in the generated site corpus.
+ *      evals/chat/golden-set.json must appear in the generated site corpus,
+ *      or in the panel's own description (website/src/lib/site-chat-panel.ts),
+ *      which goes with every message beside it.
  *      A question the corpus cannot answer is a corpus bug, not a prompt bug,
  *      and it fails the build here instead of surviving until someone asks.
  *
@@ -19,6 +21,7 @@
  * Runs in the validate-registry chain.
  */
 import { siteRoutes } from './site-routes.mjs';
+import { readFileSync } from 'node:fs';
 import { fromRoot, readJson } from './lib/fs.mjs';
 import { finish } from './lib/report.mjs';
 
@@ -36,11 +39,12 @@ try {
 }
 
 if (corpus !== null) {
+  const inContext = corpus + readFileSync(fromRoot('website', 'src', 'lib', 'site-chat-panel.ts'), 'utf8');
   const goldenSet = readJson(fromRoot('evals', 'chat', 'golden-set.json'));
   for (const test of goldenSet) {
     for (const factRaw of test.metadata?.requiredFacts ?? []) {
       const fact = String(factRaw);
-      if (!corpus.includes(fact)) {
+      if (!inContext.includes(fact)) {
         fail(
           `golden-set case "${test.description}" requires ${JSON.stringify(fact)} ` +
             `in the corpus, and it is not there. The model cannot answer this ` +

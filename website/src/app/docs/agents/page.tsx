@@ -1,41 +1,129 @@
-"use client";
-
-import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import Link from "next/link";
-import { ArchitectureMap } from "@/components/ArchitectureMap/ArchitectureMap";
+import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { Table } from "rift-ds/components/Table/Table";
-import {
-  ASIDE_RAIL_MIN_WIDTH,
-  ARTIFACT_CARD_KIND,
-  CHAT_EVENT_KINDS,
-  DOCK_QUERY,
-  SUGGESTION_MAX_CHARS,
-  TAKEOVER_QUERY,
-  THREADS_RAIL_MIN_WIDTH,
-  chatWidget,
-  type ChatEvent,
-} from "rift-ds/chat";
+import { CHAT_EVENT_KINDS, chatWidget, type ChatEvent } from "rift-ds/chat";
 import { PACKAGE_NAME } from "@/config/brand.generated";
+import { AGENT_SKILLS } from "@/data/agent-skills";
 import { SITE_URL } from "@/lib/structuredData";
-import { chatExchangeMap } from "../../overview/maps";
-import { widgetMap } from "./maps";
 import s from "./page.module.css";
 
-/* The chat's docs page: a light overview, then how to add it, in the
-   blueprints' register: headings, short notes, code and tables, in the
-   order a consumer works through them. Three ways in, each a section: the
-   full install (one command, bring a key), UI only (the panel over your own
-   endpoint) and headless (the engine under your own UI), then the packages.
-   The props live on the widget's own page under /components. The command
-   and the packages come from the widget registry, the thresholds and event
-   kinds from the package itself. The file list and the env names are hand
-   mirrors of the init bin's templates (src/cli/templates/chat/), held to
-   them in both directions by scripts/validate-chat-widget.mjs. */
+/* The one guide to agents in an app: setup, backend and API. It opens with a
+   choice, then takes each way in once: a whole app from its features
+   (rift-ds/app), the chat alone, the panel over a backend, and the engine
+   under a UI of the reader's own. What the chat looks like, its parts, its
+   cards and every state are on the chat's component page
+   (/components/ai-chat), and nothing here explains them a second time. The
+   command and the packages come from the widget registry and the event kinds
+   from the package. The file lists and the env names are hand mirrors of the
+   init bin's templates (src/cli/templates/chat/), held to them in both
+   directions by scripts/validate-chat-widget.mjs. */
+
+/** The skill the build rules ship as. */
+const RULES_SKILL = AGENT_SKILLS.find(({ name }) => name.endsWith("agent-ready"))!.name;
+
+const WAYS = [
+  { id: "app", want: "An app whose records the chat and outside agents can change", start: `npx ${PACKAGE_NAME} init app --ai`, use: `${PACKAGE_NAME}/app`, href: "#app", section: "An app with an assistant" },
+  { id: "chat", want: "A chat in a Next.js app", start: `npx ${PACKAGE_NAME} ${chatWidget.command}`, use: `${PACKAGE_NAME}/chat/server`, href: "#chat", section: "A chat on its own" },
+  { id: "backend", want: "The chat panel over a backend you have", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#backend", section: "Your own backend" },
+  { id: "headless", want: "The chat engine under your own UI", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#headless", section: "Your own UI" },
+];
+
+const START_SNIPPET = `npx ${PACKAGE_NAME} init app --ai
+npx ${PACKAGE_NAME} init feature orders`;
+
+
+const FEATURE_SNIPPET = `import { defineEntity, defineFeature } from '${PACKAGE_NAME}/app';
+
+const records = defineEntity<Product>('products', {
+  one: 'product',
+  many: 'products',
+  name: (product) => product.name,
+  fields: {
+    name: 'Name',
+    price: { label: 'Price', format: 'money', currency: 'USD' },
+    stock: { label: 'Stock', format: 'number' },
+  },
+});
+
+export const products = defineFeature({
+  id: 'products',
+  label: 'Products',
+  icon: 'inventory_2',
+  path: '/products',
+  records: [records],
+  actions: [
+    records.action({
+      id: 'edit-product',
+      label: 'Edit product',
+      description: 'Changes a product: its price or its stock.',
+      done: 'updated',
+      icon: 'edit',
+      params: {
+        price: { kind: 'amount', label: 'Price', description: 'What it sells for.', min: '0.01' },
+        stock: { kind: 'number', label: 'Stock', description: 'How many are left.', min: 0 },
+      },
+      apply: (product, params) => params,
+    }),
+  ],
+});`;
+
+
+const APP_SNIPPET = `export const app = defineApp({ name: 'Corner Shop', features: [products, orders] });`;
+
+
+const PAGE_SNIPPET = `const { records } = useAppRecords<Product>('products');
+
+<AppActionButton action="edit-product" records={[product.id]} label="Edit" />`;
+
+
+const SERVER_SNIPPET = `export const server = createAppServer({
+  app,
+  // Who is asking, from your own sign-in. Null is nobody, who can do nothing.
+  person: async (request) => readSession(request),
+  // Your records: what this person may see, and one change written whole.
+  data: {
+    read: (kind, person) => db.list(kind, person.id),
+    write: (changes, { key }) => db.transaction((tx) => save(tx, changes, key)),
+  },
+  // Permissions, previews and the log.
+  store: createUpstashStore({ url, token }),
+  // An action your own code should make: an email to send, a payment to take.
+  handlers: { 'email-customer': (changes, { key }) => sendEmail(changes, key) },
+});
+
+createAppHandler(server);                            // /api/app   the pages and the cards
+createChatHandler({ app: server, system, models });  // /api/chat  the assistant, its voice and its model
+createAppMcpHandler(server);                         // /api/mcp   outside agents`;
+
+
+const FOLLOWS = [
+  { id: "page", gets: "A page", how: "A table of its records and a button for each action, with its form already filled in. Replace it with your own design when you are ready." },
+  { id: "context", gets: "The chat’s context", how: "It knows the page you are on and the record you have open, so “raise this to $20” needs nothing more." },
+  { id: "chat", gets: "The chat’s actions", how: "It finds the records and proposes the actions on cards." },
+  { id: "mcp", gets: "MCP", how: "An outside agent, such as Claude, finds the same records and makes the same changes." },
+  { id: "permissions", gets: "Permissions", how: "A row for each action, set to Blocked, Ask first or Always allow. It starts on Always allow unless it can do real harm." },
+  { id: "activity", gets: "Activity", how: "A line for every change and every undo, with who made it." },
+];
+
+const PROMISES = [
+  { id: "shown", promise: "What you saw is what is written", how: "Allowing it names a preview the server kept. If a record has moved since, nothing is written." },
+  { id: "once", promise: "A change happens once", how: "Press twice, retry after a dropped connection, or both at once: one change, and the same answer." },
+  { id: "undo", promise: "Undo takes back the right change", how: "An undo names its change, so a retry never reverses a second one. An action that cannot be undone says so before you allow it." },
+  { id: "log", promise: "No change without its line", how: "Making a change and logging it are one step." },
+  { id: "trust", promise: "The browser is never believed", how: "Permissions, previews and the log stay on the server, and an agent’s key cannot reach the page that grants permission." },
+];
+
+const PERMISSIONS = [
+  { id: "blocked", setting: "Blocked", what: "Never. The assistant says so and links to your Permissions page, the only place it can be allowed. An agent is refused, with nothing shown to you." },
+  { id: "ask", setting: "Ask first", what: "Each change waits on a card until the person allows it, once or always. An agent waits while your page shows the change." },
+  { id: "always", setting: "Always allow", what: "The change is made at once, and its card says what changed." },
+];
 
 const INSTALL_SNIPPET = `npm install ${PACKAGE_NAME}
 npx ${PACKAGE_NAME} ${chatWidget.command}`;
+
 
 /** What the command writes, relative to the app. Mirrors src/cli/templates/chat/. */
 const SCAFFOLD_FILES = [
@@ -65,14 +153,14 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        {children}
-        <ChatMount />
+        <ChatMount>{children}</ChatMount>
       </body>
     </html>
   );
 }`;
 
-/** The env the scaffold reads. Names mirror .env.chat.example. */
+
+/** The env the scaffolds read. Names mirror .env.chat.example. */
 const ENV_VARS = [
   { name: "NEXT_PUBLIC_CHAT_DEMO", what: "Plays a written conversation in the browser. No key needed." },
   { name: "CHAT_ENABLED", what: "Lets the routes call a model." },
@@ -89,6 +177,7 @@ NEXT_PUBLIC_CHAT_DEMO=false
 CHAT_ENABLED=true
 ANTHROPIC_API_KEY=<your key>`;
 
+
 const ROUTE_SNIPPET = `// app/api/chat/route.ts, trimmed
 import { createChatHandler } from '${PACKAGE_NAME}/chat/server';
 import { createUpstashGuardrails } from '${PACKAGE_NAME}/chat/upstash';
@@ -104,6 +193,7 @@ const handler = createChatHandler({
 });
 
 export const POST = (request: Request) => handler(request);`;
+
 
 const WEB_SEARCH_SNIPPET = `import { createChatHandler, githubSource, npmSource, siteSource } from '${PACKAGE_NAME}/chat/server';
 
@@ -122,18 +212,18 @@ createChatHandler({
   },
 });`;
 
+
+/* The parts of propose and confirm, for a route that does not use rift-ds/app. */
+const CONFIRM_PARTS = [
+  { id: "define", name: "defineAction", what: "One change, written once for the page’s buttons and the chat’s tool." },
+  { id: "plan", name: "planAction", what: "Its dry run: the tool returns this as a card and writes nothing. planSequence does the same for several steps in order." },
+  { id: "mark", name: "createConfirmationMark", what: "Marks the one request a card’s Confirm sends. A typed “yes” has no mark, so it never makes a change." },
+  { id: "check", name: "sanitiseConfirmation", what: "Rebuilds that mark on the server, from a body it does not trust." },
+  { id: "tell", name: "confirmationLine", what: "Tells the model what was confirmed." },
+];
+
 const UI_INSTALL_SNIPPET = `npm install ${PACKAGE_NAME} ${(chatWidget.peers["./chat"] ?? []).join(" ")}`;
 
-const LOCALE_SNIPPET = `<ChatLauncher
-  label="Preguntar"
-  widget={{
-    title: 'Asistente',
-    sendLabel: 'Enviar',
-    closeLabel: 'Cerrar el chat',
-    composerLabels: { attachLabel: 'Adjuntar archivos' },
-    questionCardLabels: { skip: 'Omitir', skipped: 'Omitida' },
-  }}
-/>`;
 
 const UI_MOUNT_SNIPPET = `import { ChatProvider, ChatLauncher } from '${PACKAGE_NAME}/chat';
 import '${PACKAGE_NAME}/chat/chat.css';
@@ -151,6 +241,7 @@ export function Chat() {
     </ChatProvider>
   );
 }`;
+
 
 const SCRIPT_SNIPPET = `import { ChatProvider, ChatLauncher, scriptChat } from '${PACKAGE_NAME}/chat';
 
@@ -173,18 +264,6 @@ export function Preview() {
   );
 }`;
 
-const HOST_SNIPPET = `/* Make room for the panel only when it docks: its width, plus the gap it
-   keeps off the window's edge, so the page ends one gap short of it.
-   An AppLayout or the app-shell block makes this room itself. */
-@media ${DOCK_QUERY} {
-  html[data-chat="docked"] body { padding-right: calc(var(--ds-chat-width) + var(--ds-chat-inset)); }
-  html[data-chat="docked-left"] body { padding-left: calc(var(--ds-chat-width) + var(--ds-chat-inset)); }
-}
-
-/* On a phone the chat is the page. Hide what is behind it. */
-@media ${TAKEOVER_QUERY} {
-  html[data-chat="takeover"] .site-chrome { display: none; }
-}`;
 
 const STREAM_SNIPPET = `// POST /api/chat, one JSON object per line
 {"type":"status","label":"Thinking"}
@@ -193,23 +272,9 @@ const STREAM_SNIPPET = `// POST /api/chat, one JSON object per line
 {"type":"card","card":{"kind":"chart","data":{"title":"Trial signups"}}}
 {"type":"done"}`;
 
+
 /* One line per event kind, typed against the protocol: a kind added to the
    union without a line here fails the build rather than the page. */
-const ARTIFACT_SNIPPET = `// What the server sends, as one line of the stream:
-// {"type":"card","card":{"kind":"${ARTIFACT_CARD_KIND}","data":{
-//   "id":"launch-page","title":"Launch page","kind":"html",
-//   "meta":"Web page","html":"<!doctype html>..."}}}
-
-<ChatProvider
-  endpoint="/api/chat"
-  artifactRenderers={{
-    // A kind of your own, drawn as live components.
-    "sales-board": (artifact) => <SalesBoard data={artifact.data} />,
-  }}
->
-  <ChatLauncher widget={{ artifacts: true }} />
-</ChatProvider>`;
-
 const EVENT_LINES: Record<ChatEvent["type"], string> = {
   status: "What the model is doing, shown while it thinks. An optional trace point collects under it.",
   model: "The model serving this reply, as a label.",
@@ -246,6 +311,7 @@ export function MyChat() {
   );
 }`;
 
+
 const THREADS_SNIPPET = `import { useChat, useThreads } from '${PACKAGE_NAME}/chat';
 
 const chat = useChat(transport);
@@ -259,6 +325,7 @@ const threads = useThreads(chat, {
 // threads.groups, threads.activeThreadId, threads.select(id),
 // threads.rename(id, title), threads.remove(id), threads.togglePin(id)`;
 
+
 const TRANSPORT_SNIPPET = `import type { ChatTransport } from '${PACKAGE_NAME}/chat';
 
 // A transport is one function: the conversation in, events out.
@@ -270,6 +337,7 @@ const transport: ChatTransport = async function* (messages, signal) {
   yield { type: 'done' };
 };`;
 
+
 const DIRECTOR_SNIPPET = `import { useChatWidget } from '${PACKAGE_NAME}/chat';
 
 // Under a ChatProvider: drive the chat from anywhere in the tree.
@@ -280,7 +348,9 @@ setDraft('How is the trial going?');
 send('How is the trial going?');
 injectTurn({ role: 'assistant', text: 'A turn the model never said.' });`;
 
+
 const SHADCN_SNIPPET = `npx shadcn@latest add ${SITE_URL}/r/${chatWidget.slug}.json`;
+
 
 /* Fernway Trails, the fictional walking club the docs use, and its walks. */
 const FOCUS_SNIPPET = `// app/layout.tsx: once, around the pages and the chat
@@ -338,495 +408,390 @@ const generated = useGeneratedStarters(focus ? JSON.stringify(focusForServer(foc
 
 <ChatWidget starters={generated.starters ?? pageStarters} startersKey={generated.key ?? 'page'} startersPending={generated.pending} />`;
 
-const ACTIONS_SNIPPET = `// lib/walk-actions.ts, imported by the page and the route alike; trimmed: Walk, walksFor and isWalkId are your app's own
-import { confirmationLine, createConfirmationMark, defineAction, planAction, sanitiseConfirmation } from '${PACKAGE_NAME}/chat/actions';
-import type { ChatTool } from '${PACKAGE_NAME}/chat/server';
-
-export const closeBookings = defineAction<Walk, Partial<Walk>>({
-  id: 'close',
-  label: 'Close bookings',
-  done: 'closed to bookings',
-  verb: 'Close',
-  confirm: (these) => \`Yes, close \${these}\`,
-  effect: (count) => (count === 1 ? 'Its waitlist is kept.' : 'Their waitlists are kept.'),
-  icon: 'event_busy',
-  destructive: true,
-  skip: (walk) => (walk.status === 'Full' ? 'already full' : null),
-  apply: () => ({ status: 'Closed' }),
-});
-
-// The route's tool proposes and never acts: the dry run, as a card.
-const proposeClose: ChatTool = {
-  definition: { name: 'propose_close', description: 'Proposes closing walks to bookings.', input_schema: walkIdsSchema },
-  execute: (input, { context, request }) => {
-    const plan = planAction(closeBookings, walksFor(input, context, request));
-    return { text: JSON.stringify({ proposed: plan.ids.length }), card: { kind: 'proposal', data: plan } };
-  },
-};
-
-// The page: Confirm marks the one request it sends, and getContext takes the mark.
-export const confirmed = createConfirmationMark();
-// onConfirm: run the action, then confirmed.mark({ action: 'close', count: plan.ids.length, ids: plan.ids }) and send confirm(these)
-// getContext: JSON.stringify({ ..., confirmation: confirmed.take() })
-// The reply opens with the record, as a lead card: yield { type: 'card', card: { kind: 'record', data, lead: true } }
-
-// The route: rebuild the mark, and tell the model whether this message was confirmed.
-const confirmation = sanitiseConfirmation(raw.confirmation, { actions: ['close'], isId: isWalkId, maxCount: 500 });
-const line = confirmationLine(confirmation, { actions: { close: closeBookings }, noun: (count) => (count === 1 ? 'walk' : 'walks') });`;
-
-export default function ChatInstallPage() {
+export default function AgentsPage() {
   return (
-    <>
-        <div className={s.dsContent}>
-          <PageBreadcrumb />
+    <div className={s.dsContent}>
+      <PageBreadcrumb />
 
-          <div className={`${s.pageHeader} animate-in`}>
-            <h1 className={s.pageTitle}>Add AI chat</h1>
-          </div>
+      <div className={`${s.pageHeader} animate-in`}>
+        <h1 className={s.pageTitle}>Agents</h1>
+      </div>
 
-          <div className={`${s.introSection} animate-in animate-delay-1`}>
-            <p className={s.subDisplay}>A complete chat, added with one command</p>
-            <p className={s.introBody}>
-              This is the chat on its own. To build an app whose records the chat and outside
-              agents can change, start with{" "}
-              <Link href="/docs/ai-actions" className={s.inlineLink}>AI actions</Link>, which
-              includes it.
-            </p>
-            <p className={s.introBody}>
-              The package ships the whole chat: the panel in its docked, overlay and full-screen
-              forms, streaming replies with status and reasoning, cards, thread history and tabs,
-              the agent pane, the artifact panel, the composer with files and mentions, and the
-              server handlers. The chat in the corner of this page is it. Every option is a prop, listed on{" "}
-              <Link href={`/components/${chatWidget.slug}`} className={s.inlineLink}>
-                its component page
-              </Link>
-              , and{" "}
-              <Link href="/playground?view=chat" className={s.inlineLink}>
-                the playground
-              </Link>{" "}
-              stages it with every option live.
-            </p>
-            <p className={s.introBody}>
-              Each reply opens with a status line: an{" "}
-              <Link href="/components/agent-status" className={s.inlineLink}>
-                Agent status
-              </Link>{" "}
-              as the summary of a{" "}
-              <Link href="/components/reasoning" className={s.inlineLink}>
-                Reasoning
-              </Link>{" "}
-              disclosure. While the model works its dots run and the label names the step. When
-              the answer lands, the dots draw a tick in the positive status colour and the label
-              reads how long it thought, such as “Thought for 4s”; open it to read the trace. A
-              failed reply draws a cross in the error colour, and one waiting on Confirm a prompt
-              in the warning colour.
-            </p>
-            <p className={s.introBody}>
-              There are three ways to add it. The full install adds everything to a Next.js app
-              with one command; bring a key. UI only puts the chat panel over an endpoint you
-              already have. Headless gives you the engine under your own design.
-            </p>
-          </div>
+      <div className={`${s.introSection} animate-in animate-delay-1`}>
+        <p className={s.subDisplay}>Put an assistant in your app, and let other agents use it</p>
+        <p className={s.introBody}>
+          This is the setup: the commands, the routes, the permissions and the API.{" "}
+          <Link href={`/components/${chatWidget.slug}`} className={s.inlineLink}>AI chat</Link> shows
+          what the chat looks like, with every option and state. To have a coding agent build with
+          Rift, go to{" "}
+          <Link href="/docs/get-started#agent-quickstart" className={s.inlineLink}>Get started</Link>.
+        </p>
+      </div>
 
-          {/* ------------------------------------------------------ full */}
-          <section id="full-install" className={`${s.section} animate-in animate-delay-2`}>
-            <SectionTitle title="Full install" />
-            <p className={s.sectionNote}>
-              For a Next.js app. The command writes the chat routes, their limits, a mount and an env
-              example. It never overwrites a file, so it is safe to run again.
-            </p>
-            <h3 className={s.propsHeading}>Run it</h3>
-            <CodeBlock code={INSTALL_SNIPPET} language="bash" showCopy />
-            <p className={s.sectionNote}>What it writes:</p>
-            <CodeBlock code={SCAFFOLD_FILES.join("\n")} language="text" />
-            <p className={s.sectionNote}>
-              It then lists the peers to install. One of them, <code>recharts</code>, is only for the
-              scripted demo: the mount imports <code>{PACKAGE_NAME}/chat/demo</code> so the chat plays
-              a conversation with chart cards before you have a key. Delete that import when you go
-              live and <code>recharts</code> can go with it. If your <code>.gitignore</code> ignores{" "}
-              <code>.env*</code>, as a fresh <code>create-next-app</code> does, the env example is
-              ignored too; the command says so, and <code>git add -f</code> commits it.
-            </p>
-            <p className={s.sectionNote}>
-              Add <code>--actions</code> for a chat that proposes changes the reader confirms: it
-              writes the same files with the propose and confirm flow below in place of the plain
-              chat, the actions defined once for the page and the route, a tool that proposes them
-              on an <Link href="/components/action-card">Action card</Link>, the card that confirms
-              them, and the record each reply opens with. The route still writes nothing; replace the
-              sample records and <code>applyPlan</code> with your own.
-            </p>
-            <CodeBlock code={ACTIONS_SCAFFOLD_FILES.join("\n")} language="text" />
+      <section id="choose" className={`${s.section} animate-in animate-delay-2`}>
+        <SectionTitle title="Choose a way in" />
+        <p className={s.sectionNote}>
+          Start with the first if the assistant should change anything. It includes the chat, and it
+          is the only one with permissions, a log and outside agents built in. Each of the others
+          works without it.
+        </p>
+        <Table
+          bordered
+          caption="Four ways in"
+          captionHidden
+          columns={[
+            { key: "want", header: "You want", rowHeader: true },
+            { key: "start", header: "Start with" },
+            { key: "use", header: "You import" },
+            { key: "section", header: "Read" },
+          ]}
+          rows={WAYS.map(({ id, want, start, use, href, section }) => ({
+            id,
+            cells: { want, start: <code>{start}</code>, use: <code>{use}</code>, section: <Link href={href} className={s.inlineLink}>{section}</Link> },
+          }))}
+        />
+      </section>
 
-            <h3 className={s.propsHeading}>Mount it once</h3>
-            <p className={s.sectionNote}>
-              At the end of the root layout, after the page content, so the chat survives page
-              changes and sits last in the tab order.
-            </p>
-            <CodeBlock code={MOUNT_SNIPPET} language="tsx" showCopy />
+      {/* ------------------------------------------------------ the app */}
+      <section id="app" className={`${s.section} animate-in animate-delay-3`}>
+        <SectionTitle title="An app with an assistant" />
+        <p className={s.sectionNote}>
+          In a Next.js app router project, the first command writes a working app and the second adds
+          a feature to it. The first ends by printing the root layout to use and the peers to
+          install. Both run with no key and no database, on sample records and a scripted chat.
+        </p>
+        <CodeBlock code={START_SNIPPET} language="bash" showCopy />
 
-            <h3 className={s.propsHeading}>Set the env</h3>
-            <p className={s.sectionNote}>
-              Copy what you need from the example into your local env. Demo mode works with nothing
-              set, Redis is optional, and the caps have defaults.
-            </p>
-            <Table
-              bordered
-              size="compact"
-              caption="Environment variables"
-              captionHidden
-              columns={[
-                { key: "name", header: "Variable", width: "40%" },
-                { key: "what", header: "What it does" },
-              ]}
-              rows={ENV_VARS.map((row) => ({
-                id: row.name,
-                cells: { name: <code className={s.defKey}>{row.name}</code>, what: row.what },
-              }))}
-            />
+        <h3 className={s.propsHeading}>Write a feature</h3>
+        <p className={s.sectionNote}>
+          A feature is one file: its records, and the actions on them. An action says what it needs
+          and what it writes, and anything left out of an edit stays as it was.
+        </p>
+        <CodeBlock code={FEATURE_SNIPPET} language="ts" showCopy />
+        <p className={s.sectionNote}>The app is the list of them. Nothing else is registered:</p>
+        <CodeBlock code={APP_SNIPPET} language="ts" showCopy />
+        <Table
+          bordered
+          caption="What a feature comes with"
+          captionHidden
+          columns={[
+            { key: "gets", header: "It comes with", rowHeader: true },
+            { key: "how", header: "What that means" },
+          ]}
+          rows={FOLLOWS.map(({ id, gets, how }) => ({ id, cells: { gets, how } }))}
+        />
+        <p className={s.sectionNote}>
+          An action can also create a record, find the ones it applies to (everything past due), or
+          change several kinds at once as one change with one undo. A <code>choice</code> can take an
+          answer of the person&apos;s own with <code>other</code>.
+        </p>
 
-            <h3 className={s.propsHeading}>Go live</h3>
-            <p className={s.sectionNote}>
-              Demo mode plays a written conversation with no key. Turn it off, add the key and enable
-              the routes. Until both are set, the routes answer with a notice. The key never reaches
-              the browser.
-            </p>
-            <CodeBlock code={LIVE_SNIPPET} language="bash" showCopy />
+        <h3 className={s.propsHeading}>Use it in a page of your own</h3>
+        <p className={s.sectionNote}>One hook reads the records, and one button runs an action:</p>
+        <CodeBlock code={PAGE_SNIPPET} language="tsx" showCopy />
+      </section>
 
-            <h3 className={s.propsHeading}>The routes</h3>
-            <p className={s.sectionNote}>
-              Each handler is a plain function from a request to a response, so it mounts on any
-              framework. You set the prompt, the models, the tools and the limits. A tool can answer
-              with a chart, a plan or a card. With <code>askUser</code> on, a reply can end in a
-              question with answers to pick or type, drawn in place of the follow-ups. With{" "}
-              <code>webSearch</code> on, the model can search and read the web, or only the sources
-              you name (Web search, below). A limit answers as a normal reply, never a broken chat,
-              and a reply that fails before its first word, from a dropped connection or a busy
-              moment at the API, is tried once more without the person seeing it.
-            </p>
-            <CodeBlock code={ROUTE_SNIPPET} language="ts" showCopy />
+      <section id="permissions" className={s.section}>
+        <SectionTitle title="Permissions" />
+        <p className={s.sectionNote}>
+          Each action has one setting. Every change made leaves a card with what changed and Undo,
+          unless the action said beforehand that it cannot be undone.
+        </p>
+        <Table
+          bordered
+          caption="The three settings"
+          captionHidden
+          columns={[
+            { key: "setting", header: "Setting", rowHeader: true },
+            { key: "what", header: "What happens" },
+          ]}
+          rows={PERMISSIONS.map(({ id, setting, what }) => ({ id, cells: { setting, what } }))}
+        />
+        <p className={s.sectionNote}>
+          Give an action an <code>impact</code>, the most harm it can do: <code>none</code>,{" "}
+          <code>low</code>, <code>medium</code> or <code>high</code>. Only <code>high</code>, or an
+          action with no impact given, starts on Ask first: money that moves, a record deleted,
+          anything that cannot be undone. The rest start on Always allow.
+        </p>
+        <p className={s.sectionNote}>
+          The app comes with a{" "}
+          <Link href="/blocks/permissions/preview" className={s.inlineLink}>Permissions page</Link>{" "}
+          and an <Link href="/blocks/activity/preview" className={s.inlineLink}>Activity page</Link>.
+          Name the first in <code>defineApp</code> as <code>permissionsPath</code>, so the chat can
+          link to it.{" "}
+          <Link href={`/components/${chatWidget.slug}#actions`} className={s.inlineLink}>AI chat</Link>{" "}
+          has the cards, and a live app to try them in.
+        </p>
+      </section>
 
-            <h3 className={s.propsHeading}>Limits</h3>
-            <p className={s.sectionNote}>
-              With Redis set, every visitor is rate limited and the day has a spend cap: the chat
-              steps down to the cheaper model as the day fills, locks the dearer one near the cap,
-              and logs each exchange for the thumbs. Without Redis, everything is allowed and nothing
-              is logged.
-            </p>
-            <ArchitectureMap
-              map={chatExchangeMap}
-              caption="One exchange on this site: the prose answers from the corpus, the contracts from the lookup tools, anything else from a search of Rift's own sources, and the limits pick the model."
-            />
-          </section>
+      <section id="outside-agents" className={s.section}>
+        <SectionTitle title="Outside agents" />
+        <p className={s.sectionNote}>
+          The app is an MCP server at <code>/api/mcp</code>. A person makes a key for an agent, such
+          as Claude, on the Permissions page, and the agent sends it with every call. It finds the
+          same records and makes the same changes as the assistant.
+        </p>
+        <p className={s.sectionNote}>
+          MCP has no permissions for a single action, so your app keeps them and checks them on every
+          call. Your own assistant and each agent have their own, so Claude can edit products while
+          another agent only reads them. Disconnect ends an agent&apos;s access at once. The
+          agent&apos;s own app may ask you as well; that never stands in for yours.
+        </p>
+      </section>
 
-          {/* --------------------------------------------------- ui only */}
-          <section id="ui-only" className={`${s.section} animate-in animate-delay-3`}>
-            <SectionTitle title="UI only" />
-            <p className={s.sectionNote}>
-              The chat panel over your own endpoint. Your server sends the events; the panel does the
-              streaming, the history, the cards and the screens. Three components, set up with props.
-            </p>
-            <h3 className={s.propsHeading}>Install</h3>
-            <p className={s.sectionNote}>The package and the two peers the panel reads markdown with.</p>
-            <CodeBlock code={UI_INSTALL_SNIPPET} language="bash" showCopy />
+      <section id="server" className={s.section}>
+        <SectionTitle title="Connect your data" />
+        <p className={s.sectionNote}>
+          One file, <code>server/app.ts</code>, joins the app to yours: who is signed in, where
+          records live, and where it remembers. Until you say who is signed in, a deployed app
+          refuses everyone.
+        </p>
+        <CodeBlock code={SERVER_SNIPPET} language="ts" showCopy />
+        <p className={s.sectionNote}>
+          <code>read</code> decides what exists for a person: leave a record out and neither the
+          assistant nor an agent acting for them can see it. A store is five small functions, so your
+          own database can be one.
+        </p>
+        <Table
+          bordered
+          caption="What every change keeps to"
+          captionHidden
+          columns={[
+            { key: "promise", header: "The server promises", rowHeader: true },
+            { key: "how", header: "How" },
+          ]}
+          rows={PROMISES.map(({ id, promise, how }) => ({ id, cells: { promise, how } }))}
+        />
+      </section>
 
-            <h3 className={s.propsHeading}>Mount it once</h3>
-            <p className={s.sectionNote}>
-              The provider holds the conversation and points at your endpoint. The launcher is the
-              button and the panel. Turn follow-ups and feedback on when you have routes for them.
-            </p>
-            <CodeBlock code={UI_MOUNT_SNIPPET} language="tsx" showCopy />
+      {/* ----------------------------------------------- the chat alone */}
+      <section id="chat" className={s.section}>
+        <SectionTitle title="A chat on its own" />
+        <p className={s.sectionNote}>
+          For a Next.js app. The command writes the routes, their limits, a mount and an env example,
+          then prints the peers to install. It never overwrites a file.
+        </p>
+        <CodeBlock code={INSTALL_SNIPPET} language="bash" showCopy />
+        <p className={s.sectionNote}>What it writes:</p>
+        <CodeBlock code={SCAFFOLD_FILES.join("\n")} language="text" />
 
-            <h3 className={s.propsHeading}>Try it with no key</h3>
-            <p className={s.sectionNote}>
-              A script is a transport. Write the exchange in advance and the panel plays it back with
-              everything: the thinking, the reveal, the cards, the chips. The examples on the
-              component page are these.
-            </p>
-            <CodeBlock code={SCRIPT_SNIPPET} language="tsx" showCopy />
+        <h3 className={s.propsHeading}>Mount it</h3>
+        <p className={s.sectionNote}>
+          Put your pages inside it, in the root layout. The chat survives page changes, and “this”
+          can mean the row a reader ticked or the record they have open. Then copy{" "}
+          <code>.env.chat.example</code> into <code>.env.local</code>, and it plays a scripted chat
+          with no key.
+        </p>
+        <CodeBlock code={MOUNT_SNIPPET} language="tsx" showCopy />
 
-            <h3 className={s.propsHeading}>Three components</h3>
-            <p className={s.sectionNote}>
-              A provider, a surface and a launcher. A transport, one function, joins them to any
-              backend.
-            </p>
-            <ArchitectureMap
-              map={widgetMap}
-              caption="The client half: one provider, two surfaces, and a transport that is the whole integration."
-            />
+        <h3 className={s.propsHeading}>The route</h3>
+        <p className={s.sectionNote}>
+          Each handler is a plain function from a request to a response, so it mounts on any
+          framework. You set the prompt, the models, the tools and the limits. A tool can answer with
+          a card. With <code>askUser</code> on, a reply can end in a question with answers to pick.
+        </p>
+        <CodeBlock code={ROUTE_SNIPPET} language="ts" showCopy />
 
-            <h3 className={s.propsHeading}>The host page</h3>
-            <p className={s.sectionNote}>
-              The launcher marks the page while the panel is open. Your stylesheet makes room, and
-              only when it docks: beside the page at {DOCK_QUERY.replace(/[()]/g, "")}, the whole
-              screen under {TAKEOVER_QUERY.replace(/[()]/g, "")}. An{" "}
-              <Link href="/components/app-layout">App layout</Link> or the app-shell block makes
-              the docked room itself; set <code>--ds-shell-chat-room: 0px</code> on the root if
-              your own stylesheet already does. The rails sit inline from{" "}
-              {THREADS_RAIL_MIN_WIDTH}px and {ASIDE_RAIL_MIN_WIDTH}px of panel width. A suggestion
-              chip holds {SUGGESTION_MAX_CHARS} characters, and a longer one is dropped, with a warning in
-              development.
-            </p>
-            <CodeBlock code={HOST_SNIPPET} language="css" showCopy />
-            <h3 className={s.propsHeading}>In your language</h3>
-            <p className={s.sectionNote}>
-              Every word the panel writes is a prop, with the English text as its default: the
-              names of its controls, the copy on screen, and the words of the components inside it,
-              one grouped prop per component (<code>composerLabels</code>,{" "}
-              <code>questionCardLabels</code> and the rest). Leave a key out and it keeps its
-              English. Under your own UI, <code>useThreads</code> takes <code>labels</code> for the
-              names it writes into the history.
-            </p>
-            <CodeBlock code={LOCALE_SNIPPET} language="tsx" showCopy />
+        <h3 className={s.propsHeading}>Web search</h3>
+        <p className={s.sectionNote}>
+          <code>webSearch: true</code> gives the model the open web, through Anthropic&apos;s own
+          search and fetch. Pass <code>sources</code> and it searches and reads only what you name,
+          in your route: a website, an npm package, or files you hold.
+        </p>
+        <CodeBlock code={WEB_SEARCH_SNIPPET} language="ts" showCopy />
 
-            <h3 className={s.propsHeading}>What your endpoint sends</h3>
-            <p className={s.sectionNote}>
-              A stream of events, one JSON object per line. Start with status, end with done. Send a
-              card for a chart, a plan or a diff, and a notice for a limit, never an error page.
-            </p>
-            <CodeBlock code={STREAM_SNIPPET} language="json" showCopy />
-            <dl className={s.defList}>
-              {CHAT_EVENT_KINDS.map((kind) => (
-                <div key={kind} className={s.defRow}>
-                  <dt className={s.defKey}>{kind}</dt>
-                  <dd className={s.defWhat}>{EVENT_LINES[kind]}</dd>
-                </div>
-              ))}
-            </dl>
+        <h3 className={s.propsHeading}>Changes, without the app</h3>
+        <p className={s.sectionNote}>
+          To propose changes from a route of your own, add <code>--actions</code> to the command. It
+          writes a working example, and the reader confirms every change. It has no permissions, log
+          or MCP: for those, use{" "}
+          <Link href="#app" className={s.inlineLink}>an app with an assistant</Link>.
+        </p>
+        <CodeBlock code={ACTIONS_SCAFFOLD_FILES.join("\n")} language="text" />
+        <p className={s.sectionNote}>
+          The example is built from these, in <code>{PACKAGE_NAME}/chat/actions</code>:
+        </p>
+        <dl className={s.defList}>
+          {CONFIRM_PARTS.map(({ id, name, what }) => (
+            <div key={id} className={s.defRow}>
+              <dt className={s.defKey}>{name}</dt>
+              <dd className={s.defWhat}>{what}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-            <h3 className={s.propsHeading}>Artifacts</h3>
-            <p className={s.sectionNote}>
-              An artifact is something a reply makes that wants more room than a turn: a
-              dashboard, a page, a file. Send it as a card of kind {ARTIFACT_CARD_KIND} and turn{" "}
-              <code>artifacts</code> on. The thread shows a tile, and the tile opens the artifact in
-              a panel beside the conversation, from {ASIDE_RAIL_MIN_WIDTH}px of chat width, or
-              as a sheet below that. An <code>html</code> document or a <code>url</code> is drawn
-              in a sandboxed frame with no reach into your page. For live components, give the
-              artifact a kind of your own and draw it with the provider&apos;s{" "}
-              <code>artifactRenderers</code>.
-            </p>
-            <CodeBlock code={ARTIFACT_SNIPPET} language="tsx" showCopy />
-          </section>
+      <section id="context" className={s.section}>
+        <SectionTitle title="What the chat can see" />
+        <p className={s.sectionNote}>
+          Inside the mount, the chat follows the reader: text they highlight, rows they tick in a{" "}
+          <Link href="/components/data-table" className={s.inlineLink}>Data table</Link>, and a docked{" "}
+          <Link href="/components/drawer" className={s.inlineLink}>Drawer</Link> they have open.{" "}
+          <code>useReaderRecord</code> adds which record that is. The handler checks what arrives and
+          tells the model to look there first.
+        </p>
+        <p className={s.sectionNote}>
+          Give the model a tool that looks a row up by its id, so it can answer from your data and
+          not only the words on the screen; an app built on <code>{PACKAGE_NAME}/app</code> has one.
+          Highlighted text reaches the model as quoted data, so decide first if your pages carry
+          other people&apos;s words.
+        </p>
+        <CodeBlock code={FOCUS_SNIPPET} language="tsx" showCopy />
+        <p className={s.sectionNote}>
+          To send the focus your own way, read it with <code>useReaderFocus</code> and turn{" "}
+          <code>followReader</code> off on <code>ChatProvider</code>. <code>getContext</code> sends
+          anything else about the screen, and <code>defineContext</code> declares what it may carry.
+        </p>
 
-          {/* -------------------------------------------------- headless */}
-          <section id="headless" className={`${s.section} animate-in animate-delay-3`}>
-            <SectionTitle title="Headless" />
-            <p className={s.sectionNote}>
-              The engine under your own UI. Two hooks, two transports and one event contract. Render
-              the conversation however you like; the pacing, the history and the protocol are already
-              handled.
-            </p>
-            <h3 className={s.propsHeading}>The conversation</h3>
-            <p className={s.sectionNote}>
-              Give the hook a transport. It hands back the turns, the reply in flight, and the
-              controls: send, stop and reset. The reveal is paced for you. A turn that asks
-              carries its <code>question</code>; draw it with the question card, then pass what was
-              picked to <code>answerQuestion</code>, which sends it as the next message, or call{" "}
-              <code>skipQuestion</code>. Sending a follow-up chip through{" "}
-              <code>chooseFollowup</code> keeps the choice on its turn.
-            </p>
-            <CodeBlock code={USE_CHAT_SNIPPET} language="tsx" showCopy />
+        <h3 className={s.propsHeading}>Starters a model writes</h3>
+        <p className={s.sectionNote}>
+          A small model can write the first questions for what the reader has in front of them, from
+          what your <code>describe</code> says about it.
+        </p>
+        <CodeBlock code={STARTERS_SNIPPET} language="tsx" showCopy />
 
-            <h3 className={s.propsHeading}>The threads</h3>
-            <p className={s.sectionNote}>
-              A second hook turns one conversation into many: born on the first message, named a
-              beat later. Pin, rename and delete, tabs that follow the open threads, your own namer
-              and your own store.
-            </p>
-            <CodeBlock code={THREADS_SNIPPET} language="ts" showCopy />
+        <h3 className={s.propsHeading}>Change the page</h3>
+        <p className={s.sectionNote}>
+          A server tool cannot reach a table&apos;s view or the open tab, so it returns{" "}
+          <code>actions</code> beside its text, each a <code>name</code> and an <code>input</code>.{" "}
+          <code>ChatProvider</code>&apos;s <code>pageActions</code> runs the handler of that name
+          once, as it arrives. The input came from the model, so check it before you act on it.
+        </p>
+      </section>
 
-            <h3 className={s.propsHeading}>Your own transport</h3>
-            <p className={s.sectionNote}>
-              A transport is a function from the conversation to a stream of events. Write one for
-              any backend. The fetch transport reads the server handler&apos;s stream and a script
-              plays a written one; the hook cannot tell them apart. The events are listed under UI
-              only above.
-            </p>
-            <CodeBlock code={TRANSPORT_SNIPPET} language="ts" showCopy />
+      <section id="live" className={s.section}>
+        <SectionTitle title="Go live" />
+        <p className={s.sectionNote}>
+          Turn the scripted chat off, add a key and switch the routes on. Until then they answer with
+          a notice. The key never reaches the browser.
+        </p>
+        <CodeBlock code={LIVE_SNIPPET} language="bash" showCopy />
+        <Table
+          bordered
+          size="compact"
+          caption="Environment variables"
+          captionHidden
+          columns={[
+            { key: "name", header: "Variable", width: "40%" },
+            { key: "what", header: "What it does" },
+          ]}
+          rows={ENV_VARS.map((row) => ({
+            id: row.name,
+            cells: { name: <code className={s.defKey}>{row.name}</code>, what: row.what },
+          }))}
+        />
+        <p className={s.sectionNote}>
+          Set Redis before you deploy. With it, every visitor is rate limited and the day has a spend
+          cap: the chat moves to the cheaper model as the day fills, then pauses. Without it there
+          are no limits, and an app&apos;s permissions and log are gone when the server restarts.
+        </p>
+        <p className={s.sectionNote}>
+          The chat command also asks for <code>recharts</code>, for the scripted chat&apos;s charts.
+          Delete the mount&apos;s <code>{PACKAGE_NAME}/chat/demo</code> import when you go live and it
+          can go too.
+        </p>
+      </section>
 
-            <h3 className={s.propsHeading}>Web search</h3>
-            <p className={s.sectionNote}>
-              <code>webSearch</code> lets the model find out what its prompt does not hold, by
-              searching and then reading a result, the way a person would. <code>true</code> gives
-              it the open web through Anthropic&apos;s own search and fetch, with nothing to host.
-              Pass <code>sources</code> instead and the same two tools, <code>web_search</code> and{" "}
-              <code>web_fetch</code>, search and read only what you name, in your route: any
-              website through <code>siteSource</code> (its sitemap, else its feed, else the page),
-              an npm package through <code>npmSource</code>, and files you hold, such as a
-              snapshot of a repository, through <code>githubSource</code> or{" "}
-              <code>filesSource</code>. A link outside every source is never read, and the
-              visitor&apos;s words never leave your route. This site&apos;s chat searches its own
-              repository, its package and the sites it links to, so a question about how something
-              is built is answered from the code.
-            </p>
-            <CodeBlock code={WEB_SEARCH_SNIPPET} language="ts" showCopy />
+      {/* -------------------------------------------------- your backend */}
+      <section id="backend" className={s.section}>
+        <SectionTitle title="Your own backend" />
+        <p className={s.sectionNote}>
+          The panel over an endpoint you have, with any model behind it. Install the package and the
+          two peers the panel reads markdown with:
+        </p>
+        <CodeBlock code={UI_INSTALL_SNIPPET} language="bash" showCopy />
+        <p className={s.sectionNote}>
+          The provider holds the conversation and points at your endpoint. Turn follow-ups and
+          feedback on when you have routes for them.
+        </p>
+        <CodeBlock code={UI_MOUNT_SNIPPET} language="tsx" showCopy />
 
-            <h3 className={s.propsHeading}>Drive it from anywhere</h3>
-            <p className={s.sectionNote}>
-              Under a provider, any component can open the chat, fill the draft, send, or stage a
-              turn. A staged turn never reaches the model.
-            </p>
-            <CodeBlock code={DIRECTOR_SNIPPET} language="ts" showCopy />
-            <p className={s.sectionNote}>
-              A button of your own can open the chat and report on it too. Pass{" "}
-              <code>useChatAgentState()</code> to an AiButton&apos;s <code>state</code>, and a reply
-              keeps showing its progress on the button after the panel is closed. A card that
-              waits on the reader, such as a proposed change with Confirm still to press, calls{" "}
-              <code>useTurnAwaiting(true, id)</code>: its reply&apos;s status line then reads
-              “Waiting for approval” and the button reports <code>waiting</code>, from
-              one record, until the card says it no longer waits.
-            </p>
-          </section>
+        <h3 className={s.propsHeading}>What your endpoint sends</h3>
+        <p className={s.sectionNote}>
+          A stream of events, one JSON object per line. Start with status, end with done. Send a
+          notice for a limit, never an error page.
+        </p>
+        <CodeBlock code={STREAM_SNIPPET} language="json" showCopy />
+        <dl className={s.defList}>
+          {CHAT_EVENT_KINDS.map((kind) => (
+            <div key={kind} className={s.defRow}>
+              <dt className={s.defKey}>{kind}</dt>
+              <dd className={s.defWhat}>{EVENT_LINES[kind]}</dd>
+            </div>
+          ))}
+        </dl>
 
-          {/* ------------------------------------- context and actions */}
-          <section id="context-and-actions" className={`${s.section} animate-in animate-delay-3`}>
-            <SectionTitle title="Context and actions" />
-            <p className={s.sectionNote}>
-              The chat can follow what the reader puts in front of it and propose changes they
-              confirm. This site&apos;s own chat follows the reader on every page: highlight a
-              heading, a row of a props table or a line of code, then ask about it. The Rift demo shows the rest: tick rows or highlight a figure, ask about it, then
-              ask the assistant to change some orders.
-            </p>
+        <h3 className={s.propsHeading}>Try it with no backend</h3>
+        <p className={s.sectionNote}>
+          A script is a transport: write the conversation in advance and the panel plays it.
+        </p>
+        <CodeBlock code={SCRIPT_SNIPPET} language="tsx" showCopy />
+      </section>
 
-            <h3 className={s.propsHeading}>Follow the reader</h3>
-            <p className={s.sectionNote}>
-              Put <code>ReaderFocusProvider</code> once around your pages and the chat, and
-              &ldquo;this&rdquo; means whatever the reader points at. Rows ticked in any{" "}
-              <Link href="/components/data-table">Data table</Link> and text highlighted anywhere on
-              the page are picked up with nothing to wire per page, and a docked{" "}
-              <Link href="/components/drawer">Drawer</Link> names itself by its title while it is
-              open. <code>useReaderRecord</code> adds which record that is, by its id, so the
-              assistant can look it up. The composer names it, every request carries it, and{" "}
-              <code>createChatHandler</code> checks it and tells the model to look there first. It
-              is where to start, never a limit: a question that reaches further still gets its
-              answer. The last thing pointed at wins, and when it goes, the chat falls back to
-              what is still ticked or open.
-            </p>
-            <p className={s.sectionNote}>
-              A messy highlight still works. Half a word grows to the whole word, a figure brings
-              the card it sits on, a table cell brings its column and row, a drag across rows
-              brings each row&apos;s id, and a heading brings its section. A <Link href="/components/stat">Stat</Link>{" "}
-              is named by its own label; mark any other card with <code>data-chat-source</code>, call <code>useReaderRecord</code> where a
-              record is open, and pass the path as <code>page</code> so a highlight is let go when
-              the reader moves on.
-            </p>
-            <p className={s.sectionNote}>
-              Good answers need your data, not only the words on the screen. Give the model a tool
-              that looks a row up by its id; a tool also gets the focus as <code>focus</code> in
-              its second argument. An app built on <code>{PACKAGE_NAME}/app</code> needs neither:
-              the records behind what is ticked or highlighted are read from its store for you.
-              Highlighted text reaches the model as quoted data, so a page that carries other
-              people&apos;s words needs that decision made first.
-            </p>
-            <CodeBlock code={FOCUS_SNIPPET} language="tsx" showCopy />
-            <p className={s.sectionNote}>
-              To word or send the focus your own way, read it with <code>useReaderFocus</code> and
-              turn <code>followReader</code> off on <code>ChatProvider</code>. The parts are
-              exported too: <code>useSelectionFocus</code>, <code>describeSelection</code> and{" "}
-              <code>useHeldHighlight</code> on the page, <code>sanitiseReaderFocus</code> and{" "}
-              <code>readerFocusLines</code> on the server. The widget&apos;s <code>context</code>{" "}
-              names the page while nothing is pointed at, <code>getContext</code> sends anything
-              else about the screen, and <code>defineContext</code> declares what that may carry.
-              Each message keeps the focus it was sent with, so an earlier &ldquo;explain
-              this&rdquo; keeps its subject; <code>messageContext</code> does the same for your own
-              context.
-            </p>
+      {/* ------------------------------------------------------ headless */}
+      <section id="headless" className={s.section}>
+        <SectionTitle title="Your own UI" />
+        <p className={s.sectionNote}>
+          The engine with no UI. Give the hook a transport and it hands back the turns, the reply in
+          flight, and the controls: send, stop and reset. A turn that asks carries its{" "}
+          <code>question</code>, which <code>answerQuestion</code> or <code>skipQuestion</code>{" "}
+          settles.
+        </p>
+        <CodeBlock code={USE_CHAT_SNIPPET} language="tsx" showCopy />
 
-            <h3 className={s.propsHeading}>Starters a model writes</h3>
-            <p className={s.sectionNote}>
-              For a focus, a small model can write the welcome chips. The handler&apos;s prompt
-              names nothing about your product: it asks what the thing is, how it has changed,
-              what makes it up, how it compares, what sits behind it and what shares something
-              with it, from what your <code>describe</code> says, and keeps every chip neutral. The
-              hook asks once the selection settles, keeps each answer for the page&apos;s life and
-              holds the widget&apos;s shimmer with <code>startersPending</code> while it writes.
-            </p>
-            <CodeBlock code={STARTERS_SNIPPET} language="tsx" showCopy />
+        <h3 className={s.propsHeading}>Threads</h3>
+        <p className={s.sectionNote}>
+          A second hook turns one conversation into many, with your own namer and store.
+        </p>
+        <CodeBlock code={THREADS_SNIPPET} language="ts" showCopy />
 
-            <h3 className={s.propsHeading}>Propose, then confirm</h3>
-            <p className={s.sectionNote}>
-              Define each change once with <code>defineAction</code>, from{" "}
-              <code>{PACKAGE_NAME}/chat/actions</code>, which needs neither React nor the SDK, so
-              the page&apos;s own buttons and the chat&apos;s tool do the same thing to the same
-              records. The tool only proposes: <code>planAction</code> is its dry run, sent as a
-              card. Draw it with an <Link href="/components/action-card">Action card</Link>, and on
-              Confirm run the action on the page, mark that request with{" "}
-              <code>createConfirmationMark</code> and send the reader&apos;s words (
-              <code>confirm</code>) as their message. The route rebuilds the mark with{" "}
-              <code>sanitiseConfirmation</code> and tells the model with{" "}
-              <code>confirmationLine</code>. A typed &ldquo;yes&rdquo; carries no mark, so it never
-              makes a change. Open the reply with the record of what was done, worked out from the
-              records as they were: an{" "}
-              <Link href="/components/action-readout">Action readout</Link>, or an{" "}
-              <Link href="/components/action-card">Action card</Link> confirmed with its facts. Send
-              it as a card with <code>lead</code> set, so it holds still under the thinking line,
-              then the model&apos;s sentence. A tool handed{" "}
-              <code>{"{ context, request }"}</code> shares <code>request</code> with every call in
-              the reply, so a filter one tool sets is the one a later tool acts on.
-            </p>
-            <p className={s.sectionNote}>
-              This flow confirms every change. To let a person set each action to Blocked, Ask first
-              or Always allow, use{" "}
-              <Link href="/docs/ai-actions">AI actions</Link>, which does all of this for you from a
-              feature&apos;s declaration: the tool, both cards, the Permissions and Activity pages, and
-              the same actions over MCP.
-            </p>
-            <CodeBlock code={ACTIONS_SNIPPET} language="ts" showCopy />
-            <p>
-              A model can filter a list and propose a change to it in the same breath, and not always in that
-              order. Mark the tool that sets the filter with <code>runsFirst</code> and it runs ahead of the
-              others called beside it. Have it leave the filter on <code>request</code>, and the
-              proposal covers what the reader now sees.
-            </p>
-            <p className={s.sectionNote}>
-              A change of several steps in order, each acting on the records as the one before
-              left them, is a sequence: <code>planSequence</code> dry-runs the steps over one set of
-              records, the reader confirms it once, <code>confirmSequence</code> marks every step,
-              and <code>confirmationLine</code> tells the model each of them in order. Rather than
-              wrapping the transport to open a reply with its record, give the handler a{" "}
-              <code>lead</code> function: it is handed the sanitised context and returns the cards
-              the reply opens with, before the model is called.
-            </p>
+        <h3 className={s.propsHeading}>Your own transport</h3>
+        <p className={s.sectionNote}>
+          One function, from the conversation to a stream of{" "}
+          <Link href="#backend" className={s.inlineLink}>the same events</Link>.
+        </p>
+        <CodeBlock code={TRANSPORT_SNIPPET} language="ts" showCopy />
 
-            <h3 className={s.propsHeading}>Change the page</h3>
-            <p className={s.sectionNote}>
-              Navigation, a table&apos;s view, the open tab and the theme live in the browser, where a
-              server tool cannot reach. A tool returns <code>actions</code> beside its text, each a{" "}
-              <code>name</code> and an <code>input</code>, and the handler streams them as{" "}
-              <code>action</code> events. <code>ChatProvider</code>&apos;s <code>pageActions</code>{" "}
-              runs the handler of that name once, as the event arrives, never again when the thread
-              redraws or the panel reopens. The input came from the model, so the handler checks it
-              before acting. A DataTable&apos;s <code>view</code> takes its whole setup as one
-              value, so one action can set its sort, search, grouping and filters at once. To add to
-              the stream yourself and keep the reader&apos;s model pick, pass{" "}
-              <code>wrapTransport</code>, which is handed the default transport, rather than a{" "}
-              <code>transport</code> of your own.
-            </p>
-          </section>
+        <h3 className={s.propsHeading}>Drive it from anywhere</h3>
+        <p className={s.sectionNote}>
+          Under a provider, any component can open the chat, fill the draft, send, or stage a turn
+          the model never sees. <code>useChatAgentState</code> gives a button of yours the
+          reply&apos;s progress, and <code>useTurnAwaiting</code> marks a reply as waiting on the
+          reader.
+        </p>
+        <CodeBlock code={DIRECTOR_SNIPPET} language="ts" showCopy />
+      </section>
 
-          {/* -------------------------------------------------- packages */}
-          <section id="packages" className={`${s.section} animate-in animate-delay-3`}>
-            <SectionTitle title="Packages" />
-            <p className={s.sectionNote}>
-              The chat lives in its own subpaths, each with the peers it needs. Or copy the source
-              into your app with shadcn.
-            </p>
-            <dl className={s.defList}>
-              {Object.entries(chatWidget.subpaths).map(([subpath, what]) => (
-                <div key={subpath} className={s.defRow}>
-                  <dt className={s.defKey}>
-                    {PACKAGE_NAME}
-                    {subpath.slice(1)}
-                  </dt>
-                  <dd className={s.defWhat}>{what}</dd>
-                  {chatWidget.peers[subpath] && (
-                    <dd className={s.defMeta}>Peers: {chatWidget.peers[subpath].join(", ")}</dd>
-                  )}
-                </div>
-              ))}
-            </dl>
-            <CodeBlock code={SHADCN_SNIPPET} language="bash" showCopy />
-          </section>
-        </div>
-    </>
+      <section id="rules" className={s.section}>
+        <SectionTitle title="Rules to build by" />
+        <p className={s.sectionNote}>
+          An app stays usable by an assistant when each new part keeps the same few rules.{" "}
+          <Link href="/demo/how-it-works/build-rules" className={s.inlineLink}>The build rules</Link>{" "}
+          explains them. <code>{`npx ${PACKAGE_NAME} init`}</code> installs them for your coding agent,
+          as the <code>{RULES_SKILL}</code> skill.
+        </p>
+      </section>
+
+      <section id="packages" className={s.section}>
+        <SectionTitle title="Packages" />
+        <p className={s.sectionNote}>The chat&apos;s own subpaths, each with the peers it needs:</p>
+        <dl className={s.defList}>
+          {Object.entries(chatWidget.subpaths).map(([subpath, what]) => (
+            <div key={subpath} className={s.defRow}>
+              <dt className={s.defKey}>
+                {PACKAGE_NAME}
+                {subpath.slice(1)}
+              </dt>
+              <dd className={s.defWhat}>{what}</dd>
+              {chatWidget.peers[subpath] && (
+                <dd className={s.defMeta}>Peers: {chatWidget.peers[subpath].join(", ")}</dd>
+              )}
+            </div>
+          ))}
+        </dl>
+        <p className={s.sectionNote}>Or copy the chat&apos;s source into your app with shadcn:</p>
+        <CodeBlock code={SHADCN_SNIPPET} language="bash" showCopy />
+      </section>
+    </div>
   );
 }

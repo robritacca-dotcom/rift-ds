@@ -16,7 +16,7 @@ import { chatPanel } from "@/data/page-screens.generated";
 const link = ({ label, path }: { label: string; path: string }) => `${label} (${path})`;
 
 export const CHAT_PANEL_LINES = [
-  `The chat panel the visitor is typing in is this site's own chat: the library's ${link(chatPanel)}, set up as /docs/chat describes.`,
+  `The chat panel the visitor is typing in is this site's own chat: the library's ${link(chatPanel)}, set up as /docs/agents describes.`,
   "Top to bottom it shows: a header with the assistant's name, a new-chat button and close. " +
     "Then the conversation: each of the visitor's messages, with your reply under it. " +
     "Every reply opens with one status line, a Reasoning disclosure whose summary is an Agent status. While you work, its dots run and its label names the step you are on: this is the live status. " +

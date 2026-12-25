@@ -103,7 +103,7 @@ export const BANNERS: Banner[] = [
       "Rate limits and a daily budget built in",
       "A headless engine for your own UI",
     ],
-    primary: { label: "Read the chat docs", href: "/docs/chat" },
+    primary: { label: "Read the chat docs", href: "/docs/agents#chat" },
     secondary: { label: "See the widget", href: "/components/ai-chat" },
     factsTitle: "What it scaffolds",
     facts: [

@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * The chat, mounted once. Render <ChatMount /> at the end of your root
- * layout's body, after the page content, so the panel sits last in the tab
- * order and survives client-side navigation.
+ * The chat, mounted once. Put your pages inside it in the root layout,
+ * <ChatMount>{children}</ChatMount>: the panel sits last in the tab order
+ * and survives client-side navigation.
  *
  * The chat follows the reader: text they highlight on any page is what "this"
- * means, with nothing to wire. Put your pages inside, <ChatMount>{children}</ChatMount>,
- * and rows they tick in a DataTable, a docked Drawer they have open and a
+ * means, with nothing to wire. With your pages inside,
+ * rows they tick in a DataTable, a docked Drawer they have open and a
  * record named with useReaderRecord count too. To answer from more than the words on the screen, give the route
  * a tool that looks a row up by its id.
  *

@@ -4,7 +4,7 @@
  * The AI action recipe, shown rather than told: the path an action takes from a
  * chat, screen by screen in a mock app, then the same path live, a chat on one
  * side and the Permissions table and Activity log it feeds on the other. The AI chat
- * page and /docs/ai-actions both draw it. Every piece is the block a reader would
+ * page and /docs/agents both draw it. Every piece is the block a reader would
  * add (src/cli/templates/blocks), over the one record the three share, and the chat
  * is scripted, so nothing here calls a model.
  */

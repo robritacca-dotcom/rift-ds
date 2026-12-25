@@ -417,8 +417,6 @@ const themeSource = await loadThemeSource();
 const themeBrand = await import(
   pathToFileURL(join(repoRoot, 'website', 'src', 'lib', 'theme', 'brand.ts')).href
 );
-// The chat's media queries, built by the library's own helpers.
-const chatQueries = await import(pathToFileURL(join(repoRoot, 'src', 'chat', 'queries.ts')).href);
 
 /** "a, b and c", the way the pages join a short list. */
 const andList = (items) =>
@@ -447,7 +445,7 @@ const INLINE_VALUES = new Map(Object.entries({
   RELEASE_COUNT: () => releaseLog().releases.length,
   // The clone snippet's folder name, the repository's last path segment.
   'REPOSITORY_URL.split("/").pop()': () => REPOSITORY_URL.split('/').pop(),
-  // The chat widget's install lines on /docs/chat, read from its registry.
+  // The chat widget's install lines on /docs/agents, read from its registry.
   'chatWidget.command': () => jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].command,
   'chatWidget.slug': () => jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].slug,
   // The skills CLI line on /docs/get-started: the repository's owner/name.
@@ -456,7 +454,7 @@ const INLINE_VALUES = new Map(Object.entries({
   'KIT_THEME_IDS[0]': (sourceFile) => literalValue(sourceFile, 'KIT_THEMES')[0].id,
   '(chatWidget.peers["./chat"] ?? []).join(" ")': () =>
     (jsonOf(join(repoRoot, 'src', 'chat', 'registry.json')).widgets[0].peers['./chat'] ?? []).join(' '),
-  // The skill that carries the build rules, named on /docs/ai-actions.
+  // The skill that carries the build rules, named on /docs/agents.
   RULES_SKILL: () => brand.AGENT_SKILLS.find(({ role }) => role === 'agent-ready').name,
   SYSTEM_THEME_COUNT: () => Object.keys(jsonOf(join(repoRoot, 'src', 'tokens', 'values.json')).themes).length,
   'themeList(KIT_THEME_LABELS)': (sourceFile) =>
@@ -486,10 +484,6 @@ const INLINE_VALUES = new Map(Object.entries({
   'layerComponents.length': () => a11yCoverage().layerComponents.length,
   totalIcons: (sourceFile) =>
     literalValue(sourceFile, 'iconCategories').reduce((sum, category) => sum + category.icons.length, 0),
-  'DOCK_QUERY.replace(/[()]/g, "")': () => chatQueries.DOCK_QUERY.replace(/[()]/g, ''),
-  'TAKEOVER_QUERY.replace(/[()]/g, "")': () => chatQueries.TAKEOVER_QUERY.replace(/[()]/g, ''),
-  THREADS_RAIL_MIN_WIDTH: () => moduleConstant(join(repoRoot, 'src', 'chat', 'queries.ts'), 'THREADS_RAIL_MIN_WIDTH'),
-  ASIDE_RAIL_MIN_WIDTH: () => moduleConstant(join(repoRoot, 'src', 'chat', 'queries.ts'), 'ASIDE_RAIL_MIN_WIDTH'),
   // The shader contract, read where /docs/shaders reads it (@/data/shader-contract).
   ...Object.fromEntries(
     [
@@ -502,8 +496,6 @@ const INLINE_VALUES = new Map(Object.entries({
       () => jsonOf(join(repoRoot, 'src', 'components', 'ShaderScene', 'contract.json'))[key],
     ])
   ),
-  SUGGESTION_MAX_CHARS: () => moduleConstant(join(repoRoot, 'src', 'chat', 'suggestions.ts'), 'SUGGESTION_MAX_CHARS'),
-  ARTIFACT_CARD_KIND: () => moduleConstant(join(repoRoot, 'src', 'chat', 'types.ts'), 'ARTIFACT_CARD_KIND'),
   'firstRelease.version': () => releaseLog().releases.at(-1).version,
   'formatDate(firstRelease.date)': () => longDate(releaseLog().releases.at(-1).date),
   'formatDate(firstEarlierRelease.date)': () => longDate(releaseLog().predecessorReleases.at(-1).date),
@@ -584,13 +576,6 @@ function literalValue(sourceFile, name) {
     }
   }
   return undefined;
-}
-
-/** A literal constant exported by another module, read without running it. */
-function moduleConstant(path, name) {
-  const value = literalValue(ts.createSourceFile(path, read0(path), ts.ScriptTarget.Latest, true), name);
-  if (value === undefined) throw new Error(`generate-site-corpus: ${name} in ${path} is no longer a literal constant; update INLINE_VALUES.`);
-  return value;
 }
 
 /** What an inline `{expression}` renders as text, or undefined when unknown. */

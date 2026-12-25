@@ -2,9 +2,9 @@
 
 /**
  * The chat, mounted once, with the propose-and-confirm flow wired in.
- * Render <ChatMount /> at the end of your root layout's body, after the page
- * content, so the panel sits last in the tab order and survives client-side
- * navigation. It posts to /api/chat: set ANTHROPIC_API_KEY and
+ * Put your pages inside it in the root layout, <ChatMount>{children}</ChatMount>:
+ * the panel sits last in the tab order and survives client-side navigation.
+ * It posts to /api/chat: set ANTHROPIC_API_KEY and
  * CHAT_ENABLED=true in .env.local.
  *
  * Each request carries the page's path and, once, the confirmation a card's
@@ -12,7 +12,7 @@
  * input. The cards are drawn by ACTION_RENDERERS.
  *
  * The chat follows the reader: text they highlight is what "this" means, and
- * with your pages inside, <ChatMount>{children}</ChatMount>, so are the rows
+ * with your pages inside, so are the rows
  * they tick in a DataTable. A tool reads it as `focus` in its second argument.
  */
 import { useCallback, type ReactNode } from 'react';

@@ -76,7 +76,7 @@ export function GET() {
     "",
     "Live tools for exploring and re-theming the design system.",
     "",
-    `- [AI chat](${SITE_URL}/docs/chat): how to add the whole AI chat as one installable widget: the full install (one command scaffolds the routes and guardrails), the panel alone over your own endpoint (with the streaming protocol it reads) or the headless engine under your own UI; its page under /components holds every prop, and .md on that URL is the contract as markdown`,
+    `- [Agents](${SITE_URL}/docs/agents): how to put an assistant in an app and let outside agents use it: a whole app from its features (chat, MCP, permissions, activity log), the chat alone from one command, the panel over your own endpoint (with the streaming protocol it reads) or the headless engine under your own UI; the chat’s page under /components holds how it looks and every prop, and .md on that URL is the contract as markdown`,
     `- [Blocks](${SITE_URL}/blocks): whole starting pages for a new app (${catalogueBlocks.map((block) => block.label.toLowerCase()).join(", ")}), laid out for desktop and phone and added with \`npx rift-ds init block <name>\`; the files are yours from then on`,
     `- [Demo](${SITE_URL}/demo): a working app built from the system over fictional data, which a person, its own assistant and an agent connected over MCP can all change; the MCP server's demo tools drive it`,
     `- [Playground](${SITE_URL}/playground): re-theme the design system live (components, type, chat and a full dashboard) and export it as one AGENTS.md for a coding agent (the setup, the theme in words and its CSS), or as CSS, a THEME.md and a setup prompt`,

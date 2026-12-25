@@ -74,7 +74,7 @@ export default function BuildRulesPage() {
         <CodeBlock code={`npx ${PACKAGE_NAME} init`} language="bash" showCopy />
         <GuideLinks
           links={[
-            { href: "/docs/ai-actions", label: "Build an app with AI actions" },
+            { href: "/docs/agents#app", label: "Build an app with an assistant" },
             { href: "/docs/get-started", label: "Get started" },
             { href: `/${FILE}`, label: "The file on its own" },
           ]}

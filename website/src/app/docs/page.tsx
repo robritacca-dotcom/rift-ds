@@ -43,23 +43,12 @@ const PREVIEWS: Record<string, ReactNode> = {
     </div>
   ),
   /* A chat panel: two replies around the visitor's own, over the composer */
-  "/docs/chat": (
+  "/docs/agents": (
     <div className={kit.frame} aria-hidden="true">
       <span className={`${kit.tile} ${styles.chatBubble}`} style={{ width: "56px" }} />
       <span className={`${kit.tile} ${styles.chatBubble} ${styles.chatBubbleOwn}`} style={{ width: "40px" }} />
       <span className={`${kit.tile} ${styles.chatBubble}`} style={{ width: "64px" }} />
       <span className={styles.chatInput} />
-    </div>
-  ),
-  /* A permissions table: an action and its setting on each row */
-  "/docs/ai-actions": (
-    <div className={kit.frame} aria-hidden="true">
-      {[40, 32, 36].map((w) => (
-        <div key={w} className={`${kit.row} ${styles.schemaRow}`}>
-          <span className={`${kit.bar} ${kit.barStrong}`} style={{ width: `${w}px` }} />
-          <span className={kit.bar} style={{ width: "18px" }} />
-        </div>
-      ))}
     </div>
   ),
   /* A scene's GLSL: its one function, and the lines under it */

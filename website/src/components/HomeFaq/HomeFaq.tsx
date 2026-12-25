@@ -107,7 +107,7 @@ const ITEMS = [
         <p>
           The packaged server half is built for Claude, so the quickest start is an Anthropic
           key and <code>npx rift-ds init chat</code>, which scaffolds the route and the mount.{" "}
-          <Link href="/docs/chat">Add the chat</Link> lists every event the panel reads.
+          <Link href="/docs/agents#backend">Agents</Link> lists every event the panel reads.
         </p>
       </>
     ),

@@ -15,16 +15,14 @@ import { Accordion } from "rift-ds/components/Accordion/Accordion";
 import { Tabs } from "rift-ds/components/Tabs/Tabs";
 import { Button } from "rift-ds/components/Button/Button";
 import { FigmaIcon } from "@/components/BrandIcons/BrandIcons";
-import { OpenChatLink } from "./OpenChatLink";
 import { componentMetadata } from "rift-ds/components/registry";
-import { chatWidget } from "rift-ds/chat";
 import { MCP_APP_CLIENTS, MCP_CLIENTS } from "@/lib/mcp-clients";
 import { List, ListItem } from "rift-ds/components/List/List";
 import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
 import { AI_APP_SNIPPET, INIT_MCP_SNIPPET, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
 import { SITE_URL } from "@/lib/structuredData";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
-import { ASSISTANT_NAME, FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
+import { FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
 import {
   AGENT_SKILLS,
   AGENT_STARTER,
@@ -46,8 +44,7 @@ const PAGE_SECTIONS = [
   { id: "money", label: "Money and dates" },
   { id: "shortcuts", label: "Keyboard shortcuts" },
   { id: "forms", label: "Forms" },
-  { id: "ai-app", label: "AI app" },
-  { id: "chat-agent-ui", label: "Chat" },
+  { id: "agents", label: "Agents in your app" },
   { id: "ambient-background", label: "Ambient background" },
   { id: "support", label: "What's supported" },
   { id: "built-with", label: "Built with" },
@@ -181,10 +178,6 @@ import { TagInput } from 'rift-ds/components/TagInput/TagInput';
   <Button type="submit" label="Save" />
 </form>`;
 
-/* The widget's scaffold: the registry owns the subcommand and the peers it
-   installs beside the package. */
-const CHAT_SNIPPET = `npx rift-ds ${chatWidget.command}`;
-
 const COLOR_MODE_SNIPPET = `// app/layout.tsx: apply the visitor's stored mode before first paint.
 import { colorModeScript } from 'rift-ds/components/ThemeToggle/colorMode';
 
@@ -200,6 +193,16 @@ import { ThemeToggle } from 'rift-ds/components/ThemeToggle/ThemeToggle';
 <ThemeToggle />`;
 
 const SHADCN_SNIPPET = `npx shadcn@latest add ${SITE_URL}/r/button.json`;
+
+/* The least the shadcn CLI accepts, for a project with no Tailwind, where its own init stops. */
+const SHADCN_CONFIG_SNIPPET = `{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": { "config": "", "css": "app/globals.css", "baseColor": "neutral", "cssVariables": true },
+  "aliases": { "components": "@/components", "utils": "@/lib/utils" }
+}`;
 
 const CLONE_SNIPPET = `git clone ${REPOSITORY_URL}.git
 cd ${REPOSITORY_URL.split("/").pop()}
@@ -462,7 +465,8 @@ export default function GetStartedPage() {
             <div id="agent-quickstart" role="tabpanel" aria-label="With an agent" hidden={installTab !== "agent-quickstart"} className={styles.panel}>
               <p className={styles.sectionNote}>
                 Use this if a coding agent writes your code. Paste this file into your agent,
-                or save it at your project root as <code>{AGENT_STARTER_FILE}</code>. Your
+                or save it at your project root as <code>{AGENT_STARTER_FILE}</code>. If the project
+                has one, add this to the end of it. Your
                 agent sets the whole project up from there: the package, the app, the skills,
                 the MCP endpoint, a theme and a first page.
               </p>
@@ -568,7 +572,7 @@ export default function GetStartedPage() {
                     title: "Save AGENTS.md from the terminal, or with your theme",
                     content: (
                       <div className={styles.panel}>
-                        <p className={styles.sectionNote}>Fetch it again after you upgrade:</p>
+                        <p className={styles.sectionNote}>Fetch it again after you upgrade. This replaces the file, so paste it instead if yours holds more:</p>
                         <CodeBlock code={AGENT_STARTER_SNIPPET} language="bash" showCopy onCopied={countStarter("curl")} />
                         <p className={styles.sectionNote}>
                           Made a theme in the{" "}
@@ -652,10 +656,17 @@ export default function GetStartedPage() {
               <p className={styles.sectionNote}>
                 Use this if you want source you own, not a dependency. The shadcn CLI brings
                 the component, what it builds on and the shared base.{" "}
-                <a href="/r/registry.json">/r/registry.json</a> lists them all. If your project
-                has no <code>components.json</code>, run <code>npx shadcn init</code> first.
+                <a href="/r/registry.json">/r/registry.json</a> lists them all.
               </p>
               <CodeBlock code={SHADCN_SNIPPET} language="bash" showCopy onCopied={countInstall("shadcn")} />
+              <p className={styles.sectionNote}>
+                The files go into <code>rift/</code>, so import from{" "}
+                <code>@/rift/components/Button/Button</code>, and import{" "}
+                <code>@/rift/tokens/tokens.css</code> once. The CLI needs a{" "}
+                <code>components.json</code>. <code>npx shadcn init</code> writes one, but only in a
+                project with Tailwind. Rift does not need Tailwind, so without it, save this one:
+              </p>
+              <CodeBlock code={SHADCN_CONFIG_SNIPPET} language="json" filename="components.json" showCopy />
               <h3 id="clone" className={styles.subheading}>The whole repo</h3>
               <p className={styles.sectionNote}>
                 Use this to run or fork the system itself. The package is MIT licensed; the
@@ -840,29 +851,15 @@ export default function GetStartedPage() {
               <CodeBlock code={FORMS_SNIPPET} language="tsx" showCopy />
             </div>
 
-            <div id="ai-app" className={styles.subsection}>
-              <h3 className={styles.subheading}>AI app</h3>
+            <div id="agents" className={styles.subsection}>
+              <h3 className={styles.subheading}>Agents in your app</h3>
               <p className={styles.sectionNote}>
-                Say what a feature holds and does, and its page, chat, MCP, permissions and log
-                follow. This writes a working Next.js app, then adds a feature.{" "}
-                <Link href="/docs/ai-actions" className={styles.inlineLink}>AI actions</Link>{" "}
-                is the guide.
+                Two commands write an app with an assistant, permissions, an activity log and MCP
+                for outside agents. It runs with no key.{" "}
+                <Link href="/docs/agents" className={styles.inlineLink}>Agents</Link> is the guide,
+                and covers a chat on its own too.
               </p>
               <CodeBlock code={AI_APP_SNIPPET} language="bash" showCopy onCopied={countInstall("init-app-ai")} />
-            </div>
-
-            <div id="chat-agent-ui" className={styles.subsection}>
-              <h3 className={styles.subheading}>Chat</h3>
-              <p className={styles.sectionNote}>
-                Only want the chat?{" "}
-                <Link href="/docs/chat" className={styles.inlineLink}>Add AI chat</Link> to a
-                Next.js app with one command, server handlers included. A scripted mode needs
-                no key. Keys stay on the server. This site&apos;s{" "}
-                <OpenChatLink className={styles.inlineLinkButton}>{ASSISTANT_NAME}</OpenChatLink>{" "}
-                is that widget.{" "}
-                See{" "}<Link href="/components/ai-chat" className={styles.inlineLink}>every option</Link>.
-              </p>
-              <CodeBlock code={CHAT_SNIPPET} language="bash" showCopy />
             </div>
 
             <div id="ambient-background" className={styles.subsection}>

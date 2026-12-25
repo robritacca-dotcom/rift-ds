@@ -25,7 +25,7 @@ export default function AiLayerPage() {
             id: "assistant",
             title: "It sees what you point at",
             text: "Tick rows or highlight a figure, and “these” or “this” means that. Rift AI queries the same records the tables show, so every figure is counted rather than guessed. Ask for a chart and it draws one in the reply, worked out from those same records.",
-            links: [{ href: "/docs/chat", label: "The chat widget" }],
+            links: [{ href: "/components/ai-chat", label: "The chat widget" }],
             aside: <PointPicture />,
           },
           {
@@ -65,7 +65,7 @@ export default function AiLayerPage() {
             text: "The same records, actions and undo, over MCP. Each agent has permissions of its own, and Disconnect ends its access at once.",
             links: [
               { href: "/demo/settings/permissions", label: "AI permissions" },
-              { href: "/docs/ai-actions", label: "How to build this" },
+              { href: "/docs/agents#app", label: "How to build this" },
             ],
             aside: <AgentsPicture />,
           },

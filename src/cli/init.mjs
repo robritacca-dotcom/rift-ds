@@ -509,7 +509,7 @@ function initApp({ app, dryRun, ai }) {
     console.log(`  3. Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.`);
     console.log(`  4. For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`);
     console.log(`  5. Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then a deployed app refuses everyone.`);
-    console.log(`How it works: ${SITE_ORIGIN}/docs/ai-actions`);
+    console.log(`How it works: ${SITE_ORIGIN}/docs/agents#app`);
     return;
   }
   console.log(`\nThen add a first page: npx ${PACKAGE_NAME} init block dashboard (no name lists them).`);
@@ -567,7 +567,7 @@ function initChat({ app, dryRun, actions }) {
   const peers = actions ? CHAT_PEERS.filter((peer) => peer !== 'recharts') : CHAT_PEERS;
   console.log(`  1. Install the peers the chat imports:\n       npm install ${peers.join(' ')}`);
   console.log(
-    `  2. Render <ChatMount /> at the end of your root layout's body, after the page content:\n` +
+    `  2. Put your pages inside the mount in your root layout, <ChatMount>{children}</ChatMount>:\n` +
       `       import { ChatMount } from '${relative(appDir, join(dirname(appDir), 'components', 'chat', 'ChatMount')).split('\\').join('/')}';`
   );
   console.log(
@@ -587,7 +587,7 @@ function initChat({ app, dryRun, actions }) {
   console.log(
     `  4. Your layout's viewport should set interactiveWidget: "resizes-content", so the phone takeover ends above the keyboard.`
   );
-  console.log(`\nHow to add it, the protocol and the server options: ${SITE_ORIGIN}/docs/chat`);
+  console.log(`\nHow to add it, the protocol and the server options: ${SITE_ORIGIN}/docs/agents#chat`);
   console.log(`Every prop: ${SITE_ORIGIN}/components/${CHAT_SLUG}`);
 }
 

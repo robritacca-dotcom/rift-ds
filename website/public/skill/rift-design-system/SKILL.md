@@ -72,7 +72,7 @@ Its subpaths, each with the optional peers it needs:
 - `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Peers: recharts.
 - `rift-ds/chat/chat.css`: The widget's stylesheet.
 
-Every prop is documented at https://rift-ds.com/components/ai-chat (the contract as markdown at https://rift-ds.com/components/ai-chat.md, and through the MCP `get_component` tool by the name `ChatWidget`); how to add it, the protocol and the server options are at https://rift-ds.com/docs/chat. A scripted transport (`scriptChat()`, and the ready-made story in `rift-ds/chat/demo`) runs the widget with no model, route or key, for previews and tests.
+Every prop is documented at https://rift-ds.com/components/ai-chat (the contract as markdown at https://rift-ds.com/components/ai-chat.md, and through the MCP `get_component` tool by the name `ChatWidget`); how to add it, the protocol and the server options are at https://rift-ds.com/docs/agents. A scripted transport (`scriptChat()`, and the ready-made story in `rift-ds/chat/demo`) runs the widget with no model, route or key, for previews and tests.
 
 ## An app with an assistant
 
@@ -92,7 +92,7 @@ A feature is one file, `features/<name>.ts`: `defineEntity` (its words, its fiel
 
 The rules such an app keeps, and how to check them, are the `rift-agent-ready` skill. Read it before adding a page, a control or an action.
 
-All of it is optional: the components, the chat widget over your own transport, and `createChatHandler` with your own tools each work without it. https://rift-ds.com/docs/ai-actions has the guide.
+All of it is optional: the components, the chat widget over your own transport, and `createChatHandler` with your own tools each work without it. https://rift-ds.com/docs/agents has the guide.
 
 ## Timings in JavaScript
 

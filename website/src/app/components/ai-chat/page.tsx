@@ -38,6 +38,9 @@ import {
 } from "rift-ds/chat/demo";
 import { ActionPath, ActionRecipeLive, ActionSteps } from "@/components/ActionRecipe/ActionRecipe";
 import { ChatStage, type ChatStageSetup } from "./ChatStage";
+import { ArchitectureMap } from "@/components/ArchitectureMap/ArchitectureMap";
+import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
+import { widgetMap } from "./maps";
 import styles from "./page.module.css";
 
 /* A section of the host's own in the history rail, in App sidebar's shape:
@@ -68,9 +71,54 @@ const WORKSPACE_SECTION: AppSidebarSection = {
    widget on the scripted demo transport, configured for its section; the
    parts it is built from have pages of their own. The Desktop and Mobile
    tabs restage every example, the way the foundations pages switch their
-   viewport. How to add it lives on /docs/chat. The placements and every
+   viewport. How to add it, its routes and its API
+   live on /docs/agents. The placements and every
    threshold derive from the package; the props come from the layout's
    Props section; nothing countable is typed here. */
+
+/* The props that shape the panel, in code: the room a page makes for it, its
+   words, and an artifact of your own. */
+const HOST_SNIPPET = `/* Make room for the panel only when it docks: its width, plus the gap it
+   keeps off the window's edge, so the page ends one gap short of it.
+   An AppLayout or the app-shell block makes this room itself. */
+@media ${DOCK_QUERY} {
+  html[data-chat="docked"] body { padding-right: calc(var(--ds-chat-width) + var(--ds-chat-inset)); }
+  html[data-chat="docked-left"] body { padding-left: calc(var(--ds-chat-width) + var(--ds-chat-inset)); }
+}
+
+/* On a phone the chat is the page. Hide what is behind it. */
+@media ${TAKEOVER_QUERY} {
+  html[data-chat="takeover"] .site-chrome { display: none; }
+}`;
+
+
+const LOCALE_SNIPPET = `<ChatLauncher
+  label="Preguntar"
+  widget={{
+    title: 'Asistente',
+    sendLabel: 'Enviar',
+    closeLabel: 'Cerrar el chat',
+    composerLabels: { attachLabel: 'Adjuntar archivos' },
+    questionCardLabels: { skip: 'Omitir', skipped: 'Omitida' },
+  }}
+/>`;
+
+
+const ARTIFACT_SNIPPET = `// What the server sends, as one line of the stream:
+// {"type":"card","card":{"kind":"${ARTIFACT_CARD_KIND}","data":{
+//   "id":"launch-page","title":"Launch page","kind":"html",
+//   "meta":"Web page","html":"<!doctype html>..."}}}
+
+<ChatProvider
+  endpoint="/api/chat"
+  artifactRenderers={{
+    // A kind of your own, drawn as live components.
+    "sales-board": (artifact) => <SalesBoard data={artifact.data} />,
+  }}
+>
+  <ChatLauncher widget={{ artifacts: true }} />
+</ChatProvider>`;
+
 
 const parts = chatWidget.parts
   .map((name) => componentMetadata.find((component) => component.name === name))
@@ -293,9 +341,9 @@ export default function AiChatPage() {
           Three components make it: a provider that holds the conversation, the chat surface,
           and a launcher that is the button and the panel. Everything below is a prop on one of
           them, shown on the chat itself, running on a written conversation with no model
-          behind it. How to add it, from one command to the headless engine, is on{" "}
-          <Link href="/docs/chat" className={styles.inlineLink}>
-            the AI chat docs page
+          behind it. How to add it, its routes and its API are on{" "}
+          <Link href="/docs/agents#chat" className={styles.inlineLink}>
+            Agents
           </Link>
           , and{" "}
           <Link href="/playground?view=chat" className={styles.inlineLink}>
@@ -362,6 +410,13 @@ export default function AiChatPage() {
           ]}
           rows={SCREENS.map((row) => ({ id: row.id, cells: { screen: row.screen, where: row.where, width: row.width } }))}
         />
+        <p className={styles.sectionNote}>
+          The launcher marks the page while the panel is open, and your stylesheet makes the room.
+          An <Link href="/components/app-layout" className={styles.inlineLink}>App layout</Link> or
+          the app-shell block makes it for you; set <code>--ds-shell-chat-room: 0px</code> on the
+          root if your own stylesheet already does.
+        </p>
+        <CodeBlock code={HOST_SNIPPET} language="css" showCopy />
       </section>
 
       <section id="placement" className={`${styles.section} animate-in animate-delay-3`}>
@@ -521,8 +576,8 @@ export default function AiChatPage() {
           <code>contextClearLabel</code>, and <code>sent</code> repeats the context above each
           message sent over it, so the thread keeps what each question was about. Here three
           orders are in front of the chat: send a starter, then clear the note.{" "}
-          <Link href="/docs/chat#context-and-actions">Context and actions</Link> covers the
-          hooks that follow a highlight. This site&apos;s chat uses them: highlight a row of the
+          <Link href="/docs/agents#context" className={styles.inlineLink}>What the chat can see</Link>{" "}
+          covers the hooks that follow a highlight. This site&apos;s chat uses them: highlight a row of the
           props table below, then open the chat.
         </p>
         <ContextStage key={`context-${viewport}`} phone={phone} height={stageHeight} />
@@ -617,6 +672,7 @@ export default function AiChatPage() {
           widget={{ artifacts: true }}
           setup={stageArtifact(!phone)}
         />
+        <CodeBlock code={ARTIFACT_SNIPPET} language="tsx" showCopy />
       </section>
 
       <section id="quick-replies" className={`${styles.section} animate-in animate-delay-3`}>
@@ -701,7 +757,7 @@ export default function AiChatPage() {
         <p className={styles.sectionNote}>
           What happens next depends on the setting and on who asked. The card, your server and an
           outside agent all read the same decision. You wire none of it:{" "}
-          <Link href="/docs/ai-actions" className={styles.inlineLink}>AI actions</Link> shows how
+          <Link href="/docs/agents#app" className={styles.inlineLink}>Agents</Link> shows how
           a feature brings its cards, its permissions and its activity log with it.
         </p>
         <ActionSteps />
@@ -713,7 +769,8 @@ export default function AiChatPage() {
           Built in, driven by the transport&apos;s status events. While the model works, its
           current step shows as a live status above the reply and its reasoning collects
           underneath, open. When the first words arrive the reasoning folds into one line that
-          says how long it took. The reply streams in at an even pace whatever rate the model
+          says how long it took, and the dots draw a tick, a cross if the reply failed, or a prompt
+          if it waits on an answer. The reply streams in at an even pace whatever rate the model
           sends it at; reduced motion turns the pacing off. This example asks its question over
           and over, slowed down so the thinking can be read.
         </p>
@@ -747,8 +804,26 @@ export default function AiChatPage() {
         />
       </section>
 
+      <section id="language" className={`${styles.section} animate-in animate-delay-3`}>
+        <SectionTitle title="In your language" />
+        <p className={styles.sectionNote}>
+          Every word the panel writes is a prop, with the English text as its default. The words of
+          the components inside it are one grouped prop each, such as <code>composerLabels</code>.
+          Leave a key out and it keeps its English.
+        </p>
+        <CodeBlock code={LOCALE_SNIPPET} language="tsx" showCopy />
+      </section>
+
       <section id="parts" className={`${styles.section} animate-in animate-delay-3`}>
         <SectionTitle title="Parts" />
+        <p className={styles.sectionNote}>
+          One provider holds the conversation, two surfaces draw it, and a transport, one function,
+          joins them to a backend.
+        </p>
+        <ArchitectureMap
+          map={widgetMap}
+          caption="One provider, two surfaces, and a transport that is the whole integration."
+        />
         <p className={styles.sectionNote}>The chat is built from these components, each with a page of its own.</p>
         <ul className={styles.parts}>
           {parts.map((component) => (

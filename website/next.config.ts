@@ -105,7 +105,10 @@ const nextConfig: NextConfig = {
       // `npx rift-ds init chat` up to 1.12.0 printed /chat as the widget's
       // docs, a page that never existed; the bins already installed keep
       // pointing there, so the URL resolves to where it meant.
-      { source: "/chat", destination: "/docs/chat", permanent: true },
+      { source: "/chat", destination: "/docs/agents#chat", permanent: true },
+      // The two AI guides became one page; bins already installed print both.
+      { source: "/docs/chat", destination: "/docs/agents#chat", permanent: true },
+      { source: "/docs/ai-actions", destination: "/docs/agents#app", permanent: true },
       // Blocks became a section of its own, a page for each. A block merged into
       // another goes to that one's page of the preview; the ones documented
       // elsewhere go to their full-screen preview.

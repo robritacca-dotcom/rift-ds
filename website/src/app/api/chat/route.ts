@@ -99,7 +99,7 @@ const CHAT_TOOLS: ChatTool[] = [
         properties: {
           path: {
             type: "string",
-            description: "The page's site path, e.g. /components/agent-status or /docs/chat",
+            description: "The page's site path, e.g. /components/agent-status or /docs/agents",
           },
         },
         required: ["path"],

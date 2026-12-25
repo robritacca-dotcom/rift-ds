@@ -198,7 +198,7 @@ export function lookupComponent(name: string, exportName?: string) {
   }
   // The chat widget is served through the same tool as a component and its
   // page sits under /components with the rest; it imports from its own
-  // subpath, and how to add it lives on /docs/chat.
+  // subpath, and how to add it lives on /docs/agents.
   const path = `/components/${entry.slug}`;
   const keyOwner = componentMetadata.find((component) => component.name === entry.name)?.keys;
   const alternatives = alternativesFor(entry.name).map(({ name, when }) => ({ name, when }));
@@ -232,7 +232,7 @@ export function lookupComponent(name: string, exportName?: string) {
     schemaUrl: `${SITE_URL}/schema/components/${entry.slug}.json`,
     usage:
       entry.kind === "widget"
-        ? `import { ${exportsOut.map((e) => e.component).join(", ")} } from '${entry.importPath}'; // see ${SITE_URL}/docs/chat for the server half and the scaffold`
+        ? `import { ${exportsOut.map((e) => e.component).join(", ")} } from '${entry.importPath}'; // see ${SITE_URL}/docs/agents for the server half and the scaffold`
         : entry.barrel === "charts"
           ? `import { ${entry.name} } from '${pkg.name}/charts'; // needs the optional recharts peer`
           : `import { ${entry.name} } from '${pkg.name}';`,

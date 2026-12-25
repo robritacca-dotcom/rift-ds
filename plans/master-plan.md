@@ -19,13 +19,13 @@ In order:
 1. [x] **A round trip for every table.** Done 2026-12-25: search, filter, sort, group, columns, pins, density and reset give the same view and the same rows through Rift AI's `set_table` and an agent's `demo_show`, and a bad request is refused in the same words by both (`website/src/lib/demos/table-round-trip.test.ts`). It found that an agent could not set columns, pins or density, or reset a table; now it can.
 2. [ ] **A test that the strict tools stay under the model API's limits** (nullable parameters, grammar size). Today only a live call finds a breach, and one took Rift AI down on 2026-12-15.
 3. [ ] **One full `eval:demos` run, green.** On 2026-12-25, 851 of 857 cases passed. Five of the six misses pass nearly every time when run again. The sixth, a removal of "one of the chairs", was a wrong case (only one chair is sold), and is replaced by two that fit several products. Every removal that fits several records asked which, 152 times out of 152. Check too that, after a change confirmed on Orders, Rift AI doesn't tell the reader the orders are "on the Orders page".
-4. [ ] **A consumer loop.** A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
+4. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
+5. [ ] **A consumer loop.** After the live check, so it is built on everything fixed by then: what is live goes out in an npm release first. A throwaway app, outside this repository, built only from the published package and the consumer skills, with the whole AI layer the demo has. Each round:
    - add to its UI the way a consumer would: a table, an action, a control, a page;
    - test, with nothing wired by hand, that Rift AI and an agent over MCP both pick each one up: actions (preview, apply, undo), context (the page, what is ticked and open), MCP reads and changes, permissions (Blocked, Ask first, Always allow, each agent on its own) and the activity log;
    - log every gap, fix it in the library, never in the app, and run the round again.
 
    Done when a round finds no gap.
-5. [ ] **The owner tests the live site:** Rift AI, charts, changes with permission and Undo, and a real agent over MCP. Fix what that finds, and nothing else.
 6. [ ] **The film and the post:** a change made in Rift AI, one made from Claude's side panel, then "what just changed?".
 
 **Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 4 or 5 finds one is needed.

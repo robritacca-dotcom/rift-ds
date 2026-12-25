@@ -17523,7 +17523,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onSkip",
             "type": "(() => void)",
             "required": false,
-            "description": "Fires when the person declines to answer. Its presence is what shows the Skip button."
+            "description": "Fires when the person declines with nothing answered. Once a question of a set is answered, skipping the others sends what was given through `onValuesChange`, the rest empty. Its presence is what shows the Skip button."
           },
           {
             "name": "disabled",

@@ -142,7 +142,8 @@ export default function QuestionCardPage() {
           A short set of questions, asked one at a time with a count beside
           the heading and a way back. A tap marks the answer and Next moves
           on, so a slip can be changed before it is passed; the last
-          question sends with Send. The digits pick by position. Sent, the
+          question sends with Send. Skip passes over one question and keeps the
+          answers already given. The digits pick by position. Sent, the
           set folds to each question over its answer.
         </p>
         <Demo questions={[FRAMEWORK, SURFACES, THEME]} skippable />

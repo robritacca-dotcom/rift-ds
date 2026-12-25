@@ -23,7 +23,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.64.0. The same dat
 | questions | `QuestionCardQuestion[]` | yes |  | The questions, asked one at a time when there is more than one. |
 | values | `QuestionCardAnswer[]` | no |  | The answers already given. When set, the card renders its answered state and stops taking input: the options stay where they were, the picked ones marked and the rest dimmed, so the record of the choice stays in place. An empty array records a skip. |
 | onValuesChange | `((answers: QuestionCardAnswer[]) => void)` | no |  | Fires with every question's answer once the last one is given. |
-| onSkip | `(() => void)` | no |  | Fires when the person declines to answer. Its presence is what shows the Skip button. |
+| onSkip | `(() => void)` | no |  | Fires when the person declines with nothing answered. Once a question of a set is answered, skipping the others sends what was given through `onValuesChange`, the rest empty. Its presence is what shows the Skip button. |
 | disabled | `boolean` | no | `false` | The moment to answer has passed: the options stay on screen, dimmed and inert, under a line saying so. |
 | labels | `Partial<QuestionCardLabels>` | no |  | Replacement copy for the words the card draws itself. |
 | className | `string` | no | `''` | Additional CSS classes |
@@ -74,9 +74,9 @@ interface QuestionCardLabels {
   next: string;
   /** Moves back a question. */
   back: string;
-  /** Declines to answer, or passes over an `optional` question. */
+  /** Declines a lone question, or passes over one question of a set. */
   skip: string;
-  /** Declines the whole set. Defaults to "Skip all". */
+  /** Declines the whole set, or what is left of it once something is answered. Defaults to "Skip all". */
   skipAll?: string;
   /** Shown once skipped. */
   skipped: string;

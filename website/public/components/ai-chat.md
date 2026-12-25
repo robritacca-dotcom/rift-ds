@@ -1057,9 +1057,9 @@ interface QuestionCardLabels {
   next: string;
   /** Moves back a question. */
   back: string;
-  /** Declines to answer, or passes over an `optional` question. */
+  /** Declines a lone question, or passes over one question of a set. */
   skip: string;
-  /** Declines the whole set. Defaults to "Skip all". */
+  /** Declines the whole set, or what is left of it once something is answered. Defaults to "Skip all". */
   skipAll?: string;
   /** Shown once skipped. */
   skipped: string;

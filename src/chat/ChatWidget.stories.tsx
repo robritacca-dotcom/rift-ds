@@ -193,7 +193,7 @@ export const Questions: Story = {
     // A set holds the composer until it is answered.
     await waitFor(() => expect(canvas.getByText('1 of 3')).toBeInTheDocument(), { timeout: 15000 });
     await expect(canvas.getByRole('textbox')).toBeDisabled();
-    await userEvent.click(canvas.getByRole('button', { name: 'Skip' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Skip all' }));
     await expect(canvas.getAllByText('Skipped')).toHaveLength(3);
     await expect(canvas.getByRole('textbox')).not.toBeDisabled();
     // Focus comes back to the composer, rather than falling to the page.
@@ -1235,7 +1235,7 @@ type ComposedCopy = {
   openChats: string;
   closeTab: string;
   step: string;
-  skip: string;
+  skipAll: string;
   skipped: string;
   preview: string;
   code: string;
@@ -1322,7 +1322,7 @@ async function expectPanelCopy(canvasElement: HTMLElement, copy: ComposedCopy) {
   const ask = askIn(canvasElement, copy);
   await ask('Plan our launch kickoff');
   await waitFor(() => expect(canvas.getByText(copy.step)).toBeInTheDocument(), { timeout: 8000 });
-  await userEvent.click(canvas.getByRole('button', { name: copy.skip }));
+  await userEvent.click(canvas.getByRole('button', { name: copy.skipAll }));
   await expect(canvas.getAllByText(copy.skipped)).toHaveLength(3);
 
   await waitFor(() => expect(canvas.getByRole('textbox', { name: copy.message })).not.toBeDisabled());
@@ -1368,7 +1368,7 @@ const ENGLISH_COMPOSED: ComposedCopy = {
   openChats: 'Open chats',
   closeTab: 'Close chat',
   step: '1 of 3',
-  skip: 'Skip',
+  skipAll: 'Skip all',
   skipped: 'Skipped',
   preview: 'Preview',
   code: 'Code',
@@ -1401,7 +1401,7 @@ const SPANISH_COMPOSED: ComposedCopy = {
   openChats: 'Chats abiertos',
   closeTab: 'Cerrar el chat',
   step: '1 de 3',
-  skip: 'Omitir',
+  skipAll: 'Omitir todo',
   skipped: 'Omitida',
   preview: 'Vista previa',
   code: 'Código',
@@ -1456,6 +1456,7 @@ const SPANISH_ARGS: Partial<ChatWidgetProps> = {
   questionCardLabels: {
     step: (current: number, total: number) => `${current} de ${total}`,
     skip: 'Omitir',
+    skipAll: 'Omitir todo',
     skipped: 'Omitida',
   },
   questionSummaryLabels: { missingLabel: 'Sin respuesta' },

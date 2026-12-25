@@ -64,9 +64,9 @@ export interface QuestionCardLabels {
   next: string;
   /** Moves back a question. */
   back: string;
-  /** Declines to answer, or passes over an `optional` question. */
+  /** Declines a lone question, or passes over one question of a set. */
   skip: string;
-  /** Declines the whole set. Defaults to "Skip all". */
+  /** Declines the whole set, or what is left of it once something is answered. Defaults to "Skip all". */
   skipAll?: string;
   /** Shown once skipped. */
   skipped: string;
@@ -98,7 +98,7 @@ type QuestionCardOwnProps = {
   values?: QuestionCardAnswer[];
   /** Fires with every question's answer once the last one is given. */
   onValuesChange?: (answers: QuestionCardAnswer[]) => void;
-  /** Fires when the person declines to answer. Its presence is what shows the Skip button. */
+  /** Fires when the person declines with nothing answered. Once a question of a set is answered, skipping the others sends what was given through `onValuesChange`, the rest empty. Its presence is what shows the Skip button. */
   onSkip?: () => void;
   /** The moment to answer has passed: the options stay on screen, dimmed and inert, under a line saying so. */
   disabled?: boolean;
@@ -229,6 +229,25 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
       if (step < questions.length - 1) setStep(step + 1);
       else submit(nextDrafts);
     };
+
+    /* Skipping never loses an answer already given: with one, the set is sent
+       as it stands and the rest come back empty. With none, it is declined. */
+    const someOptional = questions.some((question) => question.optional);
+    const declineRest = () => {
+      const kept = { ...drafts, [current.id]: EMPTY_DRAFT };
+      const given = questions.some((question) => {
+        const answer = toAnswer(question, kept[question.id] ?? EMPTY_DRAFT);
+        return answer.values.length > 0 || !!answer.other;
+      });
+      if (given) submit(kept);
+      else onSkip?.();
+    };
+    /* Where a set marks none of its questions optional, each can still be passed over on its own. */
+    const skipOne = () => {
+      if (!someOptional && step === questions.length - 1) declineRest();
+      else advance(blankFor(current));
+    };
+    const passesOne = !!current.optional || (isSet && !!onSkip && !someOptional);
 
     const pick = (option: QuestionCardOption) => {
       if (!live) return;
@@ -530,16 +549,20 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
                 onClick={() => setStep(step - 1)}
               />
             )}
+            {/* Declining the whole set is offered before anything is answered, apart from passing over one question. */}
+            {isSet && step === 0 && onSkip && !someOptional && (
+              <Button variant="tertiary" size="compact" label={labels.skipAll} onClick={declineRest} />
+            )}
             <span className={`${baseClass}__spacer`} />
-            {current.optional ? (
-              <Button variant="tertiary" size="compact" label={labels.skip} onClick={() => advance(blankFor(current))} />
+            {passesOne ? (
+              <Button variant="tertiary" size="compact" label={labels.skip} onClick={skipOne} />
             ) : (
               onSkip && (
                 <Button
                   variant="tertiary"
                   size="compact"
-                  label={questions.some((question) => question.optional) ? labels.skipAll : labels.skip}
-                  onClick={onSkip}
+                  label={isSet ? labels.skipAll : labels.skip}
+                  onClick={declineRest}
                 />
               )
             )}

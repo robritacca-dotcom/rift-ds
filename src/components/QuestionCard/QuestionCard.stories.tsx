@@ -271,9 +271,51 @@ export const Skippable: Story = {
   args: { questions: [FRAMEWORK, THEME], onSkip: fn() },
   render: (args) => <Controlled {...args} />,
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Skip' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Skip all' }));
     await expect(args.onSkip).toHaveBeenCalled();
+    await expect(args.onValuesChange).not.toHaveBeenCalled();
     await expect(canvas.getAllByText('Skipped')).toHaveLength(2);
+  },
+};
+
+/** Skip passes over the one question on show, whatever kind each is: answers to a checklist, a pick-one and a typed question are kept and sent, whichever is skipped. */
+export const SkipKeepsAnswers: Story = {
+  args: { questions: [{ ...SURFACES, min: 1 }, FRAMEWORK, { id: 'name', prompt: 'What is it called?', options: [], other: true }, THEME], onSkip: fn() },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent, args }) => {
+    const press = async (name: string | RegExp) => userEvent.click(await canvas.findByRole('button', { name }));
+    const [first, second] = SURFACES.options;
+    await press(new RegExp(`^${first.label}`));
+    await press(new RegExp(`^${second.label}`));
+    await press('Next');
+    /* A pick made and then skipped is not an answer. */
+    await press('Vite');
+    await press('Skip');
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'What is it called?' }), 'Harbour{Enter}');
+    await expect(await canvas.findByText('4 of 4')).toBeVisible();
+    await press('Skip');
+    await expect(args.onSkip).not.toHaveBeenCalled();
+    await expect(args.onValuesChange).toHaveBeenCalledWith([
+      { questionId: SURFACES.id, values: [first.value, second.value] },
+      { questionId: 'framework', values: [] },
+      { questionId: 'name', values: [], other: 'Harbour' },
+      { questionId: 'theme', values: [] },
+    ]);
+    await expect(canvas.getAllByText('Skipped')).toHaveLength(2);
+  },
+};
+
+/** Every question skipped one by one is the same as declining the set. */
+export const SkipEach: Story = {
+  args: { questions: [SURFACES, FRAMEWORK], onSkip: fn() },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Skip' }));
+    await expect(await canvas.findByText('2 of 2')).toBeVisible();
+    await expect(args.onSkip).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole('button', { name: 'Skip' }));
+    await expect(args.onSkip).toHaveBeenCalledOnce();
+    await expect(args.onValuesChange).not.toHaveBeenCalled();
   },
 };
 

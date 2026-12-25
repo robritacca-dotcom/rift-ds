@@ -389,7 +389,8 @@ const ACTIONS = {
     page: 'Products',
     low: [
       ['delete a product', [1, 1, 'product|which']],
-      ['remove something we sell', [1, 1, 'product|which']],
+      /* Taking it off one storefront fits these words as well, so which of the two may be asked beside which product. */
+      ['remove something we sell', [1, 2, 'product|which|delete|storefront']],
       ['get rid of one of our products', [1, 1, 'product|which']],
     ],
     medium: [

@@ -47,6 +47,16 @@ describe("a new customer", () => {
     expect(add("add-customer", { ...CLEAR, ...terms }, HAND_TYPED)).toEqual({ given: CLEAR, asks: ["terms"], left: [] }),
   );
 
+  /* On 2026-12-25 "give him 90 days" got the same question back three times in ten. */
+  it.each([{ terms: "Net 60" }, { terms: "long pay horizon" }, { terms: "Net 90" }, {}])("takes terms typed in answer to their question, sent %j", (terms) => {
+    const asked = "One thing to check. Payment terms: how long they have to pay?";
+    for (const [typed, net] of [["give him 90 days", "Net 90"], ["90", "Net 90"], ["two months", "Net 60"], ["net 45 pls", "Net 45"]])
+      expect(add("add-customer", { ...CLEAR, ...terms }, HAND_TYPED, asked, typed), typed).toEqual({ given: { ...CLEAR, terms: net }, asks: [], left: [] });
+    /* Two lengths, or a length about something else, settles nothing. */
+    expect(add("add-customer", { ...CLEAR, terms: "long" }, HAND_TYPED, asked, "60 or 90 days").given).toEqual(CLEAR);
+    expect(add("add-customer", CLEAR, "add bob smith, bobsmith@mail.example 222 222 1111, he starts in 90 days").given).toEqual(CLEAR);
+  });
+
   it("suggests no usual terms to someone who described others", () => {
     const messages = says(HAND_TYPED);
     const read = readNewRecord(RECORD_ACTIONS["add-customer"].params as ParamSpec, CLEAR, messages, () => true);

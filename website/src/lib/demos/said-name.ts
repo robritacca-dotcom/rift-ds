@@ -37,6 +37,25 @@ export function termsWereSaid(terms: string, messages: readonly SaidMessage[]): 
   return wasSaid(days, messages) || (Boolean(DAYS[days]) && readers(DAYS[days])) || said(days / 7, "week") || said(days / 30, "month");
 }
 
+/** The one length of time a message gives, in days: "90 days", "net 45", "two months", or the number alone. Null when it gives none, or several. */
+export function daysSaid(text: string): number | null {
+  const found = new Set<number>();
+  const each = (pattern: string, days: (count: string) => number) => [...text.matchAll(new RegExp(pattern, "gi"))].forEach(([, count]) => found.add(days(count)));
+  each("\\b(\\d{1,3})[ -]?days?\\b", Number);
+  /* "60 or 90 days" is two of them. */
+  each("\\b(\\d{1,3}) ?(?:or|to|and|/|-|\\u2013) ?\\d{1,3}[ -]?days?\\b", Number);
+  each("\\bnet[ -]?(\\d{1,3})\\b", Number);
+  each("^\\W*(\\d{1,3})\\W*$", Number);
+  for (const [days, words] of Object.entries(DAYS)) each(`\\b(${words})[ -]days?\\b`, () => Number(days));
+  NUMBERS.forEach((words, count) => {
+    if (!words) return;
+    each(`\\b(${words})[ -]weeks?\\b`, () => count * 7);
+    each(`\\b(${words})[ -]months?\\b`, () => count * 30);
+  });
+  const [only] = found;
+  return found.size === 1 && only > 0 ? only : null;
+}
+
 /**
  * Whether the reader named it: in the message being answered, in an earlier one
  * that gave this very name, or by answering when asked, which "you choose" does

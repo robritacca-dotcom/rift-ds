@@ -19,7 +19,7 @@
 
 import type { ActionQuestion } from "./engine/actions";
 import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "./engine/params";
-import { termsWereSaid, wasSaid, type SaidMessage } from "./said-name";
+import { daysSaid, termsWereSaid, wasSaid, type SaidMessage } from "./said-name";
 
 const lastSaid = (messages: readonly SaidMessage[]) => messages.filter(({ role }) => role === "user").at(-1)?.content ?? "";
 
@@ -173,9 +173,22 @@ export function readNewRecord(spec: ParamSpec, sent: unknown, messages: readonly
     if (now || touchedOn(name, spec, last)) read.unclear.push({ name, ...(name === "terms" ? {} : { why: checked.problems.join(" ") }) });
     else read.left.push({ label: spec[name].label, why: checked.problems.join(" ") });
   }
+  /* Terms typed in answer to the question about them are taken as typed, whatever the model sent, so it is never asked twice. */
+  const days = spec.terms && read.given.terms === undefined && !answersIn(last).length && aboutTerms(messages) ? daysSaid(last) : null;
+  const typed = days === null ? null : validateParams({ terms: { ...spec.terms, optional: true } as ParamKind }, { terms: `Net ${days}` });
+  if (typed?.ok && typed.params.terms !== undefined) {
+    read.given.terms = typed.params.terms;
+    read.unclear = read.unclear.filter(({ name }) => name !== "terms");
+    read.left = read.left.filter(({ label }) => label !== spec.terms.label);
+    read.blank = read.blank.filter((name) => name !== "terms");
+  }
   for (const name of describedOnly(spec, read.given, messages)) if (!read.blank.includes(name) && !read.unclear.some((one) => one.name === name)) read.unclear.push({ name });
   return read;
 }
+
+/* Whether the message being answered is about payment terms: by its own words, or since the last reply asked for them. */
+const aboutTerms = (messages: readonly SaidMessage[]) =>
+  new RegExp(mentioned("terms"), "iu").test(lastSaid(messages)) || /payment terms[^?\n]*\?/i.test(messages.filter(({ role }) => role === "assistant").at(-1)?.content ?? "");
 
 /* Terms are the reader's when they gave a length of time, or named somebody whose terms they share. */
 const termsGiven = (terms: string, messages: readonly SaidMessage[]) =>

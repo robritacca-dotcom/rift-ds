@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.64.0",
+      "date": "2026-12-24",
+      "title": "Panels that make their own room",
+      "body": [
+        "A Drawer with layout=\"docked\" now makes room for itself. AppLayout folds its rail while the page would be too narrow beside the panel and opens it again after, and on a phone the panel covers the whole screen and holds focus. AppSidebar’s logo and collapse button stay in place while the rail scrolls.",
+        "A tab takes attention, which draws its count as the filled badge a nav shows, in Tabs and NotificationCenter alike. NotificationCenter also takes maxHeight, and a press anywhere on a row opens it.",
+        "A chat that follows the reader names the docked panel they have open. The activity block can split into All, Needs you and Closed, shows changes made together as one line, and keeps its buttons in the panel’s footer.",
+        "No prop, export or file is removed or renamed."
+      ]
+    },
+    {
       "version": "1.63.0",
       "date": "2026-12-24",
       "title": "Menus in the toolbar, pictures on cards",

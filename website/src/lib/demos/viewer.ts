@@ -7,6 +7,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ActorSettings } from "./engine/permissions";
+import type { SaidMessage } from "./said-name";
 
 export interface DemoViewer {
   assistant: ActorSettings;
@@ -14,6 +15,8 @@ export interface DemoViewer {
   pressed?: boolean;
   /** What the page says it always allows, by key: a paired store may not have a setting made by this press yet. Only for the reply's words, never for what may be done. */
   said?: readonly string[];
+  /** The conversation as the page sent it, to tell a name the reader gave from one the model chose. */
+  messages?: readonly SaidMessage[];
 }
 
 const request = new AsyncLocalStorage<DemoViewer>();

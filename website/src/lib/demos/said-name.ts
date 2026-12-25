@@ -1,0 +1,38 @@
+/**
+ * Whether a report's name is one the reader gave. A model asked to "save this"
+ * will sometimes hand over the report's own title as if it had been said, so
+ * the server reads the conversation rather than take the model's word, and a
+ * name nobody gave is asked for.
+ */
+
+/** One message of the conversation, as the page sent it. */
+export interface SaidMessage {
+  role: string;
+  content: string;
+}
+
+const plain = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+/* Words that give a name: "save it as Board pack", "call it Board pack", "Save this: "Board pack"". */
+const NAMING = /\b(call(ed|ing)?|nam(e|ed|ing)|titled?|label(led|ed)?|rename)\b|\bsav(e|ing)\b.*\b(as|under)\s+(?!an?\b|well\b|is\b|it\b|soon\b)\S|["“”«»]/i;
+/* A question about the name, whether in the reply's words or in the answer that carries it. */
+const ASKED = /\b(call(ed)?|name)\b[^?]*\?/i;
+
+/** The messages a request's body carries, for `readerGaveName`; none when they are not what a page sends. */
+export const saidMessages = (value: unknown): SaidMessage[] =>
+  Array.isArray(value) ? value.filter((one): one is SaidMessage => typeof one?.role === "string" && typeof one?.content === "string") : [];
+
+/**
+ * Whether the reader named it: in the message being answered, in an earlier one
+ * that gave this very name, or by answering when asked, which "you choose" does
+ * too. `ownTitle` is what the report is called with no name, which a request to
+ * build it says without naming anything.
+ */
+export function readerGaveName(name: string, ownTitle: string, messages: readonly SaidMessage[]): boolean {
+  const readers = messages.filter(({ role }) => role === "user");
+  const last = readers.at(-1)?.content ?? "";
+  const reply = messages.filter(({ role }) => role === "assistant").at(-1)?.content ?? "";
+  if (ASKED.test(reply) || ASKED.test(last) || NAMING.test(last)) return true;
+  const holds = (text: string) => plain(text).includes(plain(name));
+  if (plain(name) !== plain(ownTitle) && holds(last)) return true;
+  return readers.slice(0, -1).some(({ content }) => NAMING.test(content) && holds(content));
+}

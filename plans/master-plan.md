@@ -111,7 +111,7 @@ From a read of Freshbos's source against rift-ds 1.56.0 (2026-12-19; its largest
 
 ## Where things stand
 
-- **The package:** rift-ds 1.63.0, released 2026-12-24. What has landed since waits for 1.64.0: a docked Drawer that names itself to the chat, folds the rail when room is tight and is a page on a phone; the rail's brand row that stays put; `attention` on a tab's count; NotificationCenter's `maxHeight`; and the activity block's `needsYou`.
+- **The package:** rift-ds 1.64.0, released 2026-12-24, with a docked Drawer that names itself to the chat, folds the rail when room is tight and is a page on a phone; the rail's brand row that stays put; `attention` on a tab's count; NotificationCenter's `maxHeight`; and the activity block's `needsYou`.
 - **The build rules** (owner, 2026-12-24): [`agent-ready.md`](../agent-ready.md) is their one home, general enough for any app. `npx rift-ds init` installs it as a skill, How it works explains and shows it (`/demo/how-it-works/build-rules`), and `scripts/validate-demo-reach.mjs` fails the build on a press or setting of the Rift demo that nothing says Rift AI and an agent can reach. What is read counts too: every part of a Rift demo page has a reading (`rift-reading.ts`, held by `apps.test.ts`), and any theme's values can be asked for from any page, a look from the person's own DESIGN.md through its `appearance.values` control.
 - **Fernwork Studio** (`/demo/studio`, [`studio-demo.md`](studio-demo.md)) is the second demo, live with every screen and all of its single actions.
 - **One shell:** done. Every template, the demo and the app-shell block draw the library's `AppLayout`, and `TemplateShell` is a thin wrapper over it.

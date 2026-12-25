@@ -43,7 +43,7 @@
  * after `npm run build:lib`.
  */
 import { execSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -367,6 +367,22 @@ createRoot(document.getElementById('root')!).render(
     for (const block of blocks) {
       run(`node node_modules/${PACKAGE_NAME}/bin/${BIN_NAME}.mjs init block ${block.name}`, next);
     }
+    /* `init app --ai` already wrote these two pages, inside its own frame, so
+       the blocks were left out above. In an app without it they stand alone,
+       where a clock read in render fails the build. */
+    for (const name of ['activity', 'permissions']) {
+      cpSync(join(next, 'node_modules', PACKAGE_NAME, 'bin', 'templates', 'blocks', 'app', name), join(next, 'app', `${name}-alone`), { recursive: true });
+    }
+    /* The framework's mount took the plain chat's place too. Here the plain one
+       wraps a page with an id in its address, known only when it is asked for. */
+    const templates = join(next, 'node_modules', PACKAGE_NAME, 'bin', 'templates');
+    cpSync(join(templates, 'chat', 'components', 'chat', 'ChatMount.tsx'), join(next, 'components', 'chat', 'PlainChatMount.tsx'));
+    mkdirSync(join(next, 'app', 'plain-chat', '[id]'), { recursive: true });
+    writeFileSync(
+      join(next, 'app', 'plain-chat', 'layout.tsx'),
+      `import { ChatMount } from '../../components/chat/PlainChatMount';\nexport default function Layout({ children }: { children: React.ReactNode }) { return <ChatMount>{children}</ChatMount>; }\n`
+    );
+    writeFileSync(join(next, 'app', 'plain-chat', '[id]', 'page.tsx'), `export default function Page() { return <main>One item</main>; }\n`);
     run('npx next build', next);
     console.log(
       `✓ Next consumer: \`${BIN_NAME} init app --ai\` with \`${BIN_NAME} init feature\`, and every \`${BIN_NAME} init block\` (${blocks.length} blocks) and \`${BIN_NAME} init chat\` scaffold into a Next app with cacheComponents on that builds for production against the tarball.`

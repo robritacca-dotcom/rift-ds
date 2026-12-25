@@ -21,7 +21,7 @@
  * peer for its chart cards. Once you are live for good, delete the demo
  * import and the peer with it.
  */
-import type { ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ChatLauncher, ChatProvider, ReaderFocusProvider } from 'rift-ds/chat';
 import { DEMO_RENDERERS, DEMO_STARTERS, createDemoTransport } from 'rift-ds/chat/demo';
@@ -49,14 +49,26 @@ const WIDGET = {
   disclaimer: 'Answers may be wrong.',
 };
 
+/* The address, read in a part of its own: Next knows it only once the page is
+   asked for, and read any higher it would hold every page under the mount back
+   from being built ahead. */
+function PagePath({ onChange }: { onChange: (path: string) => void }) {
+  const pathname = usePathname();
+  useEffect(() => onChange(pathname), [onChange, pathname]);
+  return null;
+}
+
 export function ChatMount({ children }: { children?: ReactNode }) {
   /* The note over the composer says what the chat is looking at: the page,
      until the reader points at something on it. */
-  const pathname = usePathname();
-  const context = { label: pathname === '/' ? 'Home' : pathname };
+  const [pathname, setPathname] = useState<string>();
+  const context = pathname ? { label: pathname === '/' ? 'Home' : pathname } : undefined;
 
   return (
     <ReaderFocusProvider page={pathname}>
+      <Suspense>
+        <PagePath onChange={setPathname} />
+      </Suspense>
       {children}
       <ChatProvider
         transport={DEMO ? createDemoTransport() : undefined}

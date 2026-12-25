@@ -15,7 +15,7 @@
  * with your pages inside, so are the rows
  * they tick in a DataTable. A tool reads it as `focus` in its second argument.
  */
-import { useCallback, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ChatLauncher, ChatProvider, ReaderFocusProvider } from 'rift-ds/chat';
 import 'rift-ds/chat/chat.css';
@@ -40,10 +40,19 @@ const WIDGET = {
   disclaimer: 'Answers may be wrong. Changes wait for your Confirm.',
 };
 
-export function ChatMount({ children }: { children?: ReactNode }) {
+/* The address, read in a part of its own: Next knows it only once the page is
+   asked for, and read any higher it would hold every page under the mount back
+   from being built ahead. */
+function PagePath({ onChange }: { onChange: (path: string) => void }) {
   const pathname = usePathname();
+  useEffect(() => onChange(pathname), [onChange, pathname]);
+  return null;
+}
+
+export function ChatMount({ children }: { children?: ReactNode }) {
+  const [pathname, setPathname] = useState<string>();
   /* The note over the composer says what the chat is looking at. */
-  const context = { label: pathname === '/' ? 'Home' : pathname };
+  const context = pathname ? { label: pathname === '/' ? 'Home' : pathname } : undefined;
   /* Read at each send, so the mark is taken by the one request it belongs
      to. A stable function: a new one would make a new transport. */
   const getContext = useCallback(
@@ -53,6 +62,9 @@ export function ChatMount({ children }: { children?: ReactNode }) {
 
   return (
     <ReaderFocusProvider page={pathname}>
+      <Suspense>
+        <PagePath onChange={setPathname} />
+      </Suspense>
       {children}
       <ChatProvider getContext={getContext} renderers={ACTION_RENDERERS} followups="/api/chat/followups" feedback="/api/chat/feedback">
         <ChatLauncher label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />

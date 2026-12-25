@@ -356,6 +356,7 @@ const SHADCN_SNIPPET = `npx shadcn@latest add ${SITE_URL}/r/${chatWidget.slug}.j
 const FOCUS_SNIPPET = `// app/layout.tsx: once, around the pages and the chat
 import { ChatLauncher, ChatProvider, ReaderFocusProvider } from '${PACKAGE_NAME}/chat';
 
+// pathname: read it in a small part inside Suspense, as init chat's mount does
 <ReaderFocusProvider page={pathname}>
   <main>{children}</main>
   <ChatProvider>

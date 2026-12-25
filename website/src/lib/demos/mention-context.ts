@@ -27,7 +27,7 @@ const nameOf = (entity: RiftEntity, id: string): string | undefined => {
     const plan = PLAN_IDS.includes(id) ? catalogueRecord(id, currentLedgerEdits()) : undefined;
     return plan?.listed ? String(plan.name) : undefined;
   }
-  if (entity !== "reports") return entity in RIFT_RECORD_KINDS ? riftRecordName(entity, id) : undefined;
+  if (entity !== "reports") return entity in RIFT_RECORD_KINDS ? riftRecordName(entity, id, currentLedgerEdits()) : undefined;
   const seeded = REPORT_IDS.find((report) => report === id);
   if (seeded) return reportWords(seeded).title;
   const saved = isSavedId(id) ? catalogueRecord(id, currentLedgerEdits()) : undefined;
@@ -51,7 +51,7 @@ function factsOf({ entity, id }: RecordRef): string {
   const name = nameOf(entity, id)!;
   if (entity === "plans") {
     const plan = catalogueRecord(id, currentLedgerEdits())!;
-    return `- The calendar plan ${JSON.stringify(name)}. ${["kind", "about", "date", "days"].map((field) => `${field}: ${field === "date" ? String(plan.date) : fieldText("plans", field, plan[field])}`).join("; ")}.`;
+    return `- The calendar plan ${JSON.stringify(name)}. ${["kind", "about", "date", "days"].map((field) => `${field}: ${field === "date" ? String(plan.date) : fieldText("plans", field, plan[field], plan.called)}`).join("; ")}.`;
   }
   if (entity !== "reports") return `- The ${RIFT_RECORD_KINDS[entity].noun} ${JSON.stringify(name)}. ${riftRecordFacts(entity, id)}`;
   const read = readReportNow(isSavedId(id) ? { saved: name } : { report: id }, REPORT_LINES);

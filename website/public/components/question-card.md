@@ -118,7 +118,7 @@ interface QuestionCardQuestion {
   prompt: string;
   /** `single` takes one option, `multi` any number of them. */
   mode?: 'single' | 'multi';
-  /** The answers on offer, in order. */
+  /** The answers on offer, in order. Empty, with `other`, for an answer only the person can write (a name): the card is then a text field. */
   options: QuestionCardOption[];
   /** Offer a last "Something else" row that opens a text field, for an answer the options do not hold. */
   other?: boolean;

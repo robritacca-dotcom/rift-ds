@@ -26,7 +26,7 @@ import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { validateParams, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { catalogueIds, isMade, listedRecords, placeProblem, planSubject, waitingRecords, type CatalogueKind, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { NEW_CUSTOMER, NO_CUSTOMER_ROOM, catalogueIds, customerPlace, isMade, listedRecords, placeProblem, planSubject, usualCredit, waitingRecords, type CatalogueKind, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { NO_PLAN_ROOM, planKind } from "@/lib/demos/rift-plans";
 import { KIND_WORDS, RECORD_ACTIONS, actionsOn, addActionOf, editActionOf, paramsNow, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import { planAction, readoutFor } from "@/lib/order-actions";
@@ -63,11 +63,16 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
   const makes = adds && isMade(kind);
   const waiting = useWaiting(kind);
   const [picked, setPicked] = React.useState(waiting[0]?.value ?? "");
-  const ids = adds && !given.length ? (picked ? [picked] : []) : given;
-  const spec = React.useMemo(() => paramsNow(action, (id) => Boolean(valuesOf(id)?.listed)), [action, valuesOf]);
-  /* One record starts on what it holds now; several start empty, since a field left alone stays as it is on each. */
-  const start = ids.length === 1 && (adds || action === editActionOf(kind) || action === "route-sales") ? { ...asParams(spec, valuesOf(ids[0]) ?? {}), ...initial } : {};
   const [typed, setTyped] = React.useState<ParamValues>({});
+  /* A customer is typed in, not picked: it takes the first place free, or, by the name of one that was deleted, that one's own. */
+  const names = action === "add-customer";
+  const place = names ? customerPlace(String(typed.name ?? "").trim() || NEW_CUSTOMER, edits) : picked;
+  const ids = adds && !given.length ? (place ? [place] : []) : given;
+  const spec = paramsNow(action, (id) => Boolean(valuesOf(id)?.listed), ids);
+  /* One record starts on what it holds now; several start empty, since a field left alone stays as it is on each. */
+  const start: ParamValues = ids.length === 1 && (adds || action === editActionOf(kind) || action === "route-sales") ? { ...asParams(spec, valuesOf(ids[0]) ?? {}), ...(names && typed.segment ? { creditLimit: usualCredit(typed.segment).toFixed(2) } : {}), ...initial } : {};
+  /* No name is there to start from: the person's own is asked for. */
+  if (names) delete start.name;
   const values = { ...start, ...typed };
   const changed = Object.fromEntries(Object.entries(typed).filter(([name, value]) => value !== "" && value !== null && value !== start[name]));
   const checked = validateParams(spec, makes ? { ...start, ...changed } : changed);
@@ -78,7 +83,7 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
   });
   const plan = checked.ok && (adds || Object.keys(changed).length) ? planAction(action, records, checked.params) : null;
   /* Said once there is enough to judge: a name that is taken, or a record of the wrong kind. */
-  const taken = plan?.ids.length && checked.ok ? placeProblem(action, checked.params, edits, ids) : null;
+  const taken = checked.ok && (plan?.ids.length || names) ? placeProblem(action, checked.params, edits, ids) : null;
   const readout = plan?.ids.length && !taken ? readoutFor(plan, plan.ids.map((id) => valuesOf(id) ?? {}), "will") : null;
   /* A param not given yet is not a mistake to point out: only what was typed is. */
   const shown = problems.filter((problem) => Object.keys(changed).some((name) => problem.startsWith(`${spec[name]?.label} `)));
@@ -106,7 +111,8 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
     >
       <Stack gap="400">
         {makes && !ids.length ? <Text tier="paragraph-sm" tone="neutral">{NO_PLAN_ROOM}</Text> : null}
-        {adds && !makes && !given.length ? (
+        {names && !ids.length ? <Text tier="paragraph-sm" tone="neutral">{NO_CUSTOMER_ROOM}</Text> : null}
+        {adds && !makes && !names && !given.length ? (
           waiting.length ? (
             <Dropdown
               size={size}
@@ -130,7 +136,7 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
           /* A plan turned into another kind is about something else, so what it was about goes. */
           onValuesChange={(next) => setTyped(Object.fromEntries(Object.entries(planSubject(next.about) && planSubject(next.about) !== planKind(next.kind).on ? { ...next, about: "" } : next).filter(([name, value]) => value !== start[name])))}
           records={(_, { kind: planned }) => listedRecords(planKind(planned).on, edits).map(({ id, values: held }) => ({ value: id, label: String(held.name) }))}
-          problems={shown} decorate={withMark} currency="USD" locale="en-US" size={size}
+          problems={shown} decorate={withMark} currency="USD" locale="en-US" size={size} columns={kind === "customers" ? 2 : 1} autoFocus={names}
         />
         {taken ? <Text tier="paragraph-sm" tone="neutral" role="status">{taken}</Text> : null}
         {readout && !adds ? <ActionReadout title={readout.title} facts={readout.facts.map(([label, value]) => ({ label, value: typeof value === "string" ? <Marked name={value} /> : value }))} /> : null}

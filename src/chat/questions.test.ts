@@ -10,9 +10,13 @@ describe('sanitizeQuestionSet', () => {
     expect(ask(['Name it for me'], true)?.questions[0]).toMatchObject({ other: true, options: [{ label: 'Name it for me' }] });
   });
 
-  it('drops one option on its own, and a question with none', () => {
+  it('drops one option on its own, and a question with nothing to answer it with', () => {
     expect(ask(['Name it for me'])).toBeNull();
-    expect(ask([], true)).toBeNull();
+    expect(ask([])).toBeNull();
+  });
+
+  it('keeps a question with no options when its answer is typed', () => {
+    expect(ask([], true)?.questions[0]).toMatchObject({ other: true, options: [] });
   });
 
   it('keeps two options with or without a typed answer', () => {

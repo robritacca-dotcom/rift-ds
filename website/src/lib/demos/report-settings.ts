@@ -17,6 +17,7 @@
 import { demoById } from "@/data/demos";
 import { CATEGORIES, REGIONS, SEGMENTS, STOREFRONTS } from "@/data/order-ledger";
 import { validateParams, type ParamSpec } from "./engine/params";
+import { nameProblem } from "./typed-text";
 import { STATS_PERIODS, statsPeriod } from "./periods";
 
 type Values = Record<string, unknown>;
@@ -140,8 +141,7 @@ export const REPORT_NAME = {
   description: `The name to give it, exactly as the person said it, up to ${REPORT_NAME_MAX} characters. Leave it out unless they named it: it is then named from its settings.`,
   maxLength: REPORT_NAME_MAX,
   singleLine: true,
-  check: (text: string) =>
-    /[<>[\]{}`|\\]/.test(text) ? "cannot hold < > [ ] { } ` | or \\" : /:\/\/|\bwww\.|\S@\S+\.\S/i.test(text) ? "cannot hold a link or an email address" : /[\p{L}\p{N}]/u.test(text) ? null : "needs a letter or a number",
+  check: nameProblem,
   optional: true,
 } as const satisfies ParamSpec[string];
 

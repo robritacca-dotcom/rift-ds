@@ -26,5 +26,9 @@ describe("Rift records", () => {
     expect(findRiftRecord(String(values.product))?.page).toBe("products");
     expect(findRiftRecord("ORD-9999999")).toBeNull();
     expect(findRiftRecord("nobody at all")).toBeNull();
+    const edits = { "own-customer-1": { listed: true, name: "Bluebird Bakery" } };
+    expect(findRiftRecord("bluebird bakery")).toBeNull();
+    expect(findRiftRecord("bluebird bakery", edits)).toEqual({ page: "customers", id: "own-customer-1" });
+    expect(riftRecordName("customers", "own-customer-1", edits)).toBe("Bluebird Bakery");
   });
 });

@@ -56,12 +56,13 @@ describe("what a demo keeps of a person's own words", () => {
     expect(paramsSchema(some)).toMatchObject({ properties: { places: { type: "array", items: { enum: ["all", "a", "b"] } } } });
   });
 
-  it("is a saved report's name and nothing else", () => {
+  it("is a saved report's name and who a customer is, and nothing else", () => {
     expect(DEMOS.map(({ id }) => id).sort()).toEqual(["rift", "studio"]);
     const typed = [...Object.entries(RIFT_ACTIONS), ...Object.entries(STUDIO_ACTIONS)].flatMap(([id, { params }]) =>
       Object.entries((params ?? {}) as ParamSpec).flatMap(([name, kind]) => [[name, kind] as const, ...(kind.kind === "lines" ? Object.entries(kind.fields) : [])]).filter(([, kind]) => kind.kind === "text").map(([name]) => `${id}.${name}`),
     );
-    expect(typed.sort()).toEqual(["add-report.name", "edit-report.name"]);
+    const who = ["contact", "email", "name", "phone"];
+    expect(typed.sort()).toEqual([...who.map((name) => `add-customer.${name}`), "add-report.name", ...who.map((name) => `edit-customer.${name}`), "edit-report.name"]);
   });
 });
 

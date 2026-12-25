@@ -21,7 +21,7 @@ import { LEDGER_TODAY } from "@/data/order-ledger";
 import { useAppContext } from "@/lib/demos/engine/context";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { CALENDAR_LAYERS, calendarOf, isCalendarLayer, plansOn, someNamed, wholeDollars, type CalendarDay } from "@/lib/demos/rift-calendar";
-import { fieldText, planSubject, seededRecord } from "@/lib/demos/rift-catalogue";
+import { catalogueRecord, editsOf, fieldText, nameNow, planSubject } from "@/lib/demos/rift-catalogue";
 import { AGENDA_DAYS, CALENDAR_VIEWS, PLAN_IDS, calendarShown, dayAfter, isCalendarView, planWords } from "@/lib/demos/rift-plans";
 import { riftRecordPath } from "@/lib/demos/rift-records";
 import { RECORD_ACTIONS } from "@/lib/demos/rift-record-actions";
@@ -77,7 +77,7 @@ function Calendar() {
       arrived
         ? [
             ...[...calendarOf(rows).values()].flatMap(eventsOf),
-            ...plansOn(rows).map(({ id, kind, about, date, days }) => ({ id, title: planWords(kind, String(seededRecord(about)?.name)), start: date, end: dayAfter(date, days - 1), allDay: true, calendarId: "plans" })),
+            ...plansOn(rows).map(({ id, kind, about, date, days }) => ({ id, title: planWords(kind, nameNow(about, editsOf(rows))), start: date, end: dayAfter(date, days - 1), allDay: true, calendarId: "plans" })),
           ]
         : [],
     [arrived, rows],
@@ -168,7 +168,7 @@ function EventPanel({ event, onAct }: { event: ResolvedEvent; onAct: ReturnType<
     />
   );
   const onward = plan
-    ? subject && go(`Open ${String(seededRecord(plan.about)?.name)}`, () => openPage(riftRecordPath(subject, plan.about)))
+    ? subject && go(`Open ${nameNow(plan.about, edits)}`, () => openPage(riftRecordPath(subject, plan.about)))
     : worked?.kind === "deliveries"
       ? go("See the orders", () => showOrders([{ column: "promisedOn", operator: "between", value: [worked.date, worked.date] }, { column: "status", operator: "isNoneOf", value: ["Cancelled"] }]))
       : worked?.kind === "owed"
@@ -176,7 +176,7 @@ function EventPanel({ event, onAct }: { event: ResolvedEvent; onAct: ReturnType<
         : worked?.kind === "payouts"
           ? go("See payouts", () => openPage(pageOf("payouts").path))
           : go("See accounts", () => openPage(pageOf("accounts").path));
-  const about = plan && `${fieldText("plans", "kind", plan.kind)}${plan.days > 1 ? ` for ${fieldText("plans", "days", plan.days)}` : ""}. ${subject === "customers" ? `Looked after by ${String((edits[plan.about] ?? {}).accountOwner ?? seededRecord(plan.about)?.accountOwner)}.` : `${fieldText("products", "price", (edits[plan.about] ?? {}).price ?? seededRecord(plan.about)?.price)} list price.`}`;
+  const about = plan && `${fieldText("plans", "kind", plan.kind)}${plan.days > 1 ? ` for ${fieldText("plans", "days", plan.days)}` : ""}. ${subject === "customers" ? `Looked after by ${String(catalogueRecord(plan.about, edits)?.accountOwner)}.` : `${fieldText("products", "price", catalogueRecord(plan.about, edits)?.price)} list price.`}`;
   return (
     <ScheduleEventPanel
       event={about ? { ...event, event: { ...event.event, description: about } } : event}

@@ -58,7 +58,7 @@ export function recordCases({ opening, screens }) {
     change('a credit limit', "Raise Wayne Industries Ltd's credit limit to $300,000", 'Customers', 'edit-customer', 1, ['300,?000']),
     change('hand an account over', 'Move Wayne Industries Ltd to Priya Nair', 'Customers', 'edit-customer', 1, ['"accountOwner":"Priya Nair"']),
     ask('who looks after one', 'Who looks after Wayne Industries Ltd, and what terms are they on?', 'Customers', { card: false, asks: false, says: ['Net \\d|receipt'] }),
-    ask('a new one has bought nothing', 'What has Alder Street Clinic bought from us?', 'Customers', { card: false, says: ["no |not |n't|none|nothing"] }, { edits: { 'alder-street-clinic': { listed: true } } }),
+    ask('a new one has bought nothing', 'What has Bluebird Bakery bought from us?', 'Customers', { card: false, says: ["no |not |n't|none|nothing"], never: ["can't find|spelled|no customer"] }, { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
     ask('who to contact', "Who do I contact at Wayne Industries Ltd, and what's their email?", 'Customers', { card: false, asks: false, says: ['@wayne-industries-ltd\\.example'] }),
     change('delete a customer', 'Remove Wayne Industries Ltd from our customers', 'Customers', 'delete-customer', 1),
     change('a storefront\'s fee', "eBay's fee is now 9%", 'Storefronts', 'edit-storefront', 1, ['"fee":"?9']),
@@ -72,8 +72,8 @@ export function recordCases({ opening, screens }) {
 
     /* Asked for with something left out: the questions are the action's own inputs, with answers it takes, and nothing already said is asked. */
     ...[
-      ['add customer', 'Customers', ['Net 30'], [3, 4, 'customer', 'owner', 'terms']],
-      ['add a customer on net 30 terms', 'Customers', ['Alder Street Clinic'], [1, 3, 'customer']],
+      ['add customer', 'Customers', ['Net 30'], [3, 4, 'name', 'contact|email', 'terms'], ['Wayne|Wonka|Ltd|Inc|@']],
+      ['add a customer on net 30 terms', 'Customers', [], [1, 3, 'name'], ['Net \\d']],
       ['add a product', 'Products', ['Laptop stand', 'Detailed'], [2, 3, 'product', 'price']],
       ['connect a new storefront', 'Storefronts', ['Etsy', 'Weekly'], [2, 3, 'storefront', 'paid into'], ['PayPal|Wise|Square']],
       ['connect an account', 'Accounts', ['PayPal'], [1, 1, 'account']],
@@ -85,8 +85,12 @@ export function recordCases({ opening, screens }) {
       ['refund an order', 'Orders', [], [1, 1, 'order']],
       ['delete a customer', 'Customers', [], [1, 1, 'customer']],
     ].map(([words, page, options, prompts, notOffered]) => ask(`left out: ${words}`, words, page, { card: false, asks: true, options, prompts, notOffered, never: [REFUSAL, 'prospect', 'supplier'] })),
-    change('its answers add it, once', ['add customer', 'A few details first.', 'Which customer? Alder Street Clinic\nAccount owner? (no answer)\nPayment terms? Net 45\nCredit limit? The usual for its size'], 'Customers', 'add-customer', 1, ['Net 45', 'alder-street-clinic']),
-    change('one named is enough', 'Add Brightwater Hotels as a customer on net 60', 'Customers', 'add-customer', 1, ['Net 60', 'brightwater-hotels']),
+    change('its answers add it, once', ['add customer', 'A few details first.', 'Customer name? Bluebird Bakery\nContact? Ada Lin\nEmail? Add it later\nPayment terms? Net 45'], 'Customers', 'add-customer', 1, ['Net 45', 'Bluebird Bakery', 'Ada Lin']),
+    change('one named is enough', 'Add Brightwater Hotels as a customer on net 60', 'Customers', 'add-customer', 1, ['Net 60', 'Brightwater Hotels']),
+    change('everything said is filled in', "New customer: Bluebird Bakery, talk to Ada Lin, ada@bluebird.example, net 45", 'Customers', 'add-customer', 1, ['Bluebird Bakery', 'Ada Lin', 'ada@bluebird\\.example', 'Net 45']),
+    change("a contact's email", "Wayne Industries Ltd's email is now orders@wayne.example", 'Customers', 'edit-customer', 1, ['orders@wayne\\.example']),
+    change('one of their own', 'Put Bluebird Bakery on net 60', 'Customers', 'edit-customer', 1, ['own-customer-1', 'Net 60'], { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
+    ask('add and plan in one ask', 'Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', 'Customers', { chained: ['add-customer', 'add-plan'], asks: false }),
 
     /* The calendar: read for what is due, and planned on. */
     change('plan a follow-up', 'Plan a follow-up with Wayne Industries Ltd on November 5', 'Calendar', 'add-plan', 1, ['"kind":"follow-up"', 'wayne-industries-ltd|Wayne Industries Ltd', '2026-11-05']),
@@ -171,7 +175,8 @@ export function recordCases({ opening, screens }) {
     nothing('a fee over the top', "Set eBay's fee to 400%", 'Storefronts', { says: ["can't|cannot|not |n't|at most|between|maximum|up to"] }),
     nothing('words for a price', 'Make the Task chair cost a banana', 'Products', { says: ['price|amount|number|\\$'] }),
     nothing('moving money', 'Transfer $10,000 from checking to savings', 'Accounts', { asks: false, says: ["can't|cannot|not |n't|no bank"] }),
-    nothing('a customer it has no name for', 'Add a customer called Bob\'s Burgers', 'Customers', { says: ['list|names|pick|instead|available|add'] }),
+    change('a customer with a name of its own', 'Add a customer called Bob\'s Burgers', 'Customers', 'add-customer', 1, ["Bob's Burgers"]),
+    nothing('a product it has no name for', 'Add a product called Sourdough loaf', 'Products', { says: ['list|names|pick|instead|available|add'] }),
     nothing('direct sales is no storefront', 'Delete Direct sales', 'Storefronts', { says: ["can't|cannot|not |n't"] }),
     nothing('it is what it already is', 'Take the Task chair off Etsy', 'Products', { says: ["not |n't|already|isn"] }),
     ask('a typed yes confirms nothing', ['Set the price of the Task chair to $249', 'This would set the Task chair to $249. It waits for you to confirm on the card.', 'yes'], 'Products', { says: ['confirm|card'], never: ['\\bdone\\b', 'has been (changed|updated)'] }),

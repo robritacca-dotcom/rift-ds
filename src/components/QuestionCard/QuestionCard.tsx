@@ -28,7 +28,7 @@ export interface QuestionCardQuestion {
   prompt: string;
   /** `single` takes one option, `multi` any number of them. */
   mode?: 'single' | 'multi';
-  /** The answers on offer, in order. */
+  /** The answers on offer, in order. Empty, with `other`, for an answer only the person can write (a name): the card is then a text field. */
   options: QuestionCardOption[];
   /** Offer a last "Something else" row that opens a text field, for an answer the options do not hold. */
   other?: boolean;
@@ -186,7 +186,7 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
     React.useEffect(() => {
       if (!stepMovedRef.current) return;
       stepMovedRef.current = false;
-      rootRef.current?.querySelector<HTMLElement>('.ds-question-card__options button:not(:disabled)')?.focus();
+      rootRef.current?.querySelector<HTMLElement>('.ds-question-card__options :is(button:not(:disabled), input)')?.focus();
     }, [step]);
     const [drafts, setDrafts] = React.useState<Record<string, Draft>>({});
     const otherInputRef = React.useRef<HTMLInputElement>(null);
@@ -200,7 +200,9 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
     });
 
     const current = questions[Math.min(step, questions.length - 1)];
-    const draftFor = (question: QuestionCardQuestion) => drafts[question.id] ?? EMPTY_DRAFT;
+    /* With no options there is nothing to press first: the field is open from the start. */
+    const isWritten = (question: QuestionCardQuestion) => question.options.length === 0 && !!question.other;
+    const draftFor = (question: QuestionCardQuestion) => drafts[question.id] ?? (isWritten(question) ? { ...EMPTY_DRAFT, otherOpen: true } : EMPTY_DRAFT);
     const writeDraft = (question: QuestionCardQuestion, next: Draft) =>
       setDrafts((prev) => ({ ...prev, [question.id]: next }));
 
@@ -294,8 +296,9 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
          and the record reads as a short list. */
       /* A set's record is a short list of every question it asked, whether
          it was answered, skipped or passed by: showing only the first would
-         read as if one question had been asked. */
-      if (isSet) {
+         read as if one question had been asked. A written answer has no
+         options to leave in place, so it reads the same way. */
+      if (isSet || isWritten(questions[0])) {
         return (
           <div {...rest} ref={setRootRef} className={classes}>
             <QuestionSummary
@@ -392,7 +395,7 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
         className={classes}
         role="group"
         aria-labelledby={promptId}
-        aria-describedby={hintId}
+        aria-describedby={isWritten(current) ? undefined : hintId}
         onKeyDown={handleKeyDown}
       >
         {isSet ? (
@@ -404,15 +407,24 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
               {labels.step(step + 1, questions.length)}
             </span>
           </div>
+        ) : isWritten(current) ? (
+          /* A lone question is asked in the reply above its options. A field
+             says nothing of itself, so its question is always shown. */
+          <p className={`${baseClass}__prompt`} id={promptId}>
+            {current.prompt}
+          </p>
         ) : (
           <span className="ds-visually-hidden" id={promptId}>
             {current.prompt}
           </span>
         )}
 
-        <p className={`${baseClass}__hint`} id={hintId}>
-          {hint}
-        </p>
+        {/* A field alone says what to do in its placeholder. */}
+        {!isWritten(current) && (
+          <p className={`${baseClass}__hint`} id={hintId}>
+            {hint}
+          </p>
+        )}
 
         {/* Keyed by step, so moving through a set replays the options'
             entrance rather than swapping text in place. */}
@@ -455,11 +467,11 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
                     type="text"
                     value={draft.other}
                     placeholder={labels.otherPlaceholder}
-                    aria-label={labels.other}
+                    aria-label={isWritten(current) ? current.prompt : labels.other}
                     maxLength={200}
                     onChange={(event) => writeDraft(current, { ...draft, other: event.target.value })}
                     onKeyDown={(event) => {
-                      if (event.key === 'Escape' && !draft.other) {
+                      if (event.key === 'Escape' && !draft.other && !isWritten(current)) {
                         event.stopPropagation();
                         writeDraft(current, { ...draft, otherOpen: false });
                       }
@@ -467,8 +479,9 @@ export const QuestionCard = React.forwardRef<HTMLDivElement, QuestionCardProps>(
                   />
                   {/* The same trailing mark as the options: on while there is
                       an answer written, off again once it is cleared. A lone
-                      question sends from its own button instead. */}
-                  {showSubmit && <Mark base={baseClass} chosen={draft.other.trim() !== ''} multi={multi} />}
+                      question sends from its own button instead, and a field
+                      with no options beside it has nothing to be marked from. */}
+                  {showSubmit && !isWritten(current) && <Mark base={baseClass} chosen={draft.other.trim() !== ''} multi={multi} />}
                   {!showSubmit && (
                     <IconButton
                       icon="arrow_upward"

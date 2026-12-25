@@ -22,8 +22,8 @@
 import React from "react";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { createConfirmationMark, type ActionConfirmation } from "rift-ds/chat/actions";
-import { seededValues } from "@/lib/demos/rift-catalogue";
-import { applyChange, planAction, replayChanges, revertChange, withEdit, type ActionPlan, type ActionReadout, type AppliedChange, type ChangeEvent, type ChangeLogEntry, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
+import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { applyChange, planAction, replayChanges, revertChange, type ActionPlan, type ActionReadout, type AppliedChange, type ChangeEvent, type ChangeLogEntry, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 
 
 export type Confirmation = ActionConfirmation<RiftActionId>;
@@ -138,18 +138,15 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     undoRef.current = null;
     return undo;
   }, []);
-  const valuesOf = React.useCallback((id: string) => {
-    const values = seededValues(id);
-    return values && withEdit(values, editsRef.current[id]);
-  }, []);
+  const valuesOf = React.useCallback((id: string) => recordNow(id, editsRef.current as FlatEdits), []);
 
   const plan = React.useCallback(
     (action: RiftActionId, ids: string[], params?: ParamValues) =>
       planAction(
         action,
         ids.flatMap((id) => {
-          const values = seededValues(id);
-          return values ? [{ id, values: withEdit(values, editsRef.current[id]) }] : [];
+          const values = recordNow(id, editsRef.current as FlatEdits);
+          return values ? [{ id, values }] : [];
         }),
         params,
       ),

@@ -68,7 +68,7 @@ export function moneyLine(page: RiftRecordPage, id: string): string {
     if (!trail?.received) return "None of its money has reached an account: a storefront collects a paid order when it ships.";
     return `Its money: ${movementText(trail.received)}; its own storefront fee ${trail.fee}.${trail.refunded ? ` Given back: ${movementText(trail.refunded)}.` : ""}`;
   }
-  const name = riftRecordName(page, id);
+  const name = riftRecordName(page, id, currentLedgerEdits());
   const list = page === "accounts" ? money.of(name!) : page === "storefronts" ? money.movements.filter(({ storefront }) => storefront === name) : [];
   return list.length ? `Its latest activity, newest first: ${list.filter(inMoneyYear).slice(0, MOVEMENTS_READ).map(movementText).join("; ")}.` : "";
 }
@@ -77,7 +77,7 @@ export function moneyLine(page: RiftRecordPage, id: string): string {
 export function riftRecordLine(record: { kind: string; id: string }, focused: boolean): string | null {
   const page = RIFT_RECORD_PAGES.find((row) => RIFT_RECORD_KINDS[row].noun === record.kind);
   if (!page) return null;
-  return `The reader has the ${record.kind} ${riftRecordName(page, record.id)} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}. ${riftRecordFacts(page, record.id)}`;
+  return `The reader has the ${record.kind} ${JSON.stringify(riftRecordName(page, record.id, currentLedgerEdits()))} open: "this ${record.kind}" means it${focused ? ", unless the focus above names another" : ', and so do "this" and "it"'}. ${riftRecordFacts(page, record.id)}`;
 }
 
 /** A record of the Rift demo written out for the model, as the request's edits leave it: its money and its values. */
@@ -85,7 +85,7 @@ export function riftRecordFacts(page: RiftRecordPage, id: string): string {
   const values = riftRecordValues(currentRows(), page, id);
   const noun = RIFT_RECORD_KINDS[page].noun;
   return [
-    page === "accounts" ? `Its spending by month: ${JSON.stringify(spendingByMonth(currentRows(), riftRecordName(page, id)!).map(({ label, amount }) => [label, amount]))}. Over the year by what it went on: ${JSON.stringify(spendingByCategory(currentRows(), riftRecordName(page, id)!).map(({ category, amount }) => [category, amount]))}.` : "",
+    page === "accounts" ? `Its spending by month: ${JSON.stringify(spendingByMonth(currentRows(), riftRecordName(page, id, currentLedgerEdits())!).map(({ label, amount }) => [label, amount]))}. Over the year by what it went on: ${JSON.stringify(spendingByCategory(currentRows(), riftRecordName(page, id, currentLedgerEdits())!).map(({ category, amount }) => [category, amount]))}.` : "",
     moneyLine(page, id),
     values ? `Its values${page === "orders" ? "" : ", for the last 12 months"}:\n${JSON.stringify(values)}` : page === "customers" ? "It had no orders in the last 12 months." : `The business does not have this ${noun} now: it was removed, or not added yet.`,
   ].join(" ");
@@ -149,11 +149,11 @@ export function sanitiseFocus(value: unknown, demo?: unknown, controls?: Control
     const count = typeof focus.count === "number" ? Math.max(0, Math.min(Math.floor(focus.count), ROW_COUNT)) : 0;
     if (focus.all === true && count > 0) return { kind: "rows", table, allMatching: true, count };
     const names = Array.isArray(focus.ids)
-      ? [...new Set(focus.ids.slice(0, MAX_FOCUS_IDS).filter((name): name is string => typeof name === "string" && riftRecordName(table, riftRecordId(table, name)) === name))]
+      ? [...new Set(focus.ids.slice(0, MAX_FOCUS_IDS).filter((name): name is string => typeof name === "string" && riftRecordName(table, riftRecordId(table, name, currentLedgerEdits()), currentLedgerEdits()) === name))]
       : [];
     if (!names.length) return null;
     const rows = names.length <= MAX_FOCUS_TOTALS ? currentRows() : null;
-    return { kind: "rows", table, count: Math.max(count, names.length), names, ...(rows ? { totals: names.map((name) => ({ name, ...riftRecordValues(rows, table, riftRecordId(table, name)) })) } : {}) };
+    return { kind: "rows", table, count: Math.max(count, names.length), names, ...(rows ? { totals: names.map((name) => ({ name, ...riftRecordValues(rows, table, riftRecordId(table, name, currentLedgerEdits())) })) } : {}) };
   }
   if (focus.kind === "text" && typeof focus.text === "string" && focus.text.trim()) {
     /* The source is looked up here, never taken from the browser's words: a KPI by its label, a cell by its order and column. */
@@ -192,8 +192,8 @@ function withSelection(value: unknown): { selection?: ChatSelection } {
 /* The customer or product whose row a highlight sits in, by the name the ledger holds, with its totals looked up here. */
 function withRecord(value: unknown): { record?: { table: RowsTable; name: string; totals: unknown } } {
   const { table, name } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
-  if (!isRowsTable(table) || typeof name !== "string" || riftRecordName(table, riftRecordId(table, name)) !== name) return {};
-  return { record: { table, name, totals: riftRecordValues(currentRows(), table, riftRecordId(table, name)) } };
+  if (!isRowsTable(table) || typeof name !== "string" || riftRecordName(table, riftRecordId(table, name, currentLedgerEdits()), currentLedgerEdits()) !== name) return {};
+  return { record: { table, name, totals: riftRecordValues(currentRows(), table, riftRecordId(table, name, currentLedgerEdits())) } };
 }
 
 /* The rows a highlight runs across, looked up as the same rows ticked would be. */

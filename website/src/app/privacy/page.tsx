@@ -125,7 +125,11 @@ export default function PrivacyPage() {
             joined, by the name each gives, whether you have disconnected one,
             and what you have allowed each of them and the assistant to do. The
             only words you type that it keeps are the names you give
-            reports, each one short line.
+            reports, and the name, contact, email address and phone number
+            you give a customer you add or edit, each one short line. The
+            business is fictional and nothing is ever sent to a contact, so
+            please make these up rather than enter a real person&apos;s
+            details.
             When your agent asks the page for something (a table view, a
             setting, or a message for the page&apos;s assistant to answer), the
             store holds that request until your page takes it, then deletes

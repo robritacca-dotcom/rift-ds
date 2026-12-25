@@ -29,6 +29,7 @@ const GIVEN: Partial<Record<RecordActionId, { records: string[]; params?: Record
   "sell-on": { records: [String(NOT_YET.values.name)], params: { storefront: PLACES.find((id) => !(NOT_YET.values.storefronts as string[]).includes(id))! } },
   "stop-selling-on": { records: ["Task chair"], params: { storefront: "website" } },
   "delete-product": { records: ["Task chair"] },
+  "add-customer": { records: ["Bluebird Bakery"], params: { contact: "Ada Lin", email: "ada@bluebird.example", terms: "Net 45" } },
   "edit-customer": { records: ["Wayne Industries Ltd"], params: { terms: "Net 60" } },
   "delete-customer": { records: ["Wayne Industries Ltd"] },
   "edit-storefront": { records: ["eBay"], params: { fee: "9" } },
@@ -99,19 +100,130 @@ describe("a change that is also another action's", () => {
 });
 
 describe("a customer added ahead of buying", () => {
-  const orders = async (store: string) => JSON.stringify(read(await demoPreview({ store, action: "add-customer", record_ids: ["Alder Street Clinic"] } as never)).body);
+  const orders = async (store: string) => JSON.stringify(read(await demoPreview({ store, action: "add-customer", record_ids: ["Bluebird Bakery"] } as never)).body);
 
   it("says it has no orders yet", async () => {
     expect(await orders(await open())).toContain("None yet");
   });
 });
 
+describe("a customer of the person's own", () => {
+  const change = async (store: string, action: string, given: Record<string, unknown>) => {
+    const preview = read(await demoPreview({ store, action, ...given } as never));
+    if (preview.error || !preview.body.plan_id) return { ...preview.body, refused: true };
+    const applied = read(await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" }));
+    expect(applied.error, JSON.stringify(applied.body)).toBe(false);
+    return applied.body;
+  };
+  const edits = async (store: string) => storeEdits(await readStore(store)).edits as Record<string, Record<string, unknown>>;
+  const customer = async (store: string, id = "own-customer-1") => catalogueRecord(id, await edits(store))!;
+  const add = (store: string, params: Record<string, string>) => change(store, "add-customer", { params });
+
+  it("keeps what was given, fills in what has a usual value, and makes up no contact", async () => {
+    const store = await open();
+    await add(store, { name: "Bluebird Bakery", contact: "Ada Lin", segment: "Enterprise" });
+    expect(await customer(store)).toMatchObject({ listed: true, name: "Bluebird Bakery", contact: "Ada Lin", email: null, phone: null, segment: "Enterprise", terms: "Net 30" });
+    expect((await customer(store)).creditLimit).toBeGreaterThan(20_000);
+  });
+
+  it("is found, changed and renamed by the name it was given", async () => {
+    const store = await open();
+    await add(store, { name: "Bluebird Bakery" });
+    await change(store, "edit-customer", { record_ids: ["bluebird bakery"], params: { email: "hello@bluebird.example", phone: "(212) 555-0123" } });
+    await change(store, "edit-customer", { record_ids: ["Bluebird Bakery"], params: { name: "Bluebird & Sons" } });
+    expect(await customer(store)).toMatchObject({ name: "Bluebird & Sons", email: "hello@bluebird.example", phone: "(212) 555-0123" });
+    const found = read(await demoQuery({ store, table: "customers", list_orders: true, search: "Bluebird" } as never));
+    expect(JSON.stringify(found.body)).toContain("Bluebird & Sons");
+  });
+
+  it("takes a name in any script", async () => {
+    const store = await open();
+    await add(store, { name: "青い鳥" });
+    await change(store, "edit-customer", { record_ids: ["青い鳥"], params: { terms: "Net 60" } });
+    expect(await customer(store)).toMatchObject({ name: "青い鳥", terms: "Net 60" });
+  });
+
+  it.each([
+    [{}, /name/],
+    [{ name: "Wayne Industries Ltd" }, /already/],
+    [{ name: "Task chair" }, /products/],
+    [{ name: "New customer" }, /name/],
+    [{ name: "own-customer-3" }, /app uses/],
+    [{ name: "ORD-1000201" }, /app uses/],
+    [{ name: "<b>Bluebird</b>" }, /cannot hold/],
+    [{ name: "www.bluebird.example" }, /link/],
+    [{ name: "Bluebird", email: "not an address" }, /email address/],
+    [{ name: "Bluebird", phone: "call me" }, /phone number/],
+  ])("refuses %j", async (params, why) => {
+    const store = await open();
+    const answer = await add(store, params as Record<string, string>);
+    expect(answer.refused).toBe(true);
+    expect(JSON.stringify(answer)).toMatch(why);
+    expect(await edits(store)).toEqual({});
+  });
+
+  it("goes by a name no other one has", async () => {
+    const store = await open();
+    await add(store, { name: "Bluebird Bakery" });
+    expect(JSON.stringify(await add(store, { name: "BLUEBIRD BAKERY" }))).toMatch(/already/);
+    await add(store, { name: "Finch Florists" });
+    expect(JSON.stringify(await change(store, "edit-customer", { record_ids: ["Finch Florists"], params: { name: "Bluebird Bakery" } }))).toMatch(/another customer/);
+  });
+
+  it("leaves a customer with orders the name they carry, but takes who to reach there", async () => {
+    const store = await open();
+    expect(JSON.stringify(await change(store, "edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { name: "Wayne Co" } }))).toMatch(/orders carry it/);
+    await change(store, "edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { contact: "Ada Lin" } });
+    expect((await customer(store, "wayne-industries-ltd")).contact).toBe("Ada Lin");
+    expect(JSON.stringify(await change(store, "edit-customer", { record_ids: ["Wayne Industries Ltd", "Wonka Supply Co"], params: { contact: "Ada Lin" } }))).toMatch(/one customer at a time/);
+  });
+
+  it("comes back as it was, and a place taken again keeps nothing of who had it", async () => {
+    const store = await open();
+    await add(store, { name: "Bluebird Bakery", contact: "Ada Lin", terms: "Net 60" });
+    await change(store, "delete-customer", { record_ids: ["Bluebird Bakery"] });
+    await add(store, { name: "Bluebird Bakery" });
+    expect(await customer(store)).toMatchObject({ listed: true, contact: "Ada Lin", terms: "Net 60" });
+    await change(store, "delete-customer", { record_ids: ["Bluebird Bakery"] });
+    await add(store, { name: "Finch Florists" });
+    expect(await customer(store)).toMatchObject({ name: "Finch Florists", contact: null, terms: "Net 30" });
+  });
+
+  it("brings back one with orders that was deleted, by its name", async () => {
+    const store = await open();
+    await change(store, "delete-customer", { record_ids: ["Wayne Industries Ltd"] });
+    await add(store, { name: "Wayne Industries Ltd" });
+    expect(await customer(store, "wayne-industries-ltd")).toMatchObject({ listed: true });
+    expect(Object.keys(await edits(store))).toEqual(["wayne-industries-ltd"]);
+  });
+
+  it("is added and planned on in one go, and the plan goes by its name", async () => {
+    const store = await open();
+    const preview = read(await demoPreview({ store, steps: [{ action: "add-customer", params: { name: "Bluebird Bakery" } }, { action: "add-plan", record_ids: ["New plan"], params: { kind: "follow-up", about: "Bluebird Bakery", date: "2026-11-10" } }] } as never));
+    expect(preview.error, JSON.stringify(preview.body)).toBe(false);
+    expect(JSON.stringify(preview.body)).toContain("Follow-up with Bluebird Bakery");
+    expect(JSON.stringify(preview.body)).not.toMatch(/New customer|own-customer/);
+    await demoApply({ store, plan_id: preview.body.plan_id, agent_name: "Test agent" });
+    const now = await edits(store);
+    expect(listedRecords("plans", now).map(({ values }) => values.name).join()).toContain("Follow-up with Bluebird Bakery");
+    /* Renamed, the plan goes by the new name, and nothing of the reading is kept. */
+    await change(store, "edit-customer", { record_ids: ["Bluebird Bakery"], params: { name: "Finch Florists" } });
+    expect(listedRecords("plans", await edits(store)).map(({ values }) => values.name).join()).toContain("Follow-up with Finch Florists");
+    expect(JSON.stringify(await edits(store))).not.toContain("called");
+  });
+
+  it("is only as good as its shape when a browser sends it", () => {
+    expect(cleanEdit("customers", { listed: true, name: "Bluebird Bakery", email: "nope", phone: "555 0123 000", contact: "<i>" }, "own-customer-1")).toEqual({ listed: true, name: "Bluebird Bakery", phone: "555 0123 000" });
+    expect(cleanEdit("customers", { name: "Wayne Co", contact: "Ada Lin" }, "wayne-industries-ltd")).toEqual({ contact: "Ada Lin" });
+  });
+});
+
 describe("a record the demo does not hold", () => {
   it("cannot be added, and the answer names the ones that can", async () => {
     const store = await open();
-    const { error, body } = read(await demoPreview({ store, action: "add-customer", record_ids: ["Bluebird Bakery"] } as never));
+    const { error, body } = read(await demoPreview({ store, action: "add-product", record_ids: ["Sourdough loaf"] } as never));
     expect(error).toBe(true);
-    expect(body.error).toMatch(/cannot add Bluebird Bakery.*Alder Street Clinic/);
+    expect(body.error).toMatch(/cannot add Sourdough loaf.*Laptop stand/);
   });
 });
 

@@ -14,7 +14,7 @@
 import { defineAppAction, type ActionQuestion, type AppActionRow } from "./engine/actions";
 import type { ActionImpact } from "rift-ds/chat/actions";
 import type { ParamSpec, ParamValues } from "./engine/params";
-import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, UNLISTED, fieldText, fieldsFrom, isMade, planFields, slugOf, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
+import { CATALOGUE_FIELDS, DIRECT_SALES, STOREFRONT_OPTIONS, MOST_CUSTOMERS, NOT_GIVEN, UNLISTED, customerFields, fieldText, fieldsFrom, isOwnCustomer, planFields, slugOf, reportFields, storefrontNames, type CatalogueKind } from "./rift-catalogue";
 import { MOST_PLANS, dayWords } from "./rift-plans";
 import { REPORT_FIELDS, REPORT_NAME, SAVED_REPORTS, reportFacts, reportSettings } from "./report-settings";
 
@@ -73,7 +73,7 @@ function row(kind: CatalogueKind, input: { id: RecordActionId; label: string; de
   return defineAppAction<Values, Values>({ ...rest, skip, entity: kind, needs: { [FEATURE_OF[kind]]: "write" }, impact, risk: destructive ? "destructive" : "safe", undo: "revert" }) as RecordAction;
 }
 
-/* What each action asks when a request leaves it out: which record, then the inputs its form has that are the person's to decide. What a record already says of itself (a clinic's segment, a marketplace's kind) is never asked. record-questions.test.ts holds every answer to what the action takes. */
+/* What each action asks when a request leaves it out: which record, then the inputs its form has that are the person's to decide. What a record already says of itself (a marketplace's kind) is never asked, and what has a usual value (a customer's segment, its owner) is only shown on the card. record-questions.test.ts holds every answer to what the action takes. */
 const MOST_OPTIONS = 5;
 /* A question over a closed list: its first few, with room to type another when there are more. */
 const pick = (ask: string, labels: readonly string[]): ActionQuestion => ({ ask, options: labels.slice(0, MOST_OPTIONS), other: labels.length > MOST_OPTIONS });
@@ -86,7 +86,12 @@ const input = (spec: ParamSpec, param: string, given: Partial<ActionQuestion> = 
 const which = (kind: CatalogueKind): ActionQuestion => ({ ask: `Which ${KIND_WORDS[kind].one}?`, from: `the ${KIND_WORDS[kind].many} the business has now`, other: true });
 const whichNew = (kind: CatalogueKind) => pick(`Which ${KIND_WORDS[kind].one}?`, UNLISTED[kind].map(({ label }) => label));
 /* An edit's form shows every field, so what is asked is which of them. */
-const whatChanges = (spec: ParamSpec, names: readonly string[] = Object.keys(spec)): ActionQuestion => pick("What should change?", names.map((name) => spec[name].label));
+const whatChanges = (spec: ParamSpec, names: readonly string[] = Object.keys(spec), more = false): ActionQuestion => {
+  const asked = pick("What should change?", names.map((name) => spec[name].label));
+  return more ? { ...asked, other: true } : asked;
+};
+/* The answer that leaves a detail out: only the person can know it, so none is offered. */
+const LATER = "Add it later";
 
 const poolOf = (kind: CatalogueKind) => UNLISTED[kind].map(({ label }) => label).join(", ");
 
@@ -192,8 +197,22 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     apply: (values, params) => (placesOf(values).includes(String(params?.storefront)) ? { storefronts: placesOf(values).filter((id) => id !== params?.storefront) } : {}),
   }),
   "delete-product": deleting("products", "delete-product", "Past orders keep the product's name."),
-  "add-customer": { ...adding("customers", "add-customer", "low", "from the demo's ready-made ones", [input(CATALOGUE_FIELDS.customers, "accountOwner"), input(CATALOGUE_FIELDS.customers, "terms"), input(CATALOGUE_FIELDS.customers, "creditLimit", { options: ["The usual for its size"] })]), description: `Adds a customer ahead of their first order, to set their owner, terms and credit limit; anyone who has bought something is already in the list. It has no orders until they buy. It is one of the demo's ready-made ones: ${poolOf("customers")}. Each comes with sensible values; give a param to start it with another.` },
-  "edit-customer": editing("customers", "edit-customer", "medium"),
+  "add-customer": row("customers", {
+    id: "add-customer",
+    asks: [input(CATALOGUE_FIELDS.customers, "name", { options: [] }), input(CATALOGUE_FIELDS.customers, "contact", { options: [LATER] }), input(CATALOGUE_FIELDS.customers, "email", { options: [LATER] }), input(CATALOGUE_FIELDS.customers, "terms")],
+    label: "Add customer",
+    description: `Adds one customer ahead of their first order, by any name the person gives (name), with who to reach there and their terms; anyone who has bought something is already in the list. It has no orders until they buy. Only the name is needed: the rest starts at sensible values, and a contact, an email or a phone nobody gave stays empty. Up to ${MOST_CUSTOMERS} can be added. Adding one that was deleted brings it back.`,
+    done: "added",
+    verb: "Add",
+    icon: "add",
+    confirm: (these) => `Yes, add ${these}`,
+    impact: "low",
+    effect: () => "It joins your customers now, with no orders yet.",
+    params: CATALOGUE_FIELDS.customers,
+    skip: (values) => (values.listed ? "already there" : null),
+    apply: (values, params) => customerFields(values, params),
+  }),
+  "edit-customer": { ...editing("customers", "edit-customer", "medium"), asks: [which("customers"), whatChanges(CATALOGUE_FIELDS.customers, ["contact", "email", "terms", "creditLimit", "accountOwner"], true)] },
   "delete-customer": deleting("customers", "delete-customer", "Their past orders stay."),
   "add-storefront": { ...adding("storefronts", "add-storefront", "medium", "you can connect", [input(CATALOGUE_FIELDS.storefronts, "into", { from: "the connected ones", other: false }), input(CATALOGUE_FIELDS.storefronts, "payout")]), also: (params) => (params.into === undefined ? [] : ["route-sales"]), skip: (values) => (values.direct ? "not a storefront" : values.listed ? "already there" : null) },
   "edit-storefront": { ...editing("storefronts", "edit-storefront", "medium"), also: (params) => (params.into === undefined ? [] : ["route-sales"]) },
@@ -259,7 +278,7 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
     effect: () => "It goes on your calendar. Nothing is sent, ordered or discounted.",
     params: { ...CATALOGUE_FIELDS.plans, kind: { ...CATALOGUE_FIELDS.plans.kind, optional: false }, about: { ...CATALOGUE_FIELDS.plans.about, optional: false }, date: { ...CATALOGUE_FIELDS.plans.date, optional: false } },
     skip: (values) => (values.listed ? "already there" : null),
-    apply: (_values, params) => ({ listed: true, ...planFields(params ?? {}) }),
+    apply: (values, params) => ({ listed: true, ...planFields({ ...params, called: values.called }) }),
   }),
   "edit-plan": row("plans", {
     id: "edit-plan",
@@ -278,9 +297,13 @@ export const RECORD_ACTIONS: Record<RecordActionId, RecordAction> = {
   "delete-plan": { ...deleting("plans", "delete-plan", "The customer or product it is about is untouched."), description: "Takes plans off the calendar. The customers and products they are about are untouched.", impact: "low" },
 };
 
-/** What an action takes as things stand, for the form and Rift AI alike: a storefront to sell on is one the business has, and an account sales go into is one that is connected. */
-export function paramsNow(action: RecordActionId, listed: (id: string) => boolean): ParamSpec {
-  const own = (RECORD_ACTIONS[action].params ?? {}) as ParamSpec;
+const customerParams = (action: RecordActionId, { name, contact, email, phone, ...rest }: ParamSpec, ids: readonly string[]): ParamSpec =>
+  action === "add-customer" ? { name: { ...name, optional: false }, contact, email, phone, ...rest } : { ...(ids.length === 1 ? { ...(isOwnCustomer(ids[0]) ? { name } : {}), contact, email, phone } : {}), ...rest };
+
+/** What an action takes as things stand, for the form and Rift AI alike: a storefront to sell on is one the business has, and an account sales go into is one that is connected. Given the records it is for, a new customer must have a name, only one a person added can be given another, and who to reach is set for one at a time. */
+export function paramsNow(action: RecordActionId, listed: (id: string) => boolean, ids?: readonly string[]): ParamSpec {
+  const all = (RECORD_ACTIONS[action].params ?? {}) as ParamSpec;
+  const own = !ids || RECORD_ACTIONS[action].entity !== "customers" ? all : customerParams(action, all, ids);
   const { into, storefront: place } = own;
   return {
     ...own,
@@ -309,14 +332,14 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-
 /** "Work boots", or "3 products". */
 export const recordsNamed = (kind: CatalogueKind, before: readonly Values[]) => (before.length === 1 ? String(before[0].name) : count(before.length, KIND_WORDS[kind].one, KIND_WORDS[kind].many));
 
-/** The records a change is to, as they read once it is made: a report just saved or a plan just added has no name before that. */
+/** The records a change is to, as they read once it is made: a report just saved, a plan or a customer just added has no name before that. */
 export const changeNamed = (id: RecordActionId, before: readonly Values[], params?: ParamValues) =>
-  recordsNamed(RECORD_ACTIONS[id].entity, isMade(RECORD_ACTIONS[id].entity) && id === addActionOf(RECORD_ACTIONS[id].entity) ? before.map((values) => ({ ...values, ...RECORD_ACTIONS[id].apply(values, params) })) : before);
+  recordsNamed(RECORD_ACTIONS[id].entity, id === addActionOf(RECORD_ACTIONS[id].entity) ? before.map((values) => ({ ...values, ...RECORD_ACTIONS[id].apply(values, params) })) : before);
 
 /* What a field held across some records: its value, or its range when they differ. */
 function span(kind: CatalogueKind, name: string, records: readonly Values[]) {
   const values = [...new Set(records.map((values) => values[name]))];
-  if (values.length === 1) return fieldText(kind, name, values[0]);
+  if (values.length === 1) return fieldText(kind, name, values[0], records[0].called);
   if (values.every((value) => typeof value === "number")) return `${fieldText(kind, name, Math.min(...(values as number[])))} to ${fieldText(kind, name, Math.max(...(values as number[])))}`;
   return `${values.length} different`;
 }
@@ -327,7 +350,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** Each field that differs between two readings of some records, old to new: a line for each record when a change to one field touches a few, a line for each field otherwise. */
 export function fieldFacts(kind: CatalogueKind, before: readonly Values[], after: readonly Values[]): [string, string][] {
   const changed = [...(kind === "reports" ? ["name"] : []), ...Object.keys(CATALOGUE_FIELDS[kind]), "storefronts"].filter((name) => before.some((values, index) => !same(values[name], after[index][name])));
-  if (changed.length === 1 && before.length > 1 && before.length <= SPELLED_OUT) return before.map((values, index) => [String(values.name), `${fieldText(kind, changed[0], values[changed[0]])} → ${fieldText(kind, changed[0], after[index][changed[0]])}`]);
+  if (changed.length === 1 && before.length > 1 && before.length <= SPELLED_OUT) return before.map((values, index) => [String(values.name), `${fieldText(kind, changed[0], values[changed[0]], values.called)} → ${fieldText(kind, changed[0], after[index][changed[0]], values.called)}`]);
   return changed.map((name) => [labelOf(kind, name), `${span(kind, name, before)} → ${span(kind, name, after)}`]);
 }
 
@@ -337,14 +360,14 @@ const askedFirst = (kind: CatalogueKind, facts: [string, string][], params: Para
   return [...facts.filter(([label]) => asked.has(label)), ...facts.filter(([label]) => !asked.has(label))];
 };
 
-/** Every field of a record as it is, for one about to be added or deleted. */
-const allFields = (kind: CatalogueKind, values: Values): [string, string][] => kind === "reports" ? reportFacts(reportSettings(values)) : [...Object.keys(CATALOGUE_FIELDS[kind]), ...(kind === "products" ? ["storefronts"] : [])].map((name) => [labelOf(kind, name), fieldText(kind, name, values[name])]);
+/** Every field of a record as it is, for one about to be added or deleted: its name is the title already, and what nobody gave is left out. */
+const allFields = (kind: CatalogueKind, values: Values): [string, string][] => kind === "reports" ? reportFacts(reportSettings(values)) : [...Object.keys(CATALOGUE_FIELDS[kind]), ...(kind === "products" ? ["storefronts"] : [])].filter((name) => name !== "name").map((name): [string, string] => [labelOf(kind, name), fieldText(kind, name, values[name], values.called)]).filter(([, text]) => text !== NOT_GIVEN);
 
 /** How many of a change's facts the person asked for: every field it edits or a report is saved with, or those an add was given. A card that shortens its facts never drops one of these. */
 export function factsAsked(id: RecordActionId, before: readonly Values[], params: ParamValues = {}): number {
   const kind = RECORD_ACTIONS[id].entity;
   if (before.length !== 1 || RECORD_ACTIONS[id].destructive) return 0;
-  return kind === "reports" ? Infinity : Object.keys(CATALOGUE_FIELDS[kind]).filter((name) => params[name] !== undefined).length;
+  return kind === "reports" ? Infinity : Object.keys(CATALOGUE_FIELDS[kind]).filter((name) => params[name] !== undefined && !(name === "name" && id === "add-customer")).length;
 }
 
 /** What a change to records did, or will do, in facts. */
@@ -355,7 +378,7 @@ export function recordFacts(id: RecordActionId, before: readonly Values[], after
     return before.length > SPELLED_OUT ? [[`${KIND_WORDS[kind].many[0].toUpperCase()}${KIND_WORDS[kind].many.slice(1)}`, before.length.toLocaleString("en-US")], ...facts] : before.length > 1 && facts[0]?.[0] !== before[0].name ? [...facts, ["Changed", before.map((values) => values.name).join(", ")]] : facts;
   }
   /* A customer is there because they bought something; one added ahead of that says so. One deleted and added back has its orders still. */
-  const ahead = id === "add-customer" && UNLISTED.customers.some(({ label }) => label === before[0].name);
+  const ahead = id === "add-customer" && isOwnCustomer(before[0].id);
   return before.length === 1 ? [...askedFirst(kind, allFields(kind, after[0]), params), ...(ahead ? ([["Orders", "None yet"]] as [string, string][]) : [])] : [["Names", before.map((values) => values.name).slice(0, SPELLED_OUT).join(", ") + (before.length > SPELLED_OUT ? ` and ${before.length - SPELLED_OUT} more` : "")]];
 }
 
@@ -365,7 +388,7 @@ export function recordSummary(id: RecordActionId, before: readonly Values[], aft
   const kind = action.entity;
   const { many } = KIND_WORDS[kind];
   const which = changeNamed(id, before, params);
-  const value = (name: string) => fieldText(kind, name, after[0]?.[name]);
+  const value = (name: string) => fieldText(kind, name, after[0]?.[name], after[0]?.called);
   if (id === "delete-product" || id === "delete-customer" || id === "delete-storefront" || id === "delete-report") return `Deleted ${which}${before.length === 1 ? ` from ${many}` : ""}`;
   if (id === "delete-plan") return `Took ${which} off the calendar`;
   if (id === "add-plan") return `Added ${which} to the calendar`;

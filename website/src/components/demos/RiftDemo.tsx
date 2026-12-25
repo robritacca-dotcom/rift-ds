@@ -50,6 +50,7 @@ import { Heading } from "rift-ds/components/Heading/Heading";
 import { allDemoPages, indexTitle } from "@/data/demos";
 import { useImportedThemePaint } from "@/lib/theme/imported-theme";
 import { OrdersFigures } from "./PageFigures";
+import type { ReaderFocus } from "rift-ds/chat";
 import { riftFocus } from "./riftFocus";
 import { useRoomForOuterControl } from "./useRoomForOuterControl";
 import { PAGE_SUMMARIES } from "./sections";
@@ -70,7 +71,7 @@ import { DemoAppProvider, useHeldRecords, usePermissionsTrail } from "./permissi
 import { railSections } from "./rail";
 import { EVERY_STOREFRONT, STOREFRONTS_LABEL, STOREFRONT_CONTROL, filtersForStorefront, storefrontNamed } from "@/lib/demos/storefronts";
 import { STOREFRONTS } from "@/data/order-ledger";
-import { DIRECT_SALES_ID, NAME_COLUMN, kindOfId, listedRecords, seededRecord, slugOf } from "@/lib/demos/rift-catalogue";
+import { DIRECT_SALES_ID, NAME_COLUMN, kindOfId, listedRecords, nameNow, slugOf, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { StorefrontMark } from "./StorefrontMark";
 import { SECTION_DATES, STATS_PERIODS, salesDates, type DashboardSection } from "@/lib/demos/rollups";
 import { useStatsDates } from "./StatsDates";
@@ -104,13 +105,14 @@ const tablePageOf = (table: string) => allDemoPages(DEMO).find((page) => page.sh
 const sectionOf = (id: string) => DEMO.pages.find((page) => page.id === id || page.children?.some((child) => child.id === id));
 
 /** A record's crumb: its name, linking to its own page. */
-const crumb = {
-  label: (step: RiftRecord) => riftRecordName(step.page, step.id) ?? step.id,
+const crumbIn = (edits: FlatEdits) => ({
+  label: (step: RiftRecord) => riftRecordName(step.page, step.id, edits) ?? step.id,
   href: (step: RiftRecord) => riftRecordPath(step.page, step.id),
-};
+});
 
 /** The page a path shows (the Dashboard for any other; a record's own page belongs to its list), its section, and the trail to it: one reading for the bar and the page's header. */
-function placeOf(pathname: string) {
+function placeOf(pathname: string, edits: FlatEdits = {}) {
+  const crumb = crumbIn(edits);
   const report = reportAt(pathname);
   if (report) {
     /* A report that comes with the demo is a page of its own; one saved or being built is Reports, under its own name (useRiftPlace). */
@@ -140,14 +142,15 @@ function placeOf(pathname: string) {
 export function useRiftPlace() {
   const pathname = usePathname();
   const { way, reportViews } = useDemo();
+  const { edits } = useOrderEdits();
   const { name: reportName } = useReport(placeOf(pathname).report ?? DRAFT, reportViews);
   return useMemo(() => {
-    const place = placeOf(pathname);
+    const place = placeOf(pathname, edits);
     if (!way) return place.report ? { ...place, trail: [place.trail[0], { label: reportName }] } : place;
     const root = pageOf(way.root);
     const section = sectionOf(way.root);
-    return { ...place, active: way.root, section, inSection: Boolean(section?.children?.length), trail: [{ label: root.title, href: root.path, icon: root.icon }, ...trailCrumbs(way.steps, crumb)] };
-  }, [pathname, way, reportName]);
+    return { ...place, active: way.root, section, inSection: Boolean(section?.children?.length), trail: [{ label: root.title, href: root.path, icon: root.icon }, ...trailCrumbs(way.steps, crumbIn(edits))] };
+  }, [pathname, way, reportName, edits]);
 }
 
 /**
@@ -286,6 +289,13 @@ export function useDemo() {
 /** The page an address belongs to, by its id: a record's is its list. */
 const pageAt = (path: string) => placeOf(path).active;
 
+/* Hands the providers above the edits a way to read them. */
+function HoldEdits({ hold }: { hold: (read: () => FlatEdits) => void }) {
+  const { getEdits } = useOrderEdits();
+  React.useEffect(() => hold(() => getEdits() as FlatEdits), [hold, getEdits]);
+  return null;
+}
+
 /** Everything the demo's pages share: the store, the edits, the chat and its launcher, and what reaches the page from an agent. */
 export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   useImportedThemePaint();
@@ -328,6 +338,12 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     },
     [pathname, router, setPendingRun, openRecord],
   );
+  /* The edits live below this, in OrderEditsProvider, which hands up the way to read them: a customer a person added is known by its name only there. */
+  const heldEdits = useRef<() => FlatEdits>(() => ({}));
+  const holdEdits = useCallback((read: () => FlatEdits) => {
+    heldEdits.current = read;
+  }, []);
+  const follow = useCallback((focus: ReaderFocus) => riftFocus(focus, heldEdits.current()), []);
   const showChange = useCallback(
     (ids: string[]) => {
       const kind = kindOfId(ids[0] ?? "");
@@ -340,7 +356,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
         requestAnimationFrame(() => requestAnimationFrame(() => flashRows(value, { scroll: true })));
       };
       if (!kind) return openPage(pageOf("orders").path, only("orderId", ids));
-      const names = ids.map((id) => String(seededRecord(id)?.name));
+      const names = ids.map((id) => nameNow(id, heldEdits.current()));
       /* Direct sales have no page of their own: where they go is set on Payouts. */
       if (ids.includes(DIRECT_SALES_ID)) return openPage(pageOf("payouts").path);
       /* One record opens beside the page, as a link to it does; several are their own table's. */
@@ -365,7 +381,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <AppControlsProvider>
       <DemoAppProvider demo={DEMO.id} handle={demo}>
       <OrderEditsProvider store={demo.store ?? undefined}>
-        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={riftFocus} renderers={RIFT_CARDS}>
+        <HoldEdits hold={holdEdits} />
+        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} assistant="Rift AI" pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
           <RiftActivityHost>
             <AgentEffects />
             {children}
@@ -857,7 +874,8 @@ const orderHref = (row: { id: string }) => riftRecordPath("orders", row.id);
 
 /** A row of a table besides Orders is named by its record, so its address is that record's; a card's is its account's. */
 export const ROLLUP_HREFS: Record<DrawnTableId, (row: { id: string; values?: Record<string, unknown> }) => string> = {
-  customers: (row) => riftRecordPath("customers", riftRecordId("customers", row.id)),
+  /* One a person added carries its id, which is not its name. */
+  customers: (row) => riftRecordPath("customers", row.values?.id ? String(row.values.id) : riftRecordId("customers", row.id)),
   products: (row) => riftRecordPath("products", riftRecordId("products", row.id)),
   storefronts: (row) => riftRecordPath("storefronts", riftRecordId("storefronts", row.id)),
   accounts: (row) => riftRecordPath("accounts", riftRecordId("accounts", row.id)),

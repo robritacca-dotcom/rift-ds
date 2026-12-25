@@ -27,7 +27,7 @@ import type { ChatQuestion, ChatQuestionAnswer, ChatQuestionSet, ChatReply, Chat
 export const MAX_QUESTIONS = 4;
 /** Options in one question, before "Something else". */
 export const MAX_QUESTION_OPTIONS = 5;
-/** Answers to one question at the least, "Something else" counted: one is not a choice. */
+/** Answers to one question at the least, "Something else" counted: one is not a choice. A question with no options at all is no choice either but a field to write in, and needs `other`. */
 export const MIN_QUESTION_OPTIONS = 2;
 /** A question's own heading: a few words, one line in a docked panel. */
 export const QUESTION_PROMPT_MAX_CHARS = 60;
@@ -74,7 +74,8 @@ function sanitizeQuestion(input: unknown, index: number): ChatQuestion | null {
         : { value, label }
     );
   }
-  if (options.length === 0 || options.length + (raw.other === true ? 1 : 0) < MIN_QUESTION_OPTIONS || options.length > MAX_QUESTION_OPTIONS) return null;
+  /* No options is a field to write in, which takes one answer and needs `other`. */
+  if (options.length ? options.length + (raw.other === true ? 1 : 0) < MIN_QUESTION_OPTIONS || options.length > MAX_QUESTION_OPTIONS : raw.other !== true || mode === 'multi') return null;
 
   const question: ChatQuestion = {
     id: str(raw.id) || `q${index + 1}`,
@@ -182,9 +183,9 @@ export const ASK_USER_INPUT_SCHEMA = {
           },
           options: {
             type: 'array',
-            minItems: 1,
+            minItems: 0,
             maxItems: MAX_QUESTION_OPTIONS,
-            description: 'The answers on offer: two or more, or one when other is true.',
+            description: 'The answers on offer: two or more, or one when other is true. None, with other true, only for one they must type, such as a name.',
             items: {
               type: 'object',
               properties: {

@@ -16,7 +16,7 @@ import { defineAppAction, type ActionQuestion, type AppActionRow } from "@/lib/d
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { replayRecords, takenBack } from "@/lib/demos/engine/records";
-import { cleanEdit, isMade, kindOfId, slugOf, type RiftEntity } from "@/lib/demos/rift-catalogue";
+import { calledIn, cleanEdit, isMade, isOwnCustomer, kindOfId, slugOf, type FlatEdits, type RiftEntity } from "@/lib/demos/rift-catalogue";
 import { RECORD_ACTIONS, KIND_WORDS, changeNamed, factsAsked, fieldFacts, isRecordAction, possessive, recordFacts, recordSummary, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 
 /** The fields an order action may write, and only these. The index is a product's, a customer's or a storefront's own fields (lib/demos/rift-catalogue.ts), which the Rift demo keeps in the same map, by an id no order has. */
@@ -158,11 +158,21 @@ export const planOrderSequence = (steps: OrderSequenceStep[], orders: { id: stri
 
 /** What each step of a sequence does to its own records, as the steps before it leave them. */
 export function sequenceReadouts(plans: readonly ActionPlan[], valuesOf: (id: string) => Values | undefined, tense: "will" | "did" = "did"): ActionReadout[] {
+  const before = sequenceBefore(plans, valuesOf);
+  return plans.map((plan, at) => readoutFor(plan, before[at], tense));
+}
+
+/** The records each step of a sequence is on, as the steps before it leave them: a customer one step adds is named in the next step's plan about them. */
+export function sequenceBefore(plans: readonly ActionPlan[], valuesOf: (id: string) => Values | undefined): Values[][] {
   let edits: OrderEdits = {};
   return plans.map((plan) => {
-    const readout = readoutFor(plan, plan.ids.map((id) => withEdit(valuesOf(id) ?? {}, edits[id])), tense);
+    const added = isRecordAction(plan.action) && RECORD_ACTIONS[plan.action].entity === "plans" ? calledIn(edits as FlatEdits) : undefined;
+    const before = plan.ids.map((id) => {
+      const values = withEdit(valuesOf(id) ?? {}, edits[id]);
+      return added ? { ...values, called: { ...(values.called as object | undefined), ...added } } : values;
+    });
     edits = applyChange(plan, valuesOf, edits).edits;
-    return readout;
+    return before;
   });
 }
 
@@ -184,13 +194,14 @@ export function stepText(plan: ActionPlan, readout: ActionReadout, before: reado
  * the dialog an agent's request opens.
  */
 export function sequenceSteps(plans: readonly ActionPlan[], valuesOf: (id: string) => Values | undefined, tense: "will" | "did"): ActionStepReadout[] {
-  const readouts = sequenceReadouts(plans, valuesOf, tense);
+  const befores = sequenceBefore(plans, valuesOf);
   return plans.map((plan, at) => {
     if (!plan.ids.length) return { title: `${RIFT_ACTIONS[plan.action].label}: nothing to change`, facts: [["Left alone", skippedText(plan.skipped) || "Everything"]] };
-    const { title, facts } = readouts[at];
-    const words = RIFT_ACTIONS[plan.action].confirm(whichRecords(plan, plan.ids.map((id) => valuesOf(id) ?? {}))).replace(/^Yes, /, "");
+    const before = befores[at];
+    const { title, facts } = readoutFor(plan, before, tense);
+    const words = RIFT_ACTIONS[plan.action].confirm(whichRecords(plan, before)).replace(/^Yes, /, "");
     const isLeft = ([label]: [string, string]) => label === "Left alone";
-    return { title: tense === "did" ? (isOrderAction(plan.action) && plan.ids.length === 1 ? `${plan.ids[0]} ${RIFT_ACTIONS[plan.action].done}` : title) : `${words[0].toUpperCase()}${words.slice(1)}`, facts: [...facts.filter((fact) => !isLeft(fact)).slice(0, isRecordAction(plan.action) ? Math.max(STEP_FACTS, factsAsked(plan.action, plan.ids.map((id) => valuesOf(id) ?? {}), plan.params)) : STEP_FACTS), ...facts.filter(isLeft)] };
+    return { title: tense === "did" ? (isOrderAction(plan.action) && plan.ids.length === 1 ? `${plan.ids[0]} ${RIFT_ACTIONS[plan.action].done}` : title) : `${words[0].toUpperCase()}${words.slice(1)}`, facts: [...facts.filter((fact) => !isLeft(fact)).slice(0, isRecordAction(plan.action) ? Math.max(STEP_FACTS, factsAsked(plan.action, before, plan.params)) : STEP_FACTS), ...facts.filter(isLeft)] };
   });
 }
 
@@ -295,7 +306,7 @@ export function sanitiseEdits(value: unknown, isOrder: (id: string) => boolean):
     if (typeof edit !== "object" || edit === null) continue;
     const record = isOrder(id) ? undefined : kindOfId(id);
     if (record) {
-      const kept = cleanEdit(record, edit as Values);
+      const kept = cleanEdit(record, edit as Values, id);
       if (Object.keys(kept).length) clean[id] = kept;
       continue;
     }
@@ -408,7 +419,7 @@ export function readoutFor(plan: ActionPlan, before: Values[], tense: "will" | "
   };
 }
 
-/* A saved report or a plan carries its id, since its name is written from the rest; anything else's id is its name. */
+/* A saved report, a plan or a customer a person added carries its id, since its name is its own; anything else's id is its name. */
 const kindOfRecord = (values: Values) => kindOfId(String(values.id ?? slugOf(String(values.name)))) ?? "products";
 
 /** The record of an undo: the same orders, from what the change left them as (`before`) back to what they are now (`after`). */
@@ -424,7 +435,7 @@ export function undoReadoutFor(before: Values[], after: Values[]): ActionReadout
     const listing = was.some((values, index) => Boolean(values.listed) !== Boolean(now[index].listed));
     const title = listing ? `${recordsNamed(kind, was)} ${now[0].listed ? "restored" : "taken out again"}` : `${recordsNamed(kind, was)} put back`;
     const rest = others.length ? undoReadoutFor(others.map((index) => before[index]), others.map((index) => after[index])) : null;
-    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && isMade(kind) ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
+    return { title: rest ? `${title}, ${rest.title}` : title, summary: rest ? `${title}, ${rest.title}` : title, facts: [...(listing && (isMade(kind) || was.some(({ id }) => isOwnCustomer(id))) ? [] : fieldFacts(kind, was, now)), ...(rest?.facts ?? [])] };
   }
   const count = before.length;
   const reversed = before.reduce((total, values, index) => total + (Number(values.refund) || 0) - (Number(after[index].refund) || 0), 0);

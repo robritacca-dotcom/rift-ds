@@ -33,10 +33,10 @@ export function TurnQuestion({
   const ref = useRef<HTMLDivElement>(null);
 
   /* A set holds the composer, so focus goes where the input now is: the
-     first option. Only on arrival, never on a later render. */
+     first option, or the field of one that is typed. Only on arrival, never on a later render. */
   useEffect(() => {
     if (!blocking) return;
-    ref.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    ref.current?.querySelector<HTMLElement>(':is(button:not(:disabled), input)')?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

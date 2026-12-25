@@ -336,7 +336,7 @@ const YEAR_TITLE = "Last 12 months";
 function customerRecord(host: Host, id: string): RecordParts | null {
   const edits = editsOf(host.rows);
   const who = catalogueRecord(id, edits);
-  const name = riftRecordName("customers", id);
+  const name = riftRecordName("customers", id, edits);
   if (!who || !name) return null;
   const orders = someOf(ordersOf(host.rows, "customers", id), (row) => inRollupYear(row.values));
   const totals = customerRows(orders).find((row) => row.id === name)?.values;
@@ -353,9 +353,9 @@ function customerRecord(host: Host, id: string): RecordParts | null {
         aside: true,
         boxed: true,
         body: recordFacts(host.density, [
-          { term: "Contact", details: String(who.contact) },
-          { term: "Email", details: String(who.email) },
-          { term: "Phone", details: String(who.phone) },
+          { term: "Contact", details: field("contact") },
+          { term: "Email", details: field("email") },
+          { term: "Phone", details: field("phone") },
           { term: "Segment", details: field("segment") },
           { term: "Region", details: field("region") },
           { term: "Account owner", details: field("accountOwner") },
@@ -773,7 +773,7 @@ export function RiftRecordPage({ page, id }: { page: RiftRecordPage; id: string 
 export function RiftRecordPanel() {
   const { beside, setBeside, besideTrail, carryWay, openRecord } = useDemo();
   /* Read again when an order changes, so the footer goes with the last action it could offer. */
-  const { valuesOf } = useOrderEdits();
+  const { valuesOf, edits } = useOrderEdits();
   const density = useTemplateDensity();
   /* A link pressed inside the panel adds to its trail, where one on the page starts it afresh. */
   const pathname = usePathname();
@@ -781,9 +781,9 @@ export function RiftRecordPanel() {
   /* The trail opens on the page behind the panel, as the app bar's does, so its first level is always there: pressing it closes the panel. On a record's own page that page is the first level. */
   const place = useRiftPlace();
   const trail = useMemo(() => {
-    const steps = trailCrumbs(besideTrail, { label: (step) => riftRecordName(step.page, step.id) ?? step.id, href: (step) => riftRecordPath(step.page, step.id) });
+    const steps = trailCrumbs(besideTrail, { label: (step) => riftRecordName(step.page, step.id, edits) ?? step.id, href: (step) => riftRecordPath(step.page, step.id) });
     return [{ label: place.trail.at(-1)!.label, href: pathname, icon: place.page.icon }, ...steps];
-  }, [besideTrail, place, pathname]);
+  }, [besideTrail, place, pathname, edits]);
   const [shown, setShown] = React.useState(beside);
   const [tab, setTab] = React.useState<string | null>(null);
   if (beside && beside !== shown) setShown(beside);
@@ -792,17 +792,17 @@ export function RiftRecordPanel() {
   const key = record ? `${record.page}/${record.id}` : "none";
   /* The open record, in the panel or on its own page, is what the reader points at until they point at something else: the note over the composer names it. */
   const looking = beside ?? riftRecordAt(pathname);
-  useReaderRecord(looking ? { id: looking.id, label: riftRecordName(looking.page, looking.id) ?? looking.id, kind: RIFT_RECORD_KINDS[looking.page].noun } : null);
+  useReaderRecord(looking ? { id: looking.id, label: riftRecordName(looking.page, looking.id, edits) ?? looking.id, kind: RIFT_RECORD_KINDS[looking.page].noun } : null);
   /* Registered, so Rift AI and an agent open any record the reader can, as a link does. */
   useAppControl({
     id: "record.panel",
     label: "Record panel",
     does: "Opens one record beside the page the reader is on, with its details: an order by its id (ORD-1000042), with its actions, or a customer, a product, a storefront or a bank account by its exact name (Task chair, eBay, Brex Card), with its details, totals and latest orders or payments. Use it when asked to open or show one. none closes it.",
     values: { kind: "text", maxLength: 60 },
-    value: beside ? (riftRecordName(beside.page, beside.id) ?? beside.id) : "none",
+    value: beside ? (riftRecordName(beside.page, beside.id, edits) ?? beside.id) : "none",
     set: (next) => {
       if (next.trim().toLowerCase() === "none") return setBeside(null);
-      const found = findRiftRecord(next);
+      const found = findRiftRecord(next, edits);
       if (!found) return `there is no order, customer, product, storefront or account called ${next}.`;
       setBeside(found);
     },

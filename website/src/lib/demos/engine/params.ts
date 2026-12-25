@@ -3,9 +3,9 @@
  * the validator and the schema live.
  *
  * The demos keep a rule of their own: their store logs an action's params, so a
- * demo action never declares the `text` kind, but for a saved report's name
- * (REPORT_NAME, ../report-settings.ts), which the owner allowed and /privacy
- * discloses. A message is a template picked by id and a line item a service from
+ * demo action never declares the `text` kind, but for the few the owner allowed
+ * and /privacy discloses: a saved report's name, and a customer's name, contact,
+ * email and phone (../typed-text.ts). A message is a template picked by id and a line item a service from
  * a list, never words a visitor typed (ai-layer.md's security boundary;
  * params.test.ts holds it).
  */

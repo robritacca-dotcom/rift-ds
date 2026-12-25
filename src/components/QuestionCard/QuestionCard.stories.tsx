@@ -117,6 +117,48 @@ export const SomethingElse: Story = {
   },
 };
 
+/** No options: an answer only the person can write is a field, open from the start and named by the question. */
+export const Written: Story = {
+  args: {
+    questions: [
+      { id: 'name', prompt: 'Customer name?', options: [], other: true },
+      { id: 'terms', prompt: 'Payment terms?', options: [{ value: '15', label: 'Net 15' }, { value: '30', label: 'Net 30' }] },
+    ],
+  },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent, args }) => {
+    const field = await canvas.findByRole('textbox', { name: 'Customer name?' });
+    await expect(canvas.queryByText('Choose one')).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await userEvent.type(field, 'Bluebird Bakery{Enter}');
+    await userEvent.click(await canvas.findByRole('button', { name: 'Net 30' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
+    /* Back on the question, the field holds what was written and has focus. */
+    await expect(canvas.getByRole('textbox', { name: 'Customer name?' })).toHaveValue('Bluebird Bakery');
+    await expect(canvas.getByRole('textbox', { name: 'Customer name?' })).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Send' }));
+    await expect(args.onValuesChange).toHaveBeenCalledWith([
+      { questionId: 'name', values: [], other: 'Bluebird Bakery' },
+      { questionId: 'terms', values: ['30'] },
+    ]);
+  },
+};
+
+/** One written question on its own: its words are over the field, and the record keeps both. */
+export const WrittenAlone: Story = {
+  args: { questions: [{ id: 'name', prompt: 'Customer name?', options: [], other: true }] },
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByText('Customer name?')).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Customer name?' }), 'Bluebird Bakery');
+    await userEvent.click(canvas.getByRole('button', { name: 'Send' }));
+    await expect(await canvas.findByText('Bluebird Bakery')).toBeVisible();
+    await expect(canvas.getByText('Customer name?')).toBeVisible();
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+  },
+};
+
 /** Several answers: each option toggles, and Send waits for the first pick. */
 export const MultiSelect: Story = {
   args: { questions: [SURFACES] },

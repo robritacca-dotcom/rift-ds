@@ -7,10 +7,10 @@
 
 import type { AppLogEntry } from "rift-ds/app/server";
 import { demoById } from "@/data/demos";
-import { RIFT_ACTIONS, countOf, entityOf, orderFacts, readoutFor, replayChanges, undoReadoutFor, withEdit, type ActionReadout, type ChangeEvent, type RiftActionId } from "@/lib/order-actions";
+import { RIFT_ACTIONS, countOf, entityOf, orderFacts, readoutFor, replayChanges, undoReadoutFor, type ActionReadout, type ChangeEvent, type RiftActionId } from "@/lib/order-actions";
 import { activityOf } from "./engine/activity";
 import type { RecordEvent } from "./engine/records";
-import { seededValues, type RiftEntity } from "./rift-catalogue";
+import { recordNow, seededValues, type FlatEdits, type RiftEntity } from "./rift-catalogue";
 
 const ASSISTANT = "Rift AI";
 
@@ -40,7 +40,7 @@ export function riftLog(events: readonly ChangeEvent[]): RiftLogEntry[] {
         const ids = [...new Set(made.flatMap((event) => event.ids))];
         const at = (count: number, of = ids) => {
           const { edits } = replayChanges(events.slice(0, count), seededValues);
-          return of.map((id) => withEdit(seededValues(id) ?? {}, edits[id]));
+          return of.map((id) => recordNow(id, edits as FlatEdits) ?? {});
         };
         /* Each step read over the records as the ones before it left them, so a line says what each did. */
         const did = made.map((event) => readoutFor({ action: event.action, ids: event.ids, skipped: {}, ...(event.params ? { params: event.params } : {}) }, at(events.indexOf(event), event.ids)));

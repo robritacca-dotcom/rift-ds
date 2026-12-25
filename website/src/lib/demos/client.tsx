@@ -24,8 +24,8 @@
  */
 
 import React from "react";
-import { seededValues } from "@/lib/demos/rift-catalogue";
-import { replayChanges, withEdit, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
+import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { replayChanges, type ChangeEvent, type ChangeLogEntry, type OrderEdits } from "@/lib/order-actions";
 import type { OrderEditsStore } from "@/components/templates/MerchantSales/orderEdits";
 import type { StudioRecordsStore } from "@/components/demos/studio/records";
 import type { RecordEvent } from "@/lib/demos/engine/records";
@@ -373,7 +373,4 @@ async function fetchSnapshot(code: string, since: number): Promise<Snapshot> {
 }
 
 /** An order's values over some edits, for a readout of a change made elsewhere. */
-export const valuesOver = (edits: OrderEdits) => (id: string) => {
-  const values = seededValues(id);
-  return values && withEdit(values, edits[id]);
-};
+export const valuesOver = (edits: OrderEdits) => (id: string) => recordNow(id, edits as FlatEdits);

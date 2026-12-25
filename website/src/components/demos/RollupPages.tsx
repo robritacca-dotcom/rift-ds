@@ -34,6 +34,7 @@ import { DEMO_TABLES, tablePart, type DrawnTableId } from "@/lib/demos/tables";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { nextView } from "@/lib/demos/engine/table-change";
 import { DIRECT_SALES_ID, NAME_COLUMN, editsOf, receivingAccount, salesSources, slugOf } from "@/lib/demos/rift-catalogue";
+import { riftRecordId } from "@/lib/demos/rift-records";
 import { RECORD_ACTIONS, addActionOf } from "@/lib/demos/rift-record-actions";
 import { ROLLUP_YEAR, accountFigures, axisDollars, salesInto, salesIntoFigures, storefrontFigures } from "@/lib/demos/rollups";
 import { Marked, withMarks } from "./BusinessMark";
@@ -112,6 +113,8 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
   }, [id, spec]);
   const { start, dialog } = useRecordActions();
   const add = RECORD_ACTIONS[addActionOf(id)];
+  /* A row is named by its record; its id is looked up, since a customer the person added is not its name. */
+  const idOf = (name: string) => (id === "reports" ? slugOf(name) : riftRecordId(id, name, editsOf(edited)));
   const changes = changesTo(id);
   const namesIn = ({ ids, allMatching, except }: TableToolbarSelection) => (allMatching ? (tables.current.get(id)?.matchingIds ?? []).filter((name) => !except?.includes(name)) : ids);
   /* The ticked rows' own orders, over the months this table adds up. */
@@ -153,7 +156,7 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
             caption={drawn.caption}
             /* A row opens its record beside the table (RiftRecords.tsx). */
             rowHref={ROLLUP_HREFS[id]}
-            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: () => start(action, [slugOf(row.id)]) }))}
+            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: () => start(action, [idOf(row.id)]) }))}
             defaultSort={spec.sort}
             defaultPageSize={25}
             multiSort
@@ -183,7 +186,7 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
                   bulkActions={[
                     { /* reach: control chat.open */ id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: () => setOpen(true) },
                     ...(HAS_ORDERS.includes(id) ? [{ /* reach: tool set_table */ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
-                    ...changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(slugOf)) })),
+                    ...changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(idOf)) })),
                   ]}
                 />
               </>

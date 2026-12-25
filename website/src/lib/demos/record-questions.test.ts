@@ -18,7 +18,8 @@ describe.each(Object.entries(RIFT_ACTIONS))("what %s asks", (id, { asks: questio
     for (const { options, from, other } of questions) {
       expect(Boolean(options) !== Boolean(from)).toBe(true);
       if (options) expect(options.length).toBeLessThanOrEqual(MAX_QUESTION_OPTIONS);
-      if (options) expect(options.length + Number(other)).toBeGreaterThan(1);
+      /* Something to choose between, or a field alone for what only the person can write. */
+      if (options) expect(options.length === 0 ? other : options.length + Number(other) > 1).toBe(true);
     }
   });
 
@@ -31,6 +32,6 @@ describe.each(Object.entries(RIFT_ACTIONS))("what %s asks", (id, { asks: questio
       const kind = param ? spec[param] : undefined;
       if (kind?.kind === "choice" && options) expect(kind.options.map(({ label }) => label)).toEqual(expect.arrayContaining([...options]));
     }
-    if (isRecordAction(id) && id === addActionOf(entity as CatalogueKind) && !["add-plan", "add-report"].includes(id)) expect(UNLISTED[entity as CatalogueKind].map(({ label }) => label)).toEqual(expect.arrayContaining([...questions[0].options!]));
+    if (isRecordAction(id) && id === addActionOf(entity as CatalogueKind) && !["add-customer", "add-plan", "add-report"].includes(id)) expect(UNLISTED[entity as CatalogueKind].map(({ label }) => label)).toEqual(expect.arrayContaining([...questions[0].options!]));
   });
 });

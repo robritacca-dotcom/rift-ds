@@ -15817,6 +15817,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "6"
           },
           {
+            "name": "maxHeight",
+            "type": "string",
+            "required": false,
+            "description": "The tallest the panel may be, as a CSS length such as `50dvh`: the list\nscrolls under a header, tabs and footer that stay put. For rows too tall\nor too uneven for `maxVisibleItems` alone. Never taller than the screen\nwhatever it says, which is the limit when left out."
+          },
+          {
             "name": "roundMarks",
             "type": "boolean",
             "required": false,

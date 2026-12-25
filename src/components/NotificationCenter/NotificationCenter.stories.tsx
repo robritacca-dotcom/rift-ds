@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { NotificationCenter, NotificationItem } from './NotificationCenter';
 import { Avatar } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
@@ -300,6 +300,29 @@ export const Interactive: Story = {
     await userEvent.click(await canvas.findByRole('menuitem', { name: /Clear all/ }));
     await waitFor(() => expect(rows()).toBe(0));
     await expect(canvas.getByText('You’re all caught up')).toBeVisible();
+  },
+};
+
+/** Held to a height by `maxHeight`: the list scrolls, and the header and footer stay. A press on a row's time opens it, as anywhere on the row does. */
+export const HeldHeight: Story = {
+  args: {
+    maxHeight: '320px',
+    seeAllHref: '#all',
+    onMarkAllRead: fn(),
+    children: [1, 2, 3, 4, 5, 6].map((n) => (
+      <NotificationItem key={n} media="package_2" title={`Order ${n} shipped`} time="2 hr. ago" onSelect={fn()}>
+        It leaves the warehouse today.
+      </NotificationItem>
+    )),
+  },
+  play: async ({ canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect();
+    const list = canvasElement.querySelector('.ds-notification-center__list')!;
+    await expect(box('.ds-notification-center').height).toBeLessThanOrEqual(320);
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    await expect(box('.ds-notification-center__footer').bottom).toBeLessThanOrEqual(box('.ds-notification-center').bottom);
+    const time = box('.ds-notification-item__time');
+    await expect(document.elementFromPoint(time.left + time.width / 2, time.top + time.height / 2)).toHaveClass('ds-notification-item__open');
   },
 };
 

@@ -7,8 +7,8 @@
  * waits for you, each with the buttons it has on the Activity page. Drawn with the
  * library's NotificationCenter and NotificationItem. Under the visit's own changes
  * it lists the latest of the seeded year (lib/demos/rift-history.ts), already seen.
- * Clear empties this list of what is closed and nothing else: the changes stand,
- * a request still waits, and the Activity page keeps its own.
+ * Marking it read takes the dots off and empties nothing: every change stays
+ * listed, and a request is counted until it is answered.
  */
 
 import { useSyncExternalStore } from "react";
@@ -26,29 +26,33 @@ import { ActivityActions, useRiftActivity, whoOf, type RiftActivityItem } from "
 const never = () => () => {};
 const useInBrowser = () => useSyncExternalStore(never, () => true, () => false);
 
-/** How many lines the panel lists. */
-const MAX_SHOWN = 20;
+/** How many lines the panel lists; the Activity page has the rest. */
+const MAX_SHOWN = 6;
+
+const SEE_ALL: Record<ActivityLogTab, string> = { all: "See all", needs: "See what needs you", closed: "See closed" };
 
 const markOf = (item: RiftActivityItem) => (item.source === "assistant" ? <BrandMark /> : item.source === "agent" ? <AgentMark name={item.client ?? "Agent"} /> : isRiftAction(item.action) ? RIFT_ACTIONS[item.action].icon : "edit");
 
-/** What is closed since the list was last cleared, and how many of those arrived since `seenAt`. */
-export function useClosedActivity(seenAt: number, clearedAt: number) {
-  const { closed } = useRiftActivity();
-  const items = closed.filter((item) => Date.parse(item.at) > clearedAt);
-  return { items, unread: items.filter((item) => Date.parse(item.at) > seenAt).length };
+/** How many changes and requests arrived since `seenAt`. */
+export function useUnreadActivity(seenAt: number) {
+  const { waiting, closed } = useRiftActivity();
+  return [...waiting, ...closed].filter((item) => Date.parse(item.at) > seenAt).length;
 }
 
-export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, onShow }: { seenAt: number; clearedAt: number; onSeen: () => void; /** Empties the list of what is closed, and nothing else. */ onClear: () => void; /** The Activity page, which keeps every agent's change. */ seeAllHref: string; /** Takes the reader to the records a change touched. */ onShow: (ids: string[]) => void }) {
-  const { waiting, tab, setTab } = useRiftActivity();
-  const { items: closed, unread } = useClosedActivity(seenAt, clearedAt);
+export function ActivityPanel({ seenAt, onSeen, seeAllHref, onShow }: { seenAt: number; onSeen: () => void; /** The Activity page, which keeps every agent's change. */ seeAllHref: string; /** Takes the reader to the records a change touched. */ onShow: (ids: string[]) => void }) {
+  const { waiting, closed, tab, setTab, openActivity, review } = useRiftActivity();
+  const unread = useUnreadActivity(seenAt);
   const inBrowser = useInBrowser();
-  const earlier: RiftActivityItem[] = clearedAt || !inBrowser ? [] : riftHistory().slice(0, MAX_SHOWN).map(({ entry, ids }) => ({ ...entry, ids }));
-  const items = tab === "needs" ? waiting : [...(tab === "all" ? waiting : []), ...closed, ...earlier].sort((a, b) => b.at.localeCompare(a.at)).slice(0, MAX_SHOWN);
+  const earlier: RiftActivityItem[] = !inBrowser ? [] : riftHistory().slice(0, MAX_SHOWN).map(({ entry, ids }) => ({ ...entry, ids }));
+  const newest = (list: RiftActivityItem[]) => [...list].sort((a, b) => b.at.localeCompare(a.at));
+  /* A request is never pushed out by newer changes. */
+  const asked = tab === "closed" ? [] : waiting.slice(0, MAX_SHOWN);
+  const items = tab === "needs" ? asked : newest([...asked, ...newest([...closed, ...earlier]).slice(0, MAX_SHOWN - asked.length)]);
   const seeded = new Set(earlier.map(({ id }) => id));
   return (
     <NotificationCenter
       title="Activity"
-      unreadCount={unread + waiting.length}
+      unreadCount={unread}
       tabs={[
         { value: "all", label: "All" },
         { value: "needs", label: "Needs you", attention: true, ...(waiting.length ? { count: waiting.length } : {}) },
@@ -56,15 +60,16 @@ export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, 
       ]}
       value={tab}
       onValueChange={(next) => /* reach: control activity.tab */ setTab(next as ActivityLogTab)}
-      /* Offered only once there is a change to mark, so the menu never holds a row with nothing to do. */
-      onMarkAllRead={closed.length > 0 ? onSeen : undefined}
-      markAllLabel="Mark all seen"
-      onClearAll={onClear}
+      onMarkAllRead={onSeen}
+      /* Half the window: these rows are tall, and the list scrolls. */
+      maxHeight="max(50dvh, 400px)"
+      /* The page opens on the tab picked here, so the link says which. */
+      seeAllLabel={SEE_ALL[tab]}
       seeAllHref={seeAllHref}
       emptyStateLabels={
         tab === "needs"
           ? { title: "Nothing needs you", description: "Requests from Rift AI and your agents wait here until you answer." }
-          : { title: "All clear", description: "New changes show here, whether you, Rift AI or an agent made them." }
+          : { title: "Nothing yet", description: "New changes show here, whether you, Rift AI or an agent made them." }
       }
     >
       {items.map((item) => (
@@ -73,7 +78,9 @@ export function ActivityPanel({ seenAt, clearedAt, onSeen, onClear, seeAllHref, 
           media={markOf(item)}
           title={item.title}
           time={formatRelative(item.at, { style: "short" })}
-          unread={item.waiting || (!seeded.has(item.id) && Date.parse(item.at) > seenAt)}
+          unread={!seeded.has(item.id) && Date.parse(item.at) > seenAt}
+          /* A press anywhere on the row opens it, as its first button does. */
+          onSelect={() => /* reach: control activity.open */ (item.waiting ? review(item.id) : void openActivity(item.id))}
           actions={<ActivityActions item={item} onShow={onShow} />}
         >
           {`${whoOf(item)}.`}

@@ -16,10 +16,11 @@
 .ds-notification-center {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   width: 100%;
   /* Tall rows never push it off the screen: under an app bar with its margin
      it still fits, and the list, the one part that shrinks, scrolls. */
-  max-block-size: calc(100dvh - 2 * var(--gap-1000));
+  max-block-size: min(var(--ds-notification-center-max-height, 100dvh), 100dvh - 2 * var(--gap-1000));
   background-color: var(--color-bg-container-primary);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-300);
@@ -325,7 +326,7 @@
   inset: 0;
 }
 
-.ds-notification-item--interactive /* An unread row's copy takes the primary colour with its title, so the
+/* An unread row's copy takes the primary colour with its title, so the
    whole row reads as new and dims as one once it is read. */
 .ds-notification-item--unread .ds-notification-item__text {
   color: var(--color-text-primary);
@@ -346,6 +347,16 @@
   gap: var(--gap-100);
   /* One line of the title tall, so the time and the dot centre on it. */
   min-height: var(--font-paragraph-line-height);
+}
+
+/* The time and the dot are part of the row's press; only the options button
+   takes its own. */
+.ds-notification-item--interactive .ds-notification-item__end {
+  pointer-events: none;
+}
+
+.ds-notification-item--interactive .ds-notification-item__dismiss {
+  pointer-events: auto;
 }
 
 .ds-notification-item__time,

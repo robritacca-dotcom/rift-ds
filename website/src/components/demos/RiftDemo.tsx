@@ -88,7 +88,7 @@ import { DemoSearch } from "./DemoSearch";
 import { HomeAssistant } from "./HomeAssistant";
 import { useRecordMentions } from "./recordMentions";
 import { mentionsFrom } from "@/lib/demos/record-search";
-import { ActivityPanel, useClosedActivity } from "./ActivityPanel";
+import { ActivityPanel, useUnreadActivity } from "./ActivityPanel";
 import { RiftActivityProvider, useRiftActivity } from "./riftActivity";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { flashRows } from "@/components/templates/MerchantSales/chatFocus";
@@ -262,9 +262,6 @@ type DemoValue = RecordPanelState<RiftRecord> & {
   /** When the reader last marked the activity seen: the bell counts what came after, and Rift AI and an agent read that count. */
   seenAt: number;
   setSeenAt: (at: number) => void;
-  /** When the reader last cleared the bell's list: it shows what came after. 0 until they do. */
-  clearedAt: number;
-  setClearedAt: (at: number) => void;
   /** The reports as they are set but not saved, by the id in their address; null puts one back as it opens. */
   reportViews: ReportViews;
   setReportView: (id: string, view: ReportView | null) => void;
@@ -353,13 +350,12 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     [openPage],
   );
   const [seenAt, setSeenAt] = React.useState(0);
-  const [clearedAt, setClearedAt] = React.useState(0);
   const [reportViews, setReportViews] = React.useState<ReportViews>({});
   const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
   const value = useMemo(
-    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt, clearedAt, setClearedAt }),
-    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt, clearedAt],
+    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
+    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
@@ -527,7 +523,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
   const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, clearedAt, setClearedAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
+  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -543,7 +539,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     demo.reset();
     needs.reset();
     setSeenAt(0);
-    setClearedAt(0);
     clearReportViews();
     setCalendar(CALENDAR_START);
     /* A toast still up offers to undo a change that is gone. */
@@ -588,12 +583,11 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   );
   const agentState = useChatAgentState();
   /* The bell counts what waits for the reader, and wears a dot for a change that came after they last marked the activity seen, kept by the providers so Rift AI and an agent read the same. */
-  const activity = useClosedActivity(seenAt, clearedAt);
+  const unread = useUnreadActivity(seenAt);
   const waiting = needs.waiting.length;
   /* The demo's own controls, registered as the library's register theirs (rift-ds/behaviors/AppControls), so Rift AI and an agent read and set them too. */
-  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes the reader has not yet seen in the Activity panel, which put a dot on the bell.", values: { kind: "number", min: 0, max: 100000 }, value: String(activity.unread) });
-  useAppControl({ id: "activity.seen", label: "Activity: mark all seen", does: "Marks every change in the Activity panel seen, which clears the bell's dot.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
-  useAppControl({ id: "activity.clear", label: "Activity: clear all", does: "Empties the Activity panel's list of closed changes. The changes stand, a request still waits, and the Activity page keeps the agents' own.", values: ["clear-all"], value: "", set: () => setClearedAt(Date.now()) });
+  useAppControl({ id: "activity.unseen", label: "Activity: changes not seen", does: "How many changes the reader has not yet seen in the Activity panel, which put a dot on the bell.", values: { kind: "number", min: 0, max: 100000 }, value: String(unread) });
+  useAppControl({ id: "activity.seen", label: "Activity: mark all as read", does: "Marks everything in the Activity panel read, which clears its dots. It all stays listed, and a request is counted until it is answered.", values: ["mark-all-seen"], value: "", set: () => setSeenAt(Date.now()) });
   useAppControl({ id: "activity.needs", label: "Activity: needs you", does: "How many requests from Rift AI and outside agents wait for the reader to allow or not: the red count on the bell, the rail and the Needs you tab. Only the reader answers them.", values: { kind: "number", min: 0, max: 100000 }, value: String(waiting) });
   useAppControl({
     id: "activity.tab",
@@ -739,7 +733,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
                panel or is a link. The bell stays; the appearance menus fold. How it works is in the rail alone. */
             actions={[
               /* The bell is the demo's activity: every change, whoever made it, and what waits for the reader, which is what it counts. */
-              { id: "activity", icon: "notifications", label: "Activity", badge: waiting || (activity.unread > 0 ? true : undefined), panel: <ActivityPanel seenAt={seenAt} clearedAt={clearedAt} onSeen={() => setSeenAt(Date.now())} onClear={() => setClearedAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
+              { id: "activity", icon: "notifications", label: "Activity", badge: waiting || (unread > 0 ? true : undefined), panel: <ActivityPanel seenAt={seenAt} onSeen={() => setSeenAt(Date.now())} seeAllHref={pageOf("activity").path} onShow={showChange} /> },
               /* How the app looks, a menu each, as the site's header has them (owner, 2026-12-24); the Appearance pages show the same choices in full. */
               ...appearanceMenus,
             ]}

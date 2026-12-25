@@ -355,6 +355,13 @@ type NotificationCenterOwnProps = {
    */
   maxVisibleItems?: number;
   /**
+   * The tallest the panel may be, as a CSS length such as `50dvh`: the list
+   * scrolls under a header, tabs and footer that stay put. For rows too tall
+   * or too uneven for `maxVisibleItems` alone. Never taller than the screen
+   * whatever it says, which is the limit when left out.
+   */
+  maxHeight?: string;
+  /**
    * Draws every mark in the rows (an Avatar, an icon tile, a logo) as a true
    * circle whatever the theme's radius, through the shared mark hook,
    * `--ds-mark-radius`, as Table's `roundMarks` does. On by default; pass
@@ -421,10 +428,12 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
       linkComponent,
       locale: localeProp,
       maxVisibleItems = 6,
+      maxHeight,
       roundMarks = true,
       loading = false,
       loadingLabel = 'Loading',
       className = '',
+      style,
       children,
       ...rest
     },
@@ -510,7 +519,12 @@ export const NotificationCenter = React.forwardRef<HTMLElement, NotificationCent
     const classes = [baseClass, roundMarks ? `${baseClass}--round-marks` : '', className].filter(Boolean).join(' ');
 
     return (
-      <section {...rest} ref={ref} className={classes}>
+      <section
+        {...rest}
+        ref={ref}
+        className={classes}
+        style={maxHeight ? ({ '--ds-notification-center-max-height': maxHeight, ...style } as React.CSSProperties) : style}
+      >
         <header className={`${baseClass}__header`}>
           <div className={`${baseClass}__heading`}>
             <span className={`${baseClass}__title`} title={title}>{title}</span>

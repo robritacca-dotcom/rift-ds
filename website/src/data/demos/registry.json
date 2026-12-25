@@ -755,7 +755,7 @@
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks changes seen, or clears the closed ones; the Activity page keeps what the agents did.",
+          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks everything read, and keeps every line.",
           "guide": {
             "group": "The top bar",
             "icon": "notifications",

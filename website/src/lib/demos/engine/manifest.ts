@@ -78,6 +78,8 @@ export interface AppAction {
   impact: ActionImpact;
   /** Whether it can be undone, and if not, why. */
   undo?: "revert" | { irreversible: string };
+  /** What to ask the person when their request leaves it out, one question for each thing it needs. */
+  asks?: string;
   /** What it takes beyond its targets, as JSON Schema (lib/demos/engine/params.ts), for an action that takes anything. */
   params?: Record<string, unknown>;
 }

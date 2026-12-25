@@ -7,7 +7,7 @@
  * changed only by the actions in rift-record-actions.ts.
  *
  * Every record the demo can hold is here from the start, and `listed` says
- * whether the business has it: a supplier's product, a prospect or another shop
+ * whether the business has it: a ready-made product, customer or shop
  * waits unlisted until it is added, and a deleted record is unlisted again. So
  * adding and deleting are edits like any other, undone the same way, and a store
  * keeps ids and picked values, never typed words, but for the name a person
@@ -186,10 +186,19 @@ const hashOf = (text: string) => {
   return hash >>> 0;
 };
 
+/* Who to reach at a customer, invented from its name. Every address ends in .example and every number is one of those kept for fiction, so none can reach anyone. */
+const CONTACT_FIRST = ["Alma", "Bruno", "Celia", "Dario", "Edith", "Felix", "Greta", "Hector", "Iris", "Julian", "Kezia", "Lars", "Mina", "Nico", "Opal", "Pavel", "Renata", "Silas", "Thea", "Viktor"];
+const CONTACT_LAST = ["Abbott", "Bianchi", "Calder", "Dahl", "Esposito", "Fraser", "Gupta", "Holm", "Ito", "Jansen", "Kovacs", "Lindqvist", "Moreau", "Nakata", "Osei", "Petrov", "Rinaldi", "Suarez", "Tanaka", "Voss"];
+function contactOf(name: string) {
+  const hash = hashOf(`${name} contact`);
+  const [first, last] = [CONTACT_FIRST[hash % CONTACT_FIRST.length], CONTACT_LAST[Math.floor(hash / 64) % CONTACT_LAST.length]];
+  return { contact: `${first} ${last}`, email: `${first}.${last}@${slugOf(name)}.example`.toLowerCase(), phone: `(${200 + (Math.floor(hash / 4096) % 8) * 100 + 12}) 555-01${String(hash % 100).padStart(2, "0")}` };
+}
+
 function customerSeed(name: string, segment: string, region: string, accountOwner: string, listed: boolean): Values {
   const hash = hashOf(name);
   const terms = segment === "Consumer" ? "Due on receipt" : PAYMENT_TERMS[1 + (hash % 4)];
-  return { name, listed, segment, region, accountOwner, terms, creditLimit: CREDIT[segment] * (1 + (hash % 3) / 2) };
+  return { name, listed, segment, region, ...contactOf(name), accountOwner, terms, creditLimit: CREDIT[segment] * (1 + (hash % 3) / 2) };
 }
 
 /* ------------------------------------------------------------ all of them */
@@ -273,7 +282,6 @@ const field = {
   accountOwner: { kind: "choice", label: "Account owner", description: "The person who looks after the account.", options: asOptions(PEOPLE), optional: true },
   terms: { kind: "choice", label: "Payment terms", description: "How long the customer has to pay.", options: asOptions(PAYMENT_TERMS), optional: true },
   creditLimit: { kind: "amount", label: "Credit limit", description: "The most the customer may owe at once, in US dollars.", min: "0", max: "10000000", optional: true },
-  kind: { kind: "choice", label: "Kind", description: "What sort of storefront it is.", options: asOptions(STOREFRONT_KINDS), optional: true },
   fee: { kind: "number", label: "Fee %", description: "The share of each sale the storefront keeps, as a percentage, from its next payout on.", min: 0, max: 50, optional: true },
   payout: { kind: "choice", label: "Payouts", description: "How often the storefront pays out.", options: asOptions(PAYOUTS), optional: true },
   into: { kind: "choice", label: "Paid into", description: "The bank account its payouts go to, from the next one on.", options: asOptions(PAID_INTO), optional: true },
@@ -304,7 +312,7 @@ const PLAN_FIELDS = {
 export const CATALOGUE_FIELDS = {
   products: { price: field.price, cost: field.cost, category: field.category, description: field.description },
   customers: { segment: field.segment, region: field.region, accountOwner: field.accountOwner, terms: field.terms, creditLimit: field.creditLimit },
-  storefronts: { status: field.status, kind: field.kind, fee: field.fee, payout: field.payout, into: field.into },
+  storefronts: { status: field.status, fee: field.fee, payout: field.payout, into: field.into },
   accounts: { use: field.use, owner: field.owner, spendLimit: field.spendLimit, alerts: field.alerts },
   reports: REPORT_FIELDS,
   plans: PLAN_FIELDS,
@@ -480,6 +488,17 @@ export function catalogueRecord(id: string, edits: FlatEdits = {}): Values | und
   const seed = seededRecord(id);
   return seed && (edits[id] ? { ...seed, ...edits[id] } : seed);
 }
+
+/** The records of a kind there are to add as the edits leave them: those the business has not got now, one it deleted among them. */
+export const waitingRecords = (kind: CatalogueKind, edits: FlatEdits = {}): { value: string; label: string }[] =>
+  catalogueIds(kind).flatMap((id) => {
+    const values = catalogueRecord(id, edits);
+    return values && !values.listed && !values.direct ? [{ value: id, label: String(values.name) }] : [];
+  });
+
+/** What to say when an add names a record the demo does not hold: a new one is picked, never named. */
+export const cannotAdd = (kind: CatalogueKind, names: readonly string[], edits: FlatEdits = {}) =>
+  `This demo cannot add ${names.slice(0, 5).join(", ")}: new ${kind} come from a ready-made list, and a name of your own is not kept. There is still: ${waitingRecords(kind, edits).map(({ label }) => label).join(", ") || "none left"}.`;
 
 /** The records of a kind the business has now, by id. */
 export const listedRecords = (kind: CatalogueKind, edits: FlatEdits = {}): { id: string; values: Values }[] =>

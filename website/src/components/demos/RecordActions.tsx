@@ -26,9 +26,9 @@ import { useOrderEdits } from "@/components/templates/MerchantSales/orderEdits";
 import { useOrderAction } from "@/components/templates/MerchantSales/useOrderAction";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { validateParams, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { catalogueIds, isMade, listedRecords, placeProblem, planSubject, type CatalogueKind, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { catalogueIds, isMade, listedRecords, placeProblem, planSubject, waitingRecords, type CatalogueKind, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { NO_PLAN_ROOM, planKind } from "@/lib/demos/rift-plans";
-import { KIND_WORDS, RECORD_ACTIONS, actionsOn, addActionOf, editActionOf, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
+import { KIND_WORDS, RECORD_ACTIONS, actionsOn, addActionOf, editActionOf, paramsNow, recordsNamed, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import { planAction, readoutFor } from "@/lib/order-actions";
 import { Marked, withMark } from "./BusinessMark";
 import { ConnectAccount } from "./ConnectAccount";
@@ -43,11 +43,8 @@ const asParams = (spec: ParamSpec, values: Values): ParamValues =>
 
 /** The records of a kind that can be added: those the business has not got now, one it deleted among them. */
 function useWaiting(kind: CatalogueKind) {
-  const { valuesOf } = useOrderEdits();
-  return catalogueIds(kind).flatMap((id) => {
-    const values = valuesOf(id);
-    return values && !values.listed && !values.direct ? [{ value: id, label: String(values.name) }] : [];
-  });
+  const { edits } = useOrderEdits();
+  return waitingRecords(kind, edits);
 }
 
 /* Why an action can't be made as it is set: its params refused, or something else already in its place. */
@@ -67,16 +64,7 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
   const waiting = useWaiting(kind);
   const [picked, setPicked] = React.useState(waiting[0]?.value ?? "");
   const ids = adds && !given.length ? (picked ? [picked] : []) : given;
-  const spec = React.useMemo<ParamSpec>(() => {
-    const own = (row.params ?? {}) as ParamSpec;
-    /* A storefront to sell on is one the business has. */
-    /* An account sales can go into is one that is connected. */
-    if (own.into?.kind === "choice") {
-      const connected = new Set(catalogueIds("accounts").flatMap((id) => (valuesOf(id)?.listed ? [String(valuesOf(id)!.name)] : [])));
-      return { ...own, into: { ...own.into, options: own.into.options.filter(({ value }) => connected.has(value)) } };
-    }
-    return own.storefront?.kind === "choice" ? { ...own, storefront: { ...own.storefront, options: own.storefront.options.filter(({ value }) => valuesOf(value)?.listed) } } : own;
-  }, [row, valuesOf]);
+  const spec = React.useMemo(() => paramsNow(action, (id) => Boolean(valuesOf(id)?.listed)), [action, valuesOf]);
   /* One record starts on what it holds now; several start empty, since a field left alone stays as it is on each. */
   const start = ids.length === 1 && (adds || action === editActionOf(kind) || action === "route-sales") ? { ...asParams(spec, valuesOf(ids[0]) ?? {}), ...initial } : {};
   const [typed, setTyped] = React.useState<ParamValues>({});
@@ -124,6 +112,7 @@ function RecordActionDialog({ action, ids: given, initial, act, onClose }: { act
               size={size}
               label={KIND_WORDS[kind].one.replace(/^./, (letter) => letter.toUpperCase())}
               name="record"
+              helperText={`This demo has a ready-made list of ${KIND_WORDS[kind].many} to pick from.`}
               options={waiting.map(withMark)}
               value={picked}
               onValueChange={(next) => {

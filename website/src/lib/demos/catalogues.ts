@@ -7,6 +7,7 @@
  * import it.
  */
 
+import { questionsText } from "./engine/actions";
 import { ROW_COUNT } from "@/data/order-ledger";
 import { TABLED_KINDS, listedRecords } from "./rift-catalogue";
 import { FEATURE_OF } from "./rift-record-actions";
@@ -57,8 +58,8 @@ const RIFT_CATALOGUE: DemoCatalogue = {
   actions: RIFT_ACTIONS,
   manifestActions: () =>
     RIFT_ACTION_IDS.map((id) => {
-      const { label, description, destructive, entity, undo, needs, impact, params } = RIFT_ACTIONS[id];
-      return { id, label, description, destructive, entity, undo, needs, impact, ...(params ? { params: paramsSchema(params) } : {}) };
+      const { label, description, destructive, entity, undo, needs, impact, params, asks } = RIFT_ACTIONS[id];
+      return { id, label, description, destructive, entity, undo, needs, impact, ...(asks ? { asks: questionsText(asks) } : {}), ...(params ? { params: paramsSchema(params) } : {}) };
     }),
   action: (id) => (isRiftAction(id) ? RIFT_ACTIONS[id] : undefined),
   entities: () => [

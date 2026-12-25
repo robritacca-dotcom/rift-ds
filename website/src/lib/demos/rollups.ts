@@ -24,7 +24,7 @@ import { LEDGER_MONTHS, LEDGER_SPAN, LEDGER_START, STATS_PERIODS, beforeOf, isOn
 export { STATS_PERIODS, STATS_PERIOD_CONTROL, periodDays, periodName, statsPeriod, type StatsPeriod, type StatsPeriodId } from "./periods";
 import { ACCOUNT_TYPES } from "./rift-accounts";
 import { inMoneyYear, isSpending, moneyBehind, onTheWay, spentThisMonth } from "./rift-money";
-import { CATALOGUE_FIELDS, STOREFRONT_OPTIONS, catalogueRows, editsOf, listedRecords, seededRecord, sellsOn, slugOf, type CatalogueKind } from "./rift-catalogue";
+import { CATALOGUE_FIELDS, STOREFRONT_KINDS, STOREFRONT_OPTIONS, catalogueRows, editsOf, listedRecords, seededRecord, sellsOn, slugOf, type CatalogueKind } from "./rift-catalogue";
 
 type Values = Record<string, unknown>;
 type Row = { id?: string; values: Values };
@@ -660,6 +660,9 @@ export const CUSTOMER_COLUMNS: DataTableColumn[] = [
   { key: "overdue", header: "Overdue", type: "currency", sortable: true, width: "140px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "nps", header: "NPS", type: "number", sortable: true, width: "90px", aggregate: "avg", format: { fractionDigits: 1 } },
   { key: "lastOrder", header: "Last order", type: "date", sortable: true, width: "130px" },
+  { key: "contact", header: "Contact", sortable: true, width: "170px" },
+  { key: "email", header: "Email", sortable: true, width: "340px" },
+  { key: "phone", header: "Phone", width: "160px" },
 ];
 
 export const PRODUCT_COLUMNS: DataTableColumn[] = [
@@ -679,7 +682,7 @@ export const PRODUCT_COLUMNS: DataTableColumn[] = [
 export const STOREFRONT_COLUMNS: DataTableColumn[] = [
   { key: "storefront", header: "Storefront", rowHeader: true, sortable: true, width: "200px", pin: "start", locked: true },
   { key: "status", header: "Status", type: "status", sortable: true, groupable: true, width: "120px", options: [{ value: "Open", label: "Open", status: "positive" }, { value: "Paused", label: "Paused", status: "neutral" }] },
-  { key: "kind", header: "Kind", sortable: true, groupable: true, width: "150px", options: asChoices("storefronts", "kind") },
+  { key: "kind", header: "Kind", sortable: true, groupable: true, width: "150px", options: STOREFRONT_KINDS.map((value) => ({ value, label: value })) },
   { key: "products", header: "Products", type: "number", sortable: true, width: "120px", format: { fractionDigits: 0 } },
   { key: "orders", header: "Orders", type: "number", sortable: true, width: "110px", aggregate: "sum", format: { fractionDigits: 0 } },
   { key: "netRevenue", header: "Net revenue", type: "currency", sortable: true, width: "184px", aggregate: "sum", format: { fractionDigits: 0 } },

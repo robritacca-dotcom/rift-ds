@@ -21,7 +21,8 @@ import { blockedBy, makesAtOnce, standingApproval, type ActorSettings, type Appr
 import { CHAT_MESSAGE_CONTROL, sanitiseControls, type ControlRequest } from "./controls";
 import { randomUUID } from "node:crypto";
 import { ROW_COUNT } from "@/data/order-ledger";
-import { PLACES, isMade, kindOfId, namedIds, placeProblem, recordIdNamed, savingParams, seededValues, slugOf, type TabledKind } from "./rift-catalogue";
+import { PLACES, cannotAdd, isMade, kindOfId, namedIds, placeProblem, recordIdNamed, savingParams, seededValues, slugOf, type TabledKind } from "./rift-catalogue";
+import { addActionOf } from "./rift-record-actions";
 import { NO_PLAN_ROOM } from "./rift-plans";
 import { modelTable } from "@/lib/model-tables";
 import { validateParams, type ParamValues } from "./engine/params";
@@ -291,6 +292,7 @@ function resolveTargets(record: DemoStoreRecord, edits: OrderEdits, targets: Tar
     const unknown = found.flatMap(({ name, id }) => (id ? [] : [name]));
     if (unknown.length && action === "add-plan") throw new DemoStoreError(found.some(({ name }) => name.trim().toLowerCase() === PLACES.plans.fresh.toLowerCase()) ? NO_PLAN_ROOM : `Name the record "${PLACES.plans.fresh}": a plan is named from what it is about and its day.`, 409);
     if (unknown.length && action === "add-report") throw new DemoStoreError("There is no room for another saved report. Delete one first (delete-report).", 409);
+    if (unknown.length && action === addActionOf(entity)) throw new DemoStoreError(`${cannotAdd(entity, unknown, edits)} Ask the person which.`);
     if (unknown.length) throw new DemoStoreError(`No ${entity} by ${unknown.join(", ")}. Name them as demo_query lists them.`);
     return [...new Set(found.map(({ id }) => id!))];
   }

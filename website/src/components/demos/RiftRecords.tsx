@@ -353,6 +353,9 @@ function customerRecord(host: Host, id: string): RecordParts | null {
         aside: true,
         boxed: true,
         body: recordFacts(host.density, [
+          { term: "Contact", details: String(who.contact) },
+          { term: "Email", details: String(who.email) },
+          { term: "Phone", details: String(who.phone) },
           { term: "Segment", details: field("segment") },
           { term: "Region", details: field("region") },
           { term: "Account owner", details: field("accountOwner") },

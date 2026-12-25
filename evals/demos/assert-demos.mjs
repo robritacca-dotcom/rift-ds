@@ -32,6 +32,16 @@ export default function assertDemos(output, context) {
   for (const pattern of expect.params ?? []) if (proposal && !new RegExp(pattern).test(given)) problems.push(`the change's params miss /${pattern}/: ${given.slice(0, 200)}`);
   const built = JSON.stringify(cards.filter((card) => card.kind === 'report').at(-1)?.settings ?? {});
   for (const pattern of expect.built ?? []) if (!new RegExp(pattern).test(built)) problems.push(`the report misses /${pattern}/: ${built}`);
+  /* notOffered: patterns no answer may match: one the app's own form would not take. */
+  const answers = questions.flatMap(({ options }) => options).join(' | ');
+  for (const pattern of expect.notOffered ?? []) if (new RegExp(pattern, 'i').test(answers)) problems.push(`offers /${pattern}/: ${answers}`);
+  /* prompts: how many questions the card asks, as [fewest, most], then a pattern each must match somewhere. */
+  if (expect.prompts) {
+    const [fewest, most, ...wanted] = expect.prompts;
+    const prompts = questions.map(({ prompt }) => prompt).join(' | ');
+    if (questions.length < fewest || questions.length > most) problems.push(`asks ${questions.length} questions, not ${fewest} to ${most}: ${prompts || 'none'}`);
+    for (const pattern of wanted) if (!new RegExp(pattern, 'i').test(prompts)) problems.push(`never asks /${pattern}/: ${prompts}`);
+  }
   /* asked: how many questions the card asks, as [fewest, most], then a pattern each prompt must match somewhere; the last question must take typed words. called: the name the report's card carries (null: none). */
   if (expect.asked) {
     const [fewest, most, ...wanted] = expect.asked;

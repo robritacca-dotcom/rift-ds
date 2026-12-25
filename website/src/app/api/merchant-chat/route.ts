@@ -46,6 +46,7 @@ import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
 import { historySummary } from "@/lib/demos/rift-history";
 import { demoManifest } from "@/lib/demos/manifest";
+import { questionsText } from "@/lib/demos/engine/actions";
 import { ORDERS_CATALOGUE, demoCatalogue } from "@/lib/demos/catalogues";
 import { demoApp } from "@/lib/demos/apps";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
@@ -68,13 +69,13 @@ import { manifestFor } from "@/lib/demos/engine/manifest";
 import { proposeStudio, sanitiseStudioEvents, studioChangeLog, studioRecordText } from "@/lib/demos/studio/records";
 import { currentStudioEvents, currentStudioLedger, withStudioEvents } from "@/lib/demos/studio/current";
 import { validateParams, type ParamKind, type ParamSpec, type ParamValues } from "@/lib/demos/engine/params";
-import { kindOfId, seededRecord, slugOf, type CatalogueKind, listedRecords, namedIds, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
+import { cannotAdd, catalogueRecord, kindOfId, seededRecord, slugOf, type CatalogueKind, listedRecords, namedIds, recordIdNamed, placeProblem, reportNameProblem, savingAs, savingParams, suggestedReportName } from "@/lib/demos/rift-catalogue";
 import { MOST_DAYS, calendarDates, calendarText } from "@/lib/demos/rift-calendar";
 import { CALENDAR_CONTROLS, CALENDAR_END, NEW_PLAN, NO_PLAN_ROOM, PLAN_IDS } from "@/lib/demos/rift-plans";
 import { type ReportSettings, CUSTOM, NO_ROOM, REPORT_NAME, UNSAVED_NAME, readReport, reportName, reportPath, reportProblems, reportSettings, spreadMeasures, writeReport } from "@/lib/demos/report-settings";
 import { mentionLines, mentionedOrders, sanitiseMentions, type SentMentions } from "@/lib/demos/mention-context";
 import { REPORT_PROPERTIES, readReportNow, savedReportsText } from "@/lib/demos/report-tools";
-import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, type RecordActionId } from "@/lib/demos/rift-record-actions";
+import { RECORD_ACTIONS, RECORD_ACTION_IDS, addActionOf, isRecordAction, paramsNow, type RecordActionId } from "@/lib/demos/rift-record-actions";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import { activityText, undoStop, type ActivityLine } from "@/lib/demos/activity-context";
 import { utcToday } from "@/data/studio-ledger";
@@ -100,6 +101,7 @@ const DEMO_REFUSAL = `This is a demo of ${BRAND_NAME}, so I only know this busin
 const RECORDS_PROMPT = [
   "This app keeps more than orders: its products, customers, storefronts and bank accounts are in scope too. Read them with list_records, by each table's own columns: a price, a limit, a balance or who looks after one is never in the orders. What a product costs is its list price, unless they ask what it costs the business.",
   "To add, edit, reprice or delete one of them, to put products on a storefront or take them off, or to choose the account a storefront's sales are paid into (route-sales; \"Direct sales\" are the phone, partner and field orders), call propose_record_change, at most once a reply, by the same rules as a change to orders: it raises a card, nothing changes until the reader allows it there, and typed words never do. The same change to several records of one kind is one propose_record_change naming them all. Different changes asked for together, whatever records they are on, go in one propose_order_sequence call, a step each, never one now and a promise of the rest. A change and a report asked for together: propose the change and build the report in the same reply. Any field an action lists can be changed, a product's price included. A word that could mean a field an action lists or one it does not means the listed one: a card's limit is its monthly spending limit, so propose that and say which it is, never ask. A change to a whole group (every product sold on eBay) names each by its exact name, read with list_records first. An order's own price or address still cannot be changed.",
+  "Every change needs its record and the values it takes. When the request leaves one out (\"add customer\", \"change a price\", \"sell the Task chair somewhere else\"), propose nothing yet: write one short sentence, such as \"A few details first.\", then call ask_user once with the questions that action lists as what it asks, in their words and with their answers, leaving out every one the reader has already answered. A field they named with no value (\"change the Task chair's price\") is asked for by its own name, offering the values its param takes. Never ask about anything an action does not take. Naming the record to add, or the record and its new value, is enough: propose it at once, and what they left out keeps its usual value. When their answers come, propose it with all of them and ask nothing more: an answer such as \"Its list price\" or \"The usual for its size\", or none, leaves that param out. A new product, customer, storefront or account is one from the ready-made list, never a name of the reader's own. Reports keep their own rules, further down: a new one is described first, and saving one that has no name yet always asks what to call it.",
   "Shipping, refunding and cancelling happen to orders, never to a product or a customer. When one of those is asked of a product or a customer by its name alone, with no word on which of its orders (no dates, no status, no order number, no \"every\" or \"all\"), which orders is still open: count them with query_data, then ask which with ask_user, offering this month's and every one, and propose nothing until they pick.",
   "A report the reader asks for without saying what it shows (\"make a report\", \"build me a report on sales\", \"I need a report for my boss\") is theirs to shape: build nothing yet. Write one short sentence, such as \"A few questions so it shows what you need.\", then call ask_user once with these questions, leaving out any the reader has already answered: \"What should it look at?\" (mode multi: Net sales, Gross profit, Orders, Returns, Late deliveries, with other true; when they named the subject, the measures of that subject), \"What should it compare?\" (mode single: Product categories, Storefronts, Regions, Customers, Months, with other true), \"Include a chart?\" (mode single: Chart and table, Table only) and always, last, \"What should it be called?\" (mode single, with the one option Name it for me and other true, always both: other is where they type their own name, and without it the question is not shown). Typed answers are the reader's own brief, whichever question they were typed under, and outrank what they picked: what they name there sets the filters, dates, groups and measures (\"compare instagram to tiktok only\" is storefront [\"TikTok Shop\", \"Instagram\"], grouped by storefront). When their answers come, call build_report once with all of them, the name they typed or picked as name (none for Name it for me, or no answer), and never ask again: a question left with no answer is yours to choose. A request that already names one of the six reports, or a measure and what to break it down by, is clear: build it at once and ask nothing.",
   "Leave your earlier replies as they are: never correct one or apologise for it unless a figure in it was wrong or the reader asks about it.",
@@ -464,7 +466,7 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
   definition: {
     name: "propose_order_action",
     description:
-      `Proposes one of the catalogue's changes to orders (${ORDER_ACTION_IDS.join(", ")}). It works out which orders the action applies to and which it leaves alone and why, and shows the reader a card, which waits for their yes or makes the change at once for an action they always allow; its answer says which.`,
+      `Proposes one of the catalogue's changes to orders (${ORDER_ACTION_IDS.join(", ")}). It works out which orders the action applies to and which it leaves alone and why, and shows the reader a card, which waits for their yes or makes the change at once for an action they always allow; its answer says which. When the reader has not said which orders, and none are ticked or open, ask first with ask_user:\n${ORDER_ACTION_IDS.map((id) => `- ${id} asks: ${questionsText(ORDER_ACTIONS[id].asks)}`).join("\n")}`,
     /* Not strict: one more strict schema tips the route's combined grammar over the API's size limit, and execute checks every field anyway. */
     input_schema: {
       type: "object",
@@ -869,12 +871,12 @@ function focusRecordIds(tool: ChatToolContext, kind: CatalogueKind): string[] {
   return sent.record && `${sent.record.kind}s` === kind ? [sent.record.id] : [];
 }
 
-const recordActionsText = () =>
+const recordActionsText = (edits: OrderEdits = currentLedgerEdits()) =>
   RECORD_ACTION_IDS.map((id) => {
-    const { description, params, entity } = RECORD_ACTIONS[id];
+    const { description, params, entity, asks } = RECORD_ACTIONS[id];
     /* An add takes what its edit does, so the fields are written once. */
     const takes = id === addActionOf(entity) ? `the same as edit-${entity.slice(0, -1)}` : Object.entries((params ?? {}) as ParamSpec).map(([name, kind]) => paramText(name, kind)).join("; ") || "none";
-    return `- ${id} (${entity}): ${description} Params: ${takes}.`;
+    return `- ${id} (${entity}): ${description} Params: ${takes}. Asks: ${questionsText(asks, paramsNow(id, (record) => Boolean(catalogueRecord(record, edits)?.listed)))}.`;
   }).join("\n");
 
 /* Records of a kind as this request reads them, by id; one that is not there is left out. */
@@ -997,6 +999,7 @@ function checkRecordChange(change: RecordChange, tool: ChatToolContext, edits: O
   if (scope) return { answer: scope };
   const found = recordsIn(entity, ids, edits);
   const unknown = target === "records" ? named.filter((name) => !found.some(({ id }) => id === slugOf(name))) : [];
+  if (unknown.length && action === addActionOf(entity)) return { answer: JSON.stringify({ proposed: 0, refused: cannotAdd(entity, unknown, edits), next: `Nothing was proposed. Say so in a sentence, then ask which ${entity.slice(0, -1)} to add with ask_user, offering a few from that list, with other false.` }) };
   if (unknown.length) return { answer: JSON.stringify({ proposed: 0, next: `There is no ${entity.slice(0, -1)} called ${unknown.slice(0, 5).join(", ")}. Read the names with list_records, or tell the reader what there is.` }) };
   if (!found.length) return { answer: JSON.stringify({ proposed: 0, next: `Nothing was named. Ask which ${entity} the reader means.` }) };
   const checked = validateParams((spec ?? {}) as ParamSpec, params ?? {});

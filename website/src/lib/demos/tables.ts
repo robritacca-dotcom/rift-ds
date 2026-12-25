@@ -69,7 +69,7 @@ export const DEMO_TABLES = {
   customers: {
     rowNoun: "customers",
     rowKey: "customer",
-    about: "a table of every customer who ordered in the last twelve months, one row each: who they are, their terms and credit limit, and what their orders add up to",
+    about: "a table of every customer who ordered in the last twelve months, one row each: who they are, who to contact there with their email and phone, their terms and credit limit, and what their orders add up to",
     columns: CUSTOMER_COLUMNS,
     rows: customerRows,
     sort: { key: "netRevenue", direction: "desc" },

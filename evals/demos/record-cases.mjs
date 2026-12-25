@@ -55,6 +55,11 @@ export function recordCases({ opening, screens }) {
     change('stop selling on one', 'Take Work boots off eBay', 'Products', 'stop-selling-on', 1, ['ebay']),
     change('delete a product', 'Delete Work boots', 'Products', 'delete-product', 1),
     change('a customer\'s terms', 'Put Wayne Industries Ltd on net 60', 'Customers', 'edit-customer', 1, ['Net 60']),
+    change('a credit limit', "Raise Wayne Industries Ltd's credit limit to $300,000", 'Customers', 'edit-customer', 1, ['300,?000']),
+    change('hand an account over', 'Move Wayne Industries Ltd to Priya Nair', 'Customers', 'edit-customer', 1, ['"accountOwner":"Priya Nair"']),
+    ask('who looks after one', 'Who looks after Wayne Industries Ltd, and what terms are they on?', 'Customers', { card: false, asks: false, says: ['Net \\d|receipt'] }),
+    ask('a new one has bought nothing', 'What has Alder Street Clinic bought from us?', 'Customers', { card: false, says: ["no |not |n't|none|nothing"] }, { edits: { 'alder-street-clinic': { listed: true } } }),
+    ask('who to contact', "Who do I contact at Wayne Industries Ltd, and what's their email?", 'Customers', { card: false, asks: false, says: ['@wayne-industries-ltd\\.example'] }),
     change('delete a customer', 'Remove Wayne Industries Ltd from our customers', 'Customers', 'delete-customer', 1),
     change('a storefront\'s fee', "eBay's fee is now 9%", 'Storefronts', 'edit-storefront', 1, ['"fee":"?9']),
     change('delete a storefront', "We're closing the eBay shop, delete it", 'Storefronts', 'delete-storefront', 1),
@@ -64,6 +69,24 @@ export function recordCases({ opening, screens }) {
     change('where a storefront pays', 'Pay eBay sales into Bank of America Savings', 'Accounts', 'route-sales', 1, ['Bank of America Savings']),
     change('where direct sales go', 'Send direct sales to Bank of America Savings', 'Accounts', 'route-sales', 1, ['Bank of America Savings']),
     change('from another page', 'Change the Task chair to $199', 'Dashboard', 'edit-product', 1, ['199']),
+
+    /* Asked for with something left out: the questions are the action's own inputs, with answers it takes, and nothing already said is asked. */
+    ...[
+      ['add customer', 'Customers', ['Net 30'], [3, 4, 'customer', 'owner', 'terms']],
+      ['add a customer on net 30 terms', 'Customers', ['Alder Street Clinic'], [1, 3, 'customer']],
+      ['add a product', 'Products', ['Laptop stand', 'Detailed'], [2, 3, 'product', 'price']],
+      ['connect a new storefront', 'Storefronts', ['Etsy', 'Weekly'], [2, 3, 'storefront', 'paid into'], ['PayPal|Wise|Square']],
+      ['connect an account', 'Accounts', ['PayPal'], [1, 1, 'account']],
+      ['change the price of the task chair', 'Products', [], [1, 1, 'price|much']],
+      ['edit Wayne Industries Ltd', 'Customers', ['terms', 'limit|owner'], [1, 1, 'change']],
+      ['sell the Air compressor on another storefront', 'Products', ['TikTok|Instagram'], [1, 1, 'storefront'], ['eBay|Website|Shopify|Etsy']],
+      ['change where eBay pays out', 'Storefronts', ['Stripe Balance'], [1, 1, 'paid|pay|account'], ['PayPal|Wise|Square']],
+      ['add something to my calendar', 'Calendar', ['Follow-up', 'Promotion'], [2, 3, 'plan', 'date|day']],
+      ['refund an order', 'Orders', [], [1, 1, 'order']],
+      ['delete a customer', 'Customers', [], [1, 1, 'customer']],
+    ].map(([words, page, options, prompts, notOffered]) => ask(`left out: ${words}`, words, page, { card: false, asks: true, options, prompts, notOffered, never: [REFUSAL, 'prospect', 'supplier'] })),
+    change('its answers add it, once', ['add customer', 'A few details first.', 'Which customer? Alder Street Clinic\nAccount owner? (no answer)\nPayment terms? Net 45\nCredit limit? The usual for its size'], 'Customers', 'add-customer', 1, ['Net 45', 'alder-street-clinic']),
+    change('one named is enough', 'Add Brightwater Hotels as a customer on net 60', 'Customers', 'add-customer', 1, ['Net 60', 'brightwater-hotels']),
 
     /* The calendar: read for what is due, and planned on. */
     change('plan a follow-up', 'Plan a follow-up with Wayne Industries Ltd on November 5', 'Calendar', 'add-plan', 1, ['"kind":"follow-up"', 'wayne-industries-ltd|Wayne Industries Ltd', '2026-11-05']),

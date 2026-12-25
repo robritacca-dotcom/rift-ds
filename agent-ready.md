@@ -10,6 +10,10 @@ If it is on screen, an agent can reach it.
 
 Whatever a person can press, set, open or read, the app's assistant and a connected agent can too: the same choices, the same result, the same way back. A part is not finished until that is true of it. It is never added afterwards.
 
+**The agent uses the same app the person does.** For each feature it has the same screens, the same information, the same words, the same inputs and the same goals. It never has a choice the form does not offer, or a name for a field that the form does not use.
+
+**What it adds is speed.** It infers what the person means, fills in the inputs for them, and chains actions together.
+
 ## The rules
 
 ### 1. Everything on screen can be reached
@@ -26,7 +30,7 @@ A new choice in a menu joins the control that menu already has, so it is reachab
 
 ### 2. An action is written once
 
-One definition says what the action is called, what it does, what it takes, which records it applies to, what it writes and how it is undone. The page's button, the form, the assistant's card, the agent's tool, the log's line and the undo are all read from it. If adding an action means editing a prompt, a tool or a route, the plumbing has a gap. Fix the gap first.
+One definition says what the action is called, what it does, what it takes, what to ask when that is left out, which records it applies to, what it writes and how it is undone. The page's button, the form, the assistant's card, the agent's tool, the log's line and the undo are all read from it. If adding an action means editing a prompt, a tool or a route, the plumbing has a gap. Fix the gap first.
 
 ### 3. Few tools, many rows
 
@@ -69,6 +73,8 @@ It is given the page, what is on it, what is selected and where everything else 
 ### 8. When it is unsure, it asks with choices
 
 If two readings would lead to different things, the whole reply is one short question with the likely answers as buttons. If one reading plainly fits, it acts, and says which reading it took. It never asks what it has already been told.
+
+A request can also leave out something the action needs. "Add customer" does not say which one, or on what terms. Each action's definition says what to ask then: which record, and the inputs its form has, by the form's own labels and with values the form would take. Ask for all of it at once, leave out what the person already said, and fill in what a record already says of itself. Naming the record and the new value is enough to act on.
 
 ### 9. A model never writes a figure
 
@@ -155,6 +161,7 @@ How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the
 | 5, every press on a card is said | `scripts/validate-demo-reach.mjs`, which refuses a card button that sends no message |
 | 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
 | 7 and 8, where the person is, and asking | `npm run eval:demos` and `npm run eval:merchant` |
+| 8, asking only for what an action takes | `website/src/lib/demos/record-questions.test.ts` |
 | 9, no written figures | `website/src/lib/demos/chart.test.ts` |
 | 10, what comes in is data | `website/src/lib/demos/engine/params.test.ts`, which fails a new typed field |
 | 11, nothing for show | the manifest, which refuses a page with no route and a control with no action |

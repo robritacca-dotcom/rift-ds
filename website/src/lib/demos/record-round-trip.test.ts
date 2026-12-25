@@ -98,6 +98,23 @@ describe("a change that is also another action's", () => {
   });
 });
 
+describe("a customer added ahead of buying", () => {
+  const orders = async (store: string) => JSON.stringify(read(await demoPreview({ store, action: "add-customer", record_ids: ["Alder Street Clinic"] } as never)).body);
+
+  it("says it has no orders yet", async () => {
+    expect(await orders(await open())).toContain("None yet");
+  });
+});
+
+describe("a record the demo does not hold", () => {
+  it("cannot be added, and the answer names the ones that can", async () => {
+    const store = await open();
+    const { error, body } = read(await demoPreview({ store, action: "add-customer", record_ids: ["Bluebird Bakery"] } as never));
+    expect(error).toBe(true);
+    expect(body.error).toMatch(/cannot add Bluebird Bakery.*Alder Street Clinic/);
+  });
+});
+
 describe("a report, over MCP", () => {
   const change = async (store: string, action: string, record_ids: string[], params?: Record<string, string>) => {
     const preview = read(await demoPreview({ store, action, record_ids, params } as never));

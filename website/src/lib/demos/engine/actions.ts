@@ -26,11 +26,26 @@ export type ActionRisk = "safe" | "destructive";
 /** How a change is taken back: by undoing its edit, or not at all, for the reason given. */
 export type ActionUndo = "revert" | { irreversible: string };
 
+/** A question about one thing an action needs. */
+export type ActionQuestion = { /** The param its answer fills, or none for which records, or which field, it is about. */ param?: string; ask: string; /** Answers to offer, each one the action takes. */ options?: readonly string[]; /** Where the answers are when they depend on the records as they are now. */ from?: string; /** Whether an answer of their own is taken. */ other: boolean };
+
+/** An action's questions in a line, for a tool that lists it. `spec` is what it takes as things stand, so a question whose answers depend on the records names the ones there are. */
+export const questionsText = (asks: readonly ActionQuestion[] = [], spec: ParamSpec = {}) =>
+  asks
+    .map(({ param, ask, options, from, other }) => {
+      const now = param ? spec[param] : undefined;
+      const answers = options ? options.join(" | ") : `offer ${from}${now?.kind === "choice" ? `, of ${now.options.map(({ label }) => label).join(" | ")}` : ""}`;
+      return `"${ask}"${param ? ` (${param})` : ""} ${answers}${other ? ", other true" : ""}`;
+    })
+    .join("; ");
+
 export interface AppActionInput<Values, Edit> extends Omit<ChatAction<Values, Edit>, "description" | "destructive" | "apply"> {
   /** The edit, given the record's values and the action's validated params (none for an action that takes none). */
   apply: (values: Values, params?: ParamValues) => Edit;
   /** What the action takes beyond its targets (lib/demos/engine/params.ts): closed kinds, validated the same way for every caller. Leave it out for an action that takes nothing. */
   params?: ParamSpec;
+  /** What to ask when a request leaves it out, in order: which record, then each input it needs. Rift AI's tool and an agent's list both read it from here. */
+  asks?: readonly ActionQuestion[];
   /** When to use it, written for a model or an agent choosing among actions. */
   description: string;
   /** The kind of record it acts on, as the app's manifest names it ("orders"). */
@@ -58,7 +73,7 @@ export function defineAppAction<Values, Edit = Partial<Values>>(input: AppAction
   if (typeof input.undo === "object" && !input.undo.irreversible.trim()) throw new Error(`The action "${input.id}" cannot be undone but gives no reason.`);
   if (!Object.values(input.needs).includes("write")) throw new Error(`The action "${input.id}" changes something, so it needs write on a feature.`);
   if (input.params) checkParamSpec(input.id, input.params);
-  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, needs: input.needs, impact: input.impact, description: input.description, destructive: input.risk === "destructive", apply: input.apply, ...(input.params ? { params: input.params } : {}), ...(input.approveIn ? { approveIn: input.approveIn } : {}), ...(input.uses ? { uses: input.uses } : {}), ...(input.also ? { also: input.also } : {}) };
+  return { ...defineAction<Values, Edit>({ ...input, destructive: input.risk === "destructive" }), entity: input.entity, risk: input.risk, undo: input.undo, needs: input.needs, impact: input.impact, description: input.description, destructive: input.risk === "destructive", apply: input.apply, ...(input.params ? { params: input.params } : {}), ...(input.asks ? { asks: input.asks } : {}), ...(input.approveIn ? { approveIn: input.approveIn } : {}), ...(input.uses ? { uses: input.uses } : {}), ...(input.also ? { also: input.also } : {}) };
 }
 
 /** Whether a row's change can be taken back. */

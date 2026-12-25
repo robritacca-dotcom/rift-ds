@@ -12,7 +12,7 @@
  */
 
 import { planAction as planChatAction, planSequence, skippedText, type ActionPlan as ChatActionPlan } from "rift-ds/chat/actions";
-import { defineAppAction, type AppActionRow } from "@/lib/demos/engine/actions";
+import { defineAppAction, type ActionQuestion, type AppActionRow } from "@/lib/demos/engine/actions";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { LEDGER_TODAY } from "@/data/order-ledger";
 import { replayRecords, takenBack } from "@/lib/demos/engine/records";
@@ -28,13 +28,17 @@ type Values = Record<string, unknown>;
 export type OrderActionId = "fulfil" | "cancel" | "refund";
 
 /** An order action: an app action row (lib/demos/engine/actions.ts, over the library's), over an order's values, writing an OrderEdit. */
-export type OrderAction = AppActionRow<Values, OrderEdit> & { id: OrderActionId };
+export type OrderAction = AppActionRow<Values, OrderEdit> & { id: OrderActionId; asks: readonly ActionQuestion[] };
+
+/* What an order action needs is which orders, and only ones it would change are worth offering. */
+const askWhichOrders = (open: string): readonly ActionQuestion[] => [{ ask: "Which orders?", from: `two to four real sets it applies to, counted first (${open}), in a few words each`, other: true }];
 
 const NOT_YET_SHIPPED = new Set(["Placed", "Picking"]);
 
 export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   fulfil: defineAppAction<Values, OrderEdit>({
     id: "fulfil",
+    asks: askWhichOrders("Placed or Picking"),
     description: "Marks orders that are Placed or Picking as Shipped, with today as the ship date. Skips cancelled orders and ones already shipped.",
     label: "Mark fulfilled",
     done: "marked fulfilled",
@@ -53,6 +57,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   }) as OrderAction,
   cancel: defineAppAction<Values, OrderEdit>({
     id: "cancel",
+    asks: askWhichOrders("Placed or Picking"),
     description: "Cancels orders that are Placed or Picking. A paid order is also refunded for its full amount. Skips orders already cancelled or shipped.",
     label: "Cancel orders",
     done: "cancelled",
@@ -73,6 +78,7 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
   }) as OrderAction,
   refund: defineAppAction<Values, OrderEdit>({
     id: "refund",
+    asks: askWhichOrders("Payment is Paid"),
     description: "Marks a paid order's payment as Refunded, for the order's full net revenue. Leaves the status as it is. Skips orders not paid or already refunded.",
     label: "Refund",
     done: "refunded",

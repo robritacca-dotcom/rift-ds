@@ -13,10 +13,12 @@
  * mid-swap restarts the swap from the words on screen.
  *
  * The motion lives on modifier classes that come off once it settles, never on
- * the resting text: a filled animation can hold a span on its own compositor
- * layer, which escapes a parent's `background-clip: text` (AgentStatus's
- * working shimmer) and leaves the text invisible. A host with such a clip
- * stands it down while `onSwappingChange` reports true.
+ * the resting text. A host with a text effect of its own (AgentStatus's
+ * working shimmer) puts it on the line through `textClassName`, never on an
+ * element around the swap: each line clips its overflow, and WebKit does not
+ * paint such a descendant into an ancestor's `background-clip: text`, which
+ * leaves the words invisible. It stands the effect down while
+ * `onSwappingChange` reports true, so the swap's animation has the line.
  *
  * Colours: the sweep runs from `--ds-text-swap-base` (the text's resting
  * colour, which the host sets to its own, since a clipped gradient cannot read
@@ -29,7 +31,7 @@
  * module.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type AnimationEvent } from 'react';
 import './text-swap.css';
 
 export interface TextSwapProps {
@@ -59,7 +61,9 @@ export function TextSwap({ text, sweep = false, className, textClassName, onSwap
   }, [text]);
 
   const swapping = outgoing !== null;
-  useEffect(() => {
+  /* Before the browser paints, so a host never shows a frame of its resting
+     effect on a line that is already swapping. */
+  useLayoutEffect(() => {
     onSwappingChange?.(swapping);
   }, [swapping, onSwappingChange]);
 

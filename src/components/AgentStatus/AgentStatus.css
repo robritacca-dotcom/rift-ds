@@ -288,8 +288,16 @@
    travels is a highlight rather than a shadow — the same "the sweep only
    brightens it" reading `waiting` has always had. The band is narrow
    (12% of a 250% image, so under a third of the text at a time): spread
-   wide it washes the whole label at once and stops reading as movement. */
-.ds-agent-status__label--shimmer {
+   wide it washes the whole label at once and stops reading as movement.
+
+   The clip sits on the element that holds the words: the label's text line
+   (__label-text--shimmer), or the label itself only when it holds a
+   consumer's own markup. WebKit does not paint a descendant that has a layer
+   of its own (the text line clips its overflow) into an ancestor's
+   background-clip: text, so a clip on the label left the words invisible on
+   iOS. */
+.ds-agent-status__label--shimmer,
+.ds-agent-status__label-text--shimmer {
   background-image: linear-gradient(
     100deg,
     var(--ds-agent-shimmer-base) 44%,
@@ -304,15 +312,9 @@
     var(--motion-ease-linear) infinite;
 }
 
-/* While a label crossfade runs, the shimmer's text clip stands down: an
-   animated descendant composites on its own layer, which escapes
-   background-clip: text and renders the text invisible. The swap motion
-   covers the pause; the sweep resumes on the settled text. */
-.ds-agent-status__label--shimmer.ds-agent-status__label--swapping {
-  background-image: none;
-  animation: none;
-  color: var(--ds-agent-label-color);
-}
+/* While a label swap runs the text line drops the shimmer class, so the
+   swap's own animation has the line to itself; the sweep resumes on the
+   settled text. */
 
 /* ============================================
    STATES
@@ -1386,7 +1388,8 @@
     animation: none;
   }
 
-  .ds-agent-status__label--shimmer {
+  .ds-agent-status__label--shimmer,
+  .ds-agent-status__label-text--shimmer {
     background-image: none;
     color: var(--ds-agent-label-color);
     animation: none;

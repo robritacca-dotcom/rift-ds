@@ -125,9 +125,15 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
        glide between steps, not snap. Only string labels transition;
        `children` are consumer-owned markup and render as-is. */
     const resolvedLabel = label ?? DEFAULT_LABELS[state];
-    /* The swap is the library's one (TextSwap); the working shimmer's text
-       clip stands down while it runs. */
+    /* The swap is the library's one (TextSwap). The shimmer is drawn on the
+       line that holds the words, never on the label around it: WebKit does
+       not paint a descendant with a layer of its own (the swap's clipped
+       line) into an ancestor's `background-clip: text`, which left the label
+       invisible on iOS. It stands down while a swap runs, since the swap's
+       lines carry an animation of their own. Markup passed as `children`
+       has no such line, so there the label carries the clip itself. */
     const [isSwapping, setSwapping] = useState(false);
+    const hasChildren = children != null;
 
     const classes = [
       baseClass,
@@ -159,11 +165,17 @@ export const AgentStatus = React.forwardRef<HTMLDivElement, AgentStatusProps>(
         )}
         <span
           className={`${baseClass}__label${
-            isShimmering ? ` ${baseClass}__label--shimmer` : ''
-          }${isSwapping ? ` ${baseClass}__label--swapping` : ''}`}
+            isShimmering && hasChildren ? ` ${baseClass}__label--shimmer` : ''
+          }`}
         >
           {children ?? (
-            <TextSwap text={resolvedLabel} textClassName={`${baseClass}__label-text`} onSwappingChange={setSwapping} />
+            <TextSwap
+              text={resolvedLabel}
+              textClassName={`${baseClass}__label-text${
+                isShimmering && !isSwapping ? ` ${baseClass}__label-text--shimmer` : ''
+              }`}
+              onSwappingChange={setSwapping}
+            />
           )}
         </span>
         {action != null && <span className={`${baseClass}__action`}>{action}</span>}

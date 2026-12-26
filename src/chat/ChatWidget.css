@@ -1669,6 +1669,17 @@ html[data-chat='docked-left'] {
   --ds-toast-inset-left: calc(var(--ds-chat-width) + var(--ds-chat-inset));
 }
 
+/* The panel's side is the screen's and a notice's follows the reading direction, so right to left the two names trade places. */
+html[data-chat='docked']:dir(rtl) {
+  --ds-toast-inset-right: initial;
+  --ds-toast-inset-left: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
+html[data-chat='docked-left']:dir(rtl) {
+  --ds-toast-inset-left: initial;
+  --ds-toast-inset-right: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
 /* On a phone a notice at the foot of the screen is as wide as it, so it rises clear of the button, its Undo and close with it. */
 @media (max-width: 768px) {
   html[data-chat-launcher="reserve"] {

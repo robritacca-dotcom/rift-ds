@@ -25,6 +25,7 @@ import { ModelPicker } from '../components/ModelPicker/ModelPicker';
 import { Button } from '../components/Button/Button';
 import { Dialog } from '../components/Dialog/Dialog';
 import { Drawer } from '../components/Drawer/Drawer';
+import { Toast } from '../components/Toast/Toast';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { AppToolbar } from '../components/AppToolbar/AppToolbar';
 
@@ -1895,6 +1896,58 @@ export const LauncherReservesItsSpace: Story = {
     /* Open, the button is gone and so is its room. */
     await userEvent.click(button);
     await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-chat-launcher'));
+  },
+};
+
+/** The same room with `hostAttribute={false}`, where the launcher writes nothing else on the page. */
+export const LauncherReservesItsSpaceAlone: Story = {
+  ...LauncherReservesItsSpace,
+  /* Its play function is another story's, where Storybook cannot see it to add this. */
+  tags: ['play-fn'],
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} followups={false} feedback={false}>
+      <AppLayout sections={[]} width="full">
+        <p style={{ margin: 0, minBlockSize: '120vh' }}>A page longer than the window.</p>
+        <p data-testid="end" style={{ margin: 0 }}>The end of the page, with <a href="#top">a link</a> to press.</p>
+      </AppLayout>
+      <ChatLauncher reserveSpace hostAttribute={false} label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+};
+
+/** Right to left, the docked chat keeps its side of the screen, and a notice in either corner still keeps clear of it. */
+export const NoticesClearTheDockRightToLeft: Story = {
+  parameters: { layout: 'fullscreen', viewport: { options: { dock: { name: 'Dock', styles: { width: '1600px', height: '900px' } } } } },
+  globals: { viewport: { value: 'dock' } },
+  render: () => (
+    <>
+      {(['bottom-right', 'bottom-left'] as const).map((position) => (
+        <div key={position} className={`ds-toast-container ds-toast-container--${position}`} data-testid={position}>
+          <Toast description="Saved" />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = document.documentElement;
+    const direction = root.dir;
+    root.dir = 'rtl';
+    root.style.setProperty('--ds-chat-width', '300px');
+    const box = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
+    try {
+      /* `-right` is the end of the line, the left of the screen here. */
+      root.setAttribute('data-chat', 'docked');
+      await waitFor(() => expect(window.innerWidth - box('bottom-left').right).toBeGreaterThanOrEqual(300));
+      await expect(box('bottom-right').left).toBeLessThan(40);
+      root.setAttribute('data-chat', 'docked-left');
+      await waitFor(() => expect(box('bottom-right').left).toBeGreaterThanOrEqual(300));
+      await expect(window.innerWidth - box('bottom-left').right).toBeLessThan(40);
+    } finally {
+      root.removeAttribute('data-chat');
+      root.style.removeProperty('--ds-chat-width');
+      root.dir = direction;
+    }
   },
 };
 

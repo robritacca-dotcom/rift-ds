@@ -98,7 +98,8 @@ export interface ChatLauncherProps {
    * The attribute the launcher writes on `<html>` to say how the panel sits
    * (`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad
    * the page beside it. On a phone the launcher hides the page behind the panel
-   * itself. `false` writes none and leaves the page alone at every width.
+   * itself. `false` writes none and leaves the page alone at every width, but
+   * for the room `reserveSpace` asks for.
    */
   hostAttribute?: string | false;
   /** Accessible name for the panel. */
@@ -214,7 +215,8 @@ export function ChatLauncher({
   const showsFab = fab && !hidden && !renderPanel;
   const keepsRoom = reserveSpace && showsFab;
   useLayoutEffect(() => {
-    if (!showsFab || !hostAttribute) return;
+    /* Asked for by name, the room is kept even where the launcher writes nothing else. */
+    if (!showsFab || !(hostAttribute || keepsRoom)) return;
     document.documentElement.setAttribute('data-chat-launcher', keepsRoom ? 'reserve' : '');
     return () => document.documentElement.removeAttribute('data-chat-launcher');
   }, [showsFab, keepsRoom, hostAttribute]);

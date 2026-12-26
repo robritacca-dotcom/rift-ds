@@ -29,7 +29,12 @@
  *     everything: the `:has()` rule of 2026-12-07 cost most of a full restyle
  *     on every change, on every page that loaded it, dragged or not.
  * The drag stays between two breakpoints, so a real change of layout is never
- * in it. A page over a budget is measured again and its best run is judged,
+ * in it. What a page spends at rest over the same frames is taken off its task
+ * time, since a page with motion of its own (the homepage's turning headline, its
+ * shimmers) spends that dragged or not, and on a slow machine it can be most of
+ * the reading. Rest is read before the drag and after it, and the lesser is taken
+ * off, so motion that only ran beside one of them never excuses the drag.
+ * A page over a budget is measured again and its best run is judged,
  * so a busy machine alone does not fail it. A page with charts is dragged
  * twice, the second time scrolled to them, since those off screen wait.
  *
@@ -84,6 +89,16 @@ const reader = (session) => async () => {
 
 const ROUNDS = 6;
 
+/** Steps' worth of frames a page is left alone for, to read what it spends at rest. */
+const REST_STEPS = 12;
+
+/** The main-thread time the page spends over one step's frames with nothing dragged. */
+async function atRest(page, read) {
+  const before = await read();
+  for (let i = 0; i < REST_STEPS; i += 1) await page.evaluate(twoFrames);
+  return ((await read()).task - before.task) / REST_STEPS;
+}
+
 /** The time to restyle every element on the page once, which each budget is a share of. */
 async function fullRestyle(page, read) {
   const before = await read();
@@ -122,6 +137,7 @@ async function measure(page, session) {
   const change = ((await read()).style - still.style) / ROUNDS;
   await page.waitForTimeout(100);
 
+  const before = await atRest(page, read);
   const start = await read();
   let steps = 0;
   for (let width = FROM - STEP; width >= TO; width -= STEP) {
@@ -130,7 +146,8 @@ async function measure(page, session) {
     steps += 1;
   }
   const end = await read();
-  return { full, change: change / full, style: (end.style - start.style) / steps / full, task: (end.task - start.task) / steps / full };
+  const rest = Math.min(before, await atRest(page, read));
+  return { full, change: change / full, style: (end.style - start.style) / steps / full, task: Math.max(0, (end.task - start.task) / steps - rest) / full };
 }
 
 /** Drags the docked chat wider and back, a move a frame, and measures a move. */
@@ -139,13 +156,14 @@ async function measureDrag(page, session) {
   const full = await fullRestyle(page, read);
   const panel = page.locator('.ds-chat-launcher__panel');
   const wide = async () => (await panel.boundingBox()).width;
-  const rest = await wide();
+  const closed = await wide();
   const grip = await page.locator('.ds-chat-launcher__dock-handle').boundingBox();
   const x = grip.x + grip.width / 2;
   const y = grip.y + grip.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.evaluate(twoFrames);
+  const before = await atRest(page, read);
   const start = await read();
   const moves = 24;
   let widest = 0;
@@ -155,10 +173,11 @@ async function measureDrag(page, session) {
     if (i === moves / 2) widest = await wide();
   }
   const end = await read();
+  const rest = Math.min(before, await atRest(page, read));
   await page.mouse.up();
   await page.waitForTimeout(400);
-  if (widest < rest + 40) throw new Error(`the chat's grip on ${DRAG_ROUTE} did not widen the panel (${rest}px, then ${widest}px), so its drag was not measured`);
-  return { full, change: 0, style: (end.style - start.style) / moves / full, task: (end.task - start.task) / moves / full };
+  if (widest < closed + 40) throw new Error(`the chat's grip on ${DRAG_ROUTE} did not widen the panel (${closed}px, then ${widest}px), so its drag was not measured`);
+  return { full, change: 0, style: (end.style - start.style) / moves / full, task: Math.max(0, (end.task - start.task) / moves - rest) / full };
 }
 
 const over = (run) => Math.max(run.style / STYLE_BUDGET, run.task / TASK_BUDGET, run.change / CHANGE_BUDGET);

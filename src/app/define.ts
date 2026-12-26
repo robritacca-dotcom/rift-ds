@@ -40,8 +40,9 @@
  */
 
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
+import { isDevelopment } from '../behaviors/devWarning';
 import type { ActionImpact } from '../chat/permissions';
-import { checkParamSpec, isCleared, validateParams, type ParamSpec, type ParamsOf, type ParamValues } from './params';
+import { checkParamSpec, isCleared, validateParams, type ParamKind, type ParamSpec, type ParamsOf, type ParamValues } from './params';
 
 /** A record's fields. */
 export type RecordValues = Record<string, unknown>;
@@ -145,7 +146,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   category?: string;
   /** What it takes beyond the records: an amount, a date, a choice. */
   params?: Spec;
-  /** The params a caller left out, given the first record (none for an action that acts on none) and today. */
+  /** The params a caller left out, given the first record (none for an action that acts on none) and today, the person's own date. */
   defaults?: (values: Values | undefined, today: string) => Partial<ParamsOf<Spec>>;
   /** Acts on one record at a time, as an amount up to one invoice's balance must. */
   single?: boolean;
@@ -321,6 +322,65 @@ export function defineFeature(input: Omit<AppFeature, 'records' | 'actions' | 'p
   };
 }
 
+/* A value of each kind, so an action can be tried on the sample records before anyone uses it. */
+const sampleParam = (kind: ParamKind, tables: ReadonlyMap<string, readonly ActionRecord[]>): unknown => {
+  switch (kind.kind) {
+    case 'amount':
+      return '1.00';
+    case 'date':
+      return new Date().toISOString().slice(0, 10);
+    case 'time':
+      return '09:00';
+    case 'choice':
+      return kind.multiple ? kind.options.slice(0, 1).map((option) => option.value) : kind.options[0]?.value;
+    case 'record':
+      return tables.get(kind.entity)?.[0]?.id;
+    case 'flag':
+      return true;
+    case 'text':
+      return 'Sample';
+    case 'lines':
+      return [Object.fromEntries(Object.entries(kind.fields).map(([name, field]) => [name, sampleParam(field, tables)]))];
+    default:
+      return 1;
+  }
+};
+
+/**
+ * The other kinds of record an action's `also` and `create` use without naming them
+ * in `reads`, found by trying both on the sample records. A change to one would
+ * otherwise fail only once somebody asked for it. It finds nothing where there is no
+ * sample to try, and an action that cannot be tried is left for the plan to check.
+ */
+function unnamedReads(action: AppAction, entities: readonly AppEntity[]): string[] {
+  if (!action.also && !action.create) return [];
+  const tables = new Map(entities.map((entity) => [entity.id, entity.sample]));
+  const named = new Set(planReads(action));
+  const missing = new Set<string>();
+  const today = new Date().toISOString().slice(0, 10);
+  const guess = Object.fromEntries(Object.entries(action.params).map(([name, kind]) => [name, sampleParam(kind, tables)]));
+  for (const record of action.standalone ? [undefined] : (tables.get(action.entity) ?? []).slice(0, 20)) {
+    try {
+      const records = structuredClone(record ? [record] : []) as ActionRecord[];
+      const context: AlsoContext<RecordValues, ParamValues> = {
+        records,
+        params: { ...guess, ...startingParams(action, records, today) },
+        all: ((kind: string) => {
+          if (!named.has(kind)) missing.add(kind);
+          return structuredClone(tables.get(kind) ?? []);
+        }) as AlsoContext<RecordValues, ParamValues>['all'],
+        newId: () => 'sample',
+        today,
+      };
+      action.create?.(context.params, context);
+      for (const more of action.also?.(context) ?? []) if (!('create' in more) && !named.has(more.entity)) missing.add(more.entity);
+    } catch {
+      /* The sample was not enough to try it on. */
+    }
+  }
+  return [...missing];
+}
+
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
 export function defineApp({ name, assistant = 'Assistant', permissionsPath, features }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[] }): AppDefinition {
   const entities = features.flatMap((feature) => feature.records);
@@ -356,6 +416,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
       problems.push((error as Error).message);
     }
   }
+  if (isDevelopment && !problems.length) for (const action of actions) for (const kind of unnamedReads(action, entities)) problems.push(`the action "${action.id}" reads or changes "${kind}", which it did not read. Name "${kind}" in its \`reads\``);
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
   return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }

@@ -76,7 +76,7 @@ export function createAppScript(connection: AppConnection, lines: readonly AppSc
       }
       const line = byPrompt.get(normalise(latest?.content ?? ''));
       if (!line) {
-        yield { type: 'delta', text: 'This chat is playing a script until a model is connected, so it answers the suggestions it offers.' };
+        yield { type: 'delta', text: lines.length ? 'This chat is playing a script until a model is connected, so it answers the suggestions it offers.' : 'A model has to be connected before this chat can answer.' };
         yield { type: 'followups', items: others() };
         yield { type: 'done' };
         return;

@@ -40,7 +40,9 @@ function sanitiseContext(raw: unknown): string | null {
       confirmation: sanitiseConfirmation(value.confirmation, { actions: ACTIONS, isId: isItem, maxCount: 500 }),
     };
     return JSON.stringify(context);
-  } catch {
+  } catch (error) {
+    /* The model is told nothing of the page then, so say so while you are building. */
+    if (process.env.NODE_ENV !== 'production') console.warn('[chat] The page context could not be read, so the model gets none of it:', error);
     return null;
   }
 }
@@ -91,6 +93,8 @@ const handler = createChatHandler({
     return [
       path ? `The reader is on the page ${path}.` : null,
       confirmationLine(confirmation, { actions: ACTIONS, noun: itemNoun }),
+      /* By name, from your own records: a count alone leaves the model to guess which. */
+      confirmation?.ids.length ? `What it changed: ${confirmation.ids.map((id) => `"${SAMPLE_ITEMS[id].title}"`).join(', ')}, and nothing else.` : null,
     ]
       .filter(Boolean)
       .join('\n\n');

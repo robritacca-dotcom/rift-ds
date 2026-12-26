@@ -3,7 +3,7 @@
  * A feature needs nothing here. Three things are yours to replace as the app
  * becomes real: who is signed in, where records live, and where it remembers.
  */
-import { createAppServer, createMemoryData, createMemoryStore, type AppPerson } from 'rift-ds/app/server';
+import { AppError, createAppServer, createMemoryData, createMemoryStore, type AppPerson } from 'rift-ds/app/server';
 import { createUpstashStore } from 'rift-ds/app/upstash';
 import { app } from '../features';
 
@@ -20,8 +20,15 @@ export const server = createAppServer({
   /* Permissions, previews and the activity log. Redis when its keys are set. */
   store: url && token ? createUpstashStore({ url, token }) : createMemoryStore({ keep: 'app' }),
 
-  /* Who is asking, from your own sign-in: return null for nobody. The sample
-     person is for development alone, so a deployed app refuses everyone until
-     you replace this. */
-  person: (_request): AppPerson | null => (process.env.NODE_ENV === 'production' ? null : { id: 'sample', name: 'Alex Morgan' }),
+  /* "Today" is each person's own date, from their browser. To hold everyone to one
+     zone, such as the shop's, name it here: timeZone: 'America/New_York', */
+
+  /* Who is asking, from your own sign-in: return null for nobody, and their page
+     says to sign in. The sample person is for development alone, so a deployed app
+     (and `npm start`) shows nobody the records, and says why, until you replace this.
+     The chat's own routes, in app/api/chat, answer anyone once a model is on. */
+  person: (_request): AppPerson | null => {
+    if (process.env.NODE_ENV !== 'production') return { id: 'sample', name: 'Alex Morgan' };
+    throw new AppError('signed-out', 'Sign-in is not set up yet, so the records are closed. The sample person works only under npm run dev. Add your own sign-in at "person" in server/app.ts.');
+  },
 });

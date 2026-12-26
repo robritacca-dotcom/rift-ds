@@ -57,7 +57,7 @@ export default function ExportThemeDialog({ open, onOpenChange, agents, surface 
       open={open}
       onOpenChange={onOpenChange}
       title="Export your theme"
-      description="One file for your coding agent: how to set up rift-ds, this theme in words, and its CSS. Save it at your project root, or add its sections to the AGENTS.md you already have."
+      description="One file for your coding agent: how to set up rift-ds, this theme in words, and its CSS. Paste it into your agent, in the folder your app belongs in."
       size="lg"
       footer={
         <>

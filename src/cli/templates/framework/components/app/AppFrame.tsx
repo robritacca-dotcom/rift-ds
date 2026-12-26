@@ -18,7 +18,7 @@ import { ChatMount } from '../chat/ChatMount';
 import { CrumbProvider, useOpenCrumb } from './crumb';
 
 const SECTIONS = [
-  { category: app.name, items: app.features.flatMap(({ id, label, icon, path }) => (path ? [{ key: id, label, icon: icon ?? 'article', href: path }] : [])) },
+  { category: app.name, items: [{ key: 'home', label: 'Home', icon: 'home', href: '/' }, ...app.features.flatMap(({ id, label, icon, path }) => (path ? [{ key: id, label, icon: icon ?? 'article', href: path }] : []))] },
   {
     category: app.assistant,
     items: [
@@ -58,7 +58,8 @@ function Frame({ children }: { children: ReactNode }) {
           leading={
             <Breadcrumb
               linkComponent={InPageLink}
-              items={[{ label: app.name }, ...(active ? [{ label: active.label, href: pathname === active.href ? '#' : active.href }] : []), ...(crumb ? [{ label: crumb }] : [])]}
+              /* With a record open the trail starts at its list, so both fit a phone's bar. The sidebar holds the app's name. */
+              items={[...(crumb && active ? [] : [{ label: app.name }]), ...(active ? [{ label: active.label, href: pathname === active.href ? '#' : active.href }] : []), ...(crumb ? [{ label: crumb }] : [])]}
             />
           }
         />

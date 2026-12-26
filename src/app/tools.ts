@@ -173,6 +173,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.keys(entity.fields), 'id', 'name']);
       const where = (Array.isArray(args.where) ? args.where : []) as { field?: unknown; op?: unknown; value?: unknown }[];
       const wrong = [...where.map((filter) => String(filter?.field)), ...(args.sort ? [String(args.sort)] : []), ...(args.sum ? [String(args.sum)] : [])].filter((field) => all.length && !fields.has(field));
+      const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
+      if (unknown.length) return failed(`There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.`);
       if (wrong.length) return failed(`${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.`);
       const search = String(args.search ?? '').trim().toLowerCase();
       const found = all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && String(value).toLowerCase().includes(search))) && where.every((filter) => matches(row, filter)));
@@ -182,7 +184,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       }
       const limit = Math.max(0, Math.min(MOST_ROWS, Number(args.limit ?? 10) || 0));
       const amounts = args.sum ? found.map((row) => String(row[String(args.sum)] ?? '0')).filter((value) => /^-?\d+(\.\d+)?$/.test(value)) : [];
-      return { text: asText({ count: found.length, ...(args.sum ? { sum: { field: args.sum, total: sumDecimal(amounts) } } : {}), today: server.today(), records: found.slice(0, limit) }) };
+      return { text: asText({ count: found.length, ...(args.sum ? { sum: { field: args.sum, total: sumDecimal(amounts) } } : {}), today: server.today(person), records: found.slice(0, limit) }) };
     }),
   };
 
@@ -271,7 +273,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     trace: () => 'Read the app',
     run: guarded(async (_args, { person, agent: client }) => {
       const allowed = await server.permissions(person, client!.id);
-      return { text: asText({ app: appGuide(app), today: server.today(), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
+      return { text: asText({ app: appGuide(app), today: server.today(person), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
     }),
   };
   const apply: AppTool = {
@@ -295,9 +297,10 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           now = await server.look(person, id);
           if (now.status !== 'open' || now.step.step !== 'ask') break;
         }
-        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: `Nothing has changed. The person is being asked to confirm it on their page. Tell them, then call apply_change again with the same change_id.` }) };
+        if (now.status === 'open' && now.step.step === 'ask') return { text: asText({ applied: false, needs_permission: true, next: 'Nothing has changed yet. The person is being asked on their page, and allowing it there makes the change, whether or not you are waiting. Tell them, then call apply_change again with the same change_id to learn what they said: it is never made twice.' }) };
       }
       if (now.status === 'refused' || now.status === 'dismissed') return { text: asText({ applied: false, declined: true, next: 'The person said no, so nothing changed. Do not ask again unless they bring it up.' }) };
+      if (now.status === 'undone') return { text: asText({ applied: true, undone: true, did: now.done, change_id: id, next: 'It was made, then taken back. Say so, and do not make it again unless they ask.' }) };
       const made = await server.confirm(person, id);
       return { text: asText({ applied: true, did: made.done, moved: Object.fromEntries(made.facts.map((fact) => [fact.label, fact.value])), change_id: id, ...(made.irreversible ? { cannot_be_undone: made.irreversible } : { undo: 'undo_change with this change_id takes it back.' }) }) };
     }),
@@ -364,7 +367,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
                 ? `This message is the person pressing the button on the card that says ${preview.label} is blocked, and that press opened the Permissions page, the only place it can be allowed. Nothing has changed. Say in one short sentence that they can allow it there, and propose nothing.`
                 : 'A card is waiting for the person. Nothing has changed.';
   return [
-    `Today is ${server.today()}. You are helping ${person.name}.`,
+    `Today is ${server.today(person)}. You are helping ${person.name}.`,
     placeOf(app, path, (kind) => tables.get(kind) ?? []),
     pointedAt(app, focus, (kind) => tables.get(kind) ?? []),
     said,

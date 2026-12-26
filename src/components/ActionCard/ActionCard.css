@@ -30,6 +30,13 @@
   background-color: var(--ds-chat-card-bg);
 }
 
+/* The card takes focus when the reader's own press took its buttons away
+   (src/behaviors/ActionCardRoot.tsx), as DecisionRow does, in the same ring. */
+.ds-action-card:focus-visible {
+  outline: 2px solid var(--color-action-primary-bg);
+  outline-offset: 2px;
+}
+
 /* A dismissed or undone record is one row: what happened, and nothing left to do. */
 .ds-action-card--dismissed,
 .ds-action-card--undone {

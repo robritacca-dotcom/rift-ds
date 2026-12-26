@@ -92,6 +92,8 @@ export function createDemoServer(id: string, { store, person, events, undo }: De
     },
     store,
     person: () => person,
+    /* The demo's records keep a today of their own, so nobody's zone is read or kept. */
+    timeZone: "UTC",
   });
   const log = async (_person: AppPerson, count = 200) => [...demoLog(id, await events()), ...demoHistory(id)].slice(0, count);
   return {

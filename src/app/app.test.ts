@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defineApp, defineEntity, defineFeature, planChange, writeValue } from './index';
 import { paramsSchema, validateParams } from './params';
 import { biggerShop, shop, type Product } from '../stories/app-fixture';
-import { createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
+import { AppError, createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
 import type { AppDefinition } from './index';
 
 const ADA = { id: 'ada', name: 'Ada' };
@@ -77,6 +77,25 @@ describe('declaring a feature is the whole of the work', () => {
     const things = defineEntity('things', { one: 'thing', many: 'things' });
     const bad = defineFeature({ id: 'things', label: 'Things', records: [things], actions: [things.action({ id: 'Do It', label: 'Do', description: '', done: 'done', icon: 'x', uses: ['missing'], reads: ['nowhere'] })] });
     expect(() => defineApp({ name: 'Bad', features: [bad] })).toThrow(/lowercase id.*no description.*uses "missing".*reads "nowhere"/);
+  });
+
+  it('refuses an action that uses another feature\'s records without naming them, before anyone tries it', () => {
+    const stock = defineEntity<{ left: number }>('stock', { one: 'item', many: 'items', sample: [{ id: 'mug', values: { left: 4 } }] });
+    const orders = defineEntity<{ item: string; amount: string }>('orders', { one: 'order', many: 'orders', sample: [{ id: 'o-1', values: { item: 'mug', amount: '5.00' } }] });
+    const app = (reads?: string[], set = true) => {
+      const ship = orders.action({ id: 'ship', label: 'Ship', description: 'Ships it.', done: 'shipped', icon: 'x', params: { on: { kind: 'date', label: 'On', description: 'When.' } }, ...(reads ? { reads } : {}), also: ({ records, all }) => (set ? records.map(({ values }) => ({ entity: 'stock', id: values.item, set: { left: 3 } })) : all('stock').map(({ id }) => ({ entity: 'orders', id: 'o-1', set: { item: id } }))) });
+      return defineApp({ name: 'Shop', features: [defineFeature({ id: 'stock', label: 'Stock', records: [stock] }), defineFeature({ id: 'orders', label: 'Orders', records: [orders], actions: [ship] })] });
+    };
+    expect(() => app()).toThrow(/"ship".*Name "stock" in its `reads`/);
+    expect(() => app(undefined, false)).toThrow(/Name "stock" in its `reads`/);
+    expect(() => app(['stock'])).not.toThrow();
+  });
+
+  it('tells a search with a condition there is none of which there are, rather than that nothing matches', async () => {
+    const find = start().server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const said = await find.run({ kind: 'products', where: [{ field: 'stock', op: 'less_than', value: 20 }] }, { person: ADA });
+    expect(said.error).toBe(true);
+    expect(said.text).toMatch(/no condition called less_than.*below, at_least/);
   });
 });
 
@@ -418,6 +437,18 @@ describe('nothing from outside is believed', () => {
     expect((await handle(new Request('https://shop.test/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'no' }))).status).toBe(400);
     const nobody = createAppHandler(start(shop, { person: () => null }).server);
     expect((await nobody(new Request('https://shop.test/api/app'))).status).toBe(401);
+    expect(await (await nobody(new Request('https://shop.test/api/app'))).json()).toMatchObject({ error: 'Sign in first.', code: 'signed-out' });
+  });
+
+  it('says why it is closed when the app has no sign-in yet, and still refuses', async () => {
+    const closed = start(shop, {
+      person: () => {
+        throw new AppError('signed-out', 'Sign-in is not set up yet.');
+      },
+    }).server;
+    const answer = await createAppHandler(closed)(new Request('https://shop.test/api/app'));
+    expect(answer.status).toBe(401);
+    expect(await answer.json()).toEqual({ error: 'Sign-in is not set up yet.', code: 'signed-out' });
   });
 });
 
@@ -462,6 +493,70 @@ describe('an outside agent over MCP', () => {
     expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
     expect(await call('undo_change', { change_id: id })).toMatchObject({ undone: true });
     expect((await product('p-1'))?.price).toBe('15.00');
+  });
+
+  /** A change Claude asked for and then stopped waiting on: it is on the person's page, and nobody is polling. */
+  async function left() {
+    const made = await agent();
+    const preview = await made.call('preview_change', { action: 'edit-product', records: ['Mug'], params: { price: '18.00' } });
+    const change_id = String(preview.change_id);
+    await made.server.ask(ADA, change_id);
+    return { ...made, change_id, price: async () => (await made.product('p-1'))?.price };
+  }
+
+  it.each(['once', 'always'] as const)('makes the change on the person\'s yes (%s) once the agent has stopped waiting, and tells it so when it calls late', async (answer) => {
+    const { server, call, change_id, price, id } = await left();
+    expect(await server.answer(ADA, change_id, answer)).toMatchObject({ status: 'confirmed', source: 'agent' });
+    expect(await price()).toBe('18.00');
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: true, did: 'Mug updated', change_id });
+    const log = await server.log(ADA);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ id: change_id, source: 'agent', client: 'Claude', permission: answer, undoable: true });
+    expect((await server.permissions(ADA, id)).always ?? []).toEqual(answer === 'always' ? ['edit-product'] : []);
+    /* Taken back, a late call neither makes it again nor says it stands. */
+    await server.undo(ADA, change_id);
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: true, undone: true });
+    expect(await price()).toBe('15.00');
+  });
+
+  it('makes it once however the yes and the agent meet: two presses, and an agent still waiting or calling as they land', async () => {
+    const { server, call, change_id, price } = await left();
+    const waiting = call('apply_change', { change_id });
+    const [first, second, late] = await Promise.all([server.answer(ADA, change_id, 'once'), server.answer(ADA, change_id, 'once'), call('apply_change', { change_id })]);
+    expect([first.status, second.status]).toEqual(['confirmed', 'confirmed']);
+    expect([await waiting, late]).toMatchObject([{ applied: true }, { applied: true }]);
+    expect(await price()).toBe('18.00');
+    expect(await server.log(ADA)).toHaveLength(1);
+    /* A press that arrives after the first said yes changes nothing. */
+    expect((await server.answer(ADA, change_id, 'no')).status).toBe('confirmed');
+  });
+
+  it('leaves a no as a no, whatever is pressed after it', async () => {
+    const { server, call, change_id, price } = await left();
+    expect((await server.answer(ADA, change_id, 'no')).status).toBe('refused');
+    expect((await server.answer(ADA, change_id, 'once')).status).toBe('refused');
+    expect(await call('apply_change', { change_id })).toMatchObject({ applied: false, declined: true });
+    expect(await price()).toBe('15.00');
+  });
+
+  it('tells the person why when the yes comes too late: the record moved on, the action was blocked, or the request expired', async () => {
+    const moved = await left();
+    const other = change(await moved.server.preview(ADA, { ...edit, params: { price: '16.00' }, source: 'page' }));
+    await moved.server.confirm(ADA, other.id);
+    for (let press = 0; press < 2; press += 1) await expect(moved.server.answer(ADA, moved.change_id, 'once')).rejects.toMatchObject({ code: 'stale' });
+    expect(await moved.price()).toBe('16.00');
+    expect((await moved.server.state(ADA)).asks).toEqual([]);
+
+    const blocked = await left();
+    await blocked.server.setPermission(ADA, blocked.id, 'edit-product', 'blocked');
+    await expect(blocked.server.answer(ADA, blocked.change_id, 'once')).rejects.toMatchObject({ code: 'blocked' });
+    expect(await blocked.call('apply_change', { change_id: blocked.change_id })).toMatchObject({ isError: true, error: 'Edit product is blocked.' });
+    expect(await blocked.price()).toBe('15.00');
+
+    const expired = await left();
+    await expired.store.remove(`preview:${expired.change_id}`);
+    await expect(expired.server.answer(ADA, expired.change_id, 'once')).rejects.toMatchObject({ code: 'not-found' });
+    expect(await expired.price()).toBe('15.00');
   });
 
   it('is told which changes are made with no asking, and makes one when it applies it, never at the preview', async () => {
@@ -571,5 +666,72 @@ describe('a choice that takes an answer of their own', () => {
   });
   it('is open in the schema a model reads, and names the options', () => {
     expect(paramsSchema(spec)).toMatchObject({ properties: { category: { type: 'string', maxLength: 12, description: expect.stringContaining('desks') } } });
+  });
+});
+
+describe('today is the person\'s own date', () => {
+  const loans = defineEntity<{ tool: string; lent: string; due: string }>('loans', { one: 'loan', many: 'loans', fields: { lent: { label: 'Lent', format: 'date' }, due: { label: 'Due', format: 'date' } }, sample: [{ id: 'l-1', values: { tool: 'Saw', lent: '2026-01-02', due: '2026-01-03' } }] });
+  const lend = loans.action({ id: 'lend', label: 'Lend', description: 'Lends it.', done: 'lent', icon: 'x', params: { lent: { kind: 'date', label: 'Lent', description: 'When it was lent.' } }, defaults: (_values, today) => ({ lent: today }), apply: (_values, { lent }) => ({ lent }), also: ({ records, today }) => records.map(({ id }) => ({ entity: 'loans', id, set: { due: today } })) });
+  const app = defineApp({ name: 'Tools', features: [defineFeature({ id: 'loans', label: 'Loans', records: [loans], actions: [lend] })] });
+  const TOOL = { action: 'lend', ids: ['l-1'] };
+
+  /* A US evening, where UTC is already tomorrow, and a Sydney morning, where UTC is still yesterday. */
+  it.each([
+    ['America/New_York', '2026-12-26T01:30:00Z', '2026-12-25'],
+    ['America/Los_Angeles', '2026-12-26T07:59:00Z', '2026-12-25'],
+    ['America/New_York', '2026-12-26T05:00:00Z', '2026-12-26'],
+    ['Australia/Sydney', '2026-12-25T21:30:00Z', '2026-12-26'],
+  ])('in %s at %s it is %s for the form, the chat, a preview, the change, and an agent', async (zone, at, day) => {
+    const { server, data } = start(app, { now: () => Date.parse(at) });
+    const route = createAppHandler(server);
+    const page = async (body: object) => (await route(new Request('https://tools.test/api/app', { method: 'POST', headers: { 'content-type': 'application/json', 'x-time-zone': zone }, body: JSON.stringify(body) }))).json();
+    const lent = async () => (await data.read('loans', ADA))[0].values;
+
+    expect(await page({ op: 'form', ...TOOL })).toMatchObject({ values: { lent: day } });
+    const { id } = await page({ op: 'preview', ...TOOL });
+    expect(await page({ op: 'confirm', preview: id })).toMatchObject({ status: 'confirmed' });
+    expect(await lent()).toMatchObject({ lent: day, due: day });
+
+    const person = (await server.whoIs(new Request('https://tools.test/api/chat', { headers: { 'x-time-zone': zone } })))!;
+    expect(await server.chat.lines(person, { path: '/' })).toContain(`Today is ${day}.`);
+    expect((await server.state(person)).timeZone).toBe(zone);
+
+    /* An agent has no browser: it gets the zone the page was last open in. */
+    await page({ op: 'undo', entry: id });
+    await page({ op: 'permission', action: 'lend', permission: 'always' });
+    const { key, id: agent } = await page({ op: 'connect', name: 'Claude' });
+    await page({ op: 'permission', action: 'lend', permission: 'always', actor: agent });
+    const mcp = createAppMcpHandler(server);
+    const call = async (name: string, args: object) => {
+      const said = await (await mcp(new Request('https://tools.test/api/mcp', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }))).json();
+      return JSON.parse(said.result.content[0].text) as Record<string, string>;
+    };
+    expect((await call('app_overview', {})).today).toBe(day);
+    const { change_id } = await call('preview_change', { action: 'lend', records: ['l-1'] });
+    await call('apply_change', { change_id });
+    expect(await lent()).toMatchObject({ lent: day, due: day });
+  });
+
+  it('follows the person to another zone, their agent with them', async () => {
+    const { server } = start(app, { now: () => Date.parse('2026-12-26T01:30:00Z') });
+    const seen = (zone?: string) => server.whoIs(new Request('https://tools.test/', zone ? { headers: { 'x-time-zone': zone } } : {}));
+    const { key } = await server.connect((await seen('Australia/Sydney'))!, 'Claude');
+    const agent = async () => server.today((await server.whoseKey(new Request('https://tools.test/', { headers: { authorization: `Bearer ${key}` } })))!.person);
+    expect(await agent()).toBe('2026-12-26');
+    await seen('America/New_York');
+    expect(await agent()).toBe('2026-12-25');
+    expect(server.today((await seen())!)).toBe('2026-12-25');
+    expect(server.today(await server.withTimeZone(ADA))).toBe('2026-12-25');
+  });
+
+  it('is held to a zone the app sets, then the one a person keeps, and a made-up zone is ignored', async () => {
+    const now = () => Date.parse('2026-12-26T01:30:00Z');
+    const from = (zone: string) => new Request('https://tools.test/', { headers: { 'x-time-zone': zone } });
+    const fixed = start(app, { now, timeZone: 'Australia/Sydney' }).server;
+    expect(fixed.today((await fixed.whoIs(from('America/New_York')))!)).toBe('2026-12-26');
+    const own = start(app, { now, person: () => ({ ...ADA, timeZone: 'America/New_York' }) }).server;
+    expect(own.today((await own.whoIs(from('Australia/Sydney')))!)).toBe('2026-12-25');
+    const none = start(app, { now }).server;
+    expect(none.today((await none.whoIs(from('Mars/Olympus')))!)).toBe('2026-12-26');
   });
 });

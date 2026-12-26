@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PageBreadcrumb from "@/components/PageBreadcrumb/PageBreadcrumb";
+import { AI_APP_SNIPPET } from "@/lib/install-snippets";
 import { CodeBlock } from "rift-ds/components/CodeBlock/CodeBlock";
 import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import { Table } from "rift-ds/components/Table/Table";
@@ -29,9 +30,6 @@ const WAYS = [
   { id: "backend", want: "The chat panel over a backend you have", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#backend", section: "Your own backend" },
   { id: "headless", want: "The chat engine under your own UI", start: `npm install ${PACKAGE_NAME}`, use: `${PACKAGE_NAME}/chat`, href: "#headless", section: "Your own UI" },
 ];
-
-const START_SNIPPET = `npx ${PACKAGE_NAME} init app --ai
-npx ${PACKAGE_NAME} init feature orders`;
 
 
 const FEATURE_SNIPPET = `import { defineEntity, defineFeature } from '${PACKAGE_NAME}/app';
@@ -89,6 +87,8 @@ const SERVER_SNIPPET = `export const server = createAppServer({
   },
   // Permissions, previews and the log.
   store: createUpstashStore({ url, token }),
+  // "Today" is each person's own date. Name a zone to hold everyone to one.
+  timeZone: 'America/New_York',
   // An action your own code should make: an email to send, a payment to take.
   handlers: { 'email-customer': (changes, { key }) => sendEmail(changes, key) },
 });
@@ -117,7 +117,7 @@ const PROMISES = [
 
 const PERMISSIONS = [
   { id: "blocked", setting: "Blocked", what: "Never. The assistant says so and links to your Permissions page, the only place it can be allowed. An agent is refused, with nothing shown to you." },
-  { id: "ask", setting: "Ask first", what: "Each change waits on a card until the person allows it, once or always. An agent waits while your page shows the change." },
+  { id: "ask", setting: "Ask first", what: "Each change waits on a card until the person allows it, once or always. An agent waits while your page shows the change, and your yes makes it even if the agent has stopped waiting." },
   { id: "always", setting: "Always allow", what: "The change is made at once, and its card says what changed." },
 ];
 
@@ -457,11 +457,13 @@ export default function AgentsPage() {
       <section id="app" className={`${s.section} animate-in animate-delay-3`}>
         <SectionTitle title="An app with an assistant" />
         <p className={s.sectionNote}>
-          In a Next.js app router project, the first command writes a working app and the second adds
-          a feature to it. The first ends by printing the root layout to use and the peers to
-          install. Both run with no key and no database, on sample records and a scripted chat.
+          In a Next.js app router project, these install the package with what its chat needs, write a
+          working app and start it. <code>npx rift-ds init feature orders</code> then adds a feature of
+          your own. The app opens at <code>/</code> and runs with no key and no database, on sample records and a
+          scripted chat. It has a frame of its own, so it takes the place of{" "}
+          <code>init app</code> and <code>init block</code>.
         </p>
-        <CodeBlock code={START_SNIPPET} language="bash" showCopy />
+        <CodeBlock code={AI_APP_SNIPPET} language="bash" showCopy />
 
         <h3 className={s.propsHeading}>Write a feature</h3>
         <p className={s.sectionNote}>
@@ -528,9 +530,11 @@ export default function AgentsPage() {
       <section id="outside-agents" className={s.section}>
         <SectionTitle title="Outside agents" />
         <p className={s.sectionNote}>
-          The app is an MCP server at <code>/api/mcp</code>. A person makes a key for an agent, such
-          as Claude, on the Permissions page, and the agent sends it with every call. It finds the
-          same records and makes the same changes as the assistant.
+          The app is an MCP server at <code>/api/mcp</code> on its own address. To connect Claude, open
+          Permissions in the running app, press Connect an agent and run the command it shows, which
+          carries a key for that agent alone. It finds the same records and makes the same changes as
+          the assistant. <code>npx rift-ds init mcp</code> is something else: it connects this
+          library&apos;s documentation for the agent that writes your code.
         </p>
         <p className={s.sectionNote}>
           MCP has no permissions for a single action, so your app keeps them and checks them on every
@@ -545,7 +549,7 @@ export default function AgentsPage() {
         <p className={s.sectionNote}>
           One file, <code>server/app.ts</code>, joins the app to yours: who is signed in, where
           records live, and where it remembers. Until you say who is signed in, a deployed app
-          refuses everyone.
+          shows nobody the records.
         </p>
         <CodeBlock code={SERVER_SNIPPET} language="ts" showCopy />
         <p className={s.sectionNote}>
@@ -682,7 +686,9 @@ export default function AgentsPage() {
           }))}
         />
         <p className={s.sectionNote}>
-          Set Redis before you deploy. With it, every visitor is rate limited and the day has a spend
+          A real model is optional. The chat works with Anthropic&apos;s Claude on your own key; other
+          providers are not supported yet. Once it is on, the chat answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to
+          the routes in <code>app/api/chat/</code>, and set Redis for the usage limits. With it, every visitor is rate limited and the day has a spend
           cap: the chat moves to the cheaper model as the day fills, then pauses. Without it there
           are no limits, and an app&apos;s permissions and log are gone when the server restarts.
         </p>

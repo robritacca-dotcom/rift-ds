@@ -1,23 +1,25 @@
 'use client';
 
 /**
- * A feature's page, drawn from what the feature declares: a table of its records
- * and a button for each action. It is a starting point that always works, so a
+ * A feature's page, drawn from what the feature declares: a table of its records,
+ * a card each on a phone, and a button for each action a record can take. It is a starting point that always works, so a
  * new feature has a page at once; replace it with your own design whenever you
  * like. `useAppRecords` and `AppActionButton` are all that page needs.
  */
-import Link from 'next/link';
 import { Badge } from 'rift-ds/components/Badge/Badge';
 import { Banner } from 'rift-ds/components/Banner/Banner';
+import { DataTable } from 'rift-ds/components/DataTable/DataTable';
 import { DescriptionList } from 'rift-ds/components/DescriptionList/DescriptionList';
 import { EmptyState } from 'rift-ds/components/EmptyState/EmptyState';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
 import { Skeleton } from 'rift-ds/components/Skeleton/Skeleton';
 import { Stack } from 'rift-ds/components/Stack/Stack';
-import { Table } from 'rift-ds/components/Table/Table';
-import { writeValue, type AppFeature } from 'rift-ds/app';
+import { writeValue, type ActionRecord, type AppAction, type AppFeature } from 'rift-ds/app';
 import { AppActionButton, useAppRecords } from 'rift-ds/app/client';
 import { useCrumb } from './crumb';
+
+/* A row as the table reads it: every field already written in words. */
+type Row = { id: string; values: Record<string, string> };
 
 /* The fields to show: all but the record's own name, which leads. */
 function shape(feature: AppFeature) {
@@ -27,9 +29,15 @@ function shape(feature: AppFeature) {
   return { entity, fields, makes: actions.filter((action) => action.standalone), changes: actions.filter((action) => !action.standalone) };
 }
 
+/* Whether an action is worth offering on a record: not when it is certain to leave it alone ("already archived").
+   A `skip` that reads what the person has yet to fill in cannot be certain, so its action stays. */
+const applies = (action: AppAction, record: ActionRecord) =>
+  (action.skip.length > 1 && Object.keys(action.params).length > 0) || !action.skip(record.values, {});
+
 export function FeaturePage({ feature }: { feature: AppFeature }) {
   const { entity, fields, makes, changes } = shape(feature);
   const { records, error } = useAppRecords(entity.id);
+  const byId = new Map(records?.map((record) => [record.id, record]));
   return (
     <Stack gap="500">
       <PageHeader
@@ -43,18 +51,37 @@ export function FeaturePage({ feature }: { feature: AppFeature }) {
       {records === null && !error ? <Skeleton variant="rectangular" height="240px" /> : null}
       {records?.length === 0 ? <EmptyState icon={feature.icon} title={`No ${entity.many} yet`} /> : null}
       {records?.length ? (
-        <Table
+        /* Each row opens its record. On a phone a row is a card, so its fields and its buttons are all in reach. */
+        <DataTable
           caption={feature.label}
-          captionHidden
-          bordered
-          columns={[{ key: 'name', header: 'Name', rowHeader: true }, ...fields.map(([key, field]) => ({ key, header: field.label })), { key: 'actions', header: 'Actions' }]}
+          phoneLayout="stack"
+          rowHref={(row) => `${feature.path}/${row.id}`}
+          columns={[
+            { key: 'name', header: 'Name', rowHeader: true },
+            ...fields.map(([key, field]) => ({ key, header: field.label, ...(field.options ? { render: (row: Row) => <Badge label={row.values[key]} /> } : {}) })),
+            ...(changes.length
+              ? [
+                  {
+                    key: 'actions',
+                    header: 'Actions',
+                    filterable: false,
+                    hideable: false,
+                    render: (row: Row) => (
+                      <Stack direction="row" gap="200" wrap>
+                        {changes
+                          .filter((action) => applies(action, byId.get(row.id)!))
+                          .map((action) => (
+                            <AppActionButton key={action.id} action={action.id} records={[row.id]} label={action.label} size="compact" variant="secondary" tone="neutral" />
+                          ))}
+                      </Stack>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
           rows={records.map((record) => ({
             id: record.id,
-            cells: {
-              name: <Link href={`${feature.path}/${record.id}`}>{entity.name(record.values, record.id)}</Link>,
-              ...Object.fromEntries(fields.map(([key, field]) => [key, field.options ? <Badge key={key} label={writeValue(field, record.values[key])} /> : writeValue(field, record.values[key])])),
-              actions: changes.slice(0, 1).map((action) => <AppActionButton key={action.id} action={action.id} records={[record.id]} label={action.label} size="compact" variant="secondary" tone="neutral" />),
-            },
+            values: { name: entity.name(record.values, record.id), ...Object.fromEntries(fields.map(([key, field]) => [key, writeValue(field, record.values[key])])) },
           }))}
         />
       ) : null}
@@ -75,7 +102,7 @@ export function RecordPage({ feature, id }: { feature: AppFeature; id: string })
     <Stack gap="500">
       <PageHeader
         title={entity.name(record.values, record.id)}
-        actions={changes.map((action) => (
+        actions={changes.filter((action) => applies(action, record)).map((action) => (
           <AppActionButton key={action.id} action={action.id} records={[record.id]} label={action.label} size="compact" variant="secondary" tone={action.destructive ? 'destructive' : 'neutral'} iconLeft={action.icon} />
         ))}
       />

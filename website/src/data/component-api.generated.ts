@@ -28466,6 +28466,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "true"
           },
           {
+            "name": "reserveSpace",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps room at the end of the page for the floating button, so nothing is\nleft under it once the page is scrolled to its end. Inside an AppLayout, or\nafter one, the layout keeps the room at the foot of its own content;\nanywhere else the launcher takes it where it is mounted, after the page.\nThere is none while the button is not showing. Defaults to false, for a\nhost that makes its own room or hides the button itself.",
+            "defaultValue": "false"
+          },
+          {
             "name": "panelId",
             "type": "string",
             "required": false,
@@ -28476,7 +28483,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "hostAttribute",
             "type": "string | false",
             "required": false,
-            "description": "The attribute the launcher writes on `<html>` to say how the panel sits\n(`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad\nthe page or hide it. `false` writes none.",
+            "description": "The attribute the launcher writes on `<html>` to say how the panel sits\n(`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad\nthe page beside it. On a phone the launcher hides the page behind the panel\nitself. `false` writes none and leaves the page alone at every width.",
             "defaultValue": "'data-chat'"
           },
           {

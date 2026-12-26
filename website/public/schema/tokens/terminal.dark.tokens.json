@@ -3839,7 +3839,7 @@
     },
     "command": {
       "$type": "number",
-      "$value": 110,
+      "$value": 1160,
       "$description": "The command palette, above an open modal."
     },
     "dropdown": {
@@ -3854,8 +3854,8 @@
     },
     "modal": {
       "$type": "number",
-      "$value": 100,
-      "$description": "Dialogs, drawers and viewers."
+      "$value": 1150,
+      "$description": "Dialogs, drawers and viewers, above an open chat."
     },
     "nav": {
       "$type": "number",
@@ -3879,7 +3879,7 @@
     },
     "toast": {
       "$type": "number",
-      "$value": 200,
+      "$value": 1200,
       "$description": "Transient feedback, above every modal."
     }
   }

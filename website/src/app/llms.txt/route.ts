@@ -1,3 +1,4 @@
+import { AGENT_PROMPT } from "@/lib/install-snippets";
 import {
   componentsSidebarLinks,
   docsSidebarLinks,
@@ -49,7 +50,7 @@ export function GET() {
     "",
     `Designed and built by ${AUTHOR_NAME} (${AUTHOR_URL}), who writes the specs Claude Code builds from. The package is MIT licensed; the website and the Rift DS brand are not.`,
     "",
-    `[${AGENT_STARTER_FILE}](${AGENT_STARTER_URL}) is the starter for a coding agent building with the package: the install, the setup, the rules and where to look things up, in one short file to save at a project root.`,
+    `[${AGENT_STARTER_FILE}](${AGENT_STARTER_URL}) is the starter for a coding agent building with the package: the install, the setup, the rules and where to look things up, in one short file. To start, give your agent this line in the folder the app belongs in: ${AGENT_PROMPT}`,
     "",
     section(
       "Design system docs",

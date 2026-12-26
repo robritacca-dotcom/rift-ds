@@ -7,6 +7,7 @@
  * here, on the person's own page, since its chat is in another app.
  */
 
+import { useRef } from 'react';
 import { ActionReadout } from '../components/ActionReadout/ActionReadout';
 import { Button } from '../components/Button/Button';
 import { Dialog } from '../components/Dialog/Dialog';
@@ -79,7 +80,17 @@ function Live({
   });
 
   const ask = state?.asks[0];
-  const said = (reply: 'once' | 'always' | 'no') => ask && void answer(ask.id, reply).catch(() => {});
+  const answering = useRef<string | null>(null);
+  /* Allowed, the change is made there and then and lands with its own notice. One that could not be made says why. */
+  const said = (reply: 'once' | 'always' | 'no') => {
+    if (!ask || answering.current === ask.id) return;
+    answering.current = ask.id;
+    void answer(ask.id, reply)
+      .catch((error: Error) => toast({ variant: 'info', description: error.message }))
+      .finally(() => {
+        answering.current = null;
+      });
+  };
   return (
     <>
       {ask ? (

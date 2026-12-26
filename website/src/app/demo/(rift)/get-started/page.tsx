@@ -11,7 +11,7 @@ import { GuideRows } from "@/components/demos/guide";
 import { InstallCode } from "@/components/demos/InstallCode";
 import { DemoPageHeader } from "@/components/demos/RiftDemo";
 import { allDemoPages, demoById } from "@/data/demos";
-import { AI_APP_SNIPPET, INIT_MCP_SNIPPET, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
+import { AI_APP_SNIPPET, AGENT_PROMPT, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
 
 export const metadata: Metadata = { title: "Get started" };
 
@@ -38,9 +38,9 @@ export default function GetStartedPage() {
           {
             id: "your-agent",
             title: "Hand it to your agent",
-            text: "One command connects your coding agent to Rift, so it looks up exact props and checks the code it writes. It needs no key and no account.",
+            text: "Give your coding agent this line in the folder your app belongs in. It builds a running app and tells you the address to open.",
             links: [{ href: "/docs/get-started#agent-quickstart", label: "Set up an agent" }],
-            aside: <InstallCode code={INIT_MCP_SNIPPET} snippet="init-mcp" />,
+            aside: <InstallCode code={AGENT_PROMPT} snippet="agent-prompt" />,
           },
           {
             id: "ai-app",

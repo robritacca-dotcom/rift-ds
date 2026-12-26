@@ -1585,8 +1585,8 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
 }
 
 /* Phone widths: the chat is the document, not an overlay. The panel leaves
-   the fixed layer for normal flow at 100dvh, and the host hides the page
-   around it on the takeover attribute, so the soft keyboard is handled the
+   the fixed layer for normal flow at 100dvh, and the launcher hides the page
+   around it (takeover.ts), so the soft keyboard is handled the
    way the browser handles any page with a field at the bottom. The launcher
    reads the same threshold as TAKEOVER_QUERY; this rule covers the first
    render, before a media query has been read, so the two must stay in step.
@@ -1601,6 +1601,9 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
        containing block of every fixed popup inside the panel. */
     top: var(--ds-chat-viewport-top, 0px);
     left: auto;
+    /* It is the page here, so it sits under what floats over a page: a dialog
+       asking to approve a change, and a notice. */
+    z-index: 0;
     height: var(--ds-chat-viewport-height, 100dvh);
     width: 100%;
     max-width: none;
@@ -1608,6 +1611,28 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
     border-radius: 0;
     box-shadow: none;
     transition: none;
+  }
+
+  /* takeover.ts marks these while the panel is open. What holds the panel gives
+     up its box, whatever shell, grid or scroller it was, and the rest goes.
+     Important, because the page is the consumer's and any rule of theirs may
+     be setting the same thing. */
+  [data-ds-chat-around] {
+    display: contents !important;
+  }
+
+  body[data-ds-chat-around] {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transition: none !important;
+  }
+
+  [data-ds-chat-behind],
+  [data-ds-chat-around]:not(body) > :not([data-ds-chat-around], .ds-chat-launcher__panel) {
+    display: none !important;
   }
 }
 
@@ -1621,6 +1646,44 @@ html[data-chat-resizing] .ds-chat-launcher__panel--floating .ds-chat-header {
   right: var(--ds-chat-inset); /* ds-allow(physical): the launcher sits in the corner the default dock opens from, a screen corner like the docks */
   bottom: var(--ds-chat-inset);
   z-index: var(--layer-chat-launcher);
+}
+
+/* `reserveSpace`: the button's height with its inset above and below, after the
+   page, so nothing is left under it at the end of the scroll. An AppLayout
+   keeps the same room inside its own content instead (AppLayout.css). */
+html[data-chat-launcher="reserve"] {
+  --ds-chat-launcher-room: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
+}
+
+/* A docked Drawer's foot stands in the button's own corner, so it clears the button whether or not the page does. */
+html[data-chat-launcher] {
+  --ds-chat-launcher-foot: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
+}
+
+/* A docked panel is a column of its own, so a notice in its corner keeps to the page beside it. */
+html[data-chat='docked'] {
+  --ds-toast-inset-right: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
+html[data-chat='docked-left'] {
+  --ds-toast-inset-left: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
+/* On a phone a notice at the foot of the screen is as wide as it, so it rises clear of the button, its Undo and close with it. */
+@media (max-width: 768px) {
+  html[data-chat-launcher="reserve"] {
+    --ds-toast-inset-bottom: calc(var(--control-height-default) + var(--ds-chat-inset));
+  }
+}
+
+.ds-chat-launcher__room {
+  flex-shrink: 0;
+  block-size: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
+}
+
+.ds-app-layout .ds-chat-launcher__room,
+.ds-app-layout ~ .ds-chat-launcher__room {
+  display: none;
 }
 
 /* The button's own solid field keeps it legible over whatever content

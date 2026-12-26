@@ -1,7 +1,7 @@
 /**
  * The plain periods the activity log's Date filter offers and its list is grouped by.
  * Weeks start on Monday, and a period still running ends
- * today. Dates are YYYY-MM-DD in UTC.
+ * today. Dates are plain days, YYYY-MM-DD, in whatever zone `today` is.
  */
 
 

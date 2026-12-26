@@ -11,7 +11,9 @@
  * button is the confirmation.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { getFocusable } from '../behaviors/focusable';
+import { focusQuietly } from '../behaviors/quietFocus';
 import { ActionReadout } from '../components/ActionReadout/ActionReadout';
 import { Banner } from '../components/Banner/Banner';
 import { Button, type ButtonProps } from '../components/Button/Button';
@@ -20,7 +22,7 @@ import { Stack } from '../components/Stack/Stack';
 import { ActionForm } from './ActionForm';
 import { useAppConnection } from './AppProvider';
 import type { AppActionForm, AppLogEntry, AppPreview } from './server';
-import type { ParamValues } from './params';
+import { validateParams, type ParamValues } from './params';
 
 type AppActionButtonOwnProps = {
   /** The action's id: "edit-product". */
@@ -41,14 +43,57 @@ type AppActionButtonOwnProps = {
   confirmLabel?: string;
   /** Back to the inputs from the change as it would be made. */
   backLabel?: string;
+  /** Over what will change, before it is made. */
+  previewLabel?: string;
   /** What is said when the change would alter nothing. */
   nothingLabel?: string;
 };
 
 export type AppActionButtonProps = AppActionButtonOwnProps & Omit<ButtonProps, keyof AppActionButtonOwnProps | 'onClick' | 'href' | 'loading'>;
 
+/** What the page can already see is wrong, in the server's own words, so a form with a box left empty asks nothing of it. What a record's own value fills is left to the server. */
+function problemsIn(form: AppActionForm, given: ParamValues): string[] {
+  const set = ([name]: [string, unknown]) => given[name] !== undefined;
+  const checked = validateParams(form.standalone ? form.params : Object.fromEntries(Object.entries(form.params).filter(set)), Object.fromEntries(Object.entries(given).filter(set)));
+  return checked.ok ? [] : checked.problems;
+}
+
+/** Where the dialog's next step puts the reader: its button goes, or is held while the app answers, so focus is placed rather than dropped. */
+type Landing = 'problem' | 'form' | 'preview';
+
+/**
+ * A change can take away the row its button was in. Focus then goes to the first
+ * control in the nearest part of the page that is still there, never to the body.
+ */
+function useFocusOutlivesButton(opener: React.RefObject<HTMLElement | null>, open: boolean) {
+  const asking = useRef(open);
+  useLayoutEffect(() => {
+    asking.current = open;
+  }, [open]);
+  useLayoutEffect(
+    () => () => {
+      const button = opener.current;
+      /* The dialog's focus goes with it, whether it was on a control or on a button held while the change was made. */
+      if (!button || (document.activeElement !== button && !asking.current)) return;
+      const around: HTMLElement[] = [];
+      for (let el = button.parentElement; el && el !== document.body; el = el.parentElement) around.push(el);
+      /* Two frames on: a dialog that went with the button has let the page behind it take focus again by then. */
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          for (const el of around) {
+            if (document.activeElement && document.activeElement !== document.body) return;
+            const next = el.isConnected ? getFocusable(el)[0] : undefined;
+            if (next) focusQuietly(next);
+          }
+        })
+      );
+    },
+    [opener]
+  );
+}
+
 /** A button that runs one of the app's actions: its form, what will change, and the change. */
-export function AppActionButton({ action, records = [], label, currency, onMade, cancelLabel = 'Cancel', reviewLabel = 'Continue', confirmLabel = 'Confirm', backLabel = 'Back', nothingLabel = 'Nothing would change.', size, ...button }: AppActionButtonProps) {
+export function AppActionButton({ action, records = [], label, currency, onMade, cancelLabel = 'Cancel', reviewLabel = 'Continue', confirmLabel = 'Confirm', backLabel = 'Back', previewLabel = 'What will change', nothingLabel = 'Nothing would change.', size, ...button }: AppActionButtonProps) {
   const connection = useAppConnection();
   const [open, setOpen] = useState(false);
   /* A table has a button on every row: none of them mounts a dialog until it is pressed. */
@@ -60,6 +105,22 @@ export function AppActionButton({ action, records = [], label, currency, onMade,
   const [busy, setBusy] = useState(false);
   /* An answer that comes back after the dialog closed or opened on something else is dropped. */
   const turn = useRef(0);
+  const opener = useRef<HTMLElement | null>(null);
+  const shown = useRef<HTMLDivElement>(null);
+  const forward = useRef<HTMLButtonElement>(null);
+  const landing = useRef<Landing | null>(null);
+  useFocusOutlivesButton(opener, open);
+  useEffect(() => {
+    const at = landing.current;
+    if (!at || busy || !open) return;
+    landing.current = null;
+    const step = shown.current;
+    if (!step) return;
+    /* A field in error shows it by `aria-invalid`, whichever field it is. */
+    const wrong = at === 'problem' ? step.querySelector<HTMLElement>('[aria-invalid="true"]') : null;
+    const next = at === 'preview' ? step : at === 'form' ? getFocusable(step)[0] : (wrong ?? forward.current);
+    focusQuietly(next ?? step);
+  });
 
   const run = async (work: (current: () => boolean) => Promise<void>) => {
     const mine = turn.current;
@@ -69,20 +130,31 @@ export function AppActionButton({ action, records = [], label, currency, onMade,
     try {
       await work(current);
     } catch (error) {
-      if (current()) setProblem(error instanceof Error ? error.message : String(error));
+      if (current()) {
+        setProblem(error instanceof Error ? error.message : String(error));
+        landing.current = 'problem';
+      }
     } finally {
       if (current()) setBusy(false);
     }
   };
   const review = (given: ParamValues) =>
     run(async (current) => {
+      const wrong = form ? problemsIn(form, given) : [];
+      if (wrong.length) throw new Error(wrong.join(' '));
       const made = await connection.preview(action, records, given);
       if (!current()) return;
-      if ('nothing' in made) setProblem([nothingLabel, ...Object.keys(made.skipped).map((reason) => `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`)].join(' '));
-      else setPreview(made);
+      if ('nothing' in made) {
+        setProblem([nothingLabel, ...Object.keys(made.skipped).map((reason) => `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`)].join(' '));
+        landing.current = 'problem';
+      } else {
+        setPreview(made);
+        landing.current = 'preview';
+      }
     });
   const begin = () => {
     turn.current += 1;
+    landing.current = null;
     setUsed(true);
     setOpen(true);
     setForm(null);
@@ -116,7 +188,10 @@ export function AppActionButton({ action, records = [], label, currency, onMade,
   const loose = problems.filter((line) => !labels.some((name) => line.startsWith(`${name} `) || line.startsWith(`${name}, `)));
   return (
     <>
-      <Button {...button} size={size} label={label} onClick={begin} />
+      <Button {...button} size={size} label={label} onClick={(event) => {
+        opener.current = event.currentTarget;
+        begin();
+      }} />
       {used ? <Dialog
         open={open}
         onOpenChange={(next) => !next && close()}
@@ -125,21 +200,25 @@ export function AppActionButton({ action, records = [], label, currency, onMade,
         footer={
           <>
             {preview && asks ? (
-              <Button variant="secondary" tone="neutral" label={backLabel} onClick={() => setPreview(null)} />
+              <Button variant="secondary" tone="neutral" label={backLabel} onClick={() => {
+                setPreview(null);
+                setProblem(null);
+                landing.current = 'form';
+              }} />
             ) : (
               <Button variant="secondary" tone="neutral" label={cancelLabel} onClick={close} />
             )}
             {preview ? (
-              <Button variant="primary" tone={preview.destructive ? 'destructive' : 'default'} label={confirmLabel} loading={busy} onClick={() => void confirm()} />
+              <Button ref={forward} variant="primary" tone={preview.destructive ? 'destructive' : 'default'} label={confirmLabel} loading={busy} onClick={() => void confirm()} />
             ) : (
-              <Button variant="primary" label={reviewLabel} loading={busy} disabled={!asks} onClick={() => void review(values)} />
+              <Button ref={forward} variant="primary" label={reviewLabel} loading={busy} disabled={!asks} onClick={() => void review(values)} />
             )}
           </>
         }
       >
-        <Stack gap="400">
+        <Stack ref={shown} gap="400" tabIndex={-1} role={preview ? 'group' : undefined} aria-label={preview ? previewLabel : undefined}>
           {(preview ? problems : loose).length ? <Banner variant="error" title={(preview ? problems : loose).join(' ')} /> : null}
-          {preview ? <ActionReadout title={preview.done} facts={[...preview.facts]} /> : asks ? <ActionForm params={form.params} values={values} onValuesChange={setValues} problems={problems} currency={currency} /> : null}
+          {preview ? <ActionReadout title={previewLabel} facts={[...preview.facts]} /> : asks ? <ActionForm params={form.params} values={values} onValuesChange={setValues} problems={problems} currency={currency} /> : null}
         </Stack>
       </Dialog> : null}
     </>

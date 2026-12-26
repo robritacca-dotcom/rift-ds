@@ -31,7 +31,7 @@ The package is ESM-only, resolved via exports subpaths: use a bundler that handl
 A screen that only follows the rules reads as a component demo. These four choices make it read as a product, and they come before the first page:
 
 1. **Pick a shipped theme.** The base theme, Tide, is a neutral starting point, not a look; it needs no stylesheet and no `data-brand`. Choose the shipped theme that fits the product, each given here with its id: Smoke (`mono`); and, contrast not guaranteed, Blueprint (`contrast`), Bubblegum (`pink`), Ember (`warm`), Forest (`forest`), Getaway (`coral`), Marquee (`marquee`), Signal (`plum`), Terminal (`terminal`), Velvet (`violet`), Volt (`gold`) and Zest (`zest`). A theme also answers to its name in lower case (Blueprint applies as `contrast` or `blueprint`), as an attribute and as a stylesheet. Import its stylesheet once, `rift-ds/tokens/presets/<id>.css` after `tokens.css`, and set `data-brand="<id>"` on `<html>`. Compare them in the playground at https://rift-ds.com/playground.
-2. **Start from a shell.** Every app screen sits inside the `AppShell` the app shell block writes, or a shell of your own on `AppSidebar` or `AppLayout`. The top bar carries search, the account and the app-wide actions; the page column carries only that page. Never stack the app's controls at the top of the content.
+2. **Start from a shell.** Every app screen sits inside the one shell the project has: `AppFrame` when `init app --ai` wrote it, the `AppShell` the app shell and dashboard blocks write when it did not, or a shell of your own on `AppSidebar` or `AppLayout`. The top bar carries search, the account and the app-wide actions; the page column carries only that page. Never stack the app's controls at the top of the content.
 3. **Build a few screens, fully.** The first cut is three to five screens, each worked through: real states, real tables, totals that add up from the records beneath them. Leave the rest of the product out of the nav until it is built. A page that is a title and two numbers reads as unfinished, and a whole sitemap of them reads as a wireframe.
 4. **Lay out the page in CSS of your own.** `Stack` and `Grid` handle simple flow. A product screen needs more: a side rail, columns of different widths, a bar docked to the bottom, a sticky header. Write those in a CSS module beside the page, with a token for every value. The rule against restyling covers the library's components, never your page's layout.
 
@@ -55,7 +55,7 @@ The primary typeface is not bundled: set `--font-family-primary` to your own (th
 
 ## The chat widget
 
-The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props. It is the package's one widget, separate from the components: `ChatWidget`, `ChatProvider` and `ChatLauncher` over a `useChat` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file:
+The whole AI chat, as a panel or as the page itself: streaming replies, history, cards and questions in a reply, and the server handlers, set up with props. It is the package's one widget, separate from the components: `ChatWidget`, `ChatProvider` and `ChatLauncher` over a `useChat` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file. The routes work with Anthropic's Claude on your own key; other providers are not supported yet.
 
 ```bash
 npx rift-ds init chat
@@ -80,8 +80,11 @@ When the app has records and things to do to them, declare them once and wire no
 
 ```bash
 npx rift-ds init app --ai        # a working app: chat, MCP, permissions, activity log, pages
+npm install react-markdown remark-gfm @anthropic-ai/sdk @upstash/ratelimit @upstash/redis
 npx rift-ds init feature orders  # one feature, in all of them
 ```
+
+It is a whole app with a frame of its own (`AppFrame`), so it takes the place of plain `init app` and of a block's `AppShell`: use one or the other. Its Products feature is a sample to copy, then take out.
 
 A feature is one file, `features/<name>.ts`: `defineEntity` (its words, its fields), then `defineFeature` with `records` and `actions` (`rift-ds/app`). `defineApp` in `features/index.ts` lists the features. From that alone each action has a permission (starting on Ask first when its `impact` is `high` or not given, on Always allow when it is less: Ask first shows each change to confirm, Always allow makes it at once), the chat finds the records and proposes the actions, an outside agent does the same over MCP, the cards show what moves from → to, and every change and undo is in the log. To change what the app can do, edit the feature: never add a chat tool, a permission row, a card or a log line by hand.
 

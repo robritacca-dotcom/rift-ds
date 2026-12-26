@@ -19,7 +19,7 @@ import { componentMetadata } from "rift-ds/components/registry";
 import { MCP_APP_CLIENTS, MCP_CLIENTS } from "@/lib/mcp-clients";
 import { List, ListItem } from "rift-ds/components/List/List";
 import { DOCS_MCP_TOOLS } from "@/lib/mcp-tools";
-import { AI_APP_SNIPPET, INIT_MCP_SNIPPET, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
+import { AGENT_PROMPT, AI_APP_SNIPPET, INIT_MCP_SNIPPET, PRESET_SNIPPET, QUICK_START_SNIPPET } from "@/lib/install-snippets";
 import { SITE_URL } from "@/lib/structuredData";
 import { SHOW_FIGMA_LINKS } from "@/config/social";
 import { FIGMA_URL, NPM_URL, REPOSITORY_URL, STORYBOOK_URL } from "@/config/brand.generated";
@@ -80,12 +80,19 @@ const INSTALL_SNIPPET = `npm install rift-ds`;
    held to them by scripts/validate-chat-widget.mjs, so the page and the
    terminal never show two layouts. */
 const LAYOUT_SNIPPET = `// app/layout.tsx
+import type { Metadata } from 'next';
 import 'rift-ds/tokens/tokens.css';
 import 'rift-ds/tokens/base.css';
 import '../components/rift/font.css';
 import { riftFont } from '../components/rift/font';
 import { ColorModeScript } from '../components/rift/ColorModeScript';
 import { RiftRoot } from '../components/rift/RiftRoot';
+
+/* Your app's name and what it is for: the browser tab, search results and shared links show them. */
+export const metadata: Metadata = {
+  title: 'Your app',
+  description: 'What it is for, in one sentence.',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -464,11 +471,16 @@ export default function GetStartedPage() {
 
             <div id="agent-quickstart" role="tabpanel" aria-label="With an agent" hidden={installTab !== "agent-quickstart"} className={styles.panel}>
               <p className={styles.sectionNote}>
-                Use this if a coding agent writes your code. Paste this file into your agent,
-                or save it at your project root as <code>{AGENT_STARTER_FILE}</code>. If the project
-                has one, add this to the end of it. Your
-                agent sets the whole project up from there: the package, the app, the skills,
-                the MCP endpoint, a theme and a first page.
+                Use this if a coding agent writes your code. Open it in the folder your app belongs
+                in, an empty one included, and give it this line. Say in the same message what the
+                app is for.
+              </p>
+              <CodeBlock code={AGENT_PROMPT} language="text" showCopy onCopied={countStarter("prompt")} />
+              <p className={styles.sectionNote}>
+                It builds a running app, tells you the address to open, and leaves the skills and
+                rules its later sessions need. You get an app with an assistant unless you ask for a
+                website or an app without one. If your agent cannot run commands, paste the text
+                itself:
               </p>
               <CodeBlock
                 code={AGENT_STARTER}
@@ -482,11 +494,12 @@ export default function GetStartedPage() {
               <p className={styles.sectionNote}>
                 Connect the MCP endpoint for the project, so every agent session opened in it
                 can look up exact props and tokens and check the code it writes. No key or
-                account is needed.
+                account is needed. This is the library&apos;s documentation; an app you build has{" "}
+                <Link href="/docs/agents#outside-agents" className={styles.inlineLink}>a server of its own</Link>.
               </p>
               <CodeBlock code={INIT_MCP_SNIPPET} language="bash" showCopy onCopied={countInstall("init-mcp")} />
               <p className={styles.sectionNote}>
-                Install the skills it loads every session.
+                Install the skills it loads every session, and <code>AGENTS.md</code> if the project has none.
               </p>
               <CodeBlock code={INIT_SNIPPET} language="bash" showCopy onCopied={countInstall("init")} />
               <Accordion
@@ -569,10 +582,10 @@ export default function GetStartedPage() {
                   },
                   {
                     id: "starter-more",
-                    title: "Save AGENTS.md from the terminal, or with your theme",
+                    title: "Refresh AGENTS.md, or get one with your theme",
                     content: (
                       <div className={styles.panel}>
-                        <p className={styles.sectionNote}>Fetch it again after you upgrade. This replaces the file, so paste it instead if yours holds more:</p>
+                        <p className={styles.sectionNote}>Fetch the project&apos;s copy again after you upgrade. This replaces the file, so paste it instead if yours holds more:</p>
                         <CodeBlock code={AGENT_STARTER_SNIPPET} language="bash" showCopy onCopied={countStarter("curl")} />
                         <p className={styles.sectionNote}>
                           Made a theme in the{" "}
@@ -594,13 +607,16 @@ export default function GetStartedPage() {
               </p>
               <CodeBlock code={QUICK_START_SNIPPET} language="bash" showCopy onCopied={countInstall("quick-start")} />
               <p className={styles.sectionNote}>
-                Then make <code>app/layout.tsx</code> this, keep your metadata, and drop the{" "}
-                <code>globals.css</code> import <code>create-next-app</code> added.
+                Then run <code>npm run dev</code> and open <code>/</code>. <code>init app</code> writes
+                this root layout in place of the one <code>create-next-app</code> left. If you have
+                changed yours, it stays as it is, so make it this:
               </p>
               <CodeBlock code={LAYOUT_SNIPPET} language="tsx" showCopy />
               <p className={styles.sectionNote}>
-                Your first page is at <code>/dashboard</code>. Neither <code>init</code>{" "}
-                command overwrites a file. <Link href="/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
+                Write your own title and description in it. Your first page is also at{" "}
+                <code>/dashboard</code>. Neither <code>init</code>{" "}
+                command overwrites a file you wrote. For an app with an assistant, take{" "}
+                <a href="#agents" className={styles.inlineLink}>the other start</a> instead of this one. <Link href="/blocks" className={styles.inlineLink}>Blocks</Link>{" "}
                 lists the other starting pages.
               </p>
             </div>
@@ -854,8 +870,10 @@ export default function GetStartedPage() {
             <div id="agents" className={styles.subsection}>
               <h3 className={styles.subheading}>Agents in your app</h3>
               <p className={styles.sectionNote}>
-                Two commands write an app with an assistant, permissions, an activity log and MCP
-                for outside agents. It runs with no key.{" "}
+                These write an app with an assistant, permissions, an activity log and MCP for
+                outside agents, in place of the Next.js start above. It runs with no key. To turn on a
+                real model, the chat works with Anthropic&apos;s Claude on your own key; other providers
+                are not supported yet.{" "}
                 <Link href="/docs/agents" className={styles.inlineLink}>Agents</Link> is the guide,
                 and covers a chat on its own too.
               </p>

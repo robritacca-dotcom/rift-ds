@@ -67,7 +67,6 @@ const BUSY_DAY = 8;
 const DAYS_AT_FIRST = 7;
 const DAYS_MORE = 7;
 
-const dayOf = (entry: ActionLogEntry) => entry.at.slice(0, 10);
 /* What a change was made through: the page, the assistant, or an outside agent by its own name. */
 const throughValue = (entry: ActionLogEntry) => (entry.source === 'agent' ? `agent:${entry.client ?? ''}` : entry.source);
 const PERMISSION = { once: 'Allowed once', always: 'Always allowed' };
@@ -91,8 +90,10 @@ function BackToLog({ onClick, ...props }: ComponentPropsWithRef<'a'>) {
 
 export interface ActivityLogProps {
   entries: readonly ActivityLogEntry[];
-  /** Today, as YYYY-MM-DD in UTC, as the entries' own times are read. */
+  /** Today, as YYYY-MM-DD, in `timeZone`. */
   today: string;
+  /** The zone each change's day and time are read in, as "America/New_York". Left out, days are UTC and times are the browser's. */
+  timeZone?: string;
   /** The people and the parts of the app the filters offer. */
   people?: readonly string[];
   categories?: readonly string[];
@@ -121,7 +122,7 @@ export interface ActivityLogProps {
   onOpenIdChange?: (id: string | null) => void;
 }
 
-export function ActivityLog({ entries: all, today, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange, needsYou = false, tab: tabProp, onTabChange, panelOf, actionsOf }: ActivityLogProps) {
+export function ActivityLog({ entries: all, today, timeZone, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange, needsYou = false, tab: tabProp, onTabChange, panelOf, actionsOf }: ActivityLogProps) {
   const waiting = all.filter((entry) => entry.waiting);
   const [ownTab, setOwnTab] = useState<ActivityLogTab>('all');
   const tab = needsYou ? (tabProp ?? ownTab) : 'all';
@@ -136,7 +137,9 @@ export function ActivityLog({ entries: all, today, people = [], categories = [],
   };
 
   const date = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
-  const time = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(new Date(at));
+  const time = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date(at));
+  const dayFormat = timeZone ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }) : null;
+  const dayOf = (entry: ActionLogEntry) => (dayFormat ? dayFormat.format(new Date(entry.at)) : entry.at.slice(0, 10));
   const throughOf = (entry: ActionLogEntry) => (entry.source === 'page' ? 'The page' : entry.source === 'agent' ? `${entry.client ?? 'An agent'}, over MCP` : (entry.client ?? assistantName));
 
   const picked = (key: string, values: readonly string[]) => !filters[key]?.length || values.some((value) => filters[key].includes(value));

@@ -88,7 +88,6 @@ import {
   AUTHOR_URL,
   BIN_NAME,
   MCP_SERVER_NAME,
-  REPOSITORY_URL,
 } from './brand.mjs';
 import { resolveTokenValues } from './token-values.mjs';
 
@@ -190,6 +189,16 @@ function baseThemeLabel() {
 }
 
 /**
+ * The peers `init app --ai` needs, read from the init bin, which prints the
+ * same set: recharts is only the plain chat's scripted demo's.
+ */
+function chatPeerNames() {
+  const list = /const CHAT_PEERS = \[([\s\S]*?)\];/.exec(readFileSync(join(repoRoot, 'src', 'cli', 'init.mjs'), 'utf8'));
+  if (!list) throw new Error('generate-agent-skill.mjs: CHAT_PEERS is not where src/cli/init.mjs declares it.');
+  return [...list[1].matchAll(/'([^']+)'/g)].map((match) => match[1]).filter((name) => name !== 'recharts');
+}
+
+/**
  * The four choices that make a first build look like a product rather
  * than a component demo, shared by the agent starter and the library
  * skill so the two never say it differently. Learnt from consumer apps
@@ -214,7 +223,7 @@ function designChoices(origin) {
   return `A screen that only follows the rules reads as a component demo. These four choices make it read as a product, and they come before the first page:
 
 1. **Pick a shipped theme.** The base theme, ${baseThemeLabel()}, is a neutral starting point, not a look; it needs no stylesheet and no \`data-brand\`. Choose the shipped theme that fits the product, each given here with its id: ${themeList}.${alias} Import its stylesheet once, \`${PACKAGE_NAME}/tokens/presets/<id>.css\` after \`tokens.css\`, and set \`data-brand="<id>"\` on \`<html>\`. Compare them in the playground at ${origin}/playground.
-2. **Start from a shell.** Every app screen sits inside the \`AppShell\` the app shell block writes, or a shell of your own on ${component('AppSidebar')} or ${component('AppLayout')}. The top bar carries search, the account and the app-wide actions; the page column carries only that page. Never stack the app's controls at the top of the content.
+2. **Start from a shell.** Every app screen sits inside the one shell the project has: \`AppFrame\` when \`init app --ai\` wrote it, the \`AppShell\` the app shell and dashboard blocks write when it did not, or a shell of your own on ${component('AppSidebar')} or ${component('AppLayout')}. The top bar carries search, the account and the app-wide actions; the page column carries only that page. Never stack the app's controls at the top of the content.
 3. **Build a few screens, fully.** The first cut is three to five screens, each worked through: real states, real tables, totals that add up from the records beneath them. Leave the rest of the product out of the nav until it is built. A page that is a title and two numbers reads as unfinished, and a whole sitemap of them reads as a wireframe.
 4. **Lay out the page in CSS of your own.** ${component('Stack')} and ${component('Grid')} handle simple flow. A product screen needs more: a side rail, columns of different widths, a bar docked to the bottom, a sticky header. Write those in a CSS module beside the page, with a token for every value. The rule against restyling covers the library's components, never your page's layout.`;
 }
@@ -381,7 +390,7 @@ The primary typeface is not bundled: set \`--font-family-primary\` to your own (
 
 ## The chat widget
 
-${widget.description} It is the package's one widget, separate from the components: \`${widget.name}\`, \`ChatProvider\` and \`ChatLauncher\` over a \`useChat\` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file:
+${widget.description} It is the package's one widget, separate from the components: \`${widget.name}\`, \`ChatProvider\` and \`ChatLauncher\` over a \`useChat\` engine, with the server half as web-standard request handlers. Scaffold it into a Next.js app router project with one command, which writes the three routes, the mount and an env example and never overwrites a file. The routes work with Anthropic's Claude on your own key; other providers are not supported yet.
 
 \`\`\`bash
 npx ${BIN_NAME} ${widget.command}
@@ -406,8 +415,11 @@ When the app has records and things to do to them, declare them once and wire no
 
 \`\`\`bash
 npx ${BIN_NAME} init app --ai        # a working app: chat, MCP, permissions, activity log, pages
+npm install ${chatPeerNames().join(' ')}
 npx ${BIN_NAME} init feature orders  # one feature, in all of them
 \`\`\`
+
+It is a whole app with a frame of its own (\`AppFrame\`), so it takes the place of plain \`init app\` and of a block's \`AppShell\`: use one or the other. Its Products feature is a sample to copy, then take out.
 
 A feature is one file, \`features/<name>.ts\`: \`defineEntity\` (its words, its fields), then \`defineFeature\` with \`records\` and \`actions\` (\`${PACKAGE_NAME}/app\`). \`defineApp\` in \`features/index.ts\` lists the features. From that alone each action has a permission (starting on Ask first when its \`impact\` is \`high\` or not given, on Always allow when it is less: Ask first shows each change to confirm, Always allow makes it at once), the chat finds the records and proposes the actions, an outside agent does the same over MCP, the cards show what moves from → to, and every change and undo is in the log. To change what the app can do, edit the feature: never add a chat tool, a permission row, a card or a log line by hand.
 
@@ -860,9 +872,10 @@ export function assembleAgentStarter() {
     return `\`${name}\` ${peers[name]}`;
   };
   const required = Object.keys(peers).filter((name) => !optional[name]?.optional);
-  // The chat's peers are not listed: the init bin prints the exact set its
-  // scaffold imports, and a second list here could only disagree with it.
+  const chatPeers = chatPeerNames();
   const widget = chatRegistry.widgets[0];
+  // A Next.js app in this folder, whatever the folder is called and whether or not this file is in it.
+  const createLine = '[ -f package.json ] || (npx create-next-app@latest new-app --yes --no-agents-md --skip-install && { mv -n new-app/* new-app/.[a-z]* .; rm -rf new-app; })';
   // The blocks the bin can copy in, read from the registry it ships.
   const { blocks } = JSON.parse(
     readFileSync(join(repoRoot, 'src', 'cli', 'templates', 'blocks', 'registry.json'), 'utf8')
@@ -875,27 +888,61 @@ export function assembleAgentStarter() {
 
 You are building React UI with ${PACKAGE_NAME} ${PACKAGE_VERSION}. Follow this file before writing any code with it. It was generated from the library's registries, so every name in it exists.
 
-## Set up, start to finish
+## Set up
 
-When the person asks you to set the project up, or this is the first time you work with ${PACKAGE_NAME} in it, run the whole of this in order. Every command only adds to the project and is safe to run again, so run them without asking first; the one question is the theme, in step 5. When you finish, the project has the package, a wired app, the agent skills, the MCP endpoint, a theme and a first page.
+When the person asks you to set the project up, or it has no ${PACKAGE_NAME} yet, run one of these two blocks in the folder the app belongs in, from top to bottom. Every line is safe to run again and none overwrites a file someone wrote, so run them without asking.
+
+**An app with an assistant.** Build this one, unless the person asked for a website or for an app with no assistant:
 
 \`\`\`bash
-npm install ${PACKAGE_NAME}
-npx ${BIN_NAME} init app
-npx ${BIN_NAME} init
-npx ${BIN_NAME} init mcp
-npx ${BIN_NAME} init block ${firstBlock.name}
+${createLine}
+npm install ${PACKAGE_NAME} ${chatPeers.join(' ')}
+npx ${BIN_NAME} init app --ai
+npx ${BIN_NAME} init && npx ${BIN_NAME} init mcp
+npm run dev
 \`\`\`
 
-1. **The package.** \`init app\` and \`init block\` need a Next.js app router project (a fresh \`create-next-app\` is one). In any other React project, follow Install anywhere else and Setup by hand below in their place, and still run \`init\` and \`init mcp\`.
-2. **The app.** \`init app\` writes \`components/rift/\`: the wrapper that routes every link through Next's \`Link\`, the script that applies the stored colour mode before first paint, and the base theme's font. It prints the root layout to use. Make \`app/layout.tsx\` exactly that, keeping its metadata, and drop any \`globals.css\` import \`create-next-app\` left there: its body colours and font cover the library's.
-3. **The skills.** \`init\` writes the library's agent skills to \`.claude/skills/\`, where Claude Code loads them every session. For another agent, \`npx skills add ${REPOSITORY_URL.replace('https://github.com/', '')}\` installs the same skills where that agent looks.
-4. **The MCP endpoint.** \`init mcp\` adds ${origin}/api/mcp, as \`${MCP_SERVER_NAME}\`, to the project's \`.mcp.json\` (Claude Code), and to \`.cursor/mcp.json\` or \`.vscode/mcp.json\` when the project has that folder. It needs no key. Clients load a server when a session starts, so its tools will not appear in this session; the rules below carry the work until they do.
-5. **The theme.** Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet and set \`data-brand\` as that section says, and drop the base font lines \`init app\` printed. If they have no view, keep the base theme and say so.
-6. **A first page.** \`init block <name>\` copies in a whole starting page built from the library, laid out for desktop and phone: ${listJoin(blocks.map((b) => `\`${b.name}\``))}. With no name it lists them. The files are the project's own from then on, so change them freely. Start every new screen from a block, or inside the \`AppShell\` the app shell and dashboard blocks write to \`components/blocks/\`, never from a blank file, then fill it with library components.
-7. **Prove it runs.** Run the type check and start the dev server, load the block's route, and fix any error before going on.
+**A website, or an app with no assistant:**
 
-Then tell the person what is in place, one line each: the package and its version, the root layout, the skills and where they are, the MCP configs that gained the endpoint and that it loads in their next session (Claude Code asks once to approve \`${MCP_SERVER_NAME}\`), the theme, and the first page's route. Name any step that did not finish, and why. Suggest they commit the MCP config so everyone who opens the project has it.
+\`\`\`bash
+${createLine}
+npm install ${PACKAGE_NAME}
+npx ${BIN_NAME} init app && npx ${BIN_NAME} init block ${firstBlock.name}
+npx ${BIN_NAME} init && npx ${BIN_NAME} init mcp
+npm run dev
+\`\`\`
+
+The last line keeps running, so run it in the background. **Then open http://localhost:3000**, or the address it prints if that port is taken: the app is at \`/\`, with no key and no account. Look at it at a desktop and a phone width, and fix any error in the browser's console or the server's before you go on.
+
+Take one block, never both: each is a whole app with a frame of its own. To add a chat to the second one, run \`npx ${BIN_NAME} ${widget.command}\` and follow what it prints (AI chat, below).
+
+- The first line makes a Next.js app in this folder, and does nothing where there is a \`package.json\`. It works in an empty folder, and in one that already holds this file, a README or a \`.git\`, all of which stay as they are.
+- If \`init app\` prints a root layout, the project had one of its own: make \`app/layout.tsx\` that, and keep what was yours. Otherwise the layout is already written.
+- \`next dev\` adds a block of Next's own to \`AGENTS.md\`, between markers. That is expected: leave it, and commit it with the rest.
+- A page someone wrote at \`/\` stays. Link it to the app.
+- In a project that is not Next.js, use Install anywhere else and Setup by hand below in place of \`init app\`, and run the rest.
+
+### Make it theirs
+
+- **Name.** With an assistant, set \`name\` in \`features/index.ts\`; without, \`PRODUCT_NAME\` in \`components/blocks/AppShell.tsx\` and the \`title\` in \`app/layout.tsx\`. Write the \`description\` in \`app/layout.tsx\` too.
+- **What it holds.** With an assistant, run \`npx ${BIN_NAME} init feature <name>\`, named in the plural, and say in \`features/<name>.ts\` what each one holds and what can be done to it. Products is a sample to copy: with a feature of the app's own in, take out its two lines in \`features/index.ts\`, \`features/products.ts\` and \`app/(app)/products/\`. Every new page goes under \`app/(app)/\`.
+- **Pages.** Without an assistant, start each page from a block, \`npx ${BIN_NAME} init block <name>\`: ${listJoin(blocks.map((b) => `\`${b.name}\``))}. \`/\` shows the first one until you write \`app/page.tsx\`.
+- **Theme.** Ask the person once which shipped theme to wear, recommending the one that fits the product (Before the first screen lists them). Import its stylesheet, set \`data-brand\` as that section says, and drop the layout's \`font.css\` and \`riftFont\` lines. With no view, keep the base theme and say so.
+
+### Two MCP servers, two jobs
+
+- **${PACKAGE_NAME}'s documentation**, ${origin}/api/mcp, is for you, the agent writing the code. \`init mcp\` adds it to the project as \`${MCP_SERVER_NAME}\`. It knows nothing about this app.
+- **The app's own server**, \`/api/mcp\` on the app's address, lets Claude or another agent use the app: read its records and change them, within the permissions the person sets. \`init mcp\` does not connect it, and you cannot do it for them. The person opens Permissions in the running app, presses **Connect an agent**, names it and runs the \`claude mcp add\` command it shows. Only an app with an assistant has one.
+
+### Tell the person
+
+When it runs, say in a line each:
+
+- The address to open, and that \`npm run dev\` starts it again. With an assistant, \`npm start\` and a deployed app show nobody the records until a real sign-in is added in \`server/app.ts\`, since the sample person is for development only.
+- Which of the two apps it is, its theme and its pages, and that its data is a sample.
+- With an assistant: how to connect their own agent, in the words above. Never report \`init mcp\` as that connection. The chat plays a script. A real model is optional: Anthropic's Claude, on their own key, with no other provider supported yet, set in \`.env.local\` as \`.env.chat.example\` says. Once it is on, the chat answers anyone who can open the app, signed in or not, so before putting it online they can add their sign-in to the routes in \`app/api/chat/\`, and turn on the usage limits by setting the Redis variables in the same file.
+- What later sessions start with: the skills in \`.claude/skills/\` (Claude Code), \`AGENTS.md\` (other agents), and the documentation server, which loads in their next session, when Claude Code asks once to approve \`${MCP_SERVER_NAME}\`.
+- Anything that did not finish, and why.
 
 ## Before the first screen
 
@@ -933,18 +980,22 @@ import { Button } from '${PACKAGE_NAME}';
 
 ## An app with an assistant
 
-When the app has records and things to do to them, and an assistant or an outside agent should do them too, declare each feature once and wire nothing by hand. In a Next.js app router project:
+The app \`init app --ai\` writes (Set up) declares each feature once and wires nothing by hand: one file under \`features/\` says what a record holds and what can be done to it, and its pages, the chat, the MCP endpoint, a permission for each action and a log of every change follow. \`npx ${BIN_NAME} init feature orders\` adds one. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in ${origin}/skill/${skillName('agent-ready')}/SKILL.md. Read them before you add a page, a control or an action.
 
-\`\`\`bash
-npx ${BIN_NAME} init app --ai
-npx ${BIN_NAME} init feature orders
-\`\`\`
+**Its own database.** The sample records are in memory. In \`server/app.ts\`, put your own \`data\` in place of \`createMemoryData\`, and drop each feature's \`sample\`:
 
-The first writes a working app: its pages, the chat, an MCP endpoint, a permission for each action and a log of every change. It runs with no key and no database. The second adds a feature to it, one file under \`features/\` that says what a record holds and what can be done to it. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use \`${subpath('./app')}\`, which is optional, and ${origin}/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in ${origin}/skill/${skillName('agent-ready')}/SKILL.md. Read them before you add a page, a control or an action.
+- \`read(kind, person)\` returns every record of that kind the person may see, as \`{ id, values }\`.
+- \`write(changes, { person, key })\` makes all the changes or none, so use one transaction. A change is an \`edit\` (write \`after\`, only where the row still holds \`before\`), a \`create\` or a \`remove\` (what undoing a create does). \`key\` is the same on every try at one change.
+- To refuse with a reason, throw \`new AppError('invalid', 'That week is locked.')\` from \`${PACKAGE_NAME}/app/server\`: the page, the chat and an agent are all told those words. Any other error reads as a plain failure.
+- Set \`KV_REST_API_URL\` and \`KV_REST_API_TOKEN\` to keep permissions and the log in Redis, or they are gone when the server restarts.
+
+**Each person's own records.** \`person(request)\` says who is asking, from your sign-in's session and never from the request's body. Filter by that person in \`read\`: a record it leaves out does not exist for them, nor for the assistant or an agent acting for them. Hold \`write\` to the same person in its query. Give people who share a workspace the same \`team\` to share one log.
+
+**Today's date.** For an action that dates something, give it a date param and fill it from the \`today\` its \`defaults\` is handed (\`create\`, \`also\`, \`find\` and \`check\` have it too), never from \`new Date()\`: it is the person's own date, from their browser, and the same for the page, the chat and an agent acting for them. To hold everyone to one zone, set \`timeZone: 'America/New_York'\` in \`server/app.ts\`.
 
 ## AI chat
 
-For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, \`<ChatMount>{children}</ChatMount>\`: "this" then means the rows the reader ticked in a \`DataTable\`, the docked \`Drawer\` they have open or the record a page names with \`useReaderRecord\`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/agents covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
+For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.command}\` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. Its routes work with Anthropic's Claude on the project's own key; other providers are not supported yet. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add \`--actions\` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, \`<ChatMount>{children}</ChatMount>\`: "this" then means the rows the reader ticked in a \`DataTable\`, the docked \`Drawer\` they have open or the record a page names with \`useReaderRecord\`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: ${origin}/docs/agents covers both and the protocol, and every prop is on ${origin}/components/${widget.slug}.
 
 ## Rules
 
@@ -961,7 +1012,7 @@ For a chat on its own, do not build the UI by hand. \`npx ${BIN_NAME} ${widget.c
 
 If you have the MCP endpoint below, call its \`check_code\` tool on each CSS and TSX file you write, and fix what it finds before showing the screen. It checks the token names, raw values, restyling, hand-written controls, prop values and deprecated APIs below, and lists what it cannot judge.
 
-If you do not have it yet, \`npx ${BIN_NAME} init mcp\` connects it for the project (step 4 of Set up). It loads in the next session, so until then hold the code to the rules above by reading it. A client that \`init mcp\` does not configure takes ${origin}/api/mcp as an HTTP server named \`${MCP_SERVER_NAME}\` (${origin}/docs/get-started#agent-quickstart).
+If you do not have it yet, \`npx ${BIN_NAME} init mcp\` connects it for the project (Set up). It loads in the next session, so until then hold the code to the rules above by reading it. A client that \`init mcp\` does not configure takes ${origin}/api/mcp as an HTTP server named \`${MCP_SERVER_NAME}\` (${origin}/docs/get-started#agent-quickstart).
 
 The library ships no checker that runs in the app itself: which rules an app holds itself to is the project's decision. Once the first screen works, offer to write the project a small check script of its own, and agree with the person which of these it covers before writing any. Each is a rule above with the published data that settles it:
 

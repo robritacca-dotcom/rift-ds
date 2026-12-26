@@ -8,7 +8,8 @@
 
 declare const process: { env: { NODE_ENV?: string } };
 
-const isDevelopment = (() => {
+/** Whether this is a development build: false in production, and where there is no `process`. */
+export const isDevelopment = (() => {
   try {
     return process.env.NODE_ENV !== 'production';
   } catch {

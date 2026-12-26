@@ -11,7 +11,9 @@
  * the skills regenerate with every site deploy while the package moves
  * only on a release, so a bundled list (or a bundled copy of the files)
  * would always be the staler one. Re-running overwrites what is there;
- * that is the refresh story.
+ * that is the refresh story. It also leaves the agent starter at the
+ * project root as AGENTS.md when there is none, for the agents that read
+ * that file and not the skills folder; one that exists is never touched.
  *
  * `init chat` scaffolds the chat widget into a Next.js app router project:
  * the three route files under app/api/chat/, the guardrails module beside
@@ -26,10 +28,11 @@
  * way, from dist/bin/templates/app/: a root wrapper that hands Next's Link
  * to every link-rendering component, a component that renders the
  * colour-mode script before first paint, and the base theme's face through
- * next/font, all under components/rift/. It never edits the root layout
- * (every app already has one): it prints the whole layout to use instead,
- * importing tokens.css, base.css and the font, rendering the script and
- * wrapping the body, and points at init block for a first page.
+ * next/font, all under components/rift/. The root layout then imports
+ * tokens.css, base.css and the font, renders the script and wraps the body:
+ * create-next-app's own layout, while nobody has touched it, is replaced
+ * with that one, and a layout someone wrote is never edited (its metadata
+ * and providers are the app's own), so the layout to use is printed instead.
  *
  * `init block <name>` copies one block, a whole starting page, from
  * dist/bin/templates/blocks/: the files its registry.json entry lists,
@@ -65,7 +68,7 @@
  * SKILL_NAME is the library skill, kept only for --out without --skill,
  * which has always meant that one.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -76,6 +79,7 @@ const PACKAGE_NAME = '__PACKAGE_NAME__';
 const CHAT_SLUG = '__CHAT_SLUG__';
 const MANIFEST_URL = `${SITE_ORIGIN}/skill/manifest.json`;
 const DEFAULT_DIR = join('.claude', 'skills');
+const STARTER_FILE = 'AGENTS.md';
 const FETCH_TIMEOUT_MS = 20000;
 const TEMPLATES_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'templates');
 const TEMPLATES_DIR = join(TEMPLATES_ROOT, 'chat');
@@ -152,7 +156,8 @@ init
   ${DEFAULT_DIR}/, one folder per skill, so a skill-capable coding agent
   carries the library's install, theming and catalogue rules into every
   session. Re-run any time to refresh; the files regenerate with every
-  site deploy.
+  site deploy. Leaves the same rules as AGENTS.md at the project root, for
+  agents that read that file, unless the project has one.
 
   --skill <name>  Install one skill instead of all of them
   --dir <dir>     Folder that receives one folder per skill (default: ${DEFAULT_DIR})
@@ -163,14 +168,18 @@ init app
   Sets a Next.js app router project up for the library, under
   components/rift/: a root wrapper that routes every link through Next's
   Link, a component that applies the stored colour mode before first paint,
-  and the base theme's font. Prints the root layout to use; it never edits
-  the layout itself.
-  Existing files are never overwritten.
+  and the base theme's font. The root layout create-next-app wrote is
+  replaced with one that uses them, only while it is untouched; otherwise
+  the layout to use is printed.
+  Files you wrote are never overwritten. The untouched placeholder
+  create-next-app leaves at / is taken out too, by --ai and by the first
+  init block, so the app opens on a page of its own.
 
   --ai            Also write a working app: features you declare once, with
                   the chat, an MCP endpoint, permissions, the activity log and
                   a page for each already reading them. It runs with no key and
-                  no database, on sample records and a scripted chat
+                  no database, on sample records and a scripted chat. It has a
+                  frame of its own, so it is instead of init block, not before it
   --app <dir>     The app router folder (default: app/ or src/app/, whichever exists)
   --dry-run       Print what would be written and write nothing
 
@@ -291,6 +300,10 @@ async function init({ only, dir, out }) {
       ? `✓ Agent skill installed: ${names}. Skill-capable agents load it automatically.`
       : `✓ ${selected.length} agent skills installed: ${names}. Skill-capable agents load them automatically.`
   );
+  if (!wanted && !existsSync(STARTER_FILE)) {
+    writeFileSync(STARTER_FILE, await get(`${SITE_ORIGIN}/${STARTER_FILE}`));
+    console.log(`▸ ${STARTER_FILE} (the same rules, for agents that read this file)`);
+  }
   if (out) {
     console.log(`\n--out is deprecated. Use --dir to choose the folder that holds the skill folders.`);
   }
@@ -364,6 +377,49 @@ function findAppDir(app) {
   return appDir;
 }
 
+/** The page at `/`, whatever it is written in, or null. */
+const homePage = (appDir) => ['page.tsx', 'page.jsx', 'page.js'].map((file) => join(appDir, file)).find((file) => existsSync(file)) ?? null;
+
+const STARTER_WORDS = /^To get started, edit the page\.(tsx|jsx|js) ?file\. Looking for a starting point or more instructions\? Head over to Templates or the Learning center\. Deploy Now Documentation$/;
+
+/**
+ * Whether a page is the one create-next-app writes and nobody has touched: it
+ * says exactly what that page says, not a word more or less, with its links and
+ * nothing else imported. Anything short of that is a page someone wrote, and is
+ * left alone.
+ */
+function isStarterPage(file) {
+  const text = readFileSync(file, 'utf8');
+  /* What it says: the markup between its return's brackets, without the tags. */
+  const words = (/return \(([\s\S]*)\);/.exec(text)?.[1] ?? '').replace(/<[^>]*>/g, ' ').replace(/\{" "\}/g, ' ').replace(/\s+/g, ' ').trim();
+  const imports = [...text.matchAll(/^import\s.*?from\s+['"]([^'"]+)['"]/gm)].map((match) => match[1]);
+  return (
+    STARTER_WORDS.test(words) &&
+    text.includes('utm_source=create-next-app') &&
+    imports.every((from) => from === 'next/image' || from === './page.module.css')
+  );
+}
+
+/* create-next-app's root layout with its spaces taken out, with Tailwind or without. */
+const STARTER_LAYOUT =
+  /^importtype\{Metadata\}from"next";import\{Geist,Geist_Mono\}from"next\/font\/google";import"\.\/globals\.css";constgeistSans=Geist\(\{variable:"--font-geist-sans",subsets:\["latin"\],?\}\);constgeistMono=Geist_Mono\(\{variable:"--font-geist-mono",subsets:\["latin"\],?\}\);exportconstmetadata:Metadata=\{title:"CreateNextApp",description:"Generatedbycreatenextapp",?\};exportdefaultfunctionRootLayout\(\{children,?\}:(LayoutProps<"\/">|Readonly<\{children:React\.ReactNode;?\}>|\{children:React\.ReactNode;?\})\)\{return\(<htmllang="en"(className=(\{`[^`]*`\}|"[^"]*"))?><body(className=(\{`[^`]*`\}|"[^"]*"))?>\{children\}<\/body><\/html>\);\}$/;
+
+/** Whether a root layout is the one create-next-app writes, whole and untouched. One changed anywhere is someone's own. */
+const isStarterLayout = (text) => STARTER_LAYOUT.test(text.replace(/\s+/g, ''));
+
+/** Whether a layout already carries metadata of its own, rather than create-next-app's. */
+const hasOwnMetadata = (text) => /export\s+(const\s+metadata|(async\s+)?function\s+generateMetadata|const\s+generateMetadata)\b/.test(text) && !/Create Next App/i.test(text);
+
+/** The project's own name in words, from its package.json: "corner-shop" is "Corner shop". */
+function projectName() {
+  try {
+    const words = String(JSON.parse(readFileSync(resolve('package.json'), 'utf8')).name ?? '').replace(/^@[^/]+\//, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Your app';
+  } catch {
+    return 'Your app';
+  }
+}
+
 /**
  * Writes every template under `base` (or only `files`, paths relative to
  * it) that does not exist yet; returns what was written and skipped.
@@ -376,6 +432,16 @@ function scaffold(base, appDir, dryRun, files = templateFiles(base), targetOf = 
     /* A page `init app --ai` already wrote in its (app) group is this page: a second one at the same address breaks the build. */
     const page = /^app\/([^/(]+)\//.exec(targetOf(file))?.[1];
     const grouped = page && page !== 'api' && base !== FRAMEWORK_DIR ? join(appDir, '(app)', page) : null;
+    /* The app's first page: a page someone wrote at `/` stands, and create-next-app's own makes way for it. */
+    const home = targetOf(file) === 'app/(app)/page.tsx' ? homePage(appDir) : null;
+    if (home && !isStarterPage(home)) {
+      skipped.push(home);
+      continue;
+    }
+    if (home) {
+      if (!dryRun) rmSync(home);
+      console.log(`${dryRun ? '○' : '▸'} ${relative(process.cwd(), home)} (create-next-app's placeholder, taken out for the page below)`);
+    }
     /* And the other way round: a block added first keeps its page, and the (app) group gets none beside it. */
     const inGroup = /^app\/\(app\)\/([^/]+)\//.exec(targetOf(file))?.[1];
     const standing = [grouped, inGroup ? join(appDir, inGroup) : null].find((dir) => dir && existsSync(dir));
@@ -432,6 +498,8 @@ function initFeature({ name, one, app, dryRun }) {
   const variable = ['new', 'class', 'default', 'delete', 'export', 'import', 'return', 'app'].includes(camel) ? `${camel}Feature` : camel;
   const fill = (template) =>
     template.replaceAll('__VAR__', variable).replaceAll('__ID__', name).replaceAll('__ONE_ID__', single).replaceAll('__ONE__', spaced(single)).replaceAll('__MANY__', spaced(name)).replaceAll('__TITLE__', title(name)).replaceAll('__ONE_TITLE__', title(single));
+  /* A prompt is one chip and a longer one is dropped by the chat (SUGGESTION_MAX_CHARS), so a long name writes none that would be. */
+  const fits = (text) => text.split('\n').filter((line) => (line.match(/^\s*\{ say: '([^']*)'/)?.[1].length ?? 0) <= 30).join('\n');
   const templates = join(TEMPLATES_ROOT, 'feature');
   const files = { 'feature.ts.txt': `features/${name}.ts`, 'page.tsx.txt': `app/(app)/${name}/page.tsx`, 'record.tsx.txt': `app/(app)/${name}/[id]/page.tsx` };
   for (const [from, to] of Object.entries(files)) {
@@ -442,7 +510,7 @@ function initFeature({ name, one, app, dryRun }) {
     }
     if (!dryRun) {
       mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, fill(readFileSync(join(templates, from), 'utf8')));
+      writeFileSync(dest, fits(fill(readFileSync(join(templates, from), 'utf8'))));
     }
     console.log(`${dryRun ? '○' : '▸'} ${shown(dest)}`);
   }
@@ -455,7 +523,7 @@ function initFeature({ name, one, app, dryRun }) {
     );
   console.log(`${dryRun ? '○' : '▸'} ${shown(index)} (added ${name})`);
   console.log(dryRun ? `\n✓ Dry run: nothing written.` : `\n✓ ${title(name)} is in the app: its page at /${name}, its nav row, its permissions, the chat, MCP and the activity log.`);
-  console.log(`\nNext: open features/${name}.ts and say what each one holds and what can be done to it. Nothing else needs a change.`);
+  console.log(`\nNext: open features/${name}.ts and say what each one holds, what can be done to it, and in prompts what the chat offers (30 characters each at most). Nothing else needs a change.`);
 }
 
 function initApp({ app, dryRun, ai }) {
@@ -474,14 +542,25 @@ function initApp({ app, dryRun, ai }) {
   );
   const rift = relative(appDir, join(dirname(appDir), 'components', 'rift')).split('\\').join('/');
   const layoutFile = relative(process.cwd(), join(appDir, 'layout.tsx'));
-  console.log(`\nNext, make your root layout (${layoutFile}) this, keeping any metadata you have:\n`);
+  /* Metadata someone wrote is theirs. With none, or create-next-app's, the layout carries the app's own. */
+  const layoutNow = ['layout.tsx', 'layout.jsx', 'layout.js'].map((file) => join(appDir, file)).find((file) => existsSync(file));
+  const kept = Boolean(layoutNow) && hasOwnMetadata(readFileSync(layoutNow, 'utf8'));
+  const title = `'${projectName()}'`;
+  const layout = [];
   for (const line of [
+    `import type { Metadata } from 'next';`,
     `import '${PACKAGE_NAME}/tokens/tokens.css';`,
     `import '${PACKAGE_NAME}/tokens/base.css';`,
     `import '${rift}/font.css';`,
     `import { riftFont } from '${rift}/font';`,
     `import { ColorModeScript } from '${rift}/ColorModeScript';`,
     `import { RiftRoot } from '${rift}/RiftRoot';`,
+    ``,
+    `/* Your app's name and what it is for: the browser tab, search results and shared links show them. */`,
+    `export const metadata: Metadata = {`,
+    `  title: 'Your app',`,
+    `  description: 'What it is for, in one sentence.',`,
+    `};`,
     ``,
     `export default function RootLayout({ children }: { children: React.ReactNode }) {`,
     `  return (`,
@@ -496,22 +575,53 @@ function initApp({ app, dryRun, ai }) {
     `  );`,
     `}`,
   ]) {
-    console.log(`  ${line}`);
+    layout.push(line);
   }
-  console.log(`\nIf the layout imports a globals.css from create-next-app, drop that import (or empty the file):`);
-  console.log(`its body colours and font would cover the library's.`);
+  const text = layout.join('\n');
+  /* The framework's app names itself once, in features/index.ts, so its title is read from there. */
+  const named = ai
+    ? text.replace(`import type { Metadata } from 'next';`, `import type { Metadata, Viewport } from 'next';`).replace(`\n\n/* Your app's`, `\nimport { app } from '${relative(appDir, join(dirname(appDir), 'features')).split('\\').join('/')}';\n\n/* Your app's`).replace(`'Your app'`, 'app.name').replace(`\nexport default`, `\n/* On a phone the chat ends above the keyboard. */\nexport const viewport: Viewport = { interactiveWidget: 'resizes-content' };\n\nexport default`)
+    : text.replace(`'Your app'`, () => title);
+  const shown = kept ? named.replace(/\/\* Your app's[\s\S]*?\n};\n\n/, '').replace(/^import type \{ Metadata(, Viewport)? \} from 'next';\n/, ai ? `import type { Viewport } from 'next';\n` : '').replace(/\nimport \{ app \} from .*/, '') : named;
+  const current = layoutNow ? readFileSync(layoutNow, 'utf8') : '';
+  if (layoutNow?.endsWith('.tsx') && isStarterLayout(current)) {
+    if (!dryRun) writeFileSync(layoutNow, `${shown}\n`);
+    console.log(`${dryRun ? '○' : '▸'} ${layoutFile} (in place of create-next-app's own, which nobody had changed)`);
+    console.log(`\nWrite your app's own ${ai ? 'description' : 'title and description'} in its metadata.`);
+  } else if (/\bRiftRoot\b/.test(current)) {
+    console.log(`· ${relative(process.cwd(), layoutNow)} already uses RiftRoot, left as it is`);
+  } else {
+    console.log(
+      kept
+        ? `\nNext, make your root layout (${layoutFile}) this, and keep the metadata it exports now:\n`
+        : `\nNext, make your root layout (${layoutFile}) this, with your app's own ${ai ? 'description' : 'title and description'}:\n`
+    );
+    for (const line of shown.split('\n')) console.log(line ? `  ${line}` : '');
+    console.log(`\nIf the layout imports a globals.css from create-next-app, drop that import (or empty the file):`);
+    console.log(`its body colours and font would cover the library's.`);
+  }
   console.log(`\nPick a shipped theme before the first screen: the base theme is a neutral starting point, not a look.`);
   console.log(`Import ${PACKAGE_NAME}/tokens/presets/<id>.css after tokens.css and set data-brand="<id>" on <html>.`);
   console.log(`Compare them at ${SITE_ORIGIN}/playground.`);
-  console.log(`A shipped theme brings its own faces: once you pick one, drop the font.css and riftFont lines above, or the app ships a font it never shows.`);
+  console.log(`A shipped theme brings its own faces: once you pick one, drop the layout's font.css and riftFont lines, or the app ships a font it never shows.`);
   console.log(`A project with a theme.css from the playground already has its look: skip this, and follow that file's own steps for the font.`);
   if (ai) {
+    const missing = CHAT_PEERS.filter((peer) => peer !== 'recharts' && !existsSync(resolve('node_modules', ...peer.split('/'))));
+    const home = homePage(appDir);
+    const theirs = home && !(dryRun && isStarterPage(home));
+    const steps = [
+      ...(missing.length ? [`Install what the chat and the store import:\n       npm install ${missing.join(' ')}`] : []),
+      theirs
+        ? `Start the app (npm run dev) and open /products: ${relative(process.cwd(), home)} is yours and was left as it is, so / still shows it.\n     It runs on sample records and a scripted chat, with no key.`
+        : `Start the app (npm run dev) and open /. It runs on sample records and a scripted chat, with no key.`,
+      `Name it: name in features/index.ts is the sidebar's, the first page's and the browser tab's.`,
+      `Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.\n     Products is a sample to read and copy. With a feature of your own in, take it out: its two lines in\n     features/index.ts, features/products.ts and the products folder under ${relative(process.cwd(), join(appDir, '(app)'))}.\n     This is the whole app, with its own frame: init app without --ai and init block app-shell or dashboard are the other way to start, not a next step.`,
+      `Let an agent such as Claude use this app: open Permissions, press Connect an agent, and run the command it shows.\n     (init mcp connects ${PACKAGE_NAME}'s documentation, not this app.)`,
+      `Optional, a real model: Anthropic's Claude on your own key (other providers are not supported yet). Copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.\n     The chat then answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to\n     the routes in app/api/chat, and turn on the usage limits with the Redis variables in the same file.`,
+      `Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then npm start and a deployed app show nobody the records.`,
+    ];
     console.log(`\nThen:`);
-    console.log(`  1. Install what the chat and the store import:\n       npm install ${CHAT_PEERS.filter((peer) => peer !== 'recharts').join(' ')}`);
-    console.log(`  2. Start the app and open /products. It runs on sample records and a scripted chat, with no key.`);
-    console.log(`  3. Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.`);
-    console.log(`  4. For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`);
-    console.log(`  5. Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then a deployed app refuses everyone.`);
+    steps.forEach((step, index) => console.log(`  ${index + 1}. ${step}`));
     console.log(`How it works: ${SITE_ORIGIN}/docs/agents#app`);
     return;
   }
@@ -577,9 +687,11 @@ function initChat({ app, dryRun, actions }) {
     actions
       ? `  3. Copy .env.chat.example into .env.local and set ANTHROPIC_API_KEY and CHAT_ENABLED=true: the\n` +
           `     propose-and-confirm mount talks to the route, with no scripted demo. Then replace the sample\n` +
-          `     records and applyPlan in components/chat/proposals/ with your own.`
+          `     records and applyPlan in components/chat/proposals/ with your own. The key is for Anthropic's Claude;\n` +
+          `     other providers are not supported yet.`
       : `  3. Copy .env.chat.example into .env.local. With NEXT_PUBLIC_CHAT_DEMO=true the widget plays a scripted\n` +
-          `     conversation and needs no key; set ANTHROPIC_API_KEY and CHAT_ENABLED=true to go live.`
+          `     conversation and needs no key; set ANTHROPIC_API_KEY and CHAT_ENABLED=true to go live. The key is\n` +
+          `     your own, for Anthropic's Claude; other providers are not supported yet.`
   );
   if (ignoresEnvExample()) {
     console.log(
@@ -616,6 +728,18 @@ function initBlock({ name, app, dryRun }) {
   }
   const appDir = findAppDir(app);
   const { written, skipped } = scaffold(BLOCKS_DIR, appDir, dryRun, block.files);
+  /* A page that reads the app has nothing to show, and says so as an error, until the app's route is there. */
+  const readsApp = block.files.some((file) => readFileSync(join(BLOCKS_DIR, ...file.split('/')), 'utf8').includes(`${PACKAGE_NAME}/app/client`));
+  /* The first page added is what the app opens on, in place of create-next-app's own. A page someone wrote at `/` stands. */
+  const home = homePage(appDir);
+  const opens = !readsApp && home !== null && isStarterPage(home) && block.files.includes(`app${block.route}/page.tsx`);
+  if (opens) {
+    if (!dryRun) {
+      rmSync(home);
+      writeFileSync(join(appDir, 'page.tsx'), `/* The app opens on its ${block.label.toLowerCase()} page. Write a page of your own here whenever you like. */\nexport { default } from '.${block.route}/page';\n`);
+    }
+    console.log(`${dryRun ? '○' : '▸'} ${relative(process.cwd(), join(appDir, 'page.tsx'))} (shows ${block.route}, in place of create-next-app's placeholder)`);
+  }
   console.log(
     dryRun
       ? `\n✓ Dry run: ${written.length} files would be written, ${skipped.length} left alone.`
@@ -624,12 +748,10 @@ function initBlock({ name, app, dryRun }) {
         : `\n✓ ${block.label} block added: ${written.length} files written, ${skipped.length} left alone.`
   );
   console.log(`\nNext:`);
-  console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app and make your root layout the one it prints,`);
+  console.log(`  1. If you have not, run npx ${PACKAGE_NAME} init app, and check your root layout uses RiftRoot,`);
   console.log(`     so the tokens, the base sheet, the font and the colour mode are in place.`);
   if (block.peers) console.log(`     This block also needs: npm install ${block.peers.join(' ')}`);
-  console.log(`  2. Open ${block.route} in your dev server. The files are yours: rename, restyle and grow them.`);
-  /* A page that reads the app has nothing to show, and says so as an error, until the app's route is there. */
-  const readsApp = block.files.some((file) => readFileSync(join(BLOCKS_DIR, ...file.split('/')), 'utf8').includes(`${PACKAGE_NAME}/app/client`));
+  console.log(`  2. Open ${opens ? '/ or ' : ''}${block.route} in your dev server. The files are yours: rename, restyle and grow them.`);
   if (readsApp && !existsSync(join(appDir, 'api', 'app', 'route.ts'))) {
     console.log(`     It reads your app's own records and changes, which this project has none of yet: npx ${PACKAGE_NAME} init app --ai adds them.`);
   }

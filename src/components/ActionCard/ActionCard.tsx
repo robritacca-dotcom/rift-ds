@@ -4,6 +4,7 @@ import './ActionCard.css';
 import '../../behaviors/chat-card.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
+import { ActionCardRoot } from '../../behaviors/ActionCardRoot';
 import { ChatCardSteps } from '../../behaviors/ChatCardSteps';
 import type { ActionReadoutFact, ActionReadoutStep } from '../ActionReadout/ActionReadout';
 
@@ -80,8 +81,9 @@ const baseClass = 'ds-action-card';
  * allowing it is the confirm. The card never makes the change itself:
  * the host does, from `onConfirm`, through the same action its own buttons use.
  * The record is announced as a status, so a confirmation is heard as well as seen.
- * Hook-free, so its records render from a Server Component; its buttons are
- * Button's own client islands.
+ * A button that leaves with the reader's press leaves its focus to Undo, or to the card.
+ * Hook-free, so its records render from a Server Component; its root and
+ * its buttons are client islands of their own.
  */
 export function ActionCard({
   ref,
@@ -138,7 +140,7 @@ export function ActionCard({
      Undo back (until its reply has finished) adds a button without moving anything. */
   if (status === 'confirmed') {
     return (
-      <div {...rest} ref={ref} className={[baseClass, `${baseClass}--confirmed`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--confirmed`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__title`}>
           {mark}
           <span role="status">{receipt ?? title}</span>
@@ -155,16 +157,16 @@ export function ActionCard({
           </span>
           {actions}
           {/* Undo is always the foot's last action. */}
-          {onUndo && <Button variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoLabel} onClick={onUndo} />}
+          {onUndo && <Button className={`${baseClass}__undo`} variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoLabel} onClick={onUndo} />}
         </span>
-      </div>
+      </ActionCardRoot>
     );
   }
 
   /* Stopped by the reader's own settings: the proposal's shape, with the read-out where Confirm would be. */
   if (status === 'blocked') {
     return (
-      <div {...rest} ref={ref} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__title`}>
           {mark}
           <span role="status">{title}</span>
@@ -182,13 +184,13 @@ export function ActionCard({
           </span>
           {actions}
         </span>
-      </div>
+      </ActionCardRoot>
     );
   }
 
   if (status !== 'proposed') {
     return (
-      <div {...rest} ref={ref} className={[baseClass, `${baseClass}--${status}`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--${status}`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__record`} role="status">
           {mark}
           <span className={`${baseClass}__record-text`}>
@@ -196,12 +198,12 @@ export function ActionCard({
             <span className={`${baseClass}__record-note`}>{status === 'dismissed' ? dismissedLabel : undoneLabel}</span>
           </span>
         </span>
-      </div>
+      </ActionCardRoot>
     );
   }
 
   return (
-    <div {...rest} ref={ref} className={[baseClass, `${baseClass}--proposed`, className].filter(Boolean).join(' ')}>
+    <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--proposed`, className].filter(Boolean).join(' ')}>
       <span className={`${baseClass}__title`}>
         {mark}
         {title}
@@ -216,6 +218,6 @@ export function ActionCard({
         <Button variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />
         {actions}
       </span>
-    </div>
+    </ActionCardRoot>
   );
 }

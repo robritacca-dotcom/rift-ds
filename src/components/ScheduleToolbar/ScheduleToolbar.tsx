@@ -287,9 +287,7 @@ export function ScheduleToolbar({
         onClick={primaryAction.onSelect}
       />
     ) : (
-      <Button variant="primary" size={size} iconLeft={primaryAction.icon ?? 'add'} disabled={primaryAction.disabled} onClick={primaryAction.onSelect}>
-        {primaryAction.label}
-      </Button>
+      <Button label={primaryAction.label} variant="primary" size={size} iconLeft={primaryAction.icon ?? 'add'} disabled={primaryAction.disabled} onClick={primaryAction.onSelect} />
     ));
 
   const classes = ['ds-schedule-toolbar', `ds-schedule-toolbar--${fold}`, size === 'compact' ? 'ds-schedule-toolbar--compact' : '', className]
@@ -312,10 +310,9 @@ export function ScheduleToolbar({
                 aria-expanded={titleExpanded}
                 aria-label={typeof shown === 'string' ? `${shown}, ${titlePressLabel}` : titlePressLabel}
                 className="ds-schedule-toolbar__title-button"
+                label={typeof shown === 'string' ? shown : titlePressLabel}
                 onClick={onTitlePress}
-              >
-                {shown}
-              </Button>
+              />
             ) : (
               shown
             )}
@@ -335,9 +332,7 @@ export function ScheduleToolbar({
     <div {...rest} ref={setRootRef} className={classes}>
       <div className="ds-schedule-toolbar__lead">
         {sidebarToggle}
-        <Button variant="secondary" tone="neutral" size={size} onClick={onToday}>
-          {todayLabel}
-        </Button>
+        <Button label={todayLabel} variant="secondary" tone="neutral" size={size} onClick={onToday} />
         <div className="ds-schedule-toolbar__arrows">
           <IconButton icon="chevron_left" label={previousLabel} variant="tertiary" tone="neutral" size={size} onClick={() => onStep(-1)} />
           <IconButton icon="chevron_right" label={nextLabel} variant="tertiary" tone="neutral" size={size} onClick={() => onStep(1)} />

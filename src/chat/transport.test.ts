@@ -6,6 +6,7 @@
  * because the history carried the words alone.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { browserTimeZone, wantTimeZone } from '../behaviors/timeZone';
 import { createFetchTransport } from './transport';
 import type { ChatTransportMessage } from './types';
 
@@ -57,5 +58,22 @@ describe('what each message was sent with', () => {
     const transport = createFetchTransport('/api/chat', { getContext: () => 'page' });
     await drain(transport, [{ role: 'user', content: 'Explain', keepContext: true }]);
     expect(bodies[0].messages[0]).not.toHaveProperty('keepContext');
+  });
+});
+
+describe('the time zone', () => {
+  it('goes with the chat of a page that has an app, to its own site alone', async () => {
+    const sent: Record<string, string>[] = [];
+    vi.stubGlobal('window', { location: { href: 'https://shop.test/orders', origin: 'https://shop.test' } });
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent.push(init.headers as Record<string, string>);
+      return new Response('', { status: 200 });
+    });
+    const ask = (endpoint: string) => drain(createFetchTransport(endpoint, { getContext: () => null }), [{ role: 'user', content: 'Hi' }]);
+    await ask('/api/chat');
+    wantTimeZone();
+    await ask('/api/chat');
+    await ask('https://elsewhere.test/api/chat');
+    expect(sent.map((headers) => headers['x-time-zone'])).toEqual([undefined, browserTimeZone(), undefined]);
   });
 });

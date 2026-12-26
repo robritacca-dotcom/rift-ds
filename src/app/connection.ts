@@ -9,6 +9,7 @@
  * demo shows the real behaviour.
  */
 
+import { browserTimeZone, timeZoneHeader, wantTimeZone } from '../behaviors/timeZone';
 import type { ActionPermission } from '../chat/permissions';
 import type { ActionRecord } from './define';
 import type { AppActionForm, AppActor, AppLogEntry, AppPreview, AppServer, AppState, NothingToChange } from './server';
@@ -75,24 +76,27 @@ async function readReply(response: Response): Promise<unknown> {
 export function connectApp(source: string | { server: AppServer; person: AppPerson } = APP_ENDPOINT): AppConnection {
   const local = typeof source === 'string' ? null : source;
   const endpoint = typeof source === 'string' ? source : '';
+  if (!local) wantTimeZone();
+  /* Run in the browser, the server is told the zone it would have been sent. */
+  const localPerson = (): AppPerson => ({ ...local!.person, timeZone: local!.person.timeZone ?? browserTimeZone() });
 
   const post: Call = local
     ? async (body) => {
         /* The route itself, with no network under it, so a preview and a real app run the same code. */
         const { createAppHandler } = await import('./route');
-        const own = { ...local.server, whoIs: async () => local.person };
+        const own = { ...local.server, whoIs: async () => localPerson() };
         return readReply(await createAppHandler(own)(new Request('http://app.local/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })));
       }
     : async (body) => {
         let response: Response;
         try {
-          response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...timeZoneHeader(endpoint) }, body: JSON.stringify(body) });
         } catch {
           throw new AppCallError('offline', 'The app could not be reached. Check your connection and try again.');
         }
         return readReply(response);
       };
-  const readState = async (): Promise<AppState> => (local ? local.server.state(local.person) : ((await readReply(await fetch(endpoint, { cache: 'no-store' }))) as AppState));
+  const readState = async (): Promise<AppState> => (local ? local.server.state(localPerson()) : ((await readReply(await fetch(endpoint, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as AppState));
 
   let state: AppState | null = null;
   let error: string | null = null;
@@ -136,9 +140,12 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
     await refresh();
   };
   const change = async (body: Record<string, unknown>) => {
-    const preview = keep(await post(body));
-    await settle();
-    return preview;
+    try {
+      return keep(await post(body));
+    } finally {
+      /* A refused call is read again too: what was waiting may be stale, blocked or gone. */
+      await settle();
+    }
   };
 
   return {
@@ -155,8 +162,8 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
     },
     refresh,
     records: async (kind) => {
-      if (local) return local.server.read(local.person, kind);
-      const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store' }))) as { records: ActionRecord[] };
+      if (local) return local.server.read(localPerson(), kind);
+      const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
       return body.records;
     },
     form: async (action, ids = []) => (await post({ op: 'form', action, ids })) as AppActionForm,

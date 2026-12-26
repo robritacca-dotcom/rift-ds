@@ -22,6 +22,9 @@ import {
   demoAgentTabs,
 } from './demo';
 import { ModelPicker } from '../components/ModelPicker/ModelPicker';
+import { Button } from '../components/Button/Button';
+import { Dialog } from '../components/Dialog/Dialog';
+import { Drawer } from '../components/Drawer/Drawer';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { AppToolbar } from '../components/AppToolbar/AppToolbar';
 
@@ -1641,6 +1644,133 @@ export const Launcher: Story = {
   },
 };
 
+const TAKEOVER_PAGE = (
+  <div style={{ padding: 'var(--padding-400)', blockSize: '200rem' }}>
+    <p>The page.</p>
+  </div>
+);
+
+/* Open, the panel is the whole screen and the page is gone; a notice stays; closed, the page is back where it was scrolled. */
+const takeoverPlay: Story['play'] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const page = canvas.getByText('The page.');
+  const notice = document.createElement('div');
+  notice.setAttribute('aria-live', 'polite');
+  notice.textContent = 'Saved';
+  notice.style.cssText = 'position: fixed; inset-block-end: 0; inset-inline: 0; z-index: var(--layer-modal)';
+  document.body.append(notice);
+  try {
+    window.scrollTo(0, 600);
+    await waitFor(() => expect(window.scrollY).toBe(600));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    const panel = await canvas.findByRole('dialog', { name: 'Chat' });
+    await waitFor(() => {
+      /* Where it comes to rest is the point, not how it gets there: a test page that draws few frames would be measured on the way. */
+      for (const motion of document.getAnimations()) if ((motion.effect as KeyframeEffect | null)?.target?.contains(panel)) motion.finish();
+      const { top, left, width, height } = panel.getBoundingClientRect();
+      expect([top, left, width, Math.round(height)]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
+      expect(document.documentElement.scrollHeight).toBe(window.innerHeight);
+    });
+    expect(getComputedStyle(panel).position).toBe('relative');
+    expect(page).not.toBeVisible();
+    expect(notice).toBeVisible();
+    /* On top of the chat, not only drawn: dialogs sit on this layer and notices above it. */
+    expect(document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 4)).toBe(notice);
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Close chat' }, { timeout: 4000 }));
+    await waitFor(() => expect(page).toBeVisible());
+    expect(window.scrollY).toBe(600);
+    /* The button that opened it is drawn anew, and focus is on it rather than lost to the page. */
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toHaveFocus());
+    expect(document.querySelector('[data-ds-chat-around], [data-ds-chat-behind]')).toBeNull();
+  } finally {
+    notice.remove();
+  }
+};
+
+/** A dialog that arrives while the chat is open (an agent asking to be allowed a change) shows above the chat, its scrim and its button. The chat is inert while it is up, so a press on the chat lands on the dialog's own backdrop and never on something hidden. */
+export const LauncherUnderADialog: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: function UnderADialog(args) {
+    const [asked, setAsked] = useState(false);
+    return (
+      <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+        <p>The page.</p>
+        <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+        <button type="button" data-testid="ask" hidden onClick={() => setAsked(true)} />
+        <Dialog open={asked} onOpenChange={setAsked} title="Allow Claude to use Edit product?" footer={<Button label="Allow once" onClick={() => setAsked(false)} />} />
+      </ChatProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('.ds-chat-launcher__panel');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    canvas.getByTestId('ask').click();
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Allow Claude to use Edit product?' });
+    const layer = dialog.closest('.ds-dialog')!;
+    const over = (el: Element, across: number) => {
+      const box = el.getBoundingClientRect();
+      return document.elementsFromPoint(box.left + box.width * across, box.top + box.height / 2)[0];
+    };
+    await waitFor(() => {
+      const allow = within(dialog).getByRole('button', { name: 'Allow once' });
+      for (const across of [0.1, 0.5, 0.9]) expect(allow.contains(over(allow, across))).toBe(true);
+      for (const across of [0.1, 0.5, 0.9]) expect(layer.contains(over(panel, across))).toBe(true);
+    });
+    /* Inert, the chat takes no press wherever it is drawn, so the hit alone proves nothing: the layers must be in order too. */
+    expect(Number(getComputedStyle(layer).zIndex)).toBeGreaterThan(Number(getComputedStyle(panel).zIndex));
+  },
+};
+
+/** On a phone the open chat is the whole screen, in the document's own flow, and the page behind it is hidden with no rule in the host. */
+export const LauncherOnAPhone: Story = {
+  parameters: { layout: 'fullscreen' },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      {TAKEOVER_PAGE}
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: takeoverPlay,
+};
+
+/** The same with the launcher mounted inside the app shell: the shell gives up its box while the chat is open, and has it back when it closes. */
+export const LauncherInAShellOnAPhone: Story = {
+  ...LauncherOnAPhone,
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      <AppLayout theme="inherit" logoText="Acme" sections={[{ items: [{ key: 'home', label: 'Home', icon: 'home' }] }]} activeKey="home">
+        {TAKEOVER_PAGE}
+        <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+      </AppLayout>
+    </ChatProvider>
+  ),
+};
+
+/** A host whose own stylesheet already hides its page from the launcher's attribute is left as it is: the launcher marks nothing. */
+export const LauncherOnAPhoneHiddenByTheHost: Story = {
+  ...LauncherOnAPhone,
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      <style>{`html[data-chat='takeover'] body { padding: 0; margin: 0; } html[data-chat='takeover'] .story-page { display: none; }`}</style>
+      <div className="story-page">{TAKEOVER_PAGE}</div>
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    await canvas.findByRole('dialog', { name: 'Chat' });
+    await waitFor(() => expect(canvas.getByText('The page.')).not.toBeVisible());
+    expect(document.querySelector('[data-ds-chat-around], [data-ds-chat-behind]')).toBeNull();
+  },
+};
+
 /** The flush dock (surface="flush") beside AppLayout's flush app bar: docked, the panel runs full height and edge to edge, the page's room is its width alone, and its header row sits on the bar's line. Below the dock threshold the overlay keeps the raised card. */
 export const LauncherFlushDock: Story = {
   parameters: { layout: 'fullscreen', ...DOCK_VIEWPORT.parameters },
@@ -1712,6 +1842,61 @@ const agentTransport: ChatTransport = async function* (messages) {
 
 /* The button says its state aloud, through the status region inside the launcher. */
 const spoken = (root: HTMLElement) => root.querySelector('.ds-chat-launcher__fab [role="status"]')?.textContent;
+
+function PanelBesideTheButton(args: ChatWidgetProps) {
+  const [open, setOpen] = useState(true);
+  return (
+    <ChatProvider transport={createDemoTransport(FAST)} followups={false} feedback={false}>
+      <AppLayout sections={[]}>
+        <Button label="Open the record" onClick={() => setOpen(true)} />
+        <Drawer open={open} onOpenChange={setOpen} layout="docked" title="A record" footer={<Button label="Undo" variant="secondary" tone="neutral" size="compact" />}>
+          <p style={{ margin: 0, minBlockSize: '120vh' }}>More than the panel can show at once.</p>
+        </Drawer>
+      </AppLayout>
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  );
+}
+
+/** A docked panel's foot stands above the closed chat button, with no `reserveSpace` asked for: every part of its buttons can be pressed. */
+export const LauncherClearsADockedPanel: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => <PanelBesideTheButton {...args} />,
+  play: async () => {
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await screen.findByRole('button', { name: 'Ask Acme' });
+    await waitFor(() => {
+      const { left, right, top, height } = undo.getBoundingClientRect();
+      for (const x of [left + 4, (left + right) / 2, right - 4]) expect(undo.contains(document.elementFromPoint(x, top + height / 2))).toBe(true);
+    });
+  },
+};
+
+/** `reserveSpace`: at the end of the page nothing is left under the button, and with the chat open no room is kept. */
+export const LauncherReservesItsSpace: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} followups={false} feedback={false}>
+      <AppLayout sections={[]} width="full">
+        <p style={{ margin: 0, minBlockSize: '120vh' }}>A page longer than the window.</p>
+        <p data-testid="end" style={{ margin: 0 }}>The end of the page, with <a href="#top">a link</a> to press.</p>
+      </AppLayout>
+      <ChatLauncher reserveSpace label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = await canvas.findByRole('button', { name: 'Ask Acme' });
+    const end = canvas.getByTestId('end');
+    /* All the way down, whichever of them scrolls: the shell's surface or the page. */
+    for (let at: HTMLElement | null = end; at; at = at.parentElement) at.scrollTop = at.scrollHeight;
+    await waitFor(() => expect(end.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top));
+    await expect(document.documentElement).toHaveAttribute('data-chat-launcher');
+    /* Open, the button is gone and so is its room. */
+    await userEvent.click(button);
+    await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-chat-launcher'));
+  },
+};
 
 /** Closing the panel mid-reply keeps the reply's progress on the button, through to its ending. */
 export const LauncherAgentState: Story = {

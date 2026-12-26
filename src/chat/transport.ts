@@ -1,3 +1,4 @@
+import { timeZoneHeader } from '../behaviors/timeZone';
 import { keptFocus, type SentReaderFocusState } from './readerFocusContext';
 import type { ChatEvent, ChatTransport, ChatTransportMessage } from './types';
 
@@ -130,7 +131,7 @@ export function createFetchTransport(
       try {
         response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...timeZoneHeader(endpoint) },
           body: JSON.stringify({
             /* Role, text and a user message's context, named field by
                field: a message may carry attachment details for a scripted

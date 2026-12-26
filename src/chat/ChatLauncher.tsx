@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePreloadWhenIdle } from '../behaviors/deferComponent';
+import { focusQuietly } from '../behaviors/quietFocus';
 import { useScrollLock } from '../behaviors/useScrollLock';
 import { AiButton, type AiButtonProps, type AiButtonSummary } from '../components/AiButton/AiButton';
 import { Spinner } from '../components/Spinner/Spinner';
@@ -17,6 +18,7 @@ import {
   isFloatDragStart,
 } from './placement';
 import { TAKEOVER_QUERY, useDockViewport } from './queries';
+import { hidePageAround } from './takeover';
 import { keepFittingSuggestions } from './suggestions';
 import './ChatWidget.css';
 
@@ -80,12 +82,22 @@ export interface ChatLauncherProps {
    * button does.
    */
   fab?: boolean;
+  /**
+   * Keeps room at the end of the page for the floating button, so nothing is
+   * left under it once the page is scrolled to its end. Inside an AppLayout, or
+   * after one, the layout keeps the room at the foot of its own content;
+   * anywhere else the launcher takes it where it is mounted, after the page.
+   * There is none while the button is not showing. Defaults to false, for a
+   * host that makes its own room or hides the button itself.
+   */
+  reserveSpace?: boolean;
   /** The panel's DOM id, for a host control's `aria-controls`. */
   panelId?: string;
   /**
    * The attribute the launcher writes on `<html>` to say how the panel sits
    * (`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad
-   * the page or hide it. `false` writes none.
+   * the page beside it. On a phone the launcher hides the page behind the panel
+   * itself. `false` writes none and leaves the page alone at every width.
    */
   hostAttribute?: string | false;
   /** Accessible name for the panel. */
@@ -137,9 +149,9 @@ export interface ChatLauncherProps {
  *
  * The host contract: the launcher sets `hostAttribute` on `<html>` and
  * writes the chosen dock width to `--ds-chat-width` there; a host's
- * stylesheet pads the page beside a docked panel and hides it behind a
- * takeover from those two facts (the package's own stylesheet does not
- * touch the host's body). An app shell needs no rule of its own: the shell
+ * stylesheet pads the page beside a docked panel from those two facts. On a
+ * phone the page behind the panel is hidden, and brought back where it was
+ * scrolled, with no rule in the host (takeover.ts). An app shell needs no rule of its own: the shell
  * recipe (src/behaviors/shell.css) gives the outermost `data-ds-shell` host,
  * AppLayout and the app-shell block among them, the panel's width plus its
  * edge gap on the docked side. The panel's geometry reads `--ds-chat-width`,
@@ -159,6 +171,7 @@ export function ChatLauncher({
   children,
   surface = 'raised',
   fab = true,
+  reserveSpace = false,
 }: ChatLauncherProps) {
   const { open, setOpen, panelPhase, view, side, floating, returnFocusRef, send } =
     useChatWidget();
@@ -194,6 +207,19 @@ export function ChatLauncher({
      seen; every behaviour above keys on `open` and lets go immediately. */
   const renderPanel = (open || panelPhase === 'closing') && !hidden;
 
+  /* The closed button, as an attribute on <html>: a docked Drawer always keeps its
+     foot above it (Drawer.css), and with `reserveSpace` the page's end does too, which
+     an app shell keeps inside its own scroller (AppLayout.css reads the length). */
+  const showsFab = fab && !hidden && !renderPanel;
+  const keepsRoom = reserveSpace && showsFab;
+  useLayoutEffect(() => {
+    if (!showsFab || !hostAttribute) return;
+    document.documentElement.setAttribute('data-chat-launcher', keepsRoom ? 'reserve' : '');
+    return () => document.documentElement.removeAttribute('data-chat-launcher');
+  }, [showsFab, keepsRoom, hostAttribute]);
+
+  const panelRef = useRef<HTMLElement | null>(null);
+
   /* The page's relationship to the panel, as an attribute on <html> so the
      host's styling needs no subscription anywhere else:
 
@@ -202,9 +228,10 @@ export function ChatLauncher({
        panel. The left dock is the same on the other side, under its own
        value, "docked-left". Floating sets nothing: the page keeps its full
        width under the card.
-     - takeover (phone widths): html[data-chat="takeover"] is the cue to
-       hide the page around the panel, which leaves the fixed layer for
-       normal flow at the visual viewport's height: the chat is the document. That is what lets
+     - takeover (phone widths): html[data-chat="takeover"]. The panel leaves
+       the fixed layer for normal flow at the visual viewport's height, and
+       the page around it is hidden (takeover.ts), unless the host's own
+       rules have done it: the chat is the document. That is what lets
        the soft keyboard be the browser's problem rather than the panel's.
        A viewport-sized position: fixed panel is exactly what iOS Safari
        renders short under the keyboard, so no fixed geometry is trusted
@@ -221,9 +248,11 @@ export function ChatLauncher({
     if (showPanel && takeover) {
       const scrollY = window.scrollY;
       root.setAttribute(hostAttribute, 'takeover');
+      const showPage = panelRef.current ? hidePageAround(panelRef.current) : null;
       window.scrollTo({ top: 0, behavior: 'instant' });
       return () => {
         root.removeAttribute(hostAttribute);
+        showPage?.();
         window.scrollTo({ top: scrollY, behavior: 'instant' });
       };
     }
@@ -248,8 +277,6 @@ export function ChatLauncher({
      panel can close in either order without unlocking the page under the
      survivor. */
   useScrollLock(modal && !takeover);
-
-  const panelRef = useRef<HTMLElement | null>(null);
 
   /* The takeover is as tall as what the visitor can see. iOS Safari never
      shrinks 100dvh for the soft keyboard (and ignores interactive-widget), so
@@ -283,15 +310,25 @@ export function ChatLauncher({
   }, [showPanel, takeover]);
 
   /* Closing restores focus to whichever launcher opened the panel, when it
-     is still on the page. */
+     is still on the page. The panel's own button left the page as it opened
+     and is drawn anew once the panel has gone, so it takes focus then. */
   const wasOpen = useRef(false);
+  const fabRef = useRef<HTMLDivElement>(null);
+  const fabTakesFocus = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !open) {
       const target = returnFocusRef.current;
-      if (target && target.isConnected) target.focus();
-    }
+      if (target?.isConnected) target.focus();
+      else fabTakesFocus.current = true;
+    } else if (open) fabTakesFocus.current = false;
     wasOpen.current = open;
   }, [open, returnFocusRef]);
+  useEffect(() => {
+    if (!showsFab || !fabTakesFocus.current) return;
+    fabTakesFocus.current = false;
+    const button = fabRef.current?.querySelector('button');
+    if (button && (!document.activeElement || document.activeElement === document.body)) focusQuietly(button);
+  }, [showsFab, open]);
 
   /* Drag-to-widen, docked or overlaying. Pointer capture, primary button,
      cancel-safe; the panel's outer edge is fixed, so the width delta is the
@@ -484,7 +521,10 @@ export function ChatLauncher({
   if (!renderPanel) {
     if (!fab) return null;
     return (
+      <>
+      {keepsRoom ? <div className="ds-chat-launcher__room" aria-hidden="true" /> : null}
       <div
+        ref={fabRef}
         className="ds-chat-launcher__fab"
         onPointerEnter={DeferredChatWidget.preload}
         onFocusCapture={DeferredChatWidget.preload}
@@ -519,6 +559,7 @@ export function ChatLauncher({
           }}
         />
       </div>
+      </>
     );
   }
 

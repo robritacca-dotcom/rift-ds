@@ -249,6 +249,8 @@
     border-radius: 0;
     background-color: var(--ds-shell-surface, var(--color-bg-page-primary));
     box-shadow: none;
+    /* The chat's floating button stands over this corner while it shows: the foot stays above it. */
+    padding-block-end: max(var(--padding-500), var(--ds-chat-launcher-foot, 0px));
     transform: none;
     clip-path: inset(0 0 0 100%);
     transition: clip-path var(--motion-duration-slow) var(--motion-ease-emphasized);
@@ -280,13 +282,15 @@
 /* A phone has no room beside the page: a docked panel is the whole screen, edge to edge, clear of the notch and the home bar. */
 @media (max-width: 768px) {
   .ds-drawer.ds-drawer--phone-page {
+    /* A page of the app, not a dialog over it: the chat's button and an open chat stay above it. */
+    z-index: calc(var(--layer-chat-launcher) - 1);
     padding: 0;
     --ds-drawer-offset: 100%;
   }
 
   .ds-drawer.ds-drawer--phone-page.ds-drawer--floating .ds-drawer__panel {
     width: 100%;
-    padding-block: calc(var(--padding-500) + env(safe-area-inset-top, 0px)) calc(var(--padding-500) + env(safe-area-inset-bottom, 0px));
+    padding-block: calc(var(--padding-500) + env(safe-area-inset-top, 0px)) max(calc(var(--padding-500) + env(safe-area-inset-bottom, 0px)), var(--ds-chat-launcher-foot, 0px));
     border: 0;
     border-radius: 0;
     box-shadow: none;

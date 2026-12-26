@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { BLOB_COUNT, fragmentSource, vertexSource } from "./field.glsl";
-import { MOTION_CONTEXT_RESTORE_WAIT_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_COLOR_FADE_MS } from '../../tokens/motion';
+import { MOTION_CONTEXT_RESTORE_WAIT_MS, MOTION_RESIZE_SETTLE_MS, MOTION_SHADER_COLOR_CHECK_MS, MOTION_SHADER_COLOR_FADE_MS } from '../../tokens/motion';
 import { createFramePacer } from "../../behaviors/framePacer";
 import { whenProgramLinked } from "../../behaviors/whenProgramLinked";
 
@@ -644,11 +644,15 @@ export function useShaderField(
       attributeFilter: ["data-theme", "data-brand", "style"],
     });
 
+    /* Out of view it waits for the resize to settle: nobody can see it, and a
+       new buffer makes the page wait on the graphics process. */
+    let settled = 0;
     const resizeObserver = new ResizeObserver(() => {
       boxStale = true;
-      if (!running) {
-        renderOnce(); // resize() runs inside draw()
-      }
+      window.clearTimeout(settled);
+      if (running) return;
+      if (onScreen) renderOnce(); // resize() runs inside draw()
+      else settled = window.setTimeout(renderOnce, MOTION_RESIZE_SETTLE_MS);
     });
     resizeObserver.observe(canvas);
 
@@ -752,6 +756,7 @@ export function useShaderField(
       document.removeEventListener("visibilitychange", onVisibility);
       themeObserver.disconnect();
       resizeObserver.disconnect();
+      window.clearTimeout(settled);
       visibilityObserver?.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);

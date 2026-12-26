@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../Button/Button';
 import { ShaderScene, type ShaderSceneSource } from './ShaderScene';
 
@@ -234,6 +234,39 @@ export const InlineScene: Story = {
     } finally {
       WebGL2RenderingContext.prototype.linkProgram = original;
     }
+  },
+};
+
+/** Out of view, a scene keeps its size while its box changes and fills it once, when the resize settles. */
+export const PausedResize: Story = {
+  render: (args) => (
+    <div>
+      <div style={{ blockSize: '300vh' }} />
+      <div data-testid="box" style={{ position: 'relative', inlineSize: 200, blockSize: 120 }}>
+        <ShaderScene {...args} data-testid="scene" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByTestId('box');
+    if (!hasWebGL2()) return;
+    const drawn = box.querySelector('canvas')!;
+    /* Painted once as it mounts, then still: it is nowhere near the screen. */
+    await waitFor(() => expect(within(box).getByTestId('scene')).toHaveAttribute('data-status', 'active'), { timeout: 8000 });
+    const before = drawn.width;
+    const scale = before / 200;
+    const gl = drawn.getContext('webgl2')!;
+    const draws = spyOn(gl, 'drawArrays');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(draws).not.toHaveBeenCalled();
+    for (const width of [190, 180, 170, 160]) {
+      box.style.inlineSize = `${width}px`;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await expect(drawn.width).toBe(before);
+    }
+    await waitFor(() => expect(drawn.width).toBe(Math.round(160 * scale)));
+    await expect(draws).toHaveBeenCalledTimes(1);
+    draws.mockRestore();
   },
 };
 

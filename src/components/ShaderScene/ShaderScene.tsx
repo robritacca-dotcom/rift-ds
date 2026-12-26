@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { MOTION_RENDERER_WATCHDOG_MS, MOTION_SHADER_COLOR_CHECK_MS } from '../../tokens/motion';
+import { MOTION_RENDERER_WATCHDOG_MS, MOTION_RESIZE_SETTLE_MS, MOTION_SHADER_COLOR_CHECK_MS } from '../../tokens/motion';
 import { createFramePacer } from '../../behaviors/framePacer';
 import { PASSES } from './passes';
 import { warnOnce } from '../../behaviors/devWarning';
@@ -460,12 +460,19 @@ export function ShaderScene({
         });
       }
       /* A paused scene (scrolled away) still has to fill a box that changed:
-         one frame at the time it stopped on, sized and painted together. */
-      const sizeObserver = new ResizeObserver(() => {
-        boxStale = true;
+         one frame at the time it stopped on, sized and painted together. It
+         waits for the resize to settle, since nobody can see it, and a new
+         buffer makes the page wait on the graphics process. */
+      let settled = 0;
+      const fillPaused = () => {
         if (frame || lost) return;
         fit();
         renderer.draw(liveRef?.current ?? mergedRef.current, time, canvas.width, canvas.height, ratio);
+      };
+      const sizeObserver = new ResizeObserver(() => {
+        boxStale = true;
+        window.clearTimeout(settled);
+        if (!frame) settled = window.setTimeout(fillPaused, MOTION_RESIZE_SETTLE_MS);
       });
       sizeObserver.observe(host);
       /* A theme flip, a preset and a live override (an inline custom property
@@ -487,6 +494,7 @@ export function ShaderScene({
         mounted = false;
         document.removeEventListener('load', onSheetLoad, true);
         stop();
+        window.clearTimeout(settled);
         sizeObserver.disconnect();
         themeObserver.disconnect();
         renderer.dispose();

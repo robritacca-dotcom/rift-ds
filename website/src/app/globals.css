@@ -227,8 +227,8 @@ html[data-chat="docked"] {
 
 /* The left dock: the mirror image. Right-placed toasts and the
    anchor rail keep their own edge, since nothing is in their way. Nothing
-   on the site places a toast on the left; one that did would need its own
-   inset here. */
+   on the site places a toast on the left; the package's ChatWidget.css
+   insets one that did. */
 html[data-chat="docked-left"] body {
   padding-left: calc(
     var(--primitive-padding-1000) + var(--layout-chat-width) + var(--layout-chat-inset)

@@ -690,8 +690,9 @@ function initChat({ app, dryRun, actions }) {
           `     records and applyPlan in components/chat/proposals/ with your own. The key is for Anthropic's Claude;\n` +
           `     other providers are not supported yet.`
       : `  3. Copy .env.chat.example into .env.local. With NEXT_PUBLIC_CHAT_DEMO=true the widget plays a scripted\n` +
-          `     conversation and needs no key; set ANTHROPIC_API_KEY and CHAT_ENABLED=true to go live. The key is\n` +
-          `     your own, for Anthropic's Claude; other providers are not supported yet.`
+          `     conversation and needs no key; to go live, set NEXT_PUBLIC_CHAT_DEMO=false,\n` +
+          `     ANTHROPIC_API_KEY and CHAT_ENABLED=true. The key is your own, for\n` +
+          `     Anthropic's Claude; other providers are not supported yet.`
   );
   if (ignoresEnvExample()) {
     console.log(

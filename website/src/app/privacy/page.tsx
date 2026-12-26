@@ -121,7 +121,9 @@ export default function PrivacyPage() {
             the previews an agent is waiting to apply, under its name, and its
             last few requests that you turned down or left unanswered. It also
             keeps when your agent last called and whether that call failed, so
-            the page can show it at work. It keeps the list of agents that have
+            the page can show it at work. While an agent is connected, your browser
+            also sends its time zone with the page&apos;s requests to this site,
+            which does not use it or keep it. It keeps the list of agents that have
             joined, by the name each gives, whether you have disconnected one,
             and what you have allowed each of them and the assistant to do. The
             only words you type that it keeps are the names you give

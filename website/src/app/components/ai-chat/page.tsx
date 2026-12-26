@@ -743,9 +743,10 @@ export default function AiChatPage() {
       <section id="actions" className={`${styles.section} animate-in animate-delay-3`}>
         <SectionTitle title="Actions and permissions" />
         <p className={styles.sectionNote}>
-          When the assistant can change things, two cards stand in front of each action. The
-          first asks for permission to use the function at all. The second shows the one change,
-          from what it was to what it will be, and is asked every time, however much is allowed.
+          When the assistant can change things, each action has one setting. On Ask
+          first, a card shows the change, from what it was to what it will be, and allowing it
+          makes it. On Always allow, the change is made at once. Either way the card stays, with
+          what changed and Undo.
         </p>
         <ActionPath />
         <p className={styles.sectionNote}>

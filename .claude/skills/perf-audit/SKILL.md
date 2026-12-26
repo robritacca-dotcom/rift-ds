@@ -11,7 +11,7 @@ metadata:
 
 # perf-audit
 
-Three budgets hold what the system costs, and all are enforced by the build: `scripts/validate-size-budget.mjs` for the published package `scripts/validate-route-budget.mjs` for the website, and `scripts/validate-resize-cost.mjs` for the work each step of a window drag takes. Each script's doc block owns what it measures and its rules. This skill is the work between two readings of those budgets: find the weight, remove it, prove nothing visible changed, and lower the ceiling so the saving holds.
+Three budgets hold what the system costs, and all are enforced by the build: `scripts/validate-size-budget.mjs` for the published package, `scripts/validate-route-budget.mjs` for the website, and `scripts/validate-resize-cost.mjs` for the work each step of a window drag takes. Each script's doc block owns what it measures and its rules. This skill is the work between two readings of those budgets: find the weight, remove it, prove nothing visible changed, and lower the size or route ceiling so the saving holds (the resize budgets are fixed and do not ratchet).
 
 **Never commit, push, or deploy.** Fixes land in the working tree for the owner to review.
 
@@ -21,7 +21,7 @@ Run when asked to "run the performance audit", make the site, a page or a compon
 
 ## What it can and cannot see
 
-It sees bytes (exactly, from the build) and load timings (approximately, from a throttled browser on this machine). It does **not** see how a real visitor's device behaves, and no timing here is a gate: timings move with the machine and its load, so compare only runs taken close together on the same machine, and treat a difference under a tenth as noise.
+It sees bytes (exactly, from the build) and load timings (approximately, from a throttled browser on this machine). It does **not** see how a real visitor's device behaves, and no load timing here is a gate: load timings move with the machine and its load, so compare only runs taken close together on the same machine, and treat a difference under a tenth as noise. The one timing that is a gate is `scripts/validate-resize-cost.mjs`, which holds a page to its own full restyle rather than to milliseconds.
 
 ## Instructions
 
@@ -72,7 +72,7 @@ Open every picture it lists. A difference is either a regression to fix or an in
 
 ### 5. Take the after and lower the ceilings
 
-Run the reports and timings from step 1 again (`--compare <scratchpad>/perf-before.json` prints each timing beside its earlier figure). Then lock the saving in: both budgets fail when a ceiling sits far above its measure, so lower each one this change moved, in `scripts/size-budget.json` by hand and in `scripts/route-budget.json` by hand or with `--write` when many routes moved. Refresh the published component sizes with `node scripts/validate-size-budget.mjs --write` when a component moved.
+Run the reports and timings from step 1 again (`--compare <scratchpad>/perf-before.json` prints each timing beside its earlier figure). Then lock the saving in: the size and route budgets both fail when a ceiling sits far above its measure, so lower each one this change moved, in `scripts/size-budget.json` by hand and in `scripts/route-budget.json` by hand or with `--write` when many routes moved. Refresh the published component sizes with `node scripts/validate-size-budget.mjs --write` when a component moved.
 
 ### 6. Verify and report
 

@@ -917,6 +917,8 @@ const runClass = async (by: 'none' | 'platform') => {
 const meta = {
   title: 'Foundations/Keyboard contract',
   parameters: { layout: 'padded' },
+  /* Its stories take their play function from a helper, where Storybook cannot see it to add this itself. Without it the right-to-left pass runs them too (vite.config.ts). */
+  tags: ['play-fn'],
 } satisfies Meta;
 
 export default meta;

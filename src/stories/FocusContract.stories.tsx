@@ -271,6 +271,8 @@ const runCategory = async (category: string) => {
 const meta = {
   title: 'Foundations/Focus contract',
   parameters: { layout: 'padded' },
+  /* Its stories take their play function from a helper, where Storybook cannot see it to add this itself. Without it the right-to-left pass runs them too (vite.config.ts). */
+  tags: ['play-fn'],
 } satisfies Meta;
 
 export default meta;

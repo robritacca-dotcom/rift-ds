@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.67.0",
+      "date": "2026-12-26",
+      "title": "Smooth resizing, and changes that land on your yes",
+      "body": [
+        "Dragging a window or a docked chat stays smooth on heavy pages. Charts redraw one per frame, charts and shader scenes out of view wait until the resize stops, and the chat’s width is written to the page once, when you let go.",
+        "In an app built with rift-ds/app, allowing an agent’s request makes the change at once, even if the agent has stopped waiting. “Today” is each person’s own date rather than UTC’s; set timeZone on createAppServer to use one zone for everyone.",
+        "npx rift-ds init app writes the root layout for you in a new Next.js app. ChatLauncher takes reserveSpace, which keeps its button off the end of a page, and on a phone the open chat hides the page behind it.",
+        "No prop, export or file is removed or renamed, but dialogs, the command palette and toasts now sit above the chat. If a header of yours has a z-index between 100 and 1150 and must cover a dialog, raise it."
+      ]
+    },
+    {
       "version": "1.66.1",
       "date": "2026-12-25",
       "title": "Production builds in a new Next.js app",

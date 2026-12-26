@@ -1,0 +1,177 @@
+# Gaps found building the family demo
+
+A second demo beside the Rift demo: a household's money across every bank, with the parents' controls over the children's accounts. Each gap is something the Rift recipe (`new-demo`, `new-demo-page`, `new-demo-action`) did not carry, found while building. Newest last. A gap is closed in the engine or the library, never worked around in the demo.
+
+Branch `feat/family-demo`, started 2026-12-26 from `origin/main` at `3d4757be9`.
+
+## Open
+
+### 1. The engine serves one demo
+
+**Found:** before the first row. **Size:** large; it decides how everything else is built.
+
+`new-demo` says a demo is a registry row, a catalogue row, an app row and pages. The two seams are there (`CATALOGUES` in `website/src/lib/demos/catalogues.ts`, `APPS` in `website/src/lib/demos/apps.ts`), but everything behind them was cut to the Rift demo when Fernwork Studio was removed (`09e597e7a`, 182 files, about 12,700 lines out). What a second demo has to bring back or write:
+
+- **The chat route** (`website/src/app/api/merchant-chat/route.ts`) lost 583 lines of serving a demo by name, and its context (`website/src/lib/merchant-chat-context.ts`) 110. Both now name the Rift demo's tables, tools and reports directly. The skill says so itself: "where one of them names its tables or actions, a second demo's app row is where that moves to first."
+- **The store.** `DemoAppStore` has 16 operations, and the only implementation, `website/src/lib/demos/rift.ts`, is written over the order ledger. Studio's own was about 2,100 lines (`studio/store.ts`, `records.ts`, `actions.ts`).
+- **The tables.** `website/src/lib/demos/tables.ts` and `website/src/lib/model-tables.ts` list the Rift demo's tables; `ModelTableId` is a closed union of them.
+- **The frame.** `RiftDemoProviders` and `RiftDemoFrame` (`website/src/components/demos/RiftDemo.tsx`) are the Rift demo's own: its place, its reports, its storefronts and its order edits are in the frame. Studio's frame was a second file of 2,100 lines. Nothing shared draws "a demo's shell from its registry row".
+- **The record pages.** `RECORDS` in `RiftRecords.tsx`, `rift-catalogue.ts` and `rift-record-actions.ts` hold the Rift demo's kinds in closed tables (`CATALOGUE_KINDS`, `FEATURE_OF`), so a new demo's kinds cannot be rows there.
+- **The checks.** `validate-demo-reach.mjs`, `validate-template-density.mjs`, `validate-chat-starters.mjs`, the evals and `smoke-assistants.mjs` each lost their second-demo half.
+- **Its assistant's name** is the literal type `"Rift AI"` on `DemoApp`.
+
+**Decided 2026-12-26:** the demo lives on its own, on `rift-ds/app`, so more than one demo can run at once and one can be deleted or folded into another later. The Rift engine's seams stay as they are. What the Rift demo has that the framework does not (Describe, charts drawn in chat, `use_control`, the shared `demo_*` MCP tools) is each a gap below when the family app needs it.
+
+### 2. The master plan freezes this
+
+`plans/master-plan.md`: "Frozen until the post: new pages, actions and tables on the demo, new framework pieces and library gaps." A second demo is all of those. The owner asked for it on 2026-12-26, which lifts the freeze for this branch; the plan needs a line saying so, and where this sits against steps 6 and 8 (the live test and the post).
+
+### 3. The recipes still describe two demos in places
+
+`new-demo`'s check ends "two people on two different demos at once never see each other's changes", and `website/src/lib/demos/apps.test.ts` is said to fail "a registry row without its catalogue and app row", but nothing tests a second row since Studio's tests went. `CLAUDE.md` and `agent-ready.md` on `origin/main` are current; the local `main` checkout was 74 commits behind and still described Studio.
+
+### 4. Invented banks: three marks
+
+`website/src/components/templates/InstitutionMarks/InstitutionMarks.tsx` has three invented institutions (`regal`, `albion`, `wealthclear`). A household that banks in four or five places needs more, and a credit union and a card issuer among them.
+
+### 5. A demo on `rift-ds/app` has nowhere to keep a visitor's records (closed for this demo, see below)
+
+`createMemoryData` and `createMemoryStore` are one household for everyone on a server and are lost on a restart. Fine on a laptop; wrong on the live site, where the Rift demo gives each visitor a store (Upstash, a day). Until there is a per-visitor data adapter the family demo is off in production (`FAMILY_DEMO=on` turns it on), and its three routes (`/api/demos/family/app`, `/chat`, `/mcp`) are not yet on /privacy.
+
+### 6. A change to two records of one kind is shown as a sum (closed, see below)
+
+Moving $75 between two accounts draws "Accounts 2, Balance $3,601.95 → $3,601.95": `editFacts` in `src/app/define.ts` adds money across the records an action touches, so a move reads as nothing changing, and Rift AI itself warned the reader the card looked wrong. A change that edits a few records of one kind differently needs a line for each, named: "Family Account $3,110.75 → $3,035.75", "Mia’s Youth Savings $491.20 → $566.20". `changeFacts` is handed ids and no names, so it needs the records.
+
+### 7. An action cannot ask which record it acts on
+
+Mercury's Send asks for the source account. `AppActionButton` and `ActionForm` take the record ids up front, so the home page's Send, Transfer and Wire are fixed to the Family Account. A `single` action opened with no record should offer the records it does not skip.
+
+### 8. A person is told of a change they are watching
+
+With the chat open and the card saying "card locked", a toast says it again (`AppLive`). `agent-ready.md` rule 5: a change the person is already watching shows none.
+
+### 9. The blocks' Connect an agent names one address (closed, see below)
+
+`ConnectAgent.tsx` holds `MCP_PATH = '/api/mcp'`, so an app mounted anywhere else (this one, at `/api/demos/family/mcp`) prints a command for the wrong endpoint. `connectApp` takes its address; the block should take the MCP route's the same way.
+
+### 10. The shell's bar cannot leave search out
+
+`TemplateToolbar`'s `onSearch` defaults to the site's command palette, so the family app's bar offers "Search or ask anything" over the Rift site, not over the family's records. The framework has no search of its own records for a bar to open.
+
+### 11. The demo's look belongs to the Rift demo's engine
+
+The Dashboard's composer over the prism (`HomeAssistant`), the figure cards (`PageFigures`, `StatBand`), a table with its toolbar and Describe (`DemoTableView`) and the docked record panel with its trail (`recordPanel.tsx`, `RiftRecords.tsx`) each read the Rift demo's own context, tables or record kinds. A second app that should look the same cannot mount them, and has to rebuild each from the library's parts. Each needs a half that takes its data as props.
+
+### 12. One person signs in
+
+The family has four members and a rule for what each sees (`accessOf`), and the server already reads through it, but there is no way to be Kurt or Mia: `person` is Vanessa. A "Viewing as" in the profile menu, kept in a cookie, is what would show a partner's view and a child's.
+
+### 13. No avatar fits the rail's icon seat
+
+A person in the rail (the family's members, each a filter of Accounts) should wear their initials, as people do everywhere else. Avatar's smallest size is 32px and the seat is an icon's, so an Avatar passed as a row's `icon` sits high and crowds its label. The rail offers `pixelAvatar`, a generated mark, which is what the rows wear for now. Either Avatar gains an icon-seat size or `AppSidebarItem` gains `avatar`, drawn in the seat.
+
+### 14. An action cannot be run from a menu
+
+`AppActionButton` is the only way a page opens an action's form, and it is a button with its own dialog. A table's row menu, a toolbar's primary action and the last step of a dialog take a function, so the family app calls the connection itself (`components/demos/family/act.ts`: preview, then confirm) and draws its own Rename dialog. The framework needs the same thing as a hook, `useAppAction(id)`, that opens the action's form or makes the change when it takes nothing more.
+
+### 15. An action cannot take a record away (closed with 24, see below)
+
+`RecordChange` has `remove`, and undo uses it, but an action can only `apply` or `create`. So an account can be connected and not disconnected, and merging two that are one account (the ledger's `mergeAccounts`) has no action to be. Both were asked for.
+
+### 16. The reach check knew one demo's actions
+
+`scripts/validate-demo-reach.mjs` reads every file under `components/demos`, and looked actions up only in the Shop's catalogue, so `/* reach: action connect-account */` was "an action that does not exist". Closed for now in the script: it also reads `lib/demos/*/features.ts` for `entity.action({ id })`. The other checks that read the demos from the registry (density, starters, the evals, the smoke) still see only the Shop.
+
+### 17. Real banks' marks are in a tracked folder
+
+The owner asked for real Canadian bank logos (2026-12-26). `components/demos/family/banks/` holds ten, copied from the local-only set whose own note says not to publish them: each is its bank's trademark, taken from the bank's favicon. They name where an invented account is held, which is how any aggregator shows a bank, but the repository is public and the demo may go live, so this is a decision to make before it ships: keep them, or go back to invented banks (`InstitutionMarks`, three today).
+
+### 18. A report is a page, not a thing the assistant can build
+
+The Shop's reports are settings a person, Rift AI and an agent can each make and save (`report.open`, `build_report`). The family's five reports (year over year, month to month, investments, mortgage, car loan) are pages that read the app's records; Rift AI can answer from the same records and open a report's page, but cannot build one, change its dates or save it. The framework has no notion of a report.
+
+### 19. History before the ledger is monthly totals
+
+Transactions run from September 1, 2026. The two years the reports cover are month rows (`MONTHS`, `MONTH_SPENDING`) generated from the autumn's averages with a season, a few one-off months and the childcare that ended in September, then walked back from today's balances so they end where the ledger stands. They add up to each other and to today; they are not two years of transactions, so a question about one purchase in 2025 has no answer.
+
+### 20. A wide table at a narrow page
+
+At the contained width with the side panel open, a DataTable with a long last column (Expenses' Worth a look, with its reason under it) runs past the page's edge instead of wrapping or stacking. Fixed widths on the other columns got Accounts and Reports to fit; the bills table still clips.
+
+### 21. A chart cannot mark a point
+
+The mortgage's charts had to show where today is. No chart takes a marked point or a reference line, so the page splits each series in two (paid, still to come) and fades the second. It reads, but it doubles the legend, and a line chart draws two lines that meet. **Fix:** a `markers` prop on the cartesian charts (a value on the category axis, a label), drawn once by the chart.
+
+### 22. A record with no page has no address of its own
+
+A transaction, a bill and a mortgage payment open beside their list and have no full page, so the panel's address is the list with `?open=<id>` (`components/demos/family/beside.tsx`). The record panel hook only opens a record on a press; arriving at that address from outside shows the list with the panel shut. **Fix:** `useRecordPanel` reads the address it is given on arrival, so a link to a panel opens it.
+
+### 23. The Accounts row grip has no gesture entry
+
+Accounts rows can now be dragged by their grip. Every drag grip on the site is meant to have a row in `scripts/gestures.json`, but that check runs against the production build, where this demo is switched off (gap 5), so an entry would fail. **Fix:** add the entry when the demo is on in production.
+
+### 24. An action cannot remove a record (closed, see below)
+
+Opening an account, a card and a holding are all actions; closing an account or deleting a saved report is not possible, because an action can create and edit a record and never remove one. A report the family builds would have no way out, so the report builder is not built. **Fix:** a `remove` on an action, undone by putting the record back, as an undo of a create already does in reverse.
+
+### 25. A row's menu cannot run an action that asks for something
+
+Pay now, Change category and Limits need a form, so they sit in the record's panel and on its page; a table row's menu only holds what needs no input. **Fix:** the same as gap 14: a menu item that opens the action's own dialog.
+
+### 26. An action's check cannot read another record (closed, see below)
+
+A limit on what an account sends in a day would need the day's transactions, and a check sees only the record it acts on and the params. So the account limit is per payment, which a check can hold. **Fix:** give `check` the same `all()` that `also` has.
+
+### 27. Checked against a real bank's demo: what is still missing
+
+Measured against a business bank's public demo (2026-12-26). Scheduled transfers and documents were built the same day. Still open: **a wire's recipient** is a typed name, where an e-Transfer goes to a saved recipient. **A scheduled transfer never runs**: the demo's clock holds at its own day, so a schedule's next date is shown and never reached. **A statement downloads as a spreadsheet of its transactions**, not a PDF. **A credit card's due date** is a rule (the 24th), not a field of the card.
+
+### 28. Still open in the library, by size
+
+Real gaps the demo composed around and that are not yet closed: **no toast for a change the person is watching in chat** (8); **a shell bar without the site's search** (10); The new framework props below are not yet in `/docs/ai-actions`, and the size budget has not been re-measured.
+
+### 29. What the AI evals left open
+
+`website/src/lib/demos/family-ai.test.ts` runs the assistant's and the agent's own tools with no model, so it holds everything after the choice of call and nothing about the choice. Whether Haiku picks the right call from a parent's words is a live run, not yet made. A bound on an amount is still written bare by the framework ("Amount must be at most 3110.75."). A transaction filed under another category moves its month's spending, and does not move the month's `spending` total, which is a seeded figure.
+
+### 30. Growth by person is an estimate, by the owner's call
+
+The Dashboard's growth chart draws a line a member from today's shares of the family's cash and investments, applied to each month's household total (`memberGrowth` in `components/demos/family/figures.ts`), since the ledger holds no balance by account for a past month. The owner chose to keep it (2026-12-26), then had the note under the chart taken out, so nothing on the page says it is an estimate. Real lines would need month-end balances by account in the ledger.
+
+## Removing this demo
+
+It stands alone. Delete `website/src/app/demo/family/`, `website/src/app/api/demos/family/`, `website/src/components/demos/family/`, `website/src/lib/demos/family/`, `website/src/lib/demos/family-ledger.test.ts` and `website/src/data/family-ledger.ts`; take its row out of `website/src/lib/model-limits.test.ts`; take the Family row out of `website/src/components/demos/demoSwitcher.ts` (with one row left, drop the switcher from `RiftDemo.tsx`); and rebuild the generated files. Nothing else names it.
+
+## Closed
+
+### A demo on `rift-ds/app` had nowhere to keep a visitor's records (gap 5, closed for this demo 2026-12-26)
+
+Each visitor has a household of their own: a random id in a cookie (`lib/demos/family/visitor.ts`), their changes kept as an overlay on the seed and the app's memory kept beside it, in Redis, for a day after its last use (`lib/demos/family/store.ts`). The app route sits behind the demos' guardrails and switch. It is the demo's own code, not the library's: `rift-ds/app` still ships only a memory data adapter, and its Redis store has no expiry. Its section is on /privacy.
+
+### A chart could not mark a point (gap 21, closed 2026-12-26, in the library)
+
+`markers` on LineChart, AreaChart, BarChart, StackedBarChart and ComboChart (`src/components/Chart/markers.tsx`): a dashed line at a category with a label over it. The mortgage's chart is two series and a Today marker, where it was four series with two of them faded. Stories `WithMarker` on LineChart and StackedBarChart.
+
+### No avatar fit the rail's icon seat (gap 13, closed 2026-12-26, in the library)
+
+`AppSidebarItem` takes `avatar`: a person drawn in the icon seat, held to the glyph's own box at either size and clipped round. The family's members use it, each with a colour of their own. Story `WithPeople` holds the box to a glyph's.
+
+### An action could not be run from a menu (gaps 14 and 25, closed 2026-12-26, in the library)
+
+`useAppAction(id)` in `src/app/useAppAction.tsx` is the action's form, preview and change with no button of its own: `run({ records, startWith })` opens it and `dialog` is rendered once. `AppActionButton` is a button over it. The family's row menus use it (Rename and Limits on Accounts, Pay now on Bills, Change on Scheduled, Change category on Transactions), and the hand-written Rename dialog is gone. Found on the way: **a field that picks a record listed ids** wherever the record's name is worked out and not a `name` field (a bill, by its payee); a page's records now carry the name the app gives each.
+
+
+### Found by the AI evals and closed (2026-12-26)
+
+In the library: **a name typed with a plain apostrophe found nothing** ("Mia's Youth Savings" against "Mia’s"), in an action's records, a record param and every find; `plainWords` in `src/app/define.ts` now compares names as people type them. **Money moved between two records read as an unchanged sum** (gap 6): up to four records that each move differently get a line each, by name. **A check could not read another record** (gap 26): `check` is handed `all`. **An action could not remove a record** (gaps 15 and 24): `remove: true` on an action, and `{ remove: true }` among its `also` changes; Undo puts them back. The family's Close account is the first to use it. **The Connect an agent block named one address** (gap 9): `mcpPath` on `ConnectAgent` and `usePermissionsPage`. `undoFor` has its test. All five are held in `src/app/app.test.ts`.
+
+In the demo: **a child could see every account opened or connected since the seed** (the fallback gave anyone not an owner a view); access now follows the household's rule for every account. **A child read her parents' pay and the household's books**; she now reads her own accounts and what belongs to them. **Unreachable from a chat**: a credit card's due date and least payment, the mortgage's renewal, a Rift account's deposit details, a parent's next payday, and who an account's admins and viewers are; each is a field now, read by the page too. **The month's spending by category did not follow a transaction filed elsewhere**; the months the transactions cover are worked out from them. **A transfer could only be scheduled from three seeded accounts**; any Rift chequing or savings account the person controls can be its source. Refusals write money as money.
+
+
+### An action could not ask which record (gap 7, closed 2026-12-26, in the library)
+
+`AppActionButton` takes `recordChoice`, a first field that picks the record the action acts on (the account money leaves), and `startWith`, values the form opens with.
+
+### Undo had no age (closed 2026-12-26, in the library)
+
+The owner's settled rule is that Undo is offered for a day. `rift-ds/app` offered it for as long as nothing newer touched the record, so a log seeded with months of history showed Undo on every line. `createAppServer` now takes `undoFor`, in milliseconds: past it a line stays in the log, is not `undoable`, and `undo` refuses it. Left out, nothing changes. It is a new option of a published subpath, so it ships with the next minor, and it has no test of its own in `src/app/app.test.ts` yet.

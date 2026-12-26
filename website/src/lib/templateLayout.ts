@@ -58,7 +58,8 @@ export const TEMPLATE_WIDTHS: readonly { value: TemplateWidth; label: string; ic
   { value: "full", label: "Full width", icon: "width_full", description: "100%" },
 ];
 
-export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "contained";
+/* Narrow and compact are where both demos start (owner, 2026-12-26). */
+export const DEFAULT_TEMPLATE_WIDTH: TemplateWidth = "narrow";
 
 /**
  * How dense a template's chrome is, the size the rail, its side panel, the

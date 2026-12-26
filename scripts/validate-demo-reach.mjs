@@ -79,6 +79,8 @@ for (const file of [...registering, ...walk(site('components', 'demos'), isCode)
 const controls = controlSource.join('\n');
 const actions = [site('lib', 'order-actions.ts'), site('lib', 'demos', 'rift-record-actions.ts')].map(read).join('\n');
 const tools = [site('app', 'api', 'merchant-chat', 'route.ts'), site('lib', 'order-ledger-tools.ts')].map(read).join('\n');
+/* A demo built on rift-ds/app declares its actions in its own features file (lib/demos/<demo>/features.ts), as `entity.action({ id: "…" })`. */
+const appActions = walk(site('lib', 'demos'), (name) => name === 'features.ts').map(read).join('\n');
 const quoted = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const KINDS = {
   /* "appearance.theme", or `report.${field}` for report.dates; a library table's id is its host's name and the library's suffix. */
@@ -86,7 +88,7 @@ const KINDS = {
     const at = id.indexOf('.');
     return new RegExp(`["'\`]${quoted(id)}["'\`]`).test(controls) || controls.includes(`\`${id.slice(0, at + 1)}\${`) || (at > 0 && controls.includes(`}${id.slice(at)}\``));
   },
-  action: (id) => new RegExp(`^\\s*["']?${quoted(id)}["']?:\\s*(\\{ \\.\\.\\.)?(row|adding|editing|deleting|defineAppAction)\\b`, 'm').test(actions),
+  action: (id) => new RegExp(`^\\s*["']?${quoted(id)}["']?:\\s*(\\{ \\.\\.\\.)?(row|adding|editing|deleting|defineAppAction)\\b`, 'm').test(actions) || new RegExp(`\\.action\\(\\{\\s*id: ["']${quoted(id)}["']`).test(appActions),
   tool: (id) => new RegExp(`name: ["']${quoted(id)}["']`).test(tools),
 };
 

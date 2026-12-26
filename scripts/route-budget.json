@@ -107,6 +107,9 @@
     "/demo/dashboard": {
       "js": 853000
     },
+    "/demo/family/reports": {
+      "js": 690000
+    },
     "/demo/get-started": {
       "js": 855000
     },

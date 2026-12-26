@@ -1,0 +1,168 @@
+/* The home's greeting and composer, centred over the figures, as the Rift demo's home has them. */
+.ask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-1000);
+  padding-block: var(--padding-1000);
+}
+
+/* The chat widget's own conversation column, so the composer is the width the full-screen chat draws it. */
+.column {
+  inline-size: 100%;
+  max-inline-size: 768px; /* ds-allow(spacing): the chat widget's conversation column, as HomeAssistant.module.css holds it */
+}
+
+.starters {
+  max-inline-size: 100%;
+  justify-content: center;
+}
+
+.owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-400);
+}
+
+.owner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-200);
+}
+
+/* A bank's mark: its own colour on a tile at the theme's pill radius, the size of a row's avatar. */
+.bank {
+  --bank-size: var(--control-height-compact);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--bank-size);
+  block-size: var(--bank-size);
+  overflow: hidden;
+  border-radius: var(--ds-mark-radius, var(--radius-pill));
+  background: var(--bank-fill, transparent); /* ds-allow(color): a bank's mark is fixed art on its own colour, as InstitutionMarks' tiles are */
+  box-shadow: inset 0 0 0 var(--border-025) var(--color-table-border);
+}
+
+.bank img {
+  display: block;
+  object-fit: contain;
+}
+
+.bankTitle {
+  --bank-size: var(--control-height-default);
+}
+
+/* Inside a field or a menu row, where the mark stands in an icon's place. */
+.bankInline {
+  --bank-size: var(--icon-size-600);
+}
+
+/* A mark beside what it names. */
+.marked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-300);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* What is written beside the mark ends in an ellipsis where its column is narrower than it is. */
+.markedText {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An avatar beside a page's title. A block of its own, so the title's line is set by the name and never by what the avatar happens to hold:
+   initials have a text baseline and a pixel character or a picture has none, which moved the title when it sat inline. */
+.titled {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-300);
+}
+
+/* A card's header with one control at its end, over the card's chart. */
+.cardBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-300);
+}
+
+/* An amount that can fall either side of zero, in the colour of its side: the tokens a figure's rise and fall use. */
+.amountUp {
+  color: var(--color-trend-up);
+}
+
+.amountDown {
+  color: var(--color-trend-down);
+}
+
+/* An account's card, centred on a tile of its own. */
+.cardTile {
+  display: flex;
+  justify-content: center;
+  padding: var(--padding-500);
+  border: var(--border-025) solid var(--color-table-border);
+  border-radius: var(--radius-300);
+  background: var(--color-bg-container-secondary);
+}
+
+
+/* A member, however they chose to be drawn, in one box: the initials avatar's size and round. The pixel character's tile is sized to fill
+   it, so it is never larger or smaller than the initials beside it. */
+.memberFace {
+  --face-size: var(--icon-size-800);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--face-size);
+  block-size: var(--face-size);
+  border-radius: var(--radius-pill);
+}
+
+.memberFaceMd {
+  --face-size: calc(var(--icon-size-800) * 1.25);
+}
+
+/* In an icon's seat (the rail): the same member, at an icon's size, so the rail shows what every other place shows. */
+.memberFaceIcon {
+  /* The seat's own size (the rail's glyph box, at either density), so a member is exactly as big as the icons above them. */
+  --face-size: 100%;
+}
+
+.memberFaceIcon :global(.ds-avatar) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.memberFaceIcon :global(.ds-avatar__initials) {
+  font-size: calc(var(--font-size-300) * 0.8);
+}
+
+/* The character keeps inside the circle, as initials do: it is drawn at three fifths of the box and its tile's padding makes up the rest, so the
+   tile is exactly the box and no pixel reaches the edge. */
+.memberFace :global(.ds-pixel-avatar) {
+  --icon-size: calc(var(--face-size) * 0.6);
+  box-sizing: border-box;
+  inline-size: var(--face-size);
+  block-size: var(--face-size);
+  padding: calc(var(--face-size) * 0.2);
+}
+
+/* A few members side by side, never overlapping: at this size a member's initials fill their circle, so any overlap cuts the letters of the one before. */
+.faces {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-050);
+}
+
+/* A Dashboard card's body: one height for every card, so a row of them lines up whatever each holds. A table scrolls inside it under its held header (Table's stickyHeader fills this box); the chart is drawn to the same height. */
+.homeCardBody {
+  block-size: calc(var(--padding-400) * 20);
+  min-block-size: 0;
+}

@@ -154,6 +154,52 @@ export default function PrivacyPage() {
         </div>
 
         <div className={`${styles.section} animate-in animate-delay-3`}>
+          <h2 className={styles.sectionTitle}>The Family demo</h2>
+          <p className={styles.body}>
+            The Family demo, reached from the Rift demo&apos;s switcher, is a
+            fictional family&apos;s bank. Its people, accounts, transactions
+            and bills are made up, the banks it names hold none of them, and
+            no bank is connected: nothing you do there moves money or reaches
+            anyone.
+          </p>
+          <p className={styles.body}>
+            So that the page, its assistant and an agent you connect all
+            change the same records, the site keeps a household for you. It
+            sets one cookie, a random identifier that says nothing about
+            you, to tell your household from another visitor&apos;s. Under
+            it the site keeps the records you changed as they now stand, the
+            list of changes (which records, which action, the amounts,
+            dates and options you set, when, and whether it came from the
+            page, the assistant or an agent, by the name the agent gives),
+            what you have allowed the assistant and each agent to do, the
+            agents you have connected, by name, and a change that is waiting
+            for your answer. The only words you type that it keeps are the
+            short ones a change takes: a nickname for an account, a
+            recipient&apos;s name, what they are to the family and the email
+            address or phone number money would go to, a memo on a
+            transfer, the name of a scheduled transfer and who a wire is
+            for. Nothing is ever sent to anyone, so please make these up
+            rather than enter a real person&apos;s details. A household is
+            deleted a day after it was last used; the cookie lasts thirty
+            days and by then points at nothing.
+          </p>
+          <p className={styles.body}>
+            Your messages to its assistant, and the sentence you give its
+            tables&apos; Describe, go to Anthropic and are not stored. With a
+            message the site sends the page you are on, the record you have
+            open, the rows you tick, the text you highlight and the latest
+            changes in your household. An agent you connect is given a key,
+            shown once, and acts in your household alone, within what you
+            allow it; anyone you give the key to can do the same. A picture
+            you choose for a family member stays in your browser and is
+            never uploaded. To keep the demo up for everyone, each request
+            is counted against a limit using the same scrambled stand-in for
+            your network address the chat uses, and those counts are deleted
+            within about two days.
+          </p>
+        </div>
+
+        <div className={`${styles.section} animate-in animate-delay-3`}>
           <h2 className={styles.sectionTitle}>Registry downloads</h2>
           <p className={styles.body}>
             When a tool fetches a component from the shadcn registry, the

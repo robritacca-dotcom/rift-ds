@@ -87,6 +87,7 @@ import { useAgentPageReport, useAgentViewRequests, useConnectAction as useShared
 import { PageArrival, arrivalBlock, arrivalHead, arrivalPage } from "./arrival";
 import { DemoSearch } from "./DemoSearch";
 import { HomeAssistant } from "./HomeAssistant";
+import { useDemoSwitcher } from "./demoSwitcher";
 import { useRecordMentions } from "./recordMentions";
 import { mentionsFrom } from "@/lib/demos/record-search";
 import { ActivityPanel, useUnreadActivity } from "./ActivityPanel";
@@ -718,6 +719,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* The chat docks in the shell's own mode. */
   const layout = useTemplateLayout();
   const appearanceMenus = useAppearanceMenus({ background: true, importedTheme: true });
+  const demoSwitcher = useDemoSwitcher("shop");
   /* Closing hands focus back to whatever opened it. */
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
@@ -729,6 +731,8 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
         background
         importedTheme
         appearanceInRail={false}
+        /* The way to the other demo, each its own app (demoSwitcher.ts). */
+        entitySwitcher={demoSwitcher}
         sidebar={{
           sections,
           activeKey: storefront ? storefrontKey(storefront) : activeKey,

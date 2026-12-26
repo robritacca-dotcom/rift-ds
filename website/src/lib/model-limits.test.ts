@@ -2,7 +2,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { FAMILY_TABLES } from "./demos/family/tables";
 import { MODEL_TABLE_IDS } from "./model-tables";
+
+const FAMILY_TABLE_IDS = Object.keys(FAMILY_TABLES);
 
 /*
  * What the model API refuses, checked without calling it. A strict tool is
@@ -74,6 +77,7 @@ type Route = { POST: (request: Request) => Promise<Response> };
 const REQUESTS: { name: string; route: string; load: () => Promise<Route>; body: unknown }[] = [
   { name: "Rift AI", route: "merchant-chat", load: () => import("@/app/api/merchant-chat/route"), body: { messages, path: JSON.stringify({ demo: "rift" }) } },
   { name: "the site chat", route: "chat", load: () => import("@/app/api/chat/route"), body: { messages, path: "/" } },
+  { name: "the family demo", route: "demos/family/chat", load: () => import("@/app/api/demos/family/chat/route"), body: { messages } },
   { name: "the raceway lab", route: "raceway-chat", load: () => import("@/app/api/raceway-chat/route"), body: { messages } },
   ...MODEL_TABLE_IDS.flatMap((table) =>
     [true, false].map((storefronts) => ({
@@ -83,6 +87,12 @@ const REQUESTS: { name: string; route: string; load: () => Promise<Route>; body:
       body: { text: "sort by the largest", view: { version: 1 }, table, storefronts },
     })),
   ),
+  ...FAMILY_TABLE_IDS.map((table) => ({
+    name: `Describe over the family demo's ${table} table`,
+    route: "demos/family/table-command",
+    load: () => import("@/app/api/demos/family/table-command/route"),
+    body: { text: "sort by the largest", view: { version: 1 }, table },
+  })),
 ];
 /* Routes with no strict schema to send: two ask for one plain answer, and feedback calls no model. */
 const PLAIN = ["chat/feedback", "chat/followups", "merchant-chat/starters"];
@@ -127,7 +137,7 @@ describe("a request the model API would take", () => {
   it("is checked for every route built on the chat or the SDK", () => {
     const api = join(dirname(fileURLToPath(import.meta.url)), "../app/api");
     const callers = (readdirSync(api, { recursive: true }) as string[])
-      .filter((file) => file.endsWith("route.ts") && /from ["'](rift-ds\/chat\/server|@anthropic-ai\/sdk)["']/.test(readFileSync(join(api, file), "utf8")))
+      .filter((file) => file.endsWith("route.ts") && /from ["'](rift-ds\/chat\/server|@anthropic-ai\/sdk|@\/lib\/table-command)["']/.test(readFileSync(join(api, file), "utf8")))
       .map((file) => file.replace(/\/route\.ts$/, ""));
     expect(callers.sort()).toEqual([...new Set([...REQUESTS.map(({ route }) => route), ...PLAIN])].sort());
   });

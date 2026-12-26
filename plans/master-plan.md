@@ -32,6 +32,10 @@ In order:
 
 **Frozen until the post:** new pages, actions and tables on the demo, new framework pieces and library gaps, unless step 6 or 7 finds one is needed.
 
+## Beside the plan: the Family demo
+
+Asked for by the owner on 2026-12-26, outside the freeze above: a second demo, Family (a family's bank, Rift), beside the Rift demo's Shop, on branch `feat/family-demo`. It is built on `rift-ds/app` and lives in its own folders, so it can run beside the Shop, be deleted, or be folded in later. Its rule is that it feels real from the first line: every figure is worked out from one ledger. [`gaps.md`](../gaps.md) lists what building it found, how to remove it, and what is not built yet. It is not on the live site: its routes are off in production until gap 5 is closed.
+
 ## Settled by the owner, and still in force
 
 - **One permission for each action:** Blocked, Ask first or Always allow. There is no second setting for confirming, and only the Permissions page lifts a block.

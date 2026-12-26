@@ -50,6 +50,12 @@ const PROBES = [
       path: JSON.stringify({ ...ORDERS_VIEW, assistant: "Rift AI", page: "Home", onScreen: ["kpis"], focus: null }),
     },
   },
+  {
+    /* The Family demo's assistant, on its own route and its own app: a question its records answer, so its tools are sent too. */
+    name: "Rift AI, the Family demo (/api/demos/family/chat)",
+    path: "/api/demos/family/chat",
+    body: { messages: [{ role: "user", content: "How much is in the Family Account?" }], path: "/demo/family" },
+  },
 ];
 
 async function probe({ name, path, body }) {

@@ -1,0 +1,13 @@
+/* Two lines that each end in an ellipsis where their column is narrower than they are, never a hard cut. The stack takes its cell's width and no more, so a line has an edge to end at. */
+.under {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.line {
+  display: block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

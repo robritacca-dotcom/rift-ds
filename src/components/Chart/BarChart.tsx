@@ -8,9 +8,9 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -267,7 +267,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
       {/* Chart */}
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="bar" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsBarChart
             title={drawingName}
             data={data}
@@ -332,7 +332,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
               maxBarSize={32}
             />
           </RechartsBarChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

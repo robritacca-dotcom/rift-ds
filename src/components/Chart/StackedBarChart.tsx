@@ -9,12 +9,12 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, rowNameWidth, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -249,7 +249,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="stacked-bar" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsBarChart
             title={drawingName}
             data={data}
@@ -323,7 +323,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
               />
             )}
           </RechartsBarChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

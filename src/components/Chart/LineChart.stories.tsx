@@ -107,3 +107,28 @@ export const LoadError: Story = {
     await expect(args.onRetry).toHaveBeenCalled();
   },
 };
+
+/** A resize redraws the chart at its box's new width. One that is off screen waits until the resizing stops, so a page of charts keeps its frame rate while a window is dragged. */
+export const Resized: Story = {
+  render: (args) => (
+    <div data-testid="column" style={{ width: 600 }}>
+      <LineChart {...args} title="On screen" />
+      <div style={{ height: '200vh' }} />
+      <LineChart {...args} title="Below the fold" />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const column = canvas.getByTestId('column');
+    const fits = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>('.recharts-responsive-container')].map(
+        (box) => Math.abs((box.querySelector<HTMLElement>('.recharts-wrapper')?.offsetWidth ?? 0) - box.offsetWidth) <= 1,
+      );
+    await waitFor(() => expect(fits()).toEqual([true, true]));
+    for (let width = 580; width >= 400; width -= 20) {
+      column.style.width = `${width}px`;
+      await new Promise(requestAnimationFrame);
+    }
+    await waitFor(() => expect(fits()).toEqual([true, true]));
+    await expect(canvasElement.querySelector<HTMLElement>('.recharts-responsive-container')!.offsetWidth).toBeLessThanOrEqual(400);
+  },
+};

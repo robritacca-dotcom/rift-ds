@@ -214,6 +214,7 @@ export const INTERNAL_PARTS = [
   { file: 'Chart/ActiveReporter', reason: "reports the active point from inside each cartesian chart's tooltip content; the charts are the public surface, through onActiveChange and the ChartActiveHandler type" },
   { file: 'GanttChart/GanttTodayRule', reason: "GanttChart's today rule when no day is pinned, the client island that reads the device's date after hydration; GanttChart is the public surface" },
   { file: 'Chart/ChartState', reason: "the empty and failed bodies each recharts chart shows in place of its drawing; the charts are the public surface, through error, onRetry, emptyState and stateLabels, and the ChartStateLabels type" },
+  { file: 'Chart/ChartFrame', reason: "the measured box every recharts chart is drawn in, which redraws one chart a frame while a page is resized; the charts are the public surface" },
   { file: 'Chart/ChartSkeleton', reason: "the placeholder each recharts chart draws in its body until its marks exist; the charts are the public surface, through loading and loadingLabel" },
 ];
 

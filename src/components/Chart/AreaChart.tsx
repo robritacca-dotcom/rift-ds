@@ -8,13 +8,13 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -241,7 +241,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="area" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsAreaChart title={drawingName} data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <defs>
               {series.map((s, i) => {
@@ -290,7 +290,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
               />
             )}
           </RechartsAreaChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

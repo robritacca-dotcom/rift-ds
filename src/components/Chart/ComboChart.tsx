@@ -9,12 +9,12 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
 import type { ChartActiveHandler, ChartSummaryItem } from './BarChart';
 import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -267,7 +267,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
       {/* Chart */}
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="combo" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsComposedChart title={drawingName}
             data={data}
             margin={{ top: 8, right: secondaryAxis ? -12 : 4, bottom: 0, left: -12 }}
@@ -325,7 +325,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
               activeDot={{ r: 4, strokeWidth: 0 }}
             />
           </RechartsComposedChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

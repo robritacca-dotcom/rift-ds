@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.66.1. The same dat
 - Import: `import { PieChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { PieChart } from 'rift-ds/components/Chart/PieChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.3 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 5.7 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/pie-chart
 - Schema: https://rift-ds.com/schema/components/pie-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

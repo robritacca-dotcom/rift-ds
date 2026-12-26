@@ -6,10 +6,12 @@
 @layer rift.tokens, rift.preset, rift.components;
 
 /* The column's width, as a length, so the scene's height follows it however
-   deep in capped columns the backdrop sits. */
+   deep in capped columns the backdrop sits. Not inherited: it changes at every
+   width of a resize, and an inherited value would restyle the whole page each
+   time. The elements between the column and the backdrop pass it down instead. */
 @property --ds-page-backdrop-width {
   syntax: '<length>';
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
@@ -51,6 +53,11 @@
 
 .ds-app-layout__content:has(.ds-page-backdrop) {
   --ds-page-backdrop-width: 100cqw;
+}
+
+.ds-app-layout__content :has(.ds-page-backdrop),
+.ds-app-layout__content .ds-page-backdrop {
+  --ds-page-backdrop-width: inherit;
 }
 
 /* ============================================

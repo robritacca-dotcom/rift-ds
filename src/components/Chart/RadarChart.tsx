@@ -8,12 +8,12 @@ import {
   PolarAngleAxis,
   PolarRadiusAxis,
   Tooltip,
-  ResponsiveContainer,
   Legend,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx, chartLegendProps } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -260,7 +260,7 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="radar" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height} onResize={(width) => setBodyWidth(width)}>
+        {!loading && !state && <ChartFrame height={height} onResize={setBodyWidth}>
           <RechartsRadarChart title={drawingName} data={data} cx="50%" cy="50%" outerRadius={outerRadius}>
             <PolarGrid stroke={gridColor} />
             <PolarAngleAxis dataKey={categoryKey} tick={renderAngleTick} />
@@ -288,7 +288,7 @@ export const RadarChart = React.forwardRef<HTMLDivElement, RadarChartProps>(({
               />
             )}
           </RechartsRadarChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

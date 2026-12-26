@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
 import { FrameShimmer } from "@/components/FrameShimmer/FrameShimmer";
+import { ownFrameSheets } from "@/lib/own-frame-sheets";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { useTouchFirst } from "@/lib/use-touch-first";
 import styles from "./TemplateFrame.module.css";
@@ -44,8 +45,9 @@ export type DeviceKey = keyof typeof DEVICES;
    a carousel and vertically on a page. */
 const LIVE_MARGIN = "25%";
 
-/** The page inside a frame wears the site's theme and preset: same-origin, so the board's applyTheme pattern reaches straight into the document. */
+/** The page inside a frame wears the site's theme and preset: same-origin, so the board's applyTheme pattern reaches straight into the document. It also gets stylesheets of its own, so a resize of this page leaves it alone. */
 export function syncFrameTheme(doc: Document) {
+  ownFrameSheets(doc);
   const theme = document.documentElement.getAttribute("data-theme") ?? "dark";
   doc.documentElement.setAttribute("data-theme", theme);
   /* The absence rides along too: "default" is the attribute removed. */

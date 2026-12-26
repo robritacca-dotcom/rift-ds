@@ -4,11 +4,11 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Treemap as RechartsTreemap,
   Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -356,7 +356,7 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="treemap" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsTreemap
             {...animation}
             data={data}
@@ -366,7 +366,7 @@ export const Treemap = React.forwardRef<HTMLDivElement, TreemapProps>(({
           >
             <Tooltip content={renderTooltip} />
           </RechartsTreemap>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

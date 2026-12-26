@@ -285,7 +285,9 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     // --ds-app-layout-pair so the seat can size the panel from it
     // (AppLayout.css, SEAT): the two trade width as the panel opens, so their
     // sum moves only when the window, the rail or a docked chat does. Written
-    // to the DOM when an observer says a box changed, never through state.
+    // to the DOM when an observer says a box changed, never through state, and
+    // on the seat itself: a custom property is inherited, so one written on the
+    // root restyles every element on the page at each width of a resize.
     useEffect(() => {
       const root = rootRef.current;
       if (!root) return;
@@ -315,7 +317,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
         if (!document.documentElement.hasAttribute('data-chat-resizing')) setPanelFit(!open ? 'closed' : pair - given < PAGE_AND_PANEL_ROOM ? 'tight' : 'roomy');
         if (pair === last) return;
         last = pair;
-        root.style.setProperty('--ds-app-layout-pair', `${pair}px`);
+        seatBox.style.setProperty('--ds-app-layout-pair', `${pair}px`);
       };
       publish();
       const observer = new ResizeObserver(publish);
@@ -329,7 +331,7 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       return () => {
         observer.disconnect();
         released.disconnect();
-        root.style.removeProperty('--ds-app-layout-pair');
+        seatBox.style.removeProperty('--ds-app-layout-pair');
       };
     }, [layout]);
     const handleSurfaceScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {

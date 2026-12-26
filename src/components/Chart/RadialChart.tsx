@@ -5,13 +5,13 @@ import {
   RadialBarChart as RechartsRadialBarChart,
   RadialBar,
   Tooltip,
-  ResponsiveContainer,
   Legend,
   PolarAngleAxis,
 } from 'recharts';
 import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx, chartLegendProps } from './palette';
 import { useChartAnimation } from './useChartAnimation';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, allZero, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -221,7 +221,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="radial" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsRadialBarChart title={drawingName}
             cx="50%"
             cy="50%"
@@ -253,7 +253,7 @@ export const RadialChart = React.forwardRef<HTMLDivElement, RadialChartProps>(({
               />
             )}
           </RechartsRadialBarChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
         {centerLabel && (
           <div className={`${baseClass}__radial-center`}>
             <span className={`${baseClass}__radial-center-value`}>{centerLabel}</span>

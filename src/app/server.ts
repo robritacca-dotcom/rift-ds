@@ -248,9 +248,9 @@ export interface AppServer {
   whoIs: (request: Request) => Promise<AppPerson | null>;
   /** The person and the agent behind an MCP request's key, or null. */
   whoseKey: (request: Request) => Promise<{ person: AppPerson; agent: AgentIdentity } | null>;
-  /** Today's date for a person, as YYYY-MM-DD. */
+  /** Today's date for a person, as YYYY-MM-DD: in the app's `timeZone` when it names one, else in their own. With no person it is UTC's, so pass the one `whoIs` gave you. */
   today: (person?: AppPerson) => string;
-  /** The person with the time zone they were last seen in, for one your own sign-in names rather than `whoIs` or `whoseKey`. */
+  /** The person in their time zone: the one they carry, which is kept, else the one they were last seen in. For one your own sign-in names rather than `whoIs` or `whoseKey`. Unchanged when the app names one zone for everyone. */
   withTimeZone: (person: AppPerson) => Promise<AppPerson>;
   read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
   state: (person: AppPerson) => Promise<AppState>;

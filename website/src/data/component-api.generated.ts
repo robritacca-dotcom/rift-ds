@@ -28483,7 +28483,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "hostAttribute",
             "type": "string | false",
             "required": false,
-            "description": "The attribute the launcher writes on `<html>` to say how the panel sits\n(`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad\nthe page beside it. On a phone the launcher hides the page behind the panel\nitself. `false` writes none and leaves the page alone at every width.",
+            "description": "The attribute the launcher writes on `<html>` to say how the panel sits\n(`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad\nthe page beside it. On a phone the launcher hides the page behind the panel\nitself. `false` writes none and leaves the page alone at every width, but\nfor the room `reserveSpace` asks for.",
             "defaultValue": "'data-chat'"
           },
           {

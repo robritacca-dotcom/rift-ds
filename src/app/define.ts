@@ -40,7 +40,7 @@
  */
 
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
-import { isDevelopment } from '../behaviors/devWarning';
+import { isDevelopment, warnOnce } from '../behaviors/devWarning';
 import type { ActionImpact } from '../chat/permissions';
 import { checkParamSpec, isCleared, validateParams, type ParamKind, type ParamSpec, type ParamsOf, type ParamValues } from './params';
 
@@ -349,14 +349,16 @@ const sampleParam = (kind: ParamKind, tables: ReadonlyMap<string, readonly Actio
 /**
  * The other kinds of record an action's `also` and `create` use without naming them
  * in `reads`, found by trying both on the sample records. A change to one would
- * otherwise fail only once somebody asked for it. It finds nothing where there is no
+ * otherwise fail only once somebody asked for it, and a read of one quietly finds
+ * no records. It finds nothing where there is no
  * sample to try, and an action that cannot be tried is left for the plan to check.
  */
-function unnamedReads(action: AppAction, entities: readonly AppEntity[]): string[] {
-  if (!action.also && !action.create) return [];
+function unnamedReads(action: AppAction, entities: readonly AppEntity[]): { changed: ReadonlySet<string>; read: ReadonlySet<string> } {
+  const changed = new Set<string>();
+  const read = new Set<string>();
+  if (!action.also && !action.create) return { changed, read };
   const tables = new Map(entities.map((entity) => [entity.id, entity.sample]));
   const named = new Set(planReads(action));
-  const missing = new Set<string>();
   const today = new Date().toISOString().slice(0, 10);
   const guess = Object.fromEntries(Object.entries(action.params).map(([name, kind]) => [name, sampleParam(kind, tables)]));
   for (const record of action.standalone ? [undefined] : (tables.get(action.entity) ?? []).slice(0, 20)) {
@@ -366,19 +368,19 @@ function unnamedReads(action: AppAction, entities: readonly AppEntity[]): string
         records,
         params: { ...guess, ...startingParams(action, records, today) },
         all: ((kind: string) => {
-          if (!named.has(kind)) missing.add(kind);
+          if (!named.has(kind)) read.add(kind);
           return structuredClone(tables.get(kind) ?? []);
         }) as AlsoContext<RecordValues, ParamValues>['all'],
         newId: () => 'sample',
         today,
       };
       action.create?.(context.params, context);
-      for (const more of action.also?.(context) ?? []) if (!('create' in more) && !named.has(more.entity)) missing.add(more.entity);
+      for (const more of action.also?.(context) ?? []) if (!('create' in more) && !named.has(more.entity)) changed.add(more.entity);
     } catch {
       /* The sample was not enough to try it on. */
     }
   }
-  return [...missing];
+  return { changed, read };
 }
 
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
@@ -416,7 +418,14 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
       problems.push((error as Error).message);
     }
   }
-  if (isDevelopment && !problems.length) for (const action of actions) for (const kind of unnamedReads(action, entities)) problems.push(`the action "${action.id}" reads or changes "${kind}", which it did not read. Name "${kind}" in its \`reads\``);
+  if (isDevelopment && !problems.length) {
+    for (const action of actions) {
+      const { changed, read } = unnamedReads(action, entities);
+      for (const kind of changed) problems.push(`the action "${action.id}" changes "${kind}", which it did not read. Name "${kind}" in its \`reads\``);
+      /* It has always run, on no records, so it is said and not refused. */
+      for (const kind of read) if (!changed.has(kind)) warnOnce(`The action "${action.id}" reads "${kind}" and is given none of its records. Name "${kind}" in its \`reads\`.`);
+    }
+  }
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
   return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }

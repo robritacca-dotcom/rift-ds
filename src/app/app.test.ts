@@ -79,7 +79,7 @@ describe('declaring a feature is the whole of the work', () => {
     expect(() => defineApp({ name: 'Bad', features: [bad] })).toThrow(/lowercase id.*no description.*uses "missing".*reads "nowhere"/);
   });
 
-  it('refuses an action that uses another feature\'s records without naming them, before anyone tries it', () => {
+  it('refuses an action that changes another feature\'s records without naming them, and warns of one that only reads them, before anyone tries it', () => {
     const stock = defineEntity<{ left: number }>('stock', { one: 'item', many: 'items', sample: [{ id: 'mug', values: { left: 4 } }] });
     const orders = defineEntity<{ item: string; amount: string }>('orders', { one: 'order', many: 'orders', sample: [{ id: 'o-1', values: { item: 'mug', amount: '5.00' } }] });
     const app = (reads?: string[], set = true) => {
@@ -87,7 +87,10 @@ describe('declaring a feature is the whole of the work', () => {
       return defineApp({ name: 'Shop', features: [defineFeature({ id: 'stock', label: 'Stock', records: [stock] }), defineFeature({ id: 'orders', label: 'Orders', records: [orders], actions: [ship] })] });
     };
     expect(() => app()).toThrow(/"ship".*Name "stock" in its `reads`/);
-    expect(() => app(undefined, false)).toThrow(/Name "stock" in its `reads`/);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => app(undefined, false)).not.toThrow();
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"ship" reads "stock".*Name "stock" in its `reads`/));
+    warn.mockRestore();
     expect(() => app(['stock'])).not.toThrow();
   });
 

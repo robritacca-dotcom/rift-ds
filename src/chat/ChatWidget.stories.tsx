@@ -1665,6 +1665,8 @@ const takeoverPlay: Story['play'] = async ({ canvasElement }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
     const panel = await canvas.findByRole('dialog', { name: 'Chat' });
     await waitFor(() => {
+      /* Where it comes to rest is the point, not how it gets there: a test page that draws few frames would be measured on the way. */
+      for (const motion of document.getAnimations()) if ((motion.effect as KeyframeEffect | null)?.target?.contains(panel)) motion.finish();
       const { top, left, width, height } = panel.getBoundingClientRect();
       expect([top, left, width, Math.round(height)]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
       expect(document.documentElement.scrollHeight).toBe(window.innerHeight);

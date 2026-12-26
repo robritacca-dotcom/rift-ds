@@ -51,7 +51,6 @@ const WRITES = new Map(Object.entries({
   'src/behaviors/useAnchoredPosition.ts panel --ds-anchor-width': "the open popup's own panel",
   'src/chat/ChatLauncher.tsx panel --ds-chat-viewport-height': "the chat's panel on a phone, as the keyboard opens",
   'src/chat/ChatLauncher.tsx panel --ds-chat-viewport-top': "the chat's panel on a phone, as the keyboard opens",
-  'src/chat/ChatLauncher.tsx document.documentElement --ds-chat-width': "the root, and so the whole page, but only while the chat's own grip is dragged: the page's inset is sized from it, and no resize writes it",
   'src/chat/ChatLauncher.tsx node --ds-chat-float-x': "the floating chat's panel",
   'src/chat/ChatLauncher.tsx node --ds-chat-float-y': "the floating chat's panel",
   'src/chat/ChatLauncher.tsx node --ds-chat-float-w': "the floating chat's panel",

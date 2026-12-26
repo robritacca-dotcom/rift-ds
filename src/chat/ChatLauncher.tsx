@@ -17,6 +17,7 @@ import {
   isFloatDragStart,
 } from './placement';
 import { TAKEOVER_QUERY, useDockViewport } from './queries';
+import { followWidth, prepareWidthFollowers } from './widthFollowers';
 import { keepFittingSuggestions } from './suggestions';
 import './ChatWidget.css';
 
@@ -297,36 +298,55 @@ export function ChatLauncher({
      cancel-safe; the panel's outer edge is fixed, so the width delta is the
      inverted pointer delta. A mouse affordance: the panel stays fully usable
      at its resting width without it. */
-  const dragRef = useRef<{ startX: number; width: number } | null>(null);
+  const dragRef = useRef<{ startX: number; width: number; follow: ReturnType<typeof followWidth> } | null>(null);
   const [resizing, setResizing] = useState(false);
 
   const beginResize = (e: React.PointerEvent<HTMLElement>) => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || dragRef.current) return;
     const rect = panelRef.current?.getBoundingClientRect();
     if (!rect) return;
-    dragRef.current = { startX: e.clientX, width: rect.width };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* A pointer that is already gone. */
+    }
     setResizing(true);
     /* Suppresses the glides and page text selection while the pointer drives
        the geometry frame by frame (the panel's own rule, and the host's). */
     document.documentElement.setAttribute('data-chat-resizing', '');
+    /* From the width as it is set: the box measures its border too on a page without border-box, and would jump by it. */
+    const set = getComputedStyle(document.documentElement).getPropertyValue('--ds-chat-width').trim();
+    const width = /^[\d.]+px$/.test(set) ? parseFloat(set) : rect.width;
+    dragRef.current = { startX: e.clientX, width, follow: followWidth(width) };
   };
 
   const moveResize = (e: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
-    /* The drag writes the variable back onto <html>, so everything sized
-       from it (the host's body inset, a sticky header's offset) slides with
-       the panel edge for free. The chosen width holds for the session. */
-    const width = dockWidthFromDrag(drag.width, e.clientX - drag.startX, side);
-    document.documentElement.style.setProperty('--ds-chat-width', `${width}px`);
+    /* Everything sized from the width (the host's body inset, a sticky
+       header's offset) slides with the panel's edge, and <html> takes the
+       chosen width on release, where it holds for the session. */
+    drag.follow.move(dockWidthFromDrag(drag.width, e.clientX - drag.startX, side));
   };
 
   const endResize = () => {
+    dragRef.current?.follow.release();
     dragRef.current = null;
     setResizing(false);
     document.documentElement.removeAttribute('data-chat-resizing');
   };
+
+  /* The panel can close under a held grip (Escape), which never lets go of it. */
+  useEffect(
+    () => () => {
+      if (!dragRef.current) return;
+      dragRef.current.follow.release();
+      dragRef.current = null;
+      setResizing(false);
+      document.documentElement.removeAttribute('data-chat-resizing');
+    },
+    [open],
+  );
 
   /* Drag-to-move, floating view only. The position is null until the first
      drag (the stylesheet's default corner applies), then lives in state as
@@ -661,6 +681,7 @@ export function ChatLauncher({
             .join(' ')}
           aria-hidden="true"
           onPointerDown={beginResize}
+          onPointerEnter={prepareWidthFollowers}
           onPointerMove={moveResize}
           onPointerUp={endResize}
           onPointerCancel={endResize}

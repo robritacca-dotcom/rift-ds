@@ -33,6 +33,12 @@
  * so a busy machine alone does not fail it. A page with charts is dragged
  * twice, the second time scrolled to them, since those off screen wait.
  *
+ * One drag of the page's own is held to the same budgets: the docked chat's
+ * widen grip, on DRAG_ROUTE, which moves the edge of the whole page. Its
+ * width is a custom property on <html>, and written there on each move it
+ * restyled everything (src/chat/widthFollowers.ts is what replaced that). The
+ * press, which finds what follows the edge, is one long step and not in it.
+ *
  * Runs in `verify` and in CI's website job with the other served-site
  * checks: it needs the finished build and a browser.
  * `node scripts/validate-resize-cost.mjs [origin] [--routes /a,/b]`.
@@ -50,6 +56,10 @@ const ROUTES = [
   '/components/line-chart',
 ];
 
+/** The page whose docked chat is dragged wider, and the button that opens it. */
+const DRAG_ROUTE = '/demo/orders';
+const DRAG_OPENER = '.ds-app-toolbar__wide .ds-ai-button';
+
 const STYLE_BUDGET = 0.75;
 const TASK_BUDGET = 2;
 const CHANGE_BUDGET = 0.4;
@@ -66,16 +76,16 @@ const TOGETHER = 4;
 
 const twoFrames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
-async function measure(page, session) {
-  const read = async () => {
-    const { metrics } = await session.send('Performance.getMetrics');
-    const of = (name) => metrics.find((metric) => metric.name === name).value * 1000;
-    return { style: of('RecalcStyleDuration'), task: of('TaskDuration') };
-  };
-  await page.setViewportSize({ width: FROM, height: HEIGHT });
-  await page.waitForTimeout(600);
+const reader = (session) => async () => {
+  const { metrics } = await session.send('Performance.getMetrics');
+  const of = (name) => metrics.find((metric) => metric.name === name).value * 1000;
+  return { style: of('RecalcStyleDuration'), task: of('TaskDuration') };
+};
 
-  const rounds = 6;
+const ROUNDS = 6;
+
+/** The time to restyle every element on the page once, which each budget is a share of. */
+async function fullRestyle(page, read) {
   const before = await read();
   await page.evaluate((count) => {
     const root = document.documentElement;
@@ -85,9 +95,17 @@ async function measure(page, session) {
       void root.offsetWidth;
     }
     root.style.removeProperty('--resize-cost-probe');
-  }, rounds);
-  const full = ((await read()).style - before.style) / rounds;
+  }, ROUNDS);
+  const full = ((await read()).style - before.style) / ROUNDS;
   await page.waitForTimeout(100);
+  return full;
+}
+
+async function measure(page, session) {
+  const read = reader(session);
+  await page.setViewportSize({ width: FROM, height: HEIGHT });
+  await page.waitForTimeout(600);
+  const full = await fullRestyle(page, read);
 
   const still = await read();
   await page.evaluate((count) => {
@@ -100,8 +118,8 @@ async function measure(page, session) {
       void document.documentElement.offsetWidth;
     }
     empty.remove();
-  }, rounds);
-  const change = ((await read()).style - still.style) / rounds;
+  }, ROUNDS);
+  const change = ((await read()).style - still.style) / ROUNDS;
   await page.waitForTimeout(100);
 
   const start = await read();
@@ -115,16 +133,45 @@ async function measure(page, session) {
   return { full, change: change / full, style: (end.style - start.style) / steps / full, task: (end.task - start.task) / steps / full };
 }
 
+/** Drags the docked chat wider and back, a move a frame, and measures a move. */
+async function measureDrag(page, session) {
+  const read = reader(session);
+  const full = await fullRestyle(page, read);
+  const panel = page.locator('.ds-chat-launcher__panel');
+  const wide = async () => (await panel.boundingBox()).width;
+  const rest = await wide();
+  const grip = await page.locator('.ds-chat-launcher__dock-handle').boundingBox();
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.evaluate(twoFrames);
+  const start = await read();
+  const moves = 24;
+  let widest = 0;
+  for (let i = 1; i <= moves; i += 1) {
+    await page.mouse.move(x - 5 * Math.min(i, moves - i), y);
+    await page.evaluate(twoFrames);
+    if (i === moves / 2) widest = await wide();
+  }
+  const end = await read();
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  if (widest < rest + 40) throw new Error(`the chat's grip on ${DRAG_ROUTE} did not widen the panel (${rest}px, then ${widest}px), so its drag was not measured`);
+  return { full, change: 0, style: (end.style - start.style) / moves / full, task: (end.task - start.task) / moves / full };
+}
+
 const over = (run) => Math.max(run.style / STYLE_BUDGET, run.task / TASK_BUDGET, run.change / CHANGE_BUDGET);
 
-async function judge(page, session, label, problems) {
+async function judge(page, session, label, problems, how = measure) {
   let best = null;
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const run = await measure(page, session);
+    const run = await how(page, session);
     if (!best || over(run) < over(best)) best = run;
     if (over(best) <= 1) break;
   }
-  const line = `${label}: a step costs ${best.style.toFixed(2)} full restyles of style work, ${best.task.toFixed(2)} in all, and one added element ${best.change.toFixed(2)} (a full restyle is ${best.full.toFixed(1)}ms here)`;
+  const added = how === measure ? `, and one added element ${best.change.toFixed(2)}` : '';
+  const line = `${label}: a step costs ${best.style.toFixed(2)} full restyles of style work, ${best.task.toFixed(2)} in all${added} (a full restyle is ${best.full.toFixed(1)}ms here)`;
   if (over(best) <= 1) console.log(`✓ ${line}`);
   else {
     console.error(`✗ ${line}`);
@@ -165,6 +212,13 @@ async function main() {
             await chart.evaluate((node) => node.scrollIntoView({ block: 'start' }));
             await page.waitForTimeout(800);
             await judge(page, session, `${route} [charts on screen]`, problems);
+          }
+          if (route === DRAG_ROUTE) {
+            await page.setViewportSize({ width: 1600, height: HEIGHT });
+            await page.locator(DRAG_OPENER).click();
+            await page.locator('.ds-chat-launcher__dock-handle').waitFor();
+            await page.waitForTimeout(1500);
+            await judge(page, session, `${route} [the chat's edge dragged]`, problems, measureDrag);
           }
         }
         await context.close();

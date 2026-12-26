@@ -54,8 +54,8 @@ export function useTakeoverViewport(): boolean {
 
 /* Whether a docked panel fits: the dock query, and the page room it
    promises, read from the width the panel has now (--ds-chat-width as a
-   widen grip left it on <html>, or the resting width). A grip writes that
-   variable every frame, so while a drag runs (data-chat-resizing) the last
+   widen grip left it on <html>, or the resting width). While a drag
+   runs (data-chat-resizing) that variable is not the panel's width, so the last
    answer holds, and the release settles it once: a drag renders nothing
    until the pointer lets go. */
 let lastDockFit = false;

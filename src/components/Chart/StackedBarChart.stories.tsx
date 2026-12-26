@@ -162,3 +162,13 @@ export const Horizontal: Story = {
     await expect(await canvas.findByText('Middle East & Africa')).toBeVisible();
   },
 };
+
+/** `markers` on bars: the line stands on the category it names, whichever way the bars run. One that names no category draws nothing. */
+export const WithMarker: Story = {
+  args: { markers: [{ at: 'Mar', label: 'Today' }, { at: 'Nowhere', label: 'Never drawn' }] },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('Today')).toBeVisible();
+    await waitFor(() => expect(canvasElement.querySelectorAll('.recharts-reference-line-line')).toHaveLength(1));
+    await expect(canvas.queryByText('Never drawn')).toBeNull();
+  },
+};

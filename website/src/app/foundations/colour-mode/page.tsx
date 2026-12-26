@@ -766,7 +766,7 @@ const chartContributionColours: SwatchData[] = [
   {
     label: "Level 0", cssVar: "--color-chart-contribution-0",
     dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
-    light: { primitive: "--neutral--00--", hex: "#FFFFFF", rgb: "255 / 255 / 255" },
+    light: { primitive: "--neutral--01--", hex: "#F1F1F1", rgb: "241 / 241 / 241" },
   },
   {
     label: "Level 1", cssVar: "--color-chart-contribution-1",

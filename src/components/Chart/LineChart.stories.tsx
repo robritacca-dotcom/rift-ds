@@ -132,3 +132,18 @@ export const Resized: Story = {
     await expect(canvasElement.querySelector<HTMLElement>('.recharts-responsive-container')!.offsetWidth).toBeLessThanOrEqual(400);
   },
 };
+
+/** `markers` point at a place on the category axis: a dashed line across the plot with a few words over it, drawn once by the chart. */
+export const WithMarker: Story = {
+  args: { markers: [{ at: 'Apr', label: 'Today' }], title: 'Visitors by Device', subtitle: 'The months after April are a forecast' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('Today')).toBeVisible();
+    await waitFor(() => expect(canvasElement.querySelectorAll('.recharts-reference-line-line')).toHaveLength(1));
+    /* The label sits over the plot, inside the drawing, and the line runs the plot's height. */
+    const drawing = canvasElement.querySelector('.recharts-wrapper')!.getBoundingClientRect();
+    const label = canvas.getByText('Today').getBoundingClientRect();
+    await expect(label.top).toBeGreaterThanOrEqual(drawing.top);
+    const line = canvasElement.querySelector('.recharts-reference-line-line')!.getBoundingClientRect();
+    await expect(line.height).toBeGreaterThan(200);
+  },
+};

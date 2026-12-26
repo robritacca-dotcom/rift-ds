@@ -15,6 +15,7 @@ import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartFrame } from './ChartFrame';
+import { chartMarkers, markerHeadroom, type ChartMarker } from './markers';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -72,6 +73,8 @@ type AreaChartOwnProps = {
   summaryItems?: ChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. */
+  markers?: ChartMarker[];
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
   /** Show the legend under a multi-series chart */
@@ -162,6 +165,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
   className = '',
   onActiveChange,
   yAxisFormatter,
+  markers,
   locale: localeProp,
   valueFormatter,
   ...rest
@@ -242,7 +246,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="area" height={height} loading={loading} loadingLabel={loadingLabel} />}
         {!loading && !state && <ChartFrame height={height}>
-          <RechartsAreaChart title={drawingName} data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+          <RechartsAreaChart title={drawingName} data={data} margin={{ top: markerHeadroom(markers, textSize, 8), right: 4, bottom: 0, left: -12 }}>
             <defs>
               {series.map((s, i) => {
                 const color = s.color || seriesColors[i % seriesColors.length];
@@ -269,6 +273,7 @@ export const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(({
               tickLine={false}
               axisLine={false}
             />
+            {chartMarkers(markers, { color: textSecondary, textSize })}
             <Tooltip content={renderTooltip} />
             {series.map((s, i) => (
               <Area

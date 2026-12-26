@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartFrame } from './ChartFrame';
+import { chartMarkers, markerHeadroom, type ChartMarker } from './markers';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -77,6 +78,8 @@ type BarChartOwnProps = {
   barColor?: string;
   /** Chart area height in pixels */
   height?: number;
+  /** Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. */
+  markers?: ChartMarker[];
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
   /** Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. */
@@ -186,6 +189,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
   className = '',
   onActiveChange,
   yAxisFormatter,
+  markers,
   locale: localeProp,
   valueFormatter,
   ...rest
@@ -272,7 +276,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
             title={drawingName}
             data={data}
             layout={horizontal ? 'vertical' : 'horizontal'}
-            margin={horizontal ? { top: 0, right: 24, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
+            margin={horizontal ? { top: 0, right: 24, bottom: 0, left: 0 } : { top: markerHeadroom(markers, textSize, 8), right: 4, bottom: 0, left: -12 }}
           >
             <CartesianGrid
               vertical={horizontal}
@@ -319,6 +323,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(({
                 axisLine={false}
               />
             )}
+            {chartMarkers(markers, { sideways: horizontal, color: textSecondary, textSize })}
             <Tooltip
               content={renderTooltip}
               cursor={{ fill: cursorColor, opacity: 0.4 }}

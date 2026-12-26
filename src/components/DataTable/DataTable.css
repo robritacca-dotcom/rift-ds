@@ -438,6 +438,13 @@
   touch-action: none;
 }
 
+/* The last column's grip sits inside its cell: straddling the edge, as the others do, it reached past the table's own end, which made a frame that
+   fits its columns scroll by half a grip and fade its last column. */
+.ds-table__header-cell:last-child .ds-data-table__resize,
+.ds-table__header-cell:has(+ .ds-data-table__filler) .ds-data-table__resize {
+  inset-inline-end: 0;
+}
+
 .ds-data-table__resize::after {
   content: '';
   position: absolute;
@@ -516,6 +523,26 @@
 .ds-data-table__grip[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Where a pointer can hover, a row's grip shows only while its row is hovered, holds focus or is being dragged, so a column of grips never
+   competes with the rows. It is still a tab stop, and a touch screen, which cannot hover, keeps every grip in view. */
+@media (hover: hover) {
+  .ds-data-table__grip {
+    opacity: 0;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ds-table__row:hover .ds-data-table__grip,
+  .ds-table__row:focus-within .ds-data-table__grip,
+  .ds-table__row[data-dragging] .ds-data-table__grip {
+    opacity: 1;
+  }
+
+  .ds-table__row:hover .ds-data-table__grip[aria-disabled='true'],
+  .ds-table__row:focus-within .ds-data-table__grip[aria-disabled='true'] {
+    opacity: 0.4;
+  }
 }
 
 .ds-table__row[data-dragging] {

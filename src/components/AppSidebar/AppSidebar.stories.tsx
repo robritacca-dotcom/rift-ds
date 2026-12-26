@@ -2,6 +2,7 @@ import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { AppSidebar } from './AppSidebar';
+import { Avatar } from '../Avatar/Avatar';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 
@@ -1520,5 +1521,32 @@ export const DisabledRow: Story = {
     await expect(row).toBeDisabled();
     await userEvent.click(row, { pointerEventsCheck: 0 });
     await expect(within(canvasElement.ownerDocument.body).queryByRole('menuitemradio')).toBeNull();
+  },
+};
+
+/** An item's `avatar` draws a person in the icon seat, held to the glyph's
+    own box at either size, so a row for a person lines up with the rows for
+    places above it and their labels start on one edge. */
+export const WithPeople: Story = {
+  args: {
+    defaultExpanded: true,
+    sections: [
+      { items: [{ key: 'home', icon: 'home', label: 'Home' }, { key: 'accounts', icon: 'account_balance', label: 'Accounts' }] },
+      {
+        category: 'People',
+        items: ['Ada Marsh', 'Ben Okoro', 'Cleo Vance'].map((name) => ({ key: name, label: name.split(' ')[0], avatar: <Avatar name={name} size="sm" round /> })),
+      },
+    ],
+  },
+  parameters: { contentOffset: 280 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const glyph = canvasElement.querySelector('.ds-app-sidebar__btn-icon.material-symbols-rounded')!.getBoundingClientRect();
+    const person = canvasElement.querySelector('.ds-app-sidebar__person')!.getBoundingClientRect();
+    /* The same box as a glyph: as wide, as tall, and starting on the same edge. */
+    await expect(Math.round(person.width)).toBe(Math.round(glyph.width));
+    await expect(Math.round(person.height)).toBe(Math.round(glyph.height));
+    await expect(Math.round(person.left)).toBe(Math.round(glyph.left));
+    await expect(canvas.getByRole('button', { name: 'Ada' })).toBeVisible();
   },
 };

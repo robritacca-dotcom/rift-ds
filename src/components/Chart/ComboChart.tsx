@@ -15,6 +15,7 @@ import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartFrame } from './ChartFrame';
+import { chartMarkers, markerHeadroom, type ChartMarker } from './markers';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -73,6 +74,8 @@ type ComboChartOwnProps = {
   summaryItems?: ChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. */
+  markers?: ChartMarker[];
   /** Tick formatter for the bar series' axis, such as a currency. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
   /** Tick formatter for the line series' axis when `secondaryAxis` draws it, such as a percent. Defaults to a short number in the chart's locale. */
@@ -181,6 +184,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
   className = '',
   onActiveChange,
   yAxisFormatter,
+  markers,
   secondaryAxisFormatter,
   locale: localeProp,
   valueFormatter,
@@ -270,7 +274,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
         {!loading && !state && <ChartFrame height={height}>
           <RechartsComposedChart title={drawingName}
             data={data}
-            margin={{ top: 8, right: secondaryAxis ? -12 : 4, bottom: 0, left: -12 }}
+            margin={{ top: markerHeadroom(markers, textSize, 8), right: secondaryAxis ? -12 : 4, bottom: 0, left: -12 }}
           >
             <CartesianGrid vertical={false} stroke={gridColor} />
             <XAxis
@@ -299,6 +303,7 @@ export const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(({
                 axisLine={false}
               />
             )}
+            {chartMarkers(markers, { color: textSecondary, textSize })}
             <Tooltip
               content={renderTooltip}
               cursor={{ fill: cursorColor, opacity: 0.4 }}

@@ -15,6 +15,7 @@ import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, rowNameWidth, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartFrame } from './ChartFrame';
+import { chartMarkers, markerHeadroom, type ChartMarker } from './markers';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -70,6 +71,8 @@ type StackedBarChartOwnProps = {
   summaryItems?: ChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. */
+  markers?: ChartMarker[];
   /** Y-axis tick formatter */
   yAxisFormatter?: (value: number) => string;
   /** Show the legend under a multi-series chart. On by default; a chart with one series never draws it. */
@@ -155,6 +158,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
   summaryItems,
   height = 350,
   yAxisFormatter,
+  markers,
   showLegend = true,
   orientation = 'vertical',
   bare = false,
@@ -254,7 +258,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
             title={drawingName}
             data={data}
             layout={horizontal ? 'vertical' : 'horizontal'}
-            margin={horizontal ? { top: 0, right: 24, bottom: 0, left: 0 } : { top: 8, right: 4, bottom: 0, left: -12 }}
+            margin={horizontal ? { top: 0, right: 24, bottom: 0, left: 0 } : { top: markerHeadroom(markers, textSize, 8), right: 4, bottom: 0, left: -12 }}
           >
             <CartesianGrid
               vertical={horizontal}
@@ -300,6 +304,7 @@ export const StackedBarChart = React.forwardRef<HTMLDivElement, StackedBarChartP
                 axisLine={false}
               />
             )}
+            {chartMarkers(markers, { sideways: horizontal, color: textSecondary, textSize })}
             <Tooltip
               content={renderTooltip}
               cursor={{ fill: cursorColor, opacity: 0.4 }}

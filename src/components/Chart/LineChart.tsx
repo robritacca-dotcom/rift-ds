@@ -15,6 +15,7 @@ import { ActiveReporter } from './ActiveReporter';
 import { getChartSeriesColors, readTokenPx, chartLegendProps, allIntegers, CHART_MIN_TICK_GAP } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { ChartFrame } from './ChartFrame';
+import { chartMarkers, markerHeadroom, type ChartMarker } from './markers';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -76,6 +77,8 @@ type LineChartOwnProps = {
   summaryItems?: LineChartSummaryItem[];
   /** Chart area height in pixels */
   height?: number;
+  /** Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. */
+  markers?: ChartMarker[];
   /** Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. */
   yAxisFormatter?: (value: number) => string;
   /** Show the legend under a multi-series chart. On by default; a chart with one line never draws it. */
@@ -165,6 +168,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
   className = '',
   onActiveChange,
   yAxisFormatter,
+  markers,
   locale: localeProp,
   valueFormatter,
   ...rest
@@ -258,7 +262,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="line" height={height} loading={loading} loadingLabel={loadingLabel} />}
         {!loading && !state && <ChartFrame height={height}>
-          <RechartsLineChart title={drawingName} data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+          <RechartsLineChart title={drawingName} data={data} margin={{ top: markerHeadroom(markers, textSize, 8), right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid vertical={false} stroke={gridColor} />
             <XAxis
               dataKey={xKey}
@@ -274,6 +278,7 @@ export const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(({
               tickLine={false}
               axisLine={false}
             />
+            {chartMarkers(markers, { color: textSecondary, textSize })}
             <Tooltip content={renderTooltip} />
             {series.map((s, i) => (
               <Line

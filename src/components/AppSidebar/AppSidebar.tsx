@@ -81,6 +81,14 @@ export interface AppSidebarItem {
    */
   pixelAvatar?: boolean | string;
   /**
+   * Draws a person in the icon seat instead of `icon`: an Avatar, or any
+   * element that draws one. The seat holds it to the glyph's own box at
+   * either size and clips it round, so a row for a person lines up with the
+   * rows for places above it. Decorative: the label beside it is the name.
+   * Ignored with `pixelAvatar`
+   */
+  avatar?: React.ReactNode;
+  /**
    * Draws a string `icon` as an accent tile filling the icon seat: the
    * accent as a soft square behind the glyph and the glyph in the accent,
    * through Icon's `accent` tile. For rows that name one of a set of
@@ -1211,6 +1219,8 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
         <span className={`${baseClass}__drawer-avatar`}>
           <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
         </span>
+      ) : item.avatar ? (
+        <span className={`${baseClass}__drawer-avatar ${baseClass}__person`}>{item.avatar}</span>
       ) : item.accent && typeof item.icon === 'string' ? (
         <Icon name={item.icon} tile inline accent={item.accent} className={`${baseClass}__tile`} />
       ) : (
@@ -1647,6 +1657,10 @@ export const AppSidebar = React.forwardRef<HTMLElement, AppSidebarProps>(functio
                       {item.pixelAvatar ? (
                         <span className={`${baseClass}__btn-icon ${baseClass}__btn-icon--avatar`}>
                           <PixelAvatar name={avatarSeed(item)} ink={avatarInks.get(item.key)} size={size === 'compact' ? 'sm' : 'md'} />
+                        </span>
+                      ) : item.avatar ? (
+                        <span className={`${baseClass}__btn-icon ${baseClass}__btn-icon--node ${baseClass}__person`} aria-hidden="true">
+                          {item.avatar}
                         </span>
                       ) : item.accent && typeof item.icon === 'string' ? (
                         <Icon

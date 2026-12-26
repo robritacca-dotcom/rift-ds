@@ -657,6 +657,20 @@
   display: inline-flex;
 }
 
+/* A person in the icon seat (an item's `avatar`): held to the glyph's own
+   box and clipped round, whatever draws them, so the row lines up with the
+   rows for places and its label starts where theirs do. */
+.ds-app-sidebar__person {
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+
+.ds-app-sidebar__person > * {
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
 .ds-app-sidebar__btn-label {
   font-family: var(--font-paragraph-emphasis-family);
   font-size: var(--font-paragraph-emphasis-size);

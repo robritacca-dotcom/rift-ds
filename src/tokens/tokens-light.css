@@ -422,8 +422,8 @@
   --color-ai-button-bg: var(--primitive-neutral-00);
 
   /* Chart - Contribution heatmap ramp (level 0 = none → level 4 = most) */
-  /** A day with no activity in ContributionGraph: the container’s own surface. */
-  --color-chart-contribution-0: var(--color-bg-container-primary);
+  /** A day with no activity in ContributionGraph: the quieter container surface, so an empty day still shows where the page and its cards are the same white. */
+  --color-chart-contribution-0: var(--color-bg-container-secondary);
   /** The lightest activity level in ContributionGraph. */
   --color-chart-contribution-1: var(--primitive-green-02);
   /** The second activity level in ContributionGraph. */

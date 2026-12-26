@@ -86,10 +86,8 @@ const HOST_SNIPPET = `/* Make room for the panel only when it docks: its width, 
   html[data-chat="docked-left"] body { padding-left: calc(var(--ds-chat-width) + var(--ds-chat-inset)); }
 }
 
-/* On a phone the chat is the page. Hide what is behind it. */
-@media ${TAKEOVER_QUERY} {
-  html[data-chat="takeover"] .site-chrome { display: none; }
-}`;
+/* On a phone the chat fills the screen and hides the page behind it, with
+   no rule of yours. */`;
 
 
 const LOCALE_SNIPPET = `<ChatLauncher

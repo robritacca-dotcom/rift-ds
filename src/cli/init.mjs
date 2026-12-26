@@ -615,8 +615,8 @@ function initApp({ app, dryRun, ai }) {
       `Name it: name in features/index.ts is the sidebar's, the first page's and the browser tab's.`,
       `Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.\n     Products is a sample to read and copy. With a feature of your own in, take it out: its two lines in\n     features/index.ts, features/products.ts and the products folder under ${relative(process.cwd(), join(appDir, '(app)'))}.\n     This is the whole app, with its own frame: init app without --ai and init block app-shell or dashboard are the other way to start, not a next step.`,
       `Let an agent such as Claude use this app: open Permissions, press Connect an agent, and run the command it shows.\n     (init mcp connects ${PACKAGE_NAME}'s documentation, not this app.)`,
-      `For a real model, copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.`,
-      `Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then npm start and a deployed app refuse everyone.`,
+      `Optional, a real model on your own key: copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.\n     The chat then answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to\n     the routes in app/api/chat, and turn on the usage limits with the Redis variables in the same file.`,
+      `Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then npm start and a deployed app show nobody the records.`,
     ];
     console.log(`\nThen:`);
     steps.forEach((step, index) => console.log(`  ${index + 1}. ${step}`));

@@ -22,9 +22,10 @@ export const server = createAppServer({
 
   /* Who is asking, from your own sign-in: return null for nobody, and their page
      says to sign in. The sample person is for development alone, so a deployed app
-     (and `npm start`) refuses everyone, and says why, until you replace this. */
+     (and `npm start`) shows nobody the records, and says why, until you replace this.
+     The chat's own routes, in app/api/chat, answer anyone once a model is on. */
   person: (_request): AppPerson | null => {
     if (process.env.NODE_ENV !== 'production') return { id: 'sample', name: 'Alex Morgan' };
-    throw new AppError('signed-out', 'Sign-in is not set up yet, so this app is closed. Its sample person works only under npm run dev. Add your own sign-in at "person" in server/app.ts.');
+    throw new AppError('signed-out', 'Sign-in is not set up yet, so the records are closed. The sample person works only under npm run dev. Add your own sign-in at "person" in server/app.ts.');
   },
 });

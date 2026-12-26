@@ -547,7 +547,7 @@ export default function AgentsPage() {
         <p className={s.sectionNote}>
           One file, <code>server/app.ts</code>, joins the app to yours: who is signed in, where
           records live, and where it remembers. Until you say who is signed in, a deployed app
-          refuses everyone.
+          shows nobody the records.
         </p>
         <CodeBlock code={SERVER_SNIPPET} language="ts" showCopy />
         <p className={s.sectionNote}>
@@ -684,7 +684,9 @@ export default function AgentsPage() {
           }))}
         />
         <p className={s.sectionNote}>
-          Set Redis before you deploy. With it, every visitor is rate limited and the day has a spend
+          A real model is optional and uses your own key. Once it is on, the chat answers anyone who
+          can open the app, signed in or not. Before you put it online you can add your sign-in to
+          the routes in <code>app/api/chat/</code>, and set Redis for the usage limits. With it, every visitor is rate limited and the day has a spend
           cap: the chat moves to the cheaper model as the day fills, then pauses. Without it there
           are no limits, and an app&apos;s permissions and log are gone when the server restarts.
         </p>

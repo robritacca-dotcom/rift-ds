@@ -937,9 +937,9 @@ Take one block, never both: each is a whole app with a frame of its own. To add 
 
 When it runs, say in a line each:
 
-- The address to open, and that \`npm run dev\` starts it again. \`npm start\` and a deployed app refuse everyone until a real sign-in is added in \`server/app.ts\` (with an assistant), since the sample person is for development only.
+- The address to open, and that \`npm run dev\` starts it again. With an assistant, \`npm start\` and a deployed app show nobody the records until a real sign-in is added in \`server/app.ts\`, since the sample person is for development only.
 - Which of the two apps it is, its theme and its pages, and that its data is a sample.
-- With an assistant: how to connect their own agent, in the words above. Never report \`init mcp\` as that connection. The chat plays a script until \`.env.local\` holds a key (\`.env.chat.example\` says which).
+- With an assistant: how to connect their own agent, in the words above. Never report \`init mcp\` as that connection. The chat plays a script. A real model is optional and uses their own key, set in \`.env.local\` as \`.env.chat.example\` says. Once it is on, the chat answers anyone who can open the app, signed in or not, so before putting it online they can add their sign-in to the routes in \`app/api/chat/\`, and turn on the usage limits by setting the Redis variables in the same file.
 - What later sessions start with: the skills in \`.claude/skills/\` (Claude Code), \`AGENTS.md\` (other agents), and the documentation server, which loads in their next session, when Claude Code asks once to approve \`${MCP_SERVER_NAME}\`.
 - Anything that did not finish, and why.
 

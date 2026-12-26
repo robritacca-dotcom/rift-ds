@@ -17,6 +17,7 @@ import {
   isFloatDragStart,
 } from './placement';
 import { TAKEOVER_QUERY, useDockViewport } from './queries';
+import { hidePageAround } from './takeover';
 import { keepFittingSuggestions } from './suggestions';
 import './ChatWidget.css';
 
@@ -94,7 +95,8 @@ export interface ChatLauncherProps {
   /**
    * The attribute the launcher writes on `<html>` to say how the panel sits
    * (`docked`, `docked-left`, `takeover`), so the host's stylesheet can pad
-   * the page or hide it. `false` writes none.
+   * the page beside it. On a phone the launcher hides the page behind the panel
+   * itself. `false` writes none and leaves the page alone at every width.
    */
   hostAttribute?: string | false;
   /** Accessible name for the panel. */
@@ -146,9 +148,9 @@ export interface ChatLauncherProps {
  *
  * The host contract: the launcher sets `hostAttribute` on `<html>` and
  * writes the chosen dock width to `--ds-chat-width` there; a host's
- * stylesheet pads the page beside a docked panel and hides it behind a
- * takeover from those two facts (the package's own stylesheet does not
- * touch the host's body). An app shell needs no rule of its own: the shell
+ * stylesheet pads the page beside a docked panel from those two facts. On a
+ * phone the page behind the panel is hidden, and brought back where it was
+ * scrolled, with no rule in the host (takeover.ts). An app shell needs no rule of its own: the shell
  * recipe (src/behaviors/shell.css) gives the outermost `data-ds-shell` host,
  * AppLayout and the app-shell block among them, the panel's width plus its
  * edge gap on the docked side. The panel's geometry reads `--ds-chat-width`,
@@ -215,6 +217,8 @@ export function ChatLauncher({
     return () => document.documentElement.removeAttribute('data-chat-launcher');
   }, [showsFab, keepsRoom, hostAttribute]);
 
+  const panelRef = useRef<HTMLElement | null>(null);
+
   /* The page's relationship to the panel, as an attribute on <html> so the
      host's styling needs no subscription anywhere else:
 
@@ -223,9 +227,10 @@ export function ChatLauncher({
        panel. The left dock is the same on the other side, under its own
        value, "docked-left". Floating sets nothing: the page keeps its full
        width under the card.
-     - takeover (phone widths): html[data-chat="takeover"] is the cue to
-       hide the page around the panel, which leaves the fixed layer for
-       normal flow at the visual viewport's height: the chat is the document. That is what lets
+     - takeover (phone widths): html[data-chat="takeover"]. The panel leaves
+       the fixed layer for normal flow at the visual viewport's height, and
+       the page around it is hidden (takeover.ts), unless the host's own
+       rules have done it: the chat is the document. That is what lets
        the soft keyboard be the browser's problem rather than the panel's.
        A viewport-sized position: fixed panel is exactly what iOS Safari
        renders short under the keyboard, so no fixed geometry is trusted
@@ -242,9 +247,11 @@ export function ChatLauncher({
     if (showPanel && takeover) {
       const scrollY = window.scrollY;
       root.setAttribute(hostAttribute, 'takeover');
+      const showPage = panelRef.current ? hidePageAround(panelRef.current) : null;
       window.scrollTo({ top: 0, behavior: 'instant' });
       return () => {
         root.removeAttribute(hostAttribute);
+        showPage?.();
         window.scrollTo({ top: scrollY, behavior: 'instant' });
       };
     }
@@ -269,8 +276,6 @@ export function ChatLauncher({
      panel can close in either order without unlocking the page under the
      survivor. */
   useScrollLock(modal && !takeover);
-
-  const panelRef = useRef<HTMLElement | null>(null);
 
   /* The takeover is as tall as what the visitor can see. iOS Safari never
      shrinks 100dvh for the soft keyboard (and ignores interactive-widget), so

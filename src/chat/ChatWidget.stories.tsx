@@ -1643,6 +1643,90 @@ export const Launcher: Story = {
   },
 };
 
+const TAKEOVER_PAGE = (
+  <div style={{ padding: 'var(--padding-400)', blockSize: '200rem' }}>
+    <p>The page.</p>
+  </div>
+);
+
+/* Open, the panel is the whole screen and the page is gone; a notice stays; closed, the page is back where it was scrolled. */
+const takeoverPlay: Story['play'] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const page = canvas.getByText('The page.');
+  const notice = document.createElement('div');
+  notice.setAttribute('aria-live', 'polite');
+  notice.textContent = 'Saved';
+  notice.style.cssText = 'position: fixed; inset-block-end: 0; inset-inline: 0; z-index: var(--layer-modal)';
+  document.body.append(notice);
+  try {
+    window.scrollTo(0, 600);
+    await waitFor(() => expect(window.scrollY).toBe(600));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    const panel = await canvas.findByRole('dialog', { name: 'Chat' });
+    await waitFor(() => {
+      const { top, left, width, height } = panel.getBoundingClientRect();
+      expect([top, left, width, Math.round(height)]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
+      expect(document.documentElement.scrollHeight).toBe(window.innerHeight);
+    });
+    expect(getComputedStyle(panel).position).toBe('relative');
+    expect(page).not.toBeVisible();
+    expect(notice).toBeVisible();
+    /* On top of the chat, not only drawn: dialogs sit on this layer and notices above it. */
+    expect(document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 4)).toBe(notice);
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Close chat' }, { timeout: 4000 }));
+    await waitFor(() => expect(page).toBeVisible());
+    expect(window.scrollY).toBe(600);
+    expect(document.querySelector('[data-ds-chat-around], [data-ds-chat-behind]')).toBeNull();
+  } finally {
+    notice.remove();
+  }
+};
+
+/** On a phone the open chat is the whole screen, in the document's own flow, and the page behind it is hidden with no rule in the host. */
+export const LauncherOnAPhone: Story = {
+  parameters: { layout: 'fullscreen' },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      {TAKEOVER_PAGE}
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: takeoverPlay,
+};
+
+/** The same with the launcher mounted inside the app shell: the shell gives up its box while the chat is open, and has it back when it closes. */
+export const LauncherInAShellOnAPhone: Story = {
+  ...LauncherOnAPhone,
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      <AppLayout theme="inherit" logoText="Acme" sections={[{ items: [{ key: 'home', label: 'Home', icon: 'home' }] }]} activeKey="home">
+        {TAKEOVER_PAGE}
+        <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+      </AppLayout>
+    </ChatProvider>
+  ),
+};
+
+/** A host whose own stylesheet already hides its page from the launcher's attribute is left as it is: the launcher marks nothing. */
+export const LauncherOnAPhoneHiddenByTheHost: Story = {
+  ...LauncherOnAPhone,
+  render: (args) => (
+    <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+      <style>{`html[data-chat='takeover'] body { padding: 0; margin: 0; } html[data-chat='takeover'] .story-page { display: none; }`}</style>
+      <div className="story-page">{TAKEOVER_PAGE}</div>
+      <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    await canvas.findByRole('dialog', { name: 'Chat' });
+    await waitFor(() => expect(canvas.getByText('The page.')).not.toBeVisible());
+    expect(document.querySelector('[data-ds-chat-around], [data-ds-chat-behind]')).toBeNull();
+  },
+};
+
 /** The flush dock (surface="flush") beside AppLayout's flush app bar: docked, the panel runs full height and edge to edge, the page's room is its width alone, and its header row sits on the bar's line. Below the dock threshold the overlay keeps the raised card. */
 export const LauncherFlushDock: Story = {
   parameters: { layout: 'fullscreen', ...DOCK_VIEWPORT.parameters },

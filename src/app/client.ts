@@ -6,6 +6,7 @@
  */
 export { AppProvider, useApp, useAppChange, useAppConnection, useAppRecords, type AppProviderProps } from './AppProvider';
 export { AppActionButton, type AppActionButtonProps } from './AppActionButton';
+export { useAppAction, type AppActionHandle, type UseAppActionOptions } from './useAppAction';
 export { ActionForm, type ActionFormProps } from './ActionForm';
 export { agentLogo } from './agentLogos';
 export { AppLive, type AppLiveProps } from './AppLive';

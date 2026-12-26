@@ -738,3 +738,107 @@ describe('today is the person\'s own date', () => {
     expect(none.today((await none.whoIs(from('Mars/Olympus')))!)).toBe('2026-12-26');
   });
 });
+
+describe('what the family demo asked of the framework', () => {
+  type Pot = { name: string; balance: string; limit: string };
+  const pots = defineEntity<Pot>('pots', {
+    one: 'pot',
+    many: 'pots',
+    name: (pot) => pot.name,
+    fields: { name: 'Name', balance: { label: 'Balance', format: 'money', currency: 'USD' }, limit: { label: 'Limit', format: 'money', currency: 'USD' } },
+    sample: [
+      { id: 'home', values: { name: 'Home', balance: '100.00', limit: '50.00' } },
+      { id: 'mia', values: { name: 'Mia’s pot', balance: '20.00', limit: '50.00' } },
+    ],
+  });
+  const moves = defineEntity<{ from: string; amount: string; on: string }>('moves', { one: 'move', many: 'moves', name: (move) => `${move.amount} from ${move.from}`, fields: { amount: { label: 'Amount', format: 'money', currency: 'USD' } }, sample: [{ id: 'm-1', values: { from: 'home', amount: '40.00', on: '2026-12-19' } }] });
+  const move = pots.action({
+    id: 'move',
+    label: 'Move',
+    description: 'Moves money from one pot to another.',
+    done: 'moved',
+    icon: 'swap_horiz',
+    impact: 'low',
+    single: true,
+    reads: ['moves'],
+    params: { to: { kind: 'record', entity: 'pots', label: 'To', description: 'The pot it goes to.' }, amount: { kind: 'amount', label: 'Amount', description: 'How much.' } },
+    /* A day's limit needs the day's moves, which are other records. */
+    check: ({ records, params, today, all }) => {
+      const sent = all<{ from: string; amount: string; on: string }>('moves').filter((row) => row.values.from === records[0]?.id && row.values.on === today).reduce((sum, row) => sum + Number(row.values.amount), 0);
+      return records[0] && sent + Number(params.amount) > Number(records[0].values.limit) ? 'That is over the day’s limit.' : null;
+    },
+    apply: (pot, { amount }) => ({ balance: (Number(pot.balance) - Number(amount)).toFixed(2) }),
+    also: ({ records, params, all }) => {
+      const to = all<Pot>('pots').find((row) => row.id === params.to)!;
+      return [
+        { entity: 'pots', id: to.id, set: { balance: (Number(to.values.balance) + Number(params.amount)).toFixed(2) } },
+        { entity: 'moves', create: { from: records[0].id, amount: params.amount, on: '2026-12-19' } },
+      ];
+    },
+  });
+  const close = pots.action({ id: 'close', label: 'Close pot', description: 'Closes an empty pot and takes its moves with it.', done: 'closed', icon: 'delete', impact: 'medium', destructive: true, reads: ['moves'], skip: (pot) => (Number(pot.balance) ? 'still holds money' : null), remove: true, also: ({ records, all }) => all('moves').filter((row) => records.some((pot) => pot.id === (row.values as { from: string }).from)).map((row) => ({ entity: 'moves', id: row.id, remove: true as const })) });
+  const app = defineApp({ name: 'Pots', features: [defineFeature({ id: 'pots', label: 'Pots', records: [pots, moves], actions: [move, close] })] });
+
+  it('finds a record by its name as a person types it, whatever the shape of its apostrophe', async () => {
+    const { server } = start(app);
+    const made = change(await server.preview(ADA, { action: 'move', ids: ['Mia\'s  pot'], params: { to: 'home', amount: '5.00' }, source: 'page' }));
+    expect(made.title).toBe('Move: Mia’s pot');
+    const find = server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const found = JSON.parse((await find.run({ kind: 'pots', where: [{ field: 'name', op: 'is', value: 'mia\'s pot' }] }, { person: ADA })).text) as { count: number };
+    expect(found.count).toBe(1);
+    expect((JSON.parse((await find.run({ kind: 'pots', search: 'Mia\'s' }, { person: ADA })).text) as { count: number }).count).toBe(1);
+  });
+
+  it('shows money moved between two records as a line each, never as their unchanged sum', async () => {
+    const { server } = start(app);
+    const made = change(await server.preview(ADA, { action: 'move', ids: ['mia'], params: { to: 'home', amount: '5.00' }, source: 'page' }));
+    expect(made.facts).toContainEqual({ label: 'Balance, Mia’s pot', value: '$20.00 → $15.00' });
+    expect(made.facts).toContainEqual({ label: 'Balance, Home', value: '$100.00 → $105.00' });
+  });
+
+  it('lets a check read another kind of record', async () => {
+    const { server } = start(app);
+    /* Home sent $40 today, of a $50 limit. */
+    await expect(server.preview(ADA, { action: 'move', ids: ['home'], params: { to: 'mia', amount: '20.00' }, source: 'page' })).rejects.toThrow(/over the day’s limit/);
+    expect('nothing' in (await server.preview(ADA, { action: 'move', ids: ['home'], params: { to: 'mia', amount: '10.00' }, source: 'page' }))).toBe(false);
+  });
+
+  it('takes a record away, with what hangs from it, and Undo puts both back', async () => {
+    const { server, data } = start(app);
+    expect(await server.preview(ADA, { action: 'close', ids: ['mia'], source: 'page' })).toMatchObject({ nothing: true, skipped: { 'still holds money': 1 } });
+    await server.confirm(ADA, change(await server.preview(ADA, { action: 'move', ids: ['mia'], params: { to: 'home', amount: '20.00' }, source: 'page' })).id);
+    const closing = change(await server.preview(ADA, { action: 'close', ids: ['mia'], source: 'page' }));
+    expect(closing.facts).toContainEqual({ label: 'Pot removed', value: 'Mia’s pot' });
+    expect(closing.facts).toContainEqual({ label: 'Move removed', value: '20.00 from mia' });
+    await server.confirm(ADA, closing.id);
+    expect((await data.read('pots', ADA)).map((row) => row.id)).toEqual(['home']);
+    expect((await data.read('moves', ADA)).map((row) => row.values.from)).toEqual(['home']);
+    const [line] = await server.log(ADA, 1);
+    expect(line.undoable).toBe(true);
+    await server.undo(ADA, line.id);
+    expect((await data.read('pots', ADA)).find((row) => row.id === 'mia')?.values).toMatchObject({ name: 'Mia’s pot', balance: '0.00' });
+    expect((await data.read('moves', ADA)).length).toBe(2);
+  });
+
+  it('offers Undo for as long as `undoFor` says, and keeps the line after', async () => {
+    let now = NOW;
+    const { server, product } = start(shop, { undoFor: 60_000, now: () => now });
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    await server.confirm(ADA, change(await server.preview(ADA, { ...edit, source: 'page' })).id);
+    const [line] = await server.log(ADA, 1);
+    expect(line.undoable).toBe(true);
+    now += 61_000;
+    expect((await server.log(ADA, 1))[0]).toMatchObject({ id: line.id, undoable: false });
+    await expect(server.undo(ADA, line.id)).rejects.toThrow();
+    expect((await product('p-1'))?.price).toBe('18.00');
+  });
+});
+
+describe('a page\'s records', () => {
+  it('carry the name the app gives each, so a field that picks one lists names and never ids', async () => {
+    const things = defineEntity<{ payee: string }>('things', { one: 'thing', many: 'things', name: (thing) => thing.payee, sample: [{ id: 'gas', values: { payee: 'Enbridge Gas' } }] });
+    const server = createAppServer({ app: defineApp({ name: 'Bills', features: [defineFeature({ id: 'things', label: 'Things', records: [things] })] }), data: createMemoryData(defineApp({ name: 'Bills', features: [defineFeature({ id: 'things', label: 'Things', records: [things] })] })), store: createMemoryStore(), person: () => ADA });
+    const reply = await createAppHandler(server)(new Request('https://app.test/api/app?records=things'));
+    expect(((await reply.json()) as { records: unknown[] }).records).toEqual([{ id: 'gas', values: { payee: 'Enbridge Gas' }, name: 'Enbridge Gas' }]);
+  });
+});

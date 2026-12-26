@@ -44,7 +44,9 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
         const kind = new URL(request.url).searchParams.get('records');
         if (kind === null) return reply(await server.state(person));
         if (!server.app.entity(kind)) return reply({ error: `There are no records called "${kind}".`, code: 'not-found' }, 404);
-        return reply({ records: await server.read(person, kind) });
+        const entity = server.app.entity(kind)!;
+        /* Each with its name: how a record is named is a function, which a page cannot be sent. */
+        return reply({ records: (await server.read(person, kind)).map((record) => ({ ...record, name: entity.name(record.values, record.id) })) });
       }
       if (request.method !== 'POST') return reply({ error: 'Use GET or POST.', code: 'invalid' }, 405);
       if (!sameSite(request) || !/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return reply({ error: 'That request did not come from this site.', code: 'invalid' }, 403);

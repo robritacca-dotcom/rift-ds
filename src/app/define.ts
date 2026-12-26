@@ -51,6 +51,8 @@ export type RecordValues = Record<string, unknown>;
 export interface ActionRecord<Values = RecordValues> {
   id: string;
   values: Values;
+  /** What a person calls it, as the entity's `name` works it out. A page's records carry it, so a field that picks a record lists names, never ids; the app's own data need not. */
+  name?: string;
 }
 
 /** One thing that changes. A change made is a list of these, and its undo is the same list turned round. */
@@ -109,8 +111,8 @@ export interface AlsoContext<Values, Params> {
   today: string;
 }
 
-/** A further change an action makes beside its own: an edit to another record, or a new one. */
-export type AlsoChange = { entity: string; id: string; set: RecordValues } | { entity: string; id?: string; create: RecordValues };
+/** A further change an action makes beside its own: an edit to another record, a new one, or one taken away. */
+export type AlsoChange = { entity: string; id: string; set: RecordValues } | { entity: string; id?: string; create: RecordValues } | { entity: string; id: string; remove: true };
 
 export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** A stable id the server, the page and the log share: "void-invoice". */
@@ -154,6 +156,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   skip?: (values: Values, params: ParamsOf<Spec>) => string | null;
   /** What it writes to each record it applies to. */
   apply?: (values: Values, params: ParamsOf<Spec>) => Partial<Values>;
+  /** Takes each record it applies to away ("Delete report", "Close account") in place of writing to it. Undo puts the record back as it was. */
+  remove?: boolean;
   /** Makes a new record from the params alone, so it acts on no record ("Add expense"). */
   create?: (params: ParamsOf<Spec>, context: AlsoContext<Values, ParamsOf<Spec>>) => Values;
   /** The records it acts on when a caller names none ("everything past due"). */
@@ -162,8 +166,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   reads?: readonly string[];
   /** What else changes with it: a payment added beside the invoice it pays, time marked billed. One change, undone together. */
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
-  /** A problem no one param shows (a project that is not this client's), or null. */
-  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string }) => string | null;
+  /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
+  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | null;
 }
 
 /** An action as the app holds it, every default filled in. */
@@ -194,10 +198,12 @@ export interface AppAction {
   defaults: (values: RecordValues | undefined, today: string) => ParamValues;
   skip: (values: RecordValues, params: ParamValues) => string | null;
   apply: (values: RecordValues, params: ParamValues) => RecordValues;
+  /** Takes its records away in place of writing to them. */
+  removes: boolean;
   create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
   find?: (records: readonly ActionRecord[], params: ParamValues, today: string) => readonly string[];
   also?: (context: AlsoContext<RecordValues, ParamValues>) => readonly AlsoChange[];
-  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string }) => string | null;
+  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string; all: AlsoContext<RecordValues, ParamValues>['all'] }) => string | null;
 }
 
 /** A kind of record as the app reads it. */
@@ -300,6 +306,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         defaults: (row.defaults as AppAction['defaults'] | undefined) ?? (() => ({})),
         skip: (row.skip as AppAction['skip'] | undefined) ?? (() => null),
         apply: (row.apply as AppAction['apply'] | undefined) ?? (() => ({})),
+        removes: Boolean(row.remove),
         ...(row.create ? { create: row.create as AppAction['create'] } : {}),
         ...(row.find ? { find: row.find as AppAction['find'] } : {}),
         ...(row.also ? { also: row.also as AppAction['also'] } : {}),
@@ -470,12 +477,28 @@ export function writeValue(field: EntityField, value: unknown, locale = 'en-US')
   return /^[a-z][a-z ]*$/.test(text) ? capital(text) : text;
 }
 
+/**
+ * Words as a person types them, for telling whether two names are one: case,
+ * runs of spaces and the shape of a quote mark ("Mia's" for "Mia’s") are not
+ * differences anyone means.
+ */
+export const plainWords = (text: unknown): string =>
+  String(text ?? '')
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
 /** A record's name, as a person calls it. */
 export const nameOf = (entity: AppEntity, record: ActionRecord) => entity.name(record.values, record.id);
 const counted = (entity: AppEntity, count: number, locale: string) => `${count.toLocaleString(locale)} ${count === 1 ? entity.one : entity.many}`;
 
 /* The fields of one kind's edits, as facts: one record's own from → to, or what several share. */
-function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { kind: 'edit' }>[], locale: string): ChangeFact[] {
+/* The most records a field that moves differently on each is written out for, one line a record. */
+const EACH_MAX = 4;
+
+function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { kind: 'edit' }>[], locale: string, named?: (id: string) => string | undefined): ChangeFact[] {
   const keys = [...new Set(edits.flatMap((edit) => Object.keys(edit.after)))].filter((key) => !fieldOf(entity, key).hidden);
   return keys.flatMap((key) => {
     const field = fieldOf(entity, key);
@@ -485,7 +508,10 @@ function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { ki
     const sameBefore = touched.every((edit) => sameValue(edit.before[key], first.before[key]));
     const sameAfter = touched.every((edit) => sameValue(edit.after[key], first.after[key]));
     if (sameBefore && sameAfter) return [{ label: field.label, value: `${write(first.before[key])} → ${write(first.after[key])}` }];
-    /* Money several records move is worth its sum. */
+    /* A few records that each move their own way are a line each, by name: money moved between two accounts is two balances, never their unchanged sum. */
+    const names = touched.length <= EACH_MAX ? touched.map((edit) => named?.(edit.id)) : [];
+    if (names.length && names.every(Boolean)) return touched.map((edit, index) => ({ label: `${field.label}, ${names[index]}`, value: `${write(edit.before[key])} → ${write(edit.after[key])}` }));
+    /* Money many records move is worth its sum. */
     if (field.format === 'money' && touched.every((edit) => DECIMAL.test(String(edit.before[key] ?? '0')) && DECIMAL.test(String(edit.after[key] ?? '0'))))
       return [{ label: field.label, value: `${write(sumDecimal(touched.map((edit) => String(edit.before[key] ?? '0'))))} → ${write(sumDecimal(touched.map((edit) => String(edit.after[key] ?? '0'))))}` }];
     return [{ label: field.label, value: sameAfter ? write(first.after[key]) : 'Changed on each' }];
@@ -493,7 +519,7 @@ function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { ki
 }
 
 /** What a change does, a line for each thing that moves: the facts on its card and in the log. */
-export function changeFacts(app: AppDefinition, action: AppAction, changes: readonly RecordChange[], locale = 'en-US'): ChangeFact[] {
+export function changeFacts(app: AppDefinition, action: AppAction, changes: readonly RecordChange[], locale = 'en-US', /** A record's name by its kind and id, so a few records that each move differently are named. Left out, they are summed or counted. */ named?: (entity: string, id: string) => string | undefined): ChangeFact[] {
   const facts: ChangeFact[] = [];
   const kinds = [...new Set([action.entity, ...changes.map((change) => change.entity)])];
   for (const kind of kinds) {
@@ -504,13 +530,16 @@ export function changeFacts(app: AppDefinition, action: AppAction, changes: read
     const made = changes.filter((change): change is Extract<RecordChange, { kind: 'create' }> => change.kind === 'create' && change.entity === kind);
     if (own) {
       if (edits.length > 1) facts.push({ label: capital(entity.many), value: edits.length.toLocaleString(locale) });
-      facts.push(...editFacts(entity, edits, locale));
+      facts.push(...editFacts(entity, edits, locale, (id) => named?.(kind, id)));
     } else if (edits.length === 1) facts.push(...editFacts(entity, edits, locale).map((fact) => ({ label: `${capital(entity.one)} ${fact.label.toLowerCase()}`, value: fact.value })));
     else if (edits.length > 1) facts.push({ label: capital(entity.many), value: `${edits.length.toLocaleString(locale)} changed` });
     if (made.length === 1 && (own && action.standalone))
       facts.push(...Object.entries(made[0].values).filter(([key, value]) => key in entity.fields && !entity.fields[key].hidden && value !== null && value !== undefined).map(([key, value]) => ({ label: fieldOf(entity, key).label, value: writeValue(fieldOf(entity, key), value, locale) })));
     else if (made.length === 1) facts.push({ label: `New ${entity.one}`, value: nameOf(entity, made[0]) });
     else if (made.length > 1) facts.push({ label: capital(entity.many), value: `${made.length.toLocaleString(locale)} added` });
+    const gone = changes.filter((change): change is Extract<RecordChange, { kind: 'remove' }> => change.kind === 'remove' && change.entity === kind);
+    if (gone.length === 1) facts.push({ label: `${capital(entity.one)} removed`, value: nameOf(entity, { id: gone[0].id, values: gone[0].values }) });
+    else if (gone.length > 1) facts.push({ label: capital(entity.many), value: `${gone.length.toLocaleString(locale)} removed` });
   }
   return facts;
 }
@@ -588,8 +617,8 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     const list = records[kind] ?? [];
     const exact = list.find((record) => record.id === asked);
     if (exact) return exact;
-    const said = asked.trim().toLowerCase();
-    const named = list.filter((record) => nameOf(app.entity(kind)!, record).toLowerCase() === said);
+    const said = plainWords(asked);
+    const named = list.filter((record) => plainWords(nameOf(app.entity(kind)!, record)) === said);
     return named.length === 1 ? named[0] : undefined;
   };
 
@@ -633,7 +662,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (reason) leave(reason);
     return !reason;
   });
-  const problem = action.check?.({ records: takes, params, today });
+  const problem = action.check?.({ records: takes, params, today, all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'] });
   if (problem) return fail(problem);
 
   const taken = Object.fromEntries(Object.entries(records).map(([kind, list]) => [kind, list.map((record) => record.id)]));
@@ -675,7 +704,10 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       changes.push(change);
     }
   };
-  for (const target of takes) edit(action.entity, target, action.apply(target.values, its.get(target.id)!));
+  for (const target of takes) {
+    if (action.removes) changes.push({ kind: 'remove', entity: action.entity, id: target.id, values: target.values });
+    else edit(action.entity, target, action.apply(target.values, its.get(target.id)!));
+  }
   if (action.create) changes.push({ kind: 'create', entity: action.entity, id: newId(action.entity), values: action.create(params, context) });
   if (takes.length || action.standalone)
     for (const more of action.also?.(context) ?? []) {
@@ -683,7 +715,8 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       else {
         const record = (records[more.entity] ?? []).find((row) => row.id === more.id);
         if (!record) return fail(`${action.label} changes ${more.entity} ${more.id}, which it did not read. Name "${more.entity}" in its \`reads\`.`);
-        edit(more.entity, record, more.set);
+        if ('remove' in more) changes.push({ kind: 'remove', entity: more.entity, id: record.id, values: record.values });
+        else edit(more.entity, record, more.set);
       }
     }
   const real = changes.filter((change) => change.kind !== 'edit' || Object.keys(change.after).length);
@@ -706,7 +739,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       title: action.standalone ? action.label : `${action.label}: ${named}`,
       done: action.standalone ? `${capital(entity.one)} ${action.done}` : `${named} ${action.done}`,
       ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
-      facts: changeFacts(app, action, real, locale),
+      facts: changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
     },
   };
 }

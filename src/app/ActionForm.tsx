@@ -59,14 +59,15 @@ type FieldProps = {
 /* A record picked by its name, from the records the person may see. */
 function RecordField({ kind, value, onValueChange, error, size }: FieldProps & { kind: Extract<ParamKind, { kind: 'record' }> }) {
   const { records } = useAppRecords(kind.entity);
-  const nameOf = (values: Record<string, unknown>, id: string) => String(values.name ?? values.title ?? values.number ?? id);
+  /* The name the app gives it; a guess only for records from an older server, which sent none. */
+  const nameOf = (values: Record<string, unknown>, id: string, name?: string) => name ?? String(values.name ?? values.title ?? values.number ?? id);
   return (
     <Combobox
       size={size}
       label={kind.label}
       required={!kind.optional}
       loading={records === null}
-      options={(records ?? []).map((record) => ({ value: record.id, label: nameOf(record.values, record.id) }))}
+      options={(records ?? []).map((record) => ({ value: record.id, label: nameOf(record.values, record.id, record.name) }))}
       value={typeof value === 'string' ? value : ''}
       onValueChange={(next) => onValueChange(Array.isArray(next) ? next[0] : next)}
       error={Boolean(error)}

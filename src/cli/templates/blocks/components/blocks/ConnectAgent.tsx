@@ -15,14 +15,14 @@ import { Input } from 'rift-ds/components/Input/Input';
 import { Stack } from 'rift-ds/components/Stack/Stack';
 import { useApp, type AppAgent } from 'rift-ds/app/client';
 
-/** Where the app's MCP route is mounted. */
+/** Where the app's MCP route is mounted, unless `mcpPath` names another. */
 const MCP_PATH = '/api/mcp';
 
-const commandFor = (app: string, key: string) =>
-  `claude mcp add --transport http ${app.toLowerCase().replace(/[^a-z0-9]+/g, '-')} ${window.location.origin}${MCP_PATH} --header "Authorization: Bearer ${key}"`;
+const commandFor = (app: string, key: string, path: string) =>
+  `claude mcp add --transport http ${app.toLowerCase().replace(/[^a-z0-9]+/g, '-')} ${window.location.origin}${path} --header "Authorization: Bearer ${key}"`;
 
 /** The button, and its dialog. `onConnected` is called with the agent's id once its key has been taken. */
-export function ConnectAgent({ agent, onConnected }: { /** A disconnected agent to connect again, with a new key. */ agent?: AppAgent; onConnected?: (id: string) => void }) {
+export function ConnectAgent({ agent, onConnected, mcpPath = MCP_PATH }: { /** A disconnected agent to connect again, with a new key. */ agent?: AppAgent; onConnected?: (id: string) => void; /** The path of the app's MCP route, when it is mounted somewhere other than /api/mcp. */ mcpPath?: string }) {
   const { state, connectAgent } = useApp();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(agent?.name ?? 'Claude');
@@ -59,7 +59,7 @@ export function ConnectAgent({ agent, onConnected }: { /** A disconnected agent 
       >
         <Stack gap="400">
           {problem ? <Banner variant="error" title={problem} /> : null}
-          {key ? <CodeBlock code={commandFor(state?.name ?? 'app', key)} language="bash" showCopy /> : <Input label="Agent" helperText="What it is called on the activity log." value={name} onValueChange={setName} maxLength={60} />}
+          {key ? <CodeBlock code={commandFor(state?.name ?? 'app', key, mcpPath)} language="bash" showCopy /> : <Input label="Agent" helperText="What it is called on the activity log." value={name} onValueChange={setName} maxLength={60} />}
         </Stack>
       </Dialog>
     </>

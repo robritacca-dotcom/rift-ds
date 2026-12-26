@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
-import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scriptOf, useApp, useAppRecords, type AppConnection } from '../app/client';
+import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scriptOf, useApp, useAppAction, useAppRecords, type AppConnection } from '../app/client';
 import { createAppServer, createMemoryData, createMemoryStore } from '../app/server';
 import type { ChatTransport } from '../chat/types';
 import { ChatProvider, ChatWidget, useChatWidget } from '../chat';
 import '../chat/ChatWidget.css';
 import { Button } from '../components/Button/Button';
+import { DataTable } from '../components/DataTable/DataTable';
 import { Stack } from '../components/Stack/Stack';
 import { AppActivityPanel } from '../cli/templates/blocks/components/blocks/AppActivity';
 import { confirmation } from '../cli/templates/chat/components/chat/proposals/confirmation';
@@ -387,5 +388,52 @@ export const TheScaffoldedCardKeepsFocus: Story = {
     endReply();
     await waitFor(() => expect(sent).toHaveLength(2));
     await expect(sent[1]).toContain('[complete]');
+  },
+};
+
+function ProductsTable() {
+  const { records } = useAppRecords<Product>('products');
+  /* One hook for the table: each row runs it with its own record. */
+  const edit = useAppAction('edit-product', { label: 'Edit product' });
+  return (
+    <>
+      <DataTable
+        caption="Products"
+        columns={[
+          { key: 'name', header: 'Product' },
+          { key: 'price', header: 'Price' },
+        ]}
+        rows={(records ?? []).map(({ id, values }) => ({ id, values: { name: values.name, price: values.price } }))}
+        rowActions={(row) => [{ id: 'edit', label: 'Edit', icon: 'edit', inline: true, onSelect: () => edit.run({ records: [row.id] }) }]}
+        rowActionsVisibility="always"
+      />
+      {edit.dialog}
+    </>
+  );
+}
+
+/** An action opened from a table row, with no button of its own: `useAppAction` gives the row the action's own form, preview and change. */
+export const FromARowMenu: Story = {
+  render: function Render() {
+    const [connection] = useState(() => connectApp({ server: createAppServer({ app: shop, data: createMemoryData(shop), store: createMemoryStore(), person: () => ADA }), person: ADA }));
+    return (
+      <AppProvider connection={connection}>
+        <ProductsTable />
+        <AppLive />
+      </AppProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit, Poster' }));
+    const price = await screen.findByRole('textbox', { name: /Price/ });
+    await userEvent.clear(price);
+    await userEvent.type(price, '31.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(canvas.getByRole('table')).toHaveTextContent('31.00'));
+    /* The same hook, another row: the form is that row's own. */
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit, Mug' }));
+    await expect(await screen.findByRole('textbox', { name: /Price/ })).toHaveValue('15.00');
   },
 };

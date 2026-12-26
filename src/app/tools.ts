@@ -14,7 +14,7 @@
 
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { permissionOf } from '../chat/permissions';
-import { compareValues, nameOf, type ActionRecord, type AppDefinition } from './define';
+import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
 import type { ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
@@ -88,14 +88,15 @@ const failed = (message: string): AppToolResult => ({ text: asText({ error: mess
 function matches(record: Record<string, unknown>, filter: { field?: unknown; op?: unknown; value?: unknown }): boolean {
   const value = record[String(filter.field)];
   const wanted = filter.value;
-  const same = () => String(value ?? '').toLowerCase() === String(wanted ?? '').toLowerCase();
+  /* As a person types them: "Mia's" finds "Mia’s". */
+  const same = () => plainWords(value) === plainWords(wanted);
   switch (filter.op) {
     case 'is':
       return same();
     case 'is_not':
       return !same();
     case 'contains':
-      return String(value ?? '').toLowerCase().includes(String(wanted ?? '').toLowerCase());
+      return plainWords(value).includes(plainWords(wanted));
     case 'empty':
       return value === null || value === undefined || value === '';
     case 'not_empty':
@@ -176,8 +177,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
       if (unknown.length) return failed(`There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.`);
       if (wrong.length) return failed(`${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.`);
-      const search = String(args.search ?? '').trim().toLowerCase();
-      const found = all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && String(value).toLowerCase().includes(search))) && where.every((filter) => matches(row, filter)));
+      const search = plainWords(args.search);
+      const found = all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && plainWords(value).includes(search))) && where.every((filter) => matches(row, filter)));
       if (args.sort) {
         const by = String(args.sort);
         found.sort((a, b) => compareValues(a[by], b[by]) * (args.order === 'desc' ? -1 : 1));

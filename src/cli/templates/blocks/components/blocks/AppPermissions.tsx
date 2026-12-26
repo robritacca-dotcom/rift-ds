@@ -33,13 +33,15 @@ export interface PermissionsPageOptions {
   table?: Partial<DataTableProps<AgentRow>>;
   /** Your own agent's mark, in place of the AI icon. */
   mark?: ReactNode;
+  /** The path of your app's MCP route, when it is mounted somewhere other than /api/mcp: the command the Connect an agent dialog gives names it. */
+  mcpPath?: string;
   /** Connects an agent your own way, in place of a key for your app's MCP route. Given the agent to reconnect, or none for a new one. */
   connect?: (agent?: AppAgent) => ReactNode;
   size?: 'default' | 'compact';
 }
 
 /** The page: its title, its one action, and its content, for whichever header your app draws. */
-export function usePermissionsPage({ table, mark, connect = (agent) => <ConnectAgent key={agent?.id} agent={agent} onConnected={agent ? undefined : openView} />, size = 'compact' }: PermissionsPageOptions = {}): { title: string; /** The open agent's name, for the end of the page's breadcrumb. */ crumb: string | null; description: string; actions: ReactNode; content: ReactNode } {
+export function usePermissionsPage({ table, mark, mcpPath, connect = (agent) => <ConnectAgent key={agent?.id} agent={agent} onConnected={agent ? undefined : openView} mcpPath={mcpPath} />, size = 'compact' }: PermissionsPageOptions = {}): { title: string; /** The open agent's name, for the end of the page's breadcrumb. */ crumb: string | null; description: string; actions: ReactNode; content: ReactNode } {
   const { state, disconnectAgent, removeAgent } = useApp();
   const asked = useView();
   const agent = state?.agents.find((row) => row.id === asked);

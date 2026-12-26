@@ -73,7 +73,12 @@ const APP_SNIPPET = `export const app = defineApp({ name: 'Corner Shop', feature
 
 const PAGE_SNIPPET = `const { records } = useAppRecords<Product>('products');
 
-<AppActionButton action="edit-product" records={[product.id]} label="Edit" />`;
+<AppActionButton action="edit-product" records={[product.id]} label="Edit" />
+
+// The same action from a row's menu, a toolbar or a key: one hook, one dialog.
+const edit = useAppAction('edit-product');
+<DataTable rowActions={(row) => [{ id: 'edit', label: 'Edit', onSelect: () => edit.run({ records: [row.id] }) }]} />
+{edit.dialog}`;
 
 
 const SERVER_SNIPPET = `export const server = createAppServer({
@@ -485,13 +490,16 @@ export default function AgentsPage() {
           rows={FOLLOWS.map(({ id, gets, how }) => ({ id, cells: { gets, how } }))}
         />
         <p className={s.sectionNote}>
-          An action can also create a record, find the ones it applies to (everything past due), or
-          change several kinds at once as one change with one undo. A <code>choice</code> can take an
-          answer of the person&apos;s own with <code>other</code>.
+          An action can also create a record, take one away with <code>remove</code> (Undo puts it
+          back), find the ones it applies to (everything past due), or change several kinds at once
+          as one change with one undo. Its <code>check</code> can read other records through{" "}
+          <code>all</code>, for a rule no one record shows, such as a day&apos;s limit. A{" "}
+          <code>choice</code> can take an answer of the person&apos;s own with <code>other</code>. A
+          record is found by its name as a person types it, so a plain apostrophe finds a curly one.
         </p>
 
         <h3 className={s.propsHeading}>Use it in a page of your own</h3>
-        <p className={s.sectionNote}>One hook reads the records, and one button runs an action:</p>
+        <p className={s.sectionNote}>One hook reads the records, and one button runs an action. Where something other than a button opens it, a second hook gives you the same form, preview and change:</p>
         <CodeBlock code={PAGE_SNIPPET} language="tsx" showCopy />
       </section>
 

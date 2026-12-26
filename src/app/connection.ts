@@ -162,7 +162,10 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
     },
     refresh,
     records: async (kind) => {
-      if (local) return local.server.read(localPerson(), kind);
+      if (local) {
+        const entity = local.server.app.entity(kind);
+        return (await local.server.read(localPerson(), kind)).map((record) => ({ ...record, ...(entity ? { name: entity.name(record.values, record.id) } : {}) }));
+      }
       const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
       return body.records;
     },

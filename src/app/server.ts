@@ -233,6 +233,8 @@ export interface AppServerOptions {
    */
   timeZone?: string;
   now?: () => number;
+  /** How long after a change its Undo is offered, in milliseconds: a day is `86_400_000`. Past it the line stays in the log and can no longer be taken back. Left out, a change can be undone for as long as nothing newer has touched its records. */
+  undoFor?: number;
 }
 
 export interface AppServer {
@@ -301,7 +303,9 @@ async function digest(text: string): Promise<string> {
 
 /** The app's server half. Hand it to `createAppHandler`, `createChatHandler` and `createAppMcpHandler`. */
 export function createAppServer(options: AppServerOptions): AppServer {
-  const { app, data, store, handlers = {}, locale = 'en-US', timeZone, now = Date.now } = options;
+  const { app, data, store, handlers = {}, locale = 'en-US', timeZone, now = Date.now, undoFor } = options;
+  /* Whether a change made at a time is still young enough to take back. */
+  const young = (at: string) => undoFor === undefined || now() - Date.parse(at) <= undoFor;
   for (const id of Object.keys(handlers)) if (!app.action(id)) throw new Error(`createAppServer: \`handlers\` names "${id}", which is not an action.`);
 
   const zoneOf = (person?: AppPerson) => timeZone ?? knownTimeZone(person?.timeZone) ?? 'UTC';
@@ -403,7 +407,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ...(undone.has(id) ? { undone: true } : {}),
       ...(undoes ? { undoes } : {}),
       category: action?.category ?? '',
-      undoable: !undoes && !undone.has(id) && action?.undo === 'revert',
+      undoable: !undoes && !undone.has(id) && action?.undo === 'revert' && young(at),
     };
   };
   const undoneIn = (entries: readonly HeldEntry[]) => new Set(entries.flatMap((entry) => (entry.undoes ? [entry.undoes] : [])));
@@ -660,6 +664,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       const mine = `undo-${id}`;
       if (entries.some((row) => row.id === mine)) return mine;
       if (typeof action.undo === 'object') throw new AppError('irreversible', `This cannot be undone: ${action.undo.irreversible}`);
+      if (!young(entry.at)) throw new AppError('closed', 'This change was made too long ago to undo.');
       if (by.agent) {
         const blocked = actionBlockedBy(await permissions(person, by.agent.id), action);
         if (blocked) throw new AppError('blocked', `${action.label} is blocked for ${by.agent.name}, so its undo is too.`);

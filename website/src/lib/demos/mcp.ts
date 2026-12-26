@@ -32,6 +32,7 @@ import { demoApp, type DemoApp } from "./apps";
 import { historySummary } from "./rift-history";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, updateStore, type DemoStoreRecord } from "./store";
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
+import { FAMILY_LISTING, familyTools, isFamilyCode } from "./family/bridge";
 
 const mcpRequest = new AsyncLocalStorage<Request>();
 
@@ -113,13 +114,16 @@ const pageLink = (path: string, code: string) => `${originOf()}${path}?store=${c
 
 export const demoList = () =>
   guarded("poll", undefined, async () => ({
-    demos: DEMOS.filter((demo) => demo.listed).map((demo) => ({ id: demo.id, label: demo.label, pitch: demo.pitch, pages: allDemoPages(demo).map((page) => ({ title: page.title, url: `${originOf()}${page.path}` })) })),
+    /* The Family demo is an app of its own (lib/demos/family/bridge.ts): listed here, and joined by the code its page shows. */
+    demos: [...DEMOS.filter((demo) => demo.listed).map((demo) => ({ id: demo.id, label: demo.label, pitch: demo.pitch, pages: allDemoPages(demo).map((page) => ({ title: page.title, url: `${originOf()}${page.path}` })) })), FAMILY_LISTING],
     count: DEMO_COUNT,
     next: "demo_start opens a store for a demo (or joins one by its code, which the person sees on the page's Connect panel).",
   }));
 
 export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
   guarded(input.code ? "poll" : "start", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
+    if (isFamilyCode(input.code)) return familyTools.start(input.code!, agentName(input.agent_name), originOf());
+    if (input.demo === FAMILY_LISTING.id) throw new DemoStoreError(FAMILY_LISTING.joins);
     if (input.code) {
       const { code, app } = storeOf(input.code);
       const record = await readStore(code);
@@ -146,6 +150,7 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
 
 export const demoOverview = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) return familyTools.overview(input.store, agentName(input.agent_name), originOf());
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { record, log, edits } = await app.store.describe(code, agent.settings);
@@ -209,6 +214,7 @@ type QueryArgs = { store: string; agent_name?: string; table?: string; filters?:
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) return familyTools.query({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { edits, record } = await app.store.describe(code, agent.settings);
@@ -286,6 +292,7 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
 
 export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; columns?: string[]; pinned_columns?: string[]; density?: TableChange["density"]; reset?: boolean; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) throw new DemoStoreError("The Family demo does not take table views or settings from an agent yet. Read it with demo_query and change it with demo_preview and demo_apply.");
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const table = input.table ?? app.tables.ids[0];
@@ -341,6 +348,7 @@ async function awaitReply(code: string, asked: { requested: boolean; id: string;
 
 export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string; record_ids?: string[]; params?: Record<string, unknown> } & Targets) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) return familyTools.preview({ ...input, agent_name: agentName(input.agent_name) });
     /* Several changes in order, planned and applied as one. */
     const { code, app } = storeOf(input.store);
     /* A demo with no actions yet says so in its own words (its store's refusal), rather than listing none. */
@@ -357,6 +365,7 @@ const APPROVAL_WAIT_MS = 8_000;
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }, confirmed = false) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) return familyTools.apply({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     const apply = async () => (await app.store.apply(code, input.plan_id, agentName(input.agent_name), confirmed)) as { needs_approval?: boolean; ask_id?: string };
     let answer = await apply();
@@ -397,6 +406,8 @@ export const demoMakesAtOnce = async ({ store, plan_id, agent_name }: { store: s
 /** Whether the agent's own client may ask the person about a held plan, which is put on their page as well. */
 export const demoAsksInClient = async ({ store, plan_id, agent_name }: { store: string; plan_id: string; agent_name?: string }): Promise<boolean> => {
   try {
+    /* A family household's change is asked on the person's own page, where the app puts it: never in the agent's client. */
+    if (isFamilyCode(store)) return false;
     const { code, app } = storeOf(store);
     return (await app.store.asksInClient?.(code, plan_id, agentName(agent_name))) ?? true;
   } catch {
@@ -429,6 +440,7 @@ export function confirmsNatively(envelope: Record<string, unknown> | undefined):
 
 export const demoUndo = (input: { store: string; change_id?: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
+    if (isFamilyCode(input.store)) return familyTools.undo({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     return app.store.undo(code, agentName(input.agent_name), input.change_id);
   }, agentName(input.agent_name));

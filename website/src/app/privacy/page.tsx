@@ -189,9 +189,10 @@ export default function PrivacyPage() {
             tables&apos; Describe, go to Anthropic and are not stored. With a
             message the site sends the page you are on, the record you have
             open, the rows you tick, the text you highlight and the latest
-            changes in your household. An agent you connect is given a key,
-            shown once, and acts in your household alone, within what you
-            allow it; anyone you give the key to can do the same. A picture
+            changes in your household. An agent you connect joins by a short
+            code your page shows, or by a key shown once, and acts in your
+            household alone, within what you allow it; anyone you give the
+            code or the key to can do the same. A picture
             you choose for a family member stays in your browser and is
             never uploaded. To keep the demo up for everyone, each request
             is counted against a limit using the same scrambled stand-in for

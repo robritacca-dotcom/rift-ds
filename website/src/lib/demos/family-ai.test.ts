@@ -1008,3 +1008,40 @@ describe("separate: the family's assistant knows the family's app and nothing of
     expect(await locked(ada)).toBe(true);
   });
 });
+
+/* ---------------------------------------------------------------- by code */
+
+describe("by code: an agent joins a household through the site's shared demo tools, as it joins the Shop", () => {
+  test("a code opens one visitor's household: read, preview, apply and undo, as the agent named", async () => {
+    const { familyCodeFor, familyTools, isFamilyCode } = await import("./family/bridge");
+    const code = await familyCodeFor("aaaaaaaaaaaaaaaaaaaaaaaa");
+    expect(isFamilyCode(code)).toBe(true);
+    expect(await familyCodeFor("aaaaaaaaaaaaaaaaaaaaaaaa"), "the household keeps its code").toBe(code);
+    expect((await familyTools.start(code, "Claude", "https://rift.test")).joined).toBe(true);
+    const shown = await familyTools.overview(code, "Claude", "https://rift.test");
+    expect(String(shown.about)).toContain("`accounts`");
+    expect(Object.keys(shown.tables)).toContain("transactions");
+    const cash = await familyTools.query({ store: code, agent_name: "Claude", table: "accounts", filters: [{ column: "kind", operator: "isAnyOf", value: ["savings"] }], metric: "sum", metric_column: "balance" });
+    expect(cash.value).toBe(dollars(seen("vanessa").filter((row) => row.kind === "savings").reduce((sum, row) => sum + balanceOf(row), 0)));
+    const plan = await familyTools.preview({ store: code, agent_name: "Claude", action: "pause-schedule", record_ids: ["Mia's allowance"] });
+    expect(plan.plan_id).toBeTruthy();
+    const made = (await familyTools.apply({ store: code, agent_name: "Claude", plan_id: plan.plan_id })) as { applied?: boolean };
+    expect(made.applied).toBe(true);
+    const paused = await familyTools.query({ store: code, agent_name: "Claude", table: "schedules", list_orders: true, search: "allowance" });
+    expect((paused.rows as Row[])[0].status).toBe("paused");
+    expect((await familyTools.undo({ store: code, agent_name: "Claude" })).undone).toBe(true);
+    /* Another visitor's household never moved, and their code is their own. */
+    const other = await familyCodeFor("bbbbbbbbbbbbbbbbbbbbbbbb");
+    expect(other).not.toBe(code);
+    expect(((await familyTools.query({ store: other, agent_name: "Claude", table: "schedules", list_orders: true, search: "allowance" })).rows as Row[])[0].status).toBe("active");
+  });
+
+  test("a code that opens nothing says so, and what the demo tools cannot do here is said in words", async () => {
+    const { familyCodeFor, familyTools } = await import("./family/bridge");
+    await expect(familyTools.overview("FAM-ZZZZZZ", "Claude", "")).rejects.toThrow(/does not open a Family household/);
+    const code = await familyCodeFor("cccccccccccccccccccccccc");
+    await expect(familyTools.query({ store: code, table: "accounts", group_by: "kind" })).rejects.toThrow(/grouped figure/);
+    await expect(familyTools.preview({ store: code, steps: [{ action: "lock-card" }, { action: "unlock-card" }] })).rejects.toThrow(/one change at a time/);
+    await expect(familyTools.preview({ store: code, action: "move-money", record_ids: ["kurt-chequing"], params: { to: "family", amount: "50.00" } })).resolves.toMatchObject({ plan_id: null });
+  });
+});

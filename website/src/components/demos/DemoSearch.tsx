@@ -27,6 +27,7 @@ import { planPath } from "@/lib/demos/rift-plans";
 import { REPORT_DEFAULTS, REPORT_IDS, reportName, reportPath } from "@/lib/demos/report-settings";
 import type { OrderEdits } from "@/lib/order-actions";
 import { findOrders } from "@/lib/demos/record-search";
+import { AskChip } from "@/components/SitePalette/AskChip";
 import { markOf } from "./BusinessMark";
 
 /** Orders shown for a query: enough to pick from, few enough to read. */
@@ -125,7 +126,9 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
           {
             id: "ask",
             label: query.trim(),
-            description: "Ask Rift AI",
+            description: "Get an answer from Rift AI",
+            /* The site search's own chip, so the row points at what answers it. */
+            trailing: <AskChip assistant="Rift AI" />,
             icon: "auto_awesome",
             onSelect: () => {
               setChatOpen(true);

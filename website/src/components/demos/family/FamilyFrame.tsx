@@ -23,8 +23,6 @@ import "rift-ds/chat/chat.css";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Button } from "rift-ds/components/Button/Button";
-import { Stack } from "rift-ds/components/Stack/Stack";
-import { Text } from "rift-ds/components/Text/Text";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import salesStyles from "@/components/demos/orders/orders.module.css";
@@ -41,6 +39,8 @@ import { MEMBERS } from "@/data/family-ledger";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { FAMILY_API, FAMILY_PATH, type AccountValues } from "@/lib/demos/family/features";
 import { AccountActions, useAccountParts } from "./FamilyAccounts";
+import { ConnectPanel } from "@/components/demos/ConnectPanel";
+import { FamilySearch } from "./FamilySearch";
 import { startersFor } from "./starters";
 import { useFamilyMentions } from "./familyMentions";
 import { MemberAvatar } from "./MemberAvatar";
@@ -93,6 +93,11 @@ const PAGES = [
   { key: "documents", label: "Documents", icon: "description", href: `${FAMILY_PATH}/documents` },
   { key: "activity", label: "Activity", icon: "history", href: `${FAMILY_PATH}/activity` },
 ];
+/* Every page the search can go to: the rail's own, their sub-pages, and the settings. */
+const flat = (rows: readonly { key: string; label: string; icon: string; href: string; children?: readonly { key: string; label: string; icon: string; href: string }[] }[]) => rows.flatMap((row) => (row.children ? row.children : [row]));
+
+/* Whether this browser asked to connect an agent, so the code is shown again on a later visit. */
+const PAIRED = "rift-family-mcp";
 const SETTINGS_PATH = `${FAMILY_PATH}/settings`;
 /* The Shop's Settings, the same: how the app looks, a page a choice, then what the assistant and each agent may do. Reset demo is added last, in the frame, since it is a press. */
 const SETTINGS = [
@@ -110,6 +115,7 @@ const SETTINGS = [
   },
   { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${FAMILY_PATH}/permissions` },
 ];
+const SEARCH_PAGES = [...flat(PAGES), ...flat(SETTINGS)];
 const firstName = (name: string) => name.split(" ")[0];
 /** A member's own dashboard. */
 export const memberPath = (id: string) => `${FAMILY_PATH}/people/${id}`;
@@ -157,10 +163,9 @@ export function FamilyFrame({ children }: { children: ReactNode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { state } = useApp();
+  const { state, disconnectAgent } = useApp();
   const { records } = useAppRecords<AccountValues>("accounts");
   const { open, setOpen, returnFocusRef, reset: resetChat } = useChatWidget();
-  const density = useTemplateDensity();
   /* The family's records behind an @ in the composer. */
   const mentions = useFamilyMentions();
   /* The starters follow the page: three written for where the person is, revealed afresh when they move. */
@@ -202,28 +207,83 @@ function Shell({ children }: { children: ReactNode }) {
   const appearance = useAppearanceReset();
   const reset = async () => {
     /* A new household, from the seed: the app's route hands this browser a new one, and the old is deleted a day after it was last used. */
-    await fetch(FAMILY_API, { method: "DELETE" }).catch(() => {});
+    await fetch(`${FAMILY_API}/app`, { method: "DELETE" }).catch(() => {});
+    window.localStorage.removeItem(PAIRED);
     appearance.reset();
     resetChat();
     window.location.assign(FAMILY_PATH);
   };
-  /* The way in for an outside agent, where the Shop's bar has it: who is connected, and the page a key is made on. */
+  /*
+   * The way in for an outside agent, where the Shop's bar has it and by the same panel: a short code the agent joins this household by,
+   * through the site's one demo connector (lib/demos/family/bridge.ts). The code is asked for once the person connects, and again on a
+   * later visit while they stay connected.
+   */
+  const [code, setCode] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const connect = useCallback(() => {
+    setConnecting(true);
+    setRefused(null);
+    fetch(`${FAMILY_API}/code`)
+      .then(async (response) => ({ ok: response.ok, body: (await response.json()) as { code?: string; error?: string } }))
+      .then(({ ok, body }) => {
+        if (ok && body.code) {
+          setCode(body.code);
+          window.localStorage.setItem(PAIRED, "1");
+        } else setRefused(body.error ?? "The demo could not make a code just now. Try again.");
+      })
+      .catch(() => setRefused("The demo could not make a code just now. Try again."))
+      .finally(() => setConnecting(false));
+  }, []);
+  useEffect(() => {
+    if (!window.localStorage.getItem(PAIRED)) return;
+    /* After the first paint, as the page's other late reads are: the code is asked for, never read while rendering. */
+    const task = setTimeout(connect);
+    return () => clearTimeout(task);
+  }, [connect]);
   const connected = (state?.agents ?? []).filter((agent) => agent.status === "connected");
+  const leave = () => {
+    window.localStorage.removeItem(PAIRED);
+    setCode(null);
+    for (const agent of connected) void disconnectAgent(agent.id);
+  };
   const connectAction = {
     label: "MCP",
-    icon: connected.length ? "link" : "add_link",
-    panelLabel: connected.length ? "Agents connected over MCP" : "Connect an agent over MCP",
+    icon: code ? "link" : "add_link",
+    panelLabel: code ? `Connected over MCP: ${code}` : "Connect an agent over MCP",
     panel: (
-      <Stack gap="300">
-        <Text tier="paragraph-sm">
-          {connected.length
-            ? `Connected: ${connected.map((agent) => agent.name).join(", ")}. Each acts in this household, within what you allow it.`
-            : "An agent such as Claude or Cursor can read this household and make the changes you allow, over MCP. Make it a key on the AI permissions page."}
-        </Text>
-        <Button /* person only: a way to a page */ size={density} label={connected.length ? "Manage agents" : "Connect an agent"} iconRight="arrow_forward" href={`${FAMILY_PATH}/permissions`} linkComponent={RecordLink} />
-      </Stack>
+      <ConnectPanel
+        connection={code ? { status: "paired", code } : connecting ? { status: "opening" } : refused ? { status: "refused", notice: refused, dropped: false } : { status: "local" }}
+        agent={connected.length ? { state: "idle", label: `${connected.map((agent) => agent.name).join(", ")} ${connected.length === 1 ? "is" : "are"} connected` } : null}
+        onOpen={connect}
+        onLeave={leave}
+        intro="Let an agent such as Claude read and change this household over MCP while you watch. Every change it makes shows here, the ones that move money ask you first, and you can undo it."
+        things="the family's money"
+      />
     ),
   };
+  /* Search, over the app's own records and pages, from the bar and by Cmd+K. A record with a panel opens beside the page; one already open there, and anything with a page of its own, goes to that page. */
+  const [searching, setSearching] = useState(false);
+  useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds accounts, people, bills, transactions, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
+  const { openRecord, beside: openBeside } = panel;
+  const openFound = useCallback(
+    (href: string) => {
+      const found = recordAt(href);
+      const same = found && openBeside && found.page === openBeside.page && found.id === openBeside.id;
+      if (found && !same && openRecord(href)) return;
+      /* Already open beside the page: an account goes to its own page; anything else has none, so it stays as it is. */
+      if (found && same && found.page !== "accounts") return;
+      router.push(href);
+    },
+    [openBeside, openRecord, router],
+  );
+  const searchActions = useMemo(
+    () => [
+      { /* reach: control agent.connection */ id: "connect", label: code ? "Show the agent's code" : "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair", "code"], onSelect: connect },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+    ],
+    [code, connect, setOpen],
+  );
   return (
     <>
     <TemplateShell
@@ -238,6 +298,7 @@ function Shell({ children }: { children: ReactNode }) {
       toolbar={
         <TemplateToolbar
           actions={appearanceMenus}
+          onSearch={() => setSearching(true)}
           secondaryAction={connectAction}
           chatLabel="Agent"
           chatIcon={<BrandMark />}
@@ -259,6 +320,7 @@ function Shell({ children }: { children: ReactNode }) {
         </LinkProvider>
       </OpenRecordContext.Provider>
     </TemplateShell>
+      <FamilySearch open={searching} onOpenChange={setSearching} pages={SEARCH_PAGES} onOpen={openFound} actions={searchActions} />
       <AlertDialog /* person only: starting over cannot be undone, so the yes is theirs. The control demo.reset asks for it */
         open={confirmingReset}
         onOpenChange={setConfirmingReset}

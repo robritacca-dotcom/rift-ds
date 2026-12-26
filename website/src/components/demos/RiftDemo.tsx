@@ -548,7 +548,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
   const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
+  const { demo, bridge, tables, openPage, beside: openBeside, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -608,6 +608,15 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [paired, demo, connectAgent, setOpen],
+  );
+  /* What search opens. A record opens beside the page, as a link to it does; one that is already open there goes to its own page, since picking it again would change nothing. */
+  const openFound = useCallback(
+    (path: string) => {
+      const found = riftRecordAt(path);
+      if (found && openBeside && found.page === openBeside.page && found.id === openBeside.id) return void router.push(path);
+      openPage(path);
+    },
+    [openBeside, router, openPage],
   );
   /* Picking an order shows it on the Orders page, going there first from anywhere else. */
   const showOrder = useCallback(
@@ -796,7 +805,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
           </LinkProvider>
         </div>
       </TemplateShell>
-      <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} onOpen={openPage} actions={searchActions} />
+      <DemoSearch open={searching} onOpenChange={setSearching} pages={allDemoPages(DEMO)} edits={edits} onShowOrder={showOrder} onOpen={openFound} actions={searchActions} />
       <ResetDemoDialog open={confirmingReset} onOpenChange={setConfirmingReset} reset={resetAll} changed={Object.keys(edits).length > 0} />
     </InPageLinks>
   );

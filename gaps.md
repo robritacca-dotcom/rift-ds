@@ -146,6 +146,10 @@ It stands alone. Delete `website/src/app/demo/family/`, `website/src/app/api/dem
 
 ## Closed
 
+### An agent could only connect with a key in a header (closed 2026-12-26)
+
+The app's own MCP route wants a bearer key, which Claude Code can send and the Claude app's connectors cannot, so the owner's own agent could not join. The Family demo is now joined by a short code through the site's shared demo tools, as the Shop is (`lib/demos/family/bridge.ts`): the code names the visitor's household, each agent is connected in the app under its name, and every call is the app's own agent tool. `demo_show`, grouped figures, charts and an agent opening a household by itself are not offered. The key route stays for Claude Code. The framework itself still has only the key: a code or OAuth for `rift-ds/app` is open.
+
 ### A demo on `rift-ds/app` had nowhere to keep a visitor's records (gap 5, closed for this demo 2026-12-26)
 
 Each visitor has a household of their own: a random id in a cookie (`lib/demos/family/visitor.ts`), their changes kept as an overlay on the seed and the app's memory kept beside it, in Redis, for a day after its last use (`lib/demos/family/store.ts`). The app route sits behind the demos' guardrails and switch. It is the demo's own code, not the library's: `rift-ds/app` still ships only a memory data adapter, and its Redis store has no expiry. Its section is on /privacy.

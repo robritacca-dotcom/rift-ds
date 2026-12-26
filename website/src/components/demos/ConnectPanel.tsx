@@ -34,6 +34,8 @@ export interface ConnectPanelProps {
   howItWorks?: string;
   /** What connecting does, as the panel opens with it before an agent is connected. */
   intro?: string;
+  /** What the demo's records are, in the sentence that says what to ask the agent: "your orders". */
+  things?: string;
 }
 
 /** The dot's colour for each state the panel shows; the MCP button's dot for an agent with no logo wears the same (AgentLogo.tsx). */
@@ -42,7 +44,7 @@ export const DOT = { idle: "positive", working: "info", waiting: "warning", done
 /** The prompt that hands a store to an agent. */
 export const connectPrompt = (code: string) => `Open Rift demo store ${code}`;
 
-export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, intro = "Let an agent such as Claude read and change these orders over MCP while you watch. Every change it makes shows here, and you can undo it." }: ConnectPanelProps) {
+export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, intro = "Let an agent such as Claude read and change these orders over MCP while you watch. Every change it makes shows here, and you can undo it.", things = "your orders" }: ConnectPanelProps) {
   /* The address this site answers MCP on: the page's own origin, so a local server names itself. */
   const [endpoint, setEndpoint] = useState("/api/mcp");
   useEffect(() => {
@@ -60,7 +62,7 @@ export function ConnectPanel({ connection, agent, onOpen, onLeave, howItWorks, i
             ? "It has a change ready for you. Allow it on this page and the records here move with it."
             : agent?.state === "error"
               ? "Its last request could not be done. Your agent has the reason, and can try again."
-              : "Paste the prompt into your agent, then ask it to look at or change your orders. Its changes show here as it makes them."}
+              : `Paste the prompt into your agent, then ask it to look at or change ${things}. Its changes show here as it makes them.`}
         </Text>
         <DescriptionList /* density: compact by design, inside the Connect popover */
           size="compact"

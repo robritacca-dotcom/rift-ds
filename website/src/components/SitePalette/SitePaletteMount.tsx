@@ -15,6 +15,7 @@ import { isChromeless } from "@/config/chromeless";
 import { useChatWidget } from "rift-ds/chat";
 import { SITE_PALETTE_OPEN_EVENT } from "./palette-bus";
 import styles from "./SitePalette.module.css";
+import { AskChip } from "./AskChip";
 import { ASSISTANT_NAME } from "@/config/brand.generated";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { BREAKPOINT_TABLET_PX, mediaAbove } from "rift-ds/tokens/breakpoints";
@@ -198,14 +199,7 @@ export function SitePaletteMount() {
           // it. aria-hidden because the group heading already says it, and
           // decorative rather than the AiButton component because a real
           // button inside the option row would nest interactive controls.
-          trailing: (
-            <span className={styles.askChip} aria-hidden="true">
-              <span className={styles.askChipIcon}>
-                <BrandMark />
-              </span>
-              Ask {ASSISTANT_NAME}
-            </span>
-          ),
+          trailing: <AskChip assistant={ASSISTANT_NAME} />,
           onSelect: () => {
             setChatOpen(true);
             sendChat(trimmedQuery);

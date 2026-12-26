@@ -2,7 +2,7 @@
 name: full-send
 description: The bulletproof ship for structural work. Run the full drift audit and a scoped API consistency audit, fix the broken and stale findings, sweep every page at every breakpoint width for layout breaks and fix those, then ship the combined result live via the send flow. Use when asked to full send, audit and ship, or ship bulletproof, or when shipping a structural change where the docs and skills may have gone stale. For a small change, plain send is enough.
 icon: rocket_launch
-displayDescription: "Chains the drift audit, an API consistency audit and the responsive sweep into the send flow for structural work. Runs the full drift audit, then the API audit over the components the work touched, fixes the broken and stale findings both surface, stops to ask if any audit section was skipped, sweeps every page at every breakpoint width and fixes the layout breaks it finds, then ships the combined result: full verify, merge into main, push, CI watched to green, and the live site proven rendering. Gap findings and new-validator recommendations are reported as follow-ups, never built mid-ship."
+displayDescription: "Chains the drift audit, an API consistency audit and the responsive sweep into the send flow for structural work. Runs the full drift audit, then the API audit over the components the work touched, fixes the broken and stale findings both surface, stops to ask if any audit section was skipped, sweeps every page at every breakpoint width and fixes the layout breaks it finds, then ships the combined result: full verify, the page performance check inside it passing, merge into main, push, CI watched to green, and the live site proven rendering. Gap findings and new-validator recommendations are reported as follow-ups, never built mid-ship."
 invoke: ["full send","full send it","audit and ship","bulletproof ship","audit the API and ship"]
 category: ship
 metadata:
@@ -64,9 +64,10 @@ The sweep's fixes are their own concern for send's commit rule: something like `
 
 ### 4. Ship
 
-Follow the `send` flow per its SKILL.md, from its step 0, with everything that entails — tree survey, the full verify, logical commits, merge if on a branch, push, CI watched to green, and the live render proven with the deployed-site smoke. Three composition rules on top:
+Follow the `send` flow per its SKILL.md, from its step 0, with everything that entails — tree survey, the full verify, logical commits, merge if on a branch, push, CI watched to green, and the live render proven with the deployed-site smoke. Four composition rules on top:
 
 - **Always the full verify.** Skip send's triage (its step 2a to 2c) and run `npm run verify`: a full send is never a quick ship, whatever paths the change touches.
+- **The performance check passes before the push.** A page that got slow has gone live twice, and both times the owner found it by hand. The full verify already runs `scripts/validate-resize-cost.mjs`, whose doc block owns what it measures, so do not run it a second time: find its line for each page in verify's output, and stop if it is missing. A failure is a defect to fix at its cause. Raising a budget or dropping a page from the check hides it, so either waits for the owner's yes.
 - **Commit the drift fixes separately** from the session's own work — they are a different concern, and send's one-commit-per-concern rule already implies it. Something like `docs: repair drift found by pre-ship audit` with the findings named in the body.
 - **Ship the combined result or nothing.** Never push the session work while leaving audit or sweep fixes uncommitted, or the reverse — the whole point is that what deploys and what describes it move together. If verify goes red on an audit fix, that fix is in scope to repair, same as session work.
 
@@ -77,6 +78,7 @@ One combined final message:
 - The audit summary in `drift-audit`'s report format (broken / stale / gaps / verified counts), with its coverage table, and any narrowing the owner accepted at the coverage gate
 - An API consistency section: the components in scope (and whether it was widened to the whole library, and why), the findings fixed, and the contract changes left for the owner
 - A responsive sweep section in `responsive-sweep`'s report format: routes and widths swept, breaks fixed, acceptances the owner approved, and breaks left for a design decision
+- A performance line: whether the check passed, how many pages it covered, and the page closest to its budget with its figures
 - Which findings were fixed and shipped, and which are left as follow-ups (gaps, judgement calls)
 - Everything `send`'s report requires: commits pushed, verify and CI results, files left out, what visibly changes on the live site
 

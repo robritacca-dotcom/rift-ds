@@ -144,8 +144,8 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
             <PromptSuggestions /* reach: control chat.message */
               className={styles.starters}
               size={density}
-              /* One line of chips, not the panel's numbered list, so the figures start higher on the page. */
-              layout="wrap"
+              /* One line of chips, not the panel's numbered list, so the figures start higher on the page: where they do not fit (a phone) the line scrolls sideways, never wraps. */
+              layout="scroll"
               aria-label="Conversation starters"
               suggestions={starters}
               pending={thinking}

@@ -110,6 +110,18 @@
     "/demo/family/reports": {
       "js": 690000
     },
+    "/demo/family/settings": {
+      "js": 690000
+    },
+    "/demo/family/settings/background": {
+      "js": 690000
+    },
+    "/demo/family/settings/layout": {
+      "js": 690000
+    },
+    "/demo/family/settings/mode": {
+      "js": 690000
+    },
     "/demo/get-started": {
       "js": 855000
     },

@@ -181,7 +181,8 @@ export default function PrivacyPage() {
             for. Nothing is ever sent to anyone, so please make these up
             rather than enter a real person&apos;s details. A household is
             deleted a day after it was last used; the cookie lasts thirty
-            days and by then points at nothing.
+            days and by then points at nothing. Reset demo, in its
+            Settings, gives you a new household at once.
           </p>
           <p className={styles.body}>
             Your messages to its assistant, and the sentence you give its

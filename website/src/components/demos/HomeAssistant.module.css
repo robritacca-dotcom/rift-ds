@@ -43,9 +43,14 @@
 
 /* The chips belong to the composer, so they sit closer to it than the greeting does, centred under it. */
 .starters {
+  /* As wide as the column and no wider, so the row scrolls inside itself and never widens the page. Its chips do not wrap, so left to itself the row is as wide as all of them and its column grows to hold it: `contain` takes the chips out of the row's own width, which is then the column's and nothing else. */
+  contain: inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
   max-inline-size: 100%;
   margin-block-start: calc(var(--gap-500) - var(--gap-1000));
-  justify-content: center;
+  /* Centred while the chips fit; from the start once they do not, so the first is never cut off where the row scrolls. */
+  justify-content: safe center;
 }
 
 /* ============================================

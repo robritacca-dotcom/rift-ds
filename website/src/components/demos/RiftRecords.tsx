@@ -21,7 +21,7 @@ import { usePathname } from "next/navigation";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
 import { Dialog } from "rift-ds/components/Dialog/Dialog";
-import { BREAKPOINT_PHONE_PX, mediaBelow } from "rift-ds/tokens/breakpoints";
+import { usePhone } from "./usePhone";
 import { Pagination } from "rift-ds/components/Pagination/Pagination";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { BarChart } from "rift-ds/components/Chart/BarChart";
@@ -521,13 +521,6 @@ function TheseOrders({ ids, label }: { ids: readonly string[]; label: string }) 
 }
 const ordersIn = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "order" : "orders"}`;
 
-const PHONE = mediaBelow(BREAKPOINT_PHONE_PX);
-const watchPhone = (onChange: () => void) => {
-  const media = window.matchMedia(PHONE);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-};
-const usePhone = () => React.useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
 
 /** What moved through an account, every row the same plain line in or out; or what a storefront paid out, each payout with its orders. Newest first with what is on its way above it, a few at a time. */
 function Movements({ caption, movements, density, narrow: inPanel, loading, payouts = false }: Pick<Host, "density" | "narrow" | "loading"> & { caption: string; movements: readonly Movement[]; /** A storefront's own payouts: each names its date, not the storefront. */ payouts?: boolean }) {

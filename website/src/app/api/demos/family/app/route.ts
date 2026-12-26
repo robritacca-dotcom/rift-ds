@@ -1,7 +1,7 @@
 import { createAppHandler } from "rift-ds/app/server";
 import { checkDemoCall } from "@/lib/demos/guardrails";
 import { familyServer } from "@/lib/demos/family/server";
-import { keepVisitor, withVisitor } from "@/lib/demos/family/visitor";
+import { keepVisitor, newVisitor, withVisitor } from "@/lib/demos/family/visitor";
 
 /**
  * What the family demo's pages and chat cards talk to: its records, its changes, permissions and the activity log.
@@ -19,5 +19,12 @@ async function guarded(incoming: Request, kind: "poll" | "write"): Promise<Respo
 }
 
 export const dynamic = "force-dynamic";
+/** Reset demo: the visitor is given a new household, from the seed. The one they had is not read again, and is deleted a day after its last use. */
+export async function DELETE(request: Request): Promise<Response> {
+  const refused = await checkDemoCall(request, { kind: "write", demo: "family" });
+  if (refused) return Response.json({ error: refused.notice, code: "unavailable" }, { status: refused.status });
+  return keepVisitor(Response.json({ reset: true }), newVisitor());
+}
+
 export const GET = (request: Request) => guarded(request, "poll");
 export const POST = (request: Request) => guarded(request, "write");

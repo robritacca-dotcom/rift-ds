@@ -16,16 +16,22 @@ export function visitorOf(request: Request): string | null {
   return found && VALID.test(found) ? found : null;
 }
 
+const newId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+const cookieFor = (id: string) => `${COOKIE}=${id}; Path=/; Max-Age=${MONTH}; SameSite=Lax; HttpOnly${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+
+/** The header that gives a browser a new household in place of the one it had: what Reset demo does. */
+export const newVisitor = () => cookieFor(newId());
+
 /** The request with a visitor of its own when it has none, and the header that tells the browser to keep it. */
 export function withVisitor(request: Request): { request: Request; setCookie: string | null } {
   if (visitorOf(request)) return { request, setCookie: null };
-  const id = [...globalThis.crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const id = newId();
   const headers = new Headers(request.headers);
   headers.set("cookie", [request.headers.get("cookie"), `${COOKIE}=${id}`].filter(Boolean).join("; "));
   /* Built from its parts, never from the request itself: the framework's own request cannot be copied whole. The body goes with it as a stream, read once by the handler the new request is for. */
   const carries = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
   const next = new Request(request.url, { method: request.method, headers, ...(carries ? { body: request.body, duplex: "half" } : {}) } as RequestInit);
-  return { request: next, setCookie: `${COOKIE}=${id}; Path=/; Max-Age=${MONTH}; SameSite=Lax; HttpOnly${process.env.NODE_ENV === "production" ? "; Secure" : ""}` };
+  return { request: next, setCookie: cookieFor(id) };
 }
 
 /** A response with the visitor's cookie on it. */

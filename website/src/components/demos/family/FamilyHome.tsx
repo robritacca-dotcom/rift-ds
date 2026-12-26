@@ -20,6 +20,7 @@ import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
 import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
+import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
 import { Stack } from "rift-ds/components/Stack/Stack";
@@ -31,6 +32,7 @@ import { FigureRow } from "@/components/demos/FigureCards";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
 import home from "@/components/demos/HomeAssistant.module.css";
 import { Under } from "@/components/demos/Under";
+import { usePhone } from "@/components/demos/usePhone";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { FAMILY_TODAY, MEMBERS } from "@/data/family-ledger";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
@@ -38,6 +40,7 @@ import { backgroundEntry, NO_BACKGROUND, useBackgroundsShown, useSiteBackground 
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
 import { SIGNED_IN, FAMILY_PATH, type AccountValues, type HomeValues, type MonthValues, type TransactionValues } from "@/lib/demos/family/features";
 import { startersFor } from "./starters";
+import { useFamilyMentions } from "./familyMentions";
 import { AccountMarked, PaidBy } from "./AccountMark";
 import { BankMark, bankNamed } from "./BankMark";
 import { riftCash } from "./choices";
@@ -46,6 +49,9 @@ import { memberGrowth, spendingBy, totalsOf, type TransactionRecord } from "./fi
 import { Amount } from "./Amount";
 import styles from "./family.module.css";
 import { cad, cadRound, cadShort, longDate, shortDate, toCents } from "./money";
+
+const CASH_KINDS = ["chequing", "savings"];
+const INVESTED_KINDS = ["RRSP", "TFSA", "RESP"];
 
 /* The dashboard's own starters, the same three its chat panel lists. */
 const HOME_STARTERS = startersFor(FAMILY_PATH).starters;
@@ -68,10 +74,17 @@ export function FamilyHome() {
   /* What this month has spent so far, by category, largest first. */
   const spent = useMemo(() => spendingBy(rows ?? [], [FAMILY_TODAY.slice(0, 7)]), [rows]);
   const thisMonth = longDate(FAMILY_TODAY).split(" ")[0];
+  const spentTotal = spent.reduce((total, row) => total + row.value, 0) || 1;
   const ordered = [...(accounts ?? [])].sort((a, b) => a.values.order - b.values.order);
   const recent = [...(rows ?? [])].sort((a, b) => b.values.date.localeCompare(a.values.date) || b.id.localeCompare(a.id)).slice(0, 25);
-  const asOf = `As of ${longDate(FAMILY_TODAY)}`;
+  /* Under each figure, a fact its label does not give: how far it has come, or how many accounts it is spread over. */
+  const count = (kinds: readonly string[]) => (accounts ?? []).filter((account) => kinds.includes(account.values.kind)).length;
+  const first = [...(months ?? [])].sort((a, b) => a.values.month.localeCompare(b.values.month))[0];
+  const gained = first ? net + homeValue - toCents(first.values.netWorth) : 0;
+  const worthNote = first ? `${gained < 0 ? "Down" : "Up"} ${cadShort(Math.abs(gained))} since ${monthLabel(first.values.month)}` : `As of ${longDate(FAMILY_TODAY)}`;
   const button = { size, variant: "secondary", tone: "neutral" } as const;
+  /* At a phone's width the bar's outlined buttons fold to their icons, each named by its tooltip, so the row stays one line beside the heading; Send, the one done most, keeps its word. */
+  const phone = usePhone();
 
   return (
     <>
@@ -84,25 +97,25 @@ export function FamilyHome() {
           </Heading>
           {/* The section's bar: what the family does most, each an action of the app, with Send, the one done most, last. The outlined buttons are glass, since the scene runs behind them. */}
           <Stack direction="row" align="center" gap="200" wrap>
-            <AppActionButton action="move-money" records={["family"]} recordChoice={{ label: "From", options: sendFrom }} label="Transfer" iconLeft="swap_horiz" {...button} glass />
-            <AppActionButton action="send-wire" records={["family"]} recordChoice={{ label: "From", options: sendFrom }} label="Wire" iconLeft="public" {...button} glass />
-            <Button /* reach: action connect-account */ size={size} variant="secondary" tone="neutral" label="Connect account" iconLeft="add_link" onClick={() => setConnecting(true)} glass />
+            <AppActionButton action="move-money" records={["family"]} recordChoice={{ label: "From", options: sendFrom }} label="Transfer" iconLeft="swap_horiz" iconOnly={phone} {...button} glass />
+            <AppActionButton action="send-wire" records={["family"]} recordChoice={{ label: "From", options: sendFrom }} label="Wire" iconLeft="public" iconOnly={phone} {...button} glass />
+            <Button /* reach: action connect-account */ size={size} variant="secondary" tone="neutral" label="Connect account" iconLeft="add_link" iconOnly={phone} onClick={() => setConnecting(true)} glass />
             <AppActionButton action="send-money" records={["family"]} recordChoice={{ label: "From", options: sendFrom }} label="Send" iconLeft="send" size={size} />
           </Stack>
         </Stack>
         {/* Four across, then two and two, then one: never three with one left over. */}
         <FigureRow>
           <Panel bordered glass>
-            <Stat loading={loading} icon="savings" caption={asOf} captionPlacement="label" value={cadShort(net + homeValue)} label="Net worth" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="savings" caption={worthNote} captionPlacement="label" value={cadShort(net + homeValue)} label="Net worth" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="payments" caption="Chequing and savings" captionPlacement="label" value={cadRound(cash)} label="Cash" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="payments" caption={`In ${count(CASH_KINDS)} chequing and savings accounts`} captionPlacement="label" value={cadRound(cash)} label="Cash" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="trending_up" caption="RRSP, TFSA and RESP" captionPlacement="label" value={cadShort(invested)} label="Invested" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="trending_up" caption={`Across ${count(INVESTED_KINDS)} RRSPs, TFSAs and RESPs`} captionPlacement="label" value={cadShort(invested)} label="Invested" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="credit_card" caption="Mortgage, loan and cards" captionPlacement="label" value={cadShort(owed)} label="Owed" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="credit_card" caption={`A mortgage, a car loan and ${count(["credit card"])} cards`} captionPlacement="label" value={cadShort(owed)} label="Owed" deltaPlacement="stacked" />
           </Panel>
         </FigureRow>
         {/* The accounts beside how the family's money has grown, a line a person: each takes half the row. */}
@@ -184,10 +197,11 @@ export function FamilyHome() {
                   frameless
                   size={size}
                   loading={loading}
-                  columns={[{ key: "category", header: `Spent in ${thisMonth}`, rowHeader: true }, { key: "amount", header: "Amount", align: "end" }]}
+                  columns={[{ key: "category", header: `Spent in ${thisMonth}`, rowHeader: true }, { key: "bar", header: "Share" }, { key: "amount", header: "Amount", align: "end" }]}
                   rows={[
-                    ...spent.map((row) => ({ id: row.label, cells: { category: row.label, amount: <Amount cents={-Math.round(row.value * 100)} /> } })),
-                    { id: "all", variant: "total" as const, cells: { category: "All spending", amount: <Amount cents={-Math.round(spent.reduce((total, row) => total + row.value, 0) * 100)} /> } },
+                    /* The Expenses page's By category table in small: each category against the largest, then what it came to. */
+                ...spent.map((row) => ({ id: row.label, cells: { category: row.label, bar: <Meter size={size} aria-label={`${row.label}, share of spending`} value={row.value} max={Math.max(spent[0]?.value ?? 1, 1)} valueText={`${Math.round((row.value / spentTotal) * 100)}%`} />, amount: cad(row.value.toFixed(2)) } })),
+                { id: "all", variant: "total" as const, cells: { category: "All spending", bar: "", amount: cad(spentTotal.toFixed(2)) } },
                   ]}
                 />
               </div>
@@ -207,6 +221,7 @@ function FamilyAssistant() {
   const size = useTemplateDensity();
   const { open, view, setOpen, setView, send, draft, setDraft, streaming, stop, chosenModel, setChosenModel } = useChatWidget();
   const [preview, setPreview] = useState<string | null>(null);
+  const mentions = useFamilyMentions();
   const backgroundsShown = useBackgroundsShown();
   const sceneOn = useSiteBackground() !== NO_BACKGROUND;
   const ask = (value: string, typed = false) => {
@@ -236,10 +251,13 @@ function FamilyAssistant() {
               onValueChange={setDraft}
               onSubmit={(value) => ask(value, true)}
               streaming={streaming}
+              mentions={mentions}
+              /* The composer opens the page, so the list has the page under it to open over. */
+              mentionPlacement="bottom"
               onStop={stop}
               actions={<ModelPicker /* reach: control chat.model */ size={size} models={MERCHANT_CHAT_MODELS.map(({ value, label, description }) => ({ value, label, description }))} value={chosenModel ?? MERCHANT_DEFAULT_MODEL} onValueChange={setChosenModel} />}
             />
-            <PromptSuggestions /* reach: control chat.message */ className={home.starters} size={size} layout="wrap" aria-label="Conversation starters" suggestions={HOME_STARTERS.slice(0, 3)} onValueChange={(id) => ask(HOME_STARTERS.find((starter) => starter.id === id)?.label ?? id)} onPreviewChange={(starter) => setPreview(starter?.label ?? null)} />
+            <PromptSuggestions /* reach: control chat.message */ className={home.starters} size={size} layout="scroll" aria-label="Conversation starters" suggestions={HOME_STARTERS.slice(0, 3)} onValueChange={(id) => ask(HOME_STARTERS.find((starter) => starter.id === id)?.label ?? id)} onPreviewChange={(starter) => setPreview(starter?.label ?? null)} />
           </div>
         </PageBackdrop>
       </section>

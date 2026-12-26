@@ -16,12 +16,15 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
 import { AppLive, AppProvider, connectApp, useApp, useAppRecords } from "rift-ds/app/client";
-import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
+import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
 import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
+import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Button } from "rift-ds/components/Button/Button";
+import { Stack } from "rift-ds/components/Stack/Stack";
+import { Text } from "rift-ds/components/Text/Text";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import salesStyles from "@/components/demos/orders/orders.module.css";
@@ -32,12 +35,14 @@ import { RecordTabs, useRecordPanel, type PanelRecord } from "@/components/demos
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
 import { useAppearanceMenus } from "@/components/templates/TemplateShell/appearance-menus";
+import { useAppearanceReset } from "@/components/templates/TemplateShell/appearance-reset";
 import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { MEMBERS } from "@/data/family-ledger";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { FAMILY_API, FAMILY_PATH, type AccountValues } from "@/lib/demos/family/features";
 import { AccountActions, useAccountParts } from "./FamilyAccounts";
 import { startersFor } from "./starters";
+import { useFamilyMentions } from "./familyMentions";
 import { MemberAvatar } from "./MemberAvatar";
 import { BillActions, DocumentActions, RecipientActions, ScheduleActions, TransactionActions, besidePath, recordAt, useBesideParts, type BesideKind } from "./beside";
 import { DEBTS_PATH, MORTGAGE_PATH, useMortgageParts } from "./FamilyDebts";
@@ -88,7 +93,23 @@ const PAGES = [
   { key: "documents", label: "Documents", icon: "description", href: `${FAMILY_PATH}/documents` },
   { key: "activity", label: "Activity", icon: "history", href: `${FAMILY_PATH}/activity` },
 ];
-const SETTINGS = [{ key: "permissions", label: "AI permissions", icon: "shield_person", href: `${FAMILY_PATH}/permissions` }];
+const SETTINGS_PATH = `${FAMILY_PATH}/settings`;
+/* The Shop's Settings, the same: how the app looks, a page a choice, then what the assistant and each agent may do. Reset demo is added last, in the frame, since it is a press. */
+const SETTINGS = [
+  {
+    key: "appearance",
+    label: "Appearance",
+    icon: "palette",
+    href: SETTINGS_PATH,
+    children: [
+      { key: "settings-theme", label: "Theme", icon: "palette", href: SETTINGS_PATH },
+      { key: "settings-background", label: "Background", icon: "wallpaper", href: `${SETTINGS_PATH}/background` },
+      { key: "settings-mode", label: "Mode", icon: "contrast", href: `${SETTINGS_PATH}/mode` },
+      { key: "settings-layout", label: "Layout", icon: "space_dashboard", href: `${SETTINGS_PATH}/layout` },
+    ],
+  },
+  { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${FAMILY_PATH}/permissions` },
+];
 const firstName = (name: string) => name.split(" ")[0];
 /** A member's own dashboard. */
 export const memberPath = (id: string) => `${FAMILY_PATH}/people/${id}`;
@@ -138,16 +159,19 @@ function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { state } = useApp();
   const { records } = useAppRecords<AccountValues>("accounts");
-  const { open, setOpen, returnFocusRef } = useChatWidget();
+  const { open, setOpen, returnFocusRef, reset: resetChat } = useChatWidget();
+  const density = useTemplateDensity();
+  /* The family's records behind an @ in the composer. */
+  const mentions = useFamilyMentions();
   /* The starters follow the page: three written for where the person is, revealed afresh when they move. */
   const widget = useMemo(() => {
     const { key, starters } = startersFor(pathname);
-    return { ...WIDGET, starters, startersKey: key };
-  }, [pathname]);
+    return { ...WIDGET, starters, startersKey: key, mentions };
+  }, [pathname, mentions]);
   const agentState = useChatAgentState();
   const layout = useTemplateLayout();
   const switcher = useDemoSwitcher("family");
-  const appearanceMenus = useAppearanceMenus({ background: true });
+  const appearanceMenus = useAppearanceMenus({ background: true, importedTheme: true });
   const panel = useRecordPanel<PanelRecord>({ recordAt, pageAt });
   /* A full page made small again arrives at its list with `?beside=`: the record opens in the panel and the address is tidied. */
   const router = useRouter();
@@ -171,11 +195,41 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
   }, [open, returnFocusRef]);
+  /* Reset demo, last under Settings as the Shop has it: a press, confirmed first, that starts the visitor a household of their own again. */
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const sections = useMemo(() => SECTIONS.map((section) => ("placement" in section && section.placement === "end" ? { ...section, items: [...section.items, { key: "reset", /* reach: control demo.reset */ label: "Reset demo", icon: "restart_alt", onClick: () => setConfirmingReset(true) }] } : section)), []);
+  useAppControl({ id: "demo.reset", label: "Reset demo", does: "Asks the reader to confirm starting the whole demo over, as Reset demo in the side rail does.", values: ["press"], value: "", set: () => setConfirmingReset(true) });
+  const appearance = useAppearanceReset();
+  const reset = async () => {
+    /* A new household, from the seed: the app's route hands this browser a new one, and the old is deleted a day after it was last used. */
+    await fetch(FAMILY_API, { method: "DELETE" }).catch(() => {});
+    appearance.reset();
+    resetChat();
+    window.location.assign(FAMILY_PATH);
+  };
+  /* The way in for an outside agent, where the Shop's bar has it: who is connected, and the page a key is made on. */
+  const connected = (state?.agents ?? []).filter((agent) => agent.status === "connected");
+  const connectAction = {
+    label: "MCP",
+    icon: connected.length ? "link" : "add_link",
+    panelLabel: connected.length ? "Agents connected over MCP" : "Connect an agent over MCP",
+    panel: (
+      <Stack gap="300">
+        <Text tier="paragraph-sm">
+          {connected.length
+            ? `Connected: ${connected.map((agent) => agent.name).join(", ")}. Each acts in this household, within what you allow it.`
+            : "An agent such as Claude or Cursor can read this household and make the changes you allow, over MCP. Make it a key on the AI permissions page."}
+        </Text>
+        <Button /* person only: a way to a page */ size={density} label={connected.length ? "Manage agents" : "Connect an agent"} iconRight="arrow_forward" href={`${FAMILY_PATH}/permissions`} linkComponent={RecordLink} />
+      </Stack>
+    ),
+  };
   return (
+    <>
     <TemplateShell
       background
       appearanceInRail={false}
-      sidebar={{ sections: SECTIONS, activeKey: onPerson ? `member-${onPerson.id}` : page.key, activeSubKey: page.key === "reports" ? (onReport ? `report-${onReport.id}` : "reports-index") : page.key === "move" ? (pathname.endsWith("/scheduled") ? "move-scheduled" : pathname.endsWith("/bills") ? "move-bills" : pathname.endsWith("/recipients") ? "move-recipients" : "move-index") : undefined, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: "Parent", actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
+      sidebar={{ sections, activeKey: onPerson ? `member-${onPerson.id}` : page.key, activeSubKey: page.key === "reports" ? (onReport ? `report-${onReport.id}` : "reports-index") : page.key === "move" ? (pathname.endsWith("/scheduled") ? "move-scheduled" : pathname.endsWith("/bills") ? "move-bills" : pathname.endsWith("/recipients") ? "move-recipients" : "move-index") : page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: "Parent", actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
       /* The way between the demos: each is its own app, and this is all they share with each other. */
       entitySwitcher={switcher}
       assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
@@ -184,6 +238,7 @@ function Shell({ children }: { children: ReactNode }) {
       toolbar={
         <TemplateToolbar
           actions={appearanceMenus}
+          secondaryAction={connectAction}
           chatLabel="Agent"
           chatIcon={<BrandMark />}
           chatState={agentState}
@@ -204,6 +259,17 @@ function Shell({ children }: { children: ReactNode }) {
         </LinkProvider>
       </OpenRecordContext.Provider>
     </TemplateShell>
+      <AlertDialog /* person only: starting over cannot be undone, so the yes is theirs. The control demo.reset asks for it */
+        open={confirmingReset}
+        onOpenChange={setConfirmingReset}
+        title="Reset the demo?"
+        description="Every change you made to the family's records is undone, the assistant starts a new conversation, and the theme and every appearance setting go back to how they started. An agent you connected needs connecting again."
+        confirmLabel="Reset demo"
+        cancelLabel="Keep going"
+        tone="destructive"
+        onConfirm={() => void reset()}
+      />
+    </>
   );
 }
 

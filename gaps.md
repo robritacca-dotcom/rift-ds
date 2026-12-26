@@ -58,7 +58,9 @@ With the chat open and the card saying "card locked", a toast says it again (`Ap
 
 `TemplateToolbar`'s `onSearch` defaults to the site's command palette, so the family app's bar offers "Search or ask anything" over the Rift site, not over the family's records. The framework has no search of its own records for a bar to open.
 
-### 11. The demo's look belongs to the Rift demo's engine
+### 11. The demo's look belongs to the Rift demo's engine (the Appearance pages are shared now)
+
+The Appearance pages are one shared component (`components/demos/AppearanceSettings.tsx`) that each demo draws under its own header, so the Family demo has Theme, Background, Mode and Layout, with Reset demo and the bar's MCP button beside them. What follows is what still reads the Rift demo's own context.
 
 The Dashboard's composer over the prism (`HomeAssistant`), the figure cards (`PageFigures`, `StatBand`), a table with its toolbar and Describe (`DemoTableView`) and the docked record panel with its trail (`recordPanel.tsx`, `RiftRecords.tsx`) each read the Rift demo's own context, tables or record kinds. A second app that should look the same cannot mount them, and has to rebuild each from the library's parts. Each needs a half that takes its data as props.
 

@@ -7,8 +7,8 @@
  * and Cancel. Confirm runs the action on the page (`applyPlan`, yours to
  * write), marks the request it sends so the route knows this message was
  * confirmed on its card (a typed "yes" never is), and sends the reader's
- * words as their message. Cancel sends theirs too: every press on a card is
- * something the reader said. The card then settles to one row.
+ * words as their message, once any reply still arriving has ended (presses.tsx).
+ * Cancel sends theirs too: every press on a card is something the reader said. The card then settles to one row.
  *
  * `record` is what was done, which the route sends as the reply's lead card:
  * the same ActionCard, confirmed. Each card's state is kept by its id outside
@@ -18,9 +18,9 @@
 import { useSyncExternalStore } from 'react';
 import { ActionCard } from 'rift-ds/components/ActionCard/ActionCard';
 import { skippedText, type ActionPlan } from 'rift-ds/chat/actions';
-import { useChatWidget } from 'rift-ds/chat';
 import { ACTIONS, theseItems, type ActionId } from './actions';
 import { confirmation } from './confirmation';
+import { useSay } from './presses';
 
 /** Apply a confirmed plan to your page's data. Replace this with your own write. */
 function applyPlan(plan: ActionPlan) {
@@ -42,7 +42,7 @@ const subscribe = (listener: () => void) => {
 export type ProposalData = ActionPlan & { id: string };
 
 export function Proposal({ id, action, ids, skipped }: ProposalData) {
-  const { send, streaming } = useChatWidget();
+  const say = useSay();
   const status = useSyncExternalStore<CardStatus>(subscribe, () => statuses.get(id) ?? 'proposed', () => 'proposed');
   const definition = ACTIONS[action as ActionId];
   if (!definition) return null;
@@ -54,24 +54,15 @@ export function Proposal({ id, action, ids, skipped }: ProposalData) {
       icon={definition.icon}
       tone={definition.destructive ? 'destructive' : 'default'}
       status={status}
-      onConfirm={
-        streaming
-          ? undefined
-          : () => {
-              applyPlan({ action, ids, skipped });
-              setStatus(id, 'confirmed');
-              confirmation.mark({ action: action as ActionId, count: ids.length, ids });
-              send(definition.confirm(theseItems(ids.length)));
-            }
-      }
-      onDismiss={
-        streaming
-          ? undefined
-          : () => {
-              setStatus(id, 'dismissed');
-              send(`No, leave ${theseItems(ids.length)} as ${ids.length === 1 ? 'it is' : 'they are'}`);
-            }
-      }
+      onConfirm={() => {
+        applyPlan({ action, ids, skipped });
+        setStatus(id, 'confirmed');
+        say(definition.confirm(theseItems(ids.length)), () => confirmation.mark({ action: action as ActionId, count: ids.length, ids }));
+      }}
+      onDismiss={() => {
+        setStatus(id, 'dismissed');
+        say(`No, leave ${theseItems(ids.length)} as ${ids.length === 1 ? 'it is' : 'they are'}`);
+      }}
     />
   );
 }

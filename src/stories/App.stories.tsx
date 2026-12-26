@@ -5,11 +5,12 @@ import { AppActionButton, AppLive, AppProvider, connectApp, createAppScript, scr
 import { createAppServer, createMemoryData, createMemoryStore } from '../app/server';
 import type { ChatTransport } from '../chat/types';
 import { ChatProvider, ChatWidget, useChatWidget } from '../chat';
-import { createDemoTransport } from '../chat/demo';
 import '../chat/ChatWidget.css';
 import { Button } from '../components/Button/Button';
 import { Stack } from '../components/Stack/Stack';
 import { AppActivityPanel } from '../cli/templates/blocks/components/blocks/AppActivity';
+import { confirmation } from '../cli/templates/chat/components/chat/proposals/confirmation';
+import { CardPresses } from '../cli/templates/chat/components/chat/proposals/presses';
 import { ACTION_RENDERERS } from '../cli/templates/chat/components/chat/proposals/renderers';
 import { shop, type Product } from './app-fixture';
 
@@ -343,32 +344,48 @@ export const UndoFromActivity: Story = {
 
 const scaffoldedProposal = (id: string) => ACTION_RENDERERS.proposal({ id, action: 'complete', ids: ['item-1'], skipped: {} });
 
-/** The card `init chat --actions` writes, as a project gets it: its Confirm and Dismiss leave focus on the card, with nothing of its own to wire. */
+/* What reached the model, each message with the confirmation it carried. The first reply is held until the test lets it end. */
+const sent: string[] = [];
+let endReply = () => {};
+const heldReply: ChatTransport = async function* (messages) {
+  const marked = confirmation.take();
+  sent.push(`${messages[messages.length - 1].content}${marked ? ` [${marked.action}]` : ''}`);
+  if (sent.length === 1) await new Promise<void>((resolve) => (endReply = resolve));
+  yield { type: 'done' };
+};
+
+/**
+ * The card `init chat --actions` writes, as a project gets it: its Confirm and
+ * Dismiss leave focus on the card, and a press made while a reply is still
+ * arriving is taken at once and said when that reply ends, with its own
+ * confirmation and nobody else's.
+ */
 export const TheScaffoldedCardKeepsFocus: Story = {
   render: () => (
-    <ChatProvider transport={createDemoTransport()} followups={false} feedback={false}>
-      <div data-testid="confirm">{scaffoldedProposal('story-confirm')}</div>
-      <div data-testid="dismiss">{scaffoldedProposal('story-dismiss')}</div>
+    <ChatProvider transport={heldReply} followups={false} feedback={false}>
+      <CardPresses>
+        <div data-testid="confirm">{scaffoldedProposal('story-confirm')}</div>
+        <div data-testid="dismiss">{scaffoldedProposal('story-dismiss')}</div>
+      </CardPresses>
     </ChatProvider>
   ),
   play: async ({ canvasElement }) => {
+    sent.length = 0;
     const canvas = within(canvasElement);
-    /* The other card first: a press on either starts a reply, and the example waits for it to end. */
     for (const [card, name, status] of [
       ['dismiss', 'Dismiss', 'dismissed'],
       ['confirm', 'Confirm', 'confirmed'],
     ]) {
-      const settled = () => canvas.getByTestId(card).querySelector(`.ds-action-card--${status}`);
-      const button = within(canvas.getByTestId(card)).getByRole('button', { name });
-      button.focus();
-      await waitFor(
-        async () => {
-          if (!settled()) await userEvent.keyboard('{Enter}');
-          expect(settled()).not.toBeNull();
-        },
-        { timeout: 10000, interval: 250 }
-      );
-      await expect(settled()).toHaveFocus();
+      within(canvas.getByTestId(card)).getByRole('button', { name }).focus();
+      await userEvent.keyboard('{Enter}');
+      const settled = canvas.getByTestId(card).querySelector(`.ds-action-card--${status}`);
+      await expect(settled).not.toBeNull();
+      await waitFor(() => expect(settled).toHaveFocus());
     }
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await expect(sent[0]).not.toContain('[');
+    endReply();
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await expect(sent[1]).toContain('[complete]');
   },
 };

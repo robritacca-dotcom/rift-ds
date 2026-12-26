@@ -142,6 +142,7 @@ const ACTIONS_SCAFFOLD_FILES = [
   "components/chat/ChatMount.tsx",
   "components/chat/proposals/actions.ts",
   "components/chat/proposals/confirmation.ts",
+  "components/chat/proposals/presses.tsx",
   "components/chat/proposals/ProposalCard.tsx",
   "components/chat/proposals/renderers.tsx",
 ];

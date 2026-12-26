@@ -21,6 +21,7 @@ import { ChatLauncher, ChatProvider, ReaderFocusProvider } from 'rift-ds/chat';
 import 'rift-ds/chat/chat.css';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL } from './models';
 import { confirmation } from './proposals/confirmation';
+import { CardPresses } from './proposals/presses';
 import { ACTION_RENDERERS } from './proposals/renderers';
 
 /** What the widget says about itself. Edit freely. */
@@ -67,7 +68,9 @@ export function ChatMount({ children }: { children?: ReactNode }) {
       </Suspense>
       {children}
       <ChatProvider getContext={getContext} renderers={ACTION_RENDERERS} followups="/api/chat/followups" feedback="/api/chat/feedback">
-        <ChatLauncher reserveSpace label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
+        <CardPresses>
+          <ChatLauncher reserveSpace label={`Ask ${WIDGET.title}`} widget={{ ...WIDGET, context }} />
+        </CardPresses>
       </ChatProvider>
     </ReaderFocusProvider>
   );

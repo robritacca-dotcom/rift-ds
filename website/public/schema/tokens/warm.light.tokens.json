@@ -2257,8 +2257,8 @@
     },
     "chart-contribution-0": {
       "$type": "color",
-      "$value": "{color.bg-container-primary}",
-      "$description": "A day with no activity in ContributionGraph: the container’s own surface."
+      "$value": "{color.bg-container-secondary}",
+      "$description": "A day with no activity in ContributionGraph: the quieter container surface, so an empty day still shows where the page and its cards are the same white."
     },
     "chart-contribution-1": {
       "$type": "color",

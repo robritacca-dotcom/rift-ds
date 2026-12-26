@@ -109,7 +109,7 @@ A few things only a person can do. Each is marked where it is drawn, with its re
 
 ## Doing it with rift-ds
 
-**Start with the framework.** In a Next.js project, `npx rift-ds init app --ai` writes a working app with a chat, an MCP endpoint, permissions and a log, and `npx rift-ds init feature <name>` adds a feature to it. Rules 2 to 6 follow from the feature's file: its records and actions are declared with `defineEntity` and `defineFeature` from `rift-ds/app`, and a page changes them only through `AppActionButton` or `useAppChange` from `rift-ds/app/client`.
+**Start with the framework.** In a Next.js project, `npx rift-ds init app --ai` writes a working app with a chat, an MCP endpoint, permissions and a log, and `npx rift-ds init feature <name>` adds a feature to it. Rules 2 to 6 follow from the feature's file: its records and actions are declared with `defineEntity` and `defineFeature` from `rift-ds/app`, and a page changes them only through `AppActionButton`, or `useAppAction` where a menu or a key opens the action, from `rift-ds/app/client`.
 
 **Register the controls that are yours.** Wrap the app once in `AppControlsProvider` from `rift-ds/behaviors/AppControls`. DataTable, AppSidebar, AppToolbar and the chat then register themselves. For a control you draw, register it in the component that draws it:
 

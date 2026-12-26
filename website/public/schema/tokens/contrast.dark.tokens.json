@@ -2177,7 +2177,7 @@
     "chart-contribution-0": {
       "$type": "color",
       "$value": "{primitive.neutral-08}",
-      "$description": "A day with no activity in ContributionGraph: the container’s own surface."
+      "$description": "A day with no activity in ContributionGraph: the quieter container surface, so an empty day still shows where the page and its cards are the same white."
     },
     "chart-contribution-1": {
       "$type": "color",

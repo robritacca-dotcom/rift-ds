@@ -29,6 +29,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.67.0. The same dat
 | subtitle | `string` | no |  | Description text below the title |
 | summaryItems | `LineChartSummaryItem[]` | no |  | Summary stats displayed in the header. An item that names a series through `seriesKey` carries that line's colour as a swatch. |
 | height | `number` | no | `350` | Chart area height in pixels |
+| markers | `ChartMarker[]` | no |  | Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
 | showLegend | `boolean` | no | `true` | Show the legend under a multi-series chart. On by default; a chart with one line never draws it. |
 | valueFormatter | `((value: number) => string)` | no |  | Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
@@ -60,6 +61,19 @@ type ChartActiveHandler = (
   datum: Record<string, unknown> | null,
   index: number | null,
 ) => void;
+```
+
+### ChartMarker
+
+A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews.
+
+```ts
+interface ChartMarker {
+  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */
+  at: string | number;
+  /** A few words over the line: "Today". Left out, the line stands alone. */
+  label?: string;
+}
 ```
 
 ### ChartStateLabels

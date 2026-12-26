@@ -315,7 +315,7 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
       },
       "AppSidebarItem": {
         "kind": "interface",
-        "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /**\n   * Draws a string `icon` as an accent tile filling the icon seat: the\n   * accent as a soft square behind the glyph and the glyph in the accent,\n   * through Icon's `accent` tile. For rows that name one of a set of\n   * things (a list of sites or projects), so each is told apart by colour\n   * as well as by its glyph. A mark, not an action: it never takes the\n   * action colour. Ignored with `pixelAvatar` or a custom element `icon`\n   */\n  accent?: IconAccent;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them. A row with `subNav: 'menu'` is always a button */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */\n  subNav?: 'menu';\n  /** Holds the row inert on the rail and in the phone drawer, for a setting that does not apply right now: it keeps its place, its icon and its `value`, which can say why, and neither opens its `children` nor follows its `href` */\n  disabled?: boolean;\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
+        "definition": "interface AppSidebarItem {\n  /** Unique key for this item */\n  key: string;\n  /** Item icon — Material Symbol name (string) or custom element (ReactNode). Optional only when `pixelAvatar` draws the mark instead */\n  icon?: string | React.ReactNode;\n  /**\n   * Draws a generated PixelAvatar in the icon seat instead of `icon`, for\n   * rows that name a thing rather than a place — projects, workspaces,\n   * accounts. `true` seeds the character from `label`; a string seeds it\n   * from that value, so a renamed item can keep its character by passing a\n   * stable id. The sidebar spreads the inks across all of its avatar rows,\n   * so neighbours differ in colour as well as shape. The character is\n   * decorative: the label beside it is the name\n   */\n  pixelAvatar?: boolean | string;\n  /**\n   * Draws a person in the icon seat instead of `icon`: an Avatar, or any\n   * element that draws one. The seat holds it to the glyph's own box at\n   * either size and clips it round, so a row for a person lines up with the\n   * rows for places above it. Decorative: the label beside it is the name.\n   * Ignored with `pixelAvatar`\n   */\n  avatar?: React.ReactNode;\n  /**\n   * Draws a string `icon` as an accent tile filling the icon seat: the\n   * accent as a soft square behind the glyph and the glyph in the accent,\n   * through Icon's `accent` tile. For rows that name one of a set of\n   * things (a list of sites or projects), so each is told apart by colour\n   * as well as by its glyph. A mark, not an action: it never takes the\n   * action colour. Ignored with `pixelAvatar` or a custom element `icon`\n   */\n  accent?: IconAccent;\n  /** Display label (shown when expanded) */\n  label: string;\n  /** Click handler — also fires on a link item, so a consumer can route client-side */\n  onClick?: () => void;\n  /** Renders the item as a real link to this URL instead of a button. On a row with children it is a link to the section's own page that also opens the children (the panel, or the accordion) as it navigates, and never closes them; without it, such a row is a button that toggles them. A row with `subNav: 'menu'` is always a button */\n  href?: string;\n  /** Trailing pill, e.g. unread items. A count takes the count badge colours and, while the rail is collapsed, rides the icon's corner; a word stays a quiet pill, hidden while collapsed */\n  badge?: string | number;\n  /** The setting's current value at the row's trailing end while expanded, such as \"Dark\" on a row whose sub-items are a setting's choices */\n  value?: string;\n  /** Sub-items: an accordion under the row, or the side panel's contents when `subNav=\"panel\"` */\n  children?: AppSidebarSubItem[];\n  /** How this row's `children` open, over the rail's own `subNav`: `menu` opens them as a dropdown menu from the row, on the expanded and collapsed rail alike, instead of the side panel or an accordion, for a setting's choices picked in place. The row is a button (`href` is ignored) and every child without an `href` is announced as one of a set of choices. The phone drawer drills into them as it does any row's */\n  subNav?: 'menu';\n  /** Holds the row inert on the rail and in the phone drawer, for a setting that does not apply right now: it keeps its place, its icon and its `value`, which can say why, and neither opens its `children` nor follows its `href` */\n  disabled?: boolean;\n  /** A keyboard hint at the row's end while expanded, in the shortcut grammar (`mod+shift+o`), drawn in the reader's platform legends. Decorative: bind the action with `useShortcut` */\n  keys?: Shortcut;\n}",
         "refs": [
           "AppSidebarSubItem",
           "IconAccent",
@@ -514,6 +514,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
       },
+      "ChartMarker": {
+        "kind": "interface",
+        "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+        "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
+      },
       "ChartStateLabels": {
         "kind": "type",
         "definition": "type ChartStateLabels = {\n  /** The headline when there is nothing to draw. */\n  emptyTitle: string;\n  /** The line under it; empty by default, since only the host knows what fills the chart. */\n  emptyDescription: string;\n  /** The headline of a failed load; the host's `error` message reads under it. */\n  errorTitle: string;\n  /** The retry button's label, shown when the host passes `onRetry`. */\n  retry: string;\n};",
@@ -694,6 +699,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
+      },
+      "ChartMarker": {
+        "kind": "interface",
+        "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+        "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
       },
       "ChartStateLabels": {
         "kind": "type",
@@ -1001,6 +1011,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
+      },
+      "ChartMarker": {
+        "kind": "interface",
+        "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+        "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
       },
       "ChartStateLabels": {
         "kind": "type",
@@ -2203,6 +2218,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
+      },
+      "ChartMarker": {
+        "kind": "interface",
+        "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+        "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
       },
       "ChartStateLabels": {
         "kind": "type",
@@ -3894,6 +3914,11 @@ export const componentTypes: Readonly<Record<string, ComponentTypesApi>> = {
         "kind": "type",
         "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
         "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
+      },
+      "ChartMarker": {
+        "kind": "interface",
+        "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+        "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
       },
       "ChartStateLabels": {
         "kind": "type",

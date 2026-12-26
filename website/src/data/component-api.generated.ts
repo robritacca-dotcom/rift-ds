@@ -2367,6 +2367,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "350"
           },
           {
+            "name": "markers",
+            "type": "ChartMarker[]",
+            "required": false,
+            "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+            "typeRefs": [
+              "ChartMarker"
+            ]
+          },
+          {
             "name": "yAxisFormatter",
             "type": "((value: number) => string)",
             "required": false,
@@ -3746,6 +3755,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Chart area height in pixels",
             "defaultValue": "350"
+          },
+          {
+            "name": "markers",
+            "type": "ChartMarker[]",
+            "required": false,
+            "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+            "typeRefs": [
+              "ChartMarker"
+            ]
           },
           {
             "name": "yAxisFormatter",
@@ -6168,6 +6186,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Chart area height in pixels",
             "defaultValue": "350"
+          },
+          {
+            "name": "markers",
+            "type": "ChartMarker[]",
+            "required": false,
+            "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+            "typeRefs": [
+              "ChartMarker"
+            ]
           },
           {
             "name": "yAxisFormatter",
@@ -14403,6 +14430,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Chart area height in pixels",
             "defaultValue": "350"
+          },
+          {
+            "name": "markers",
+            "type": "ChartMarker[]",
+            "required": false,
+            "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+            "typeRefs": [
+              "ChartMarker"
+            ]
           },
           {
             "name": "yAxisFormatter",
@@ -23061,6 +23097,15 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Chart area height in pixels",
             "defaultValue": "350"
+          },
+          {
+            "name": "markers",
+            "type": "ChartMarker[]",
+            "required": false,
+            "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+            "typeRefs": [
+              "ChartMarker"
+            ]
           },
           {
             "name": "yAxisFormatter",

@@ -30,6 +30,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.67.0. The same dat
 | summaryItems | `ChartSummaryItem[]` | no |  | Summary stats displayed in the header |
 | barColor | `string` | no |  | Bar fill colour — CSS value or token reference |
 | height | `number` | no | `350` | Chart area height in pixels |
+| markers | `ChartMarker[]` | no |  | Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing. |
 | yAxisFormatter | `((value: number) => string)` | no |  | Y-axis tick formatter, such as a currency or a percent. Defaults to a short number in the chart's locale. |
 | valueFormatter | `((value: number) => string)` | no |  | Writes a value in the tooltip, such as a currency or a percent. Defaults to the full number in the chart's locale. |
 | orientation | `"horizontal" \| "vertical"` | no | `'vertical'` | Which way the bars run. `horizontal` lays each category on a row of its own with its name in full beside it: use it for a ranking of long names, which columns on a narrow chart would thin out. |
@@ -61,6 +62,19 @@ type ChartActiveHandler = (
   datum: Record<string, unknown> | null,
   index: number | null,
 ) => void;
+```
+
+### ChartMarker
+
+A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews.
+
+```ts
+interface ChartMarker {
+  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */
+  at: string | number;
+  /** A few words over the line: "Today". Left out, the line stands alone. */
+  label?: string;
+}
 ```
 
 ### ChartStateLabels

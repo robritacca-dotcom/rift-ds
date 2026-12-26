@@ -86,7 +86,7 @@ Prefix: `--color-*`.
 | `--color-calendar-event-bg` | `#FFFFFF` (`--primitive-neutral-00`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
 | `--color-calendar-event-bg-hover` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
 | `--color-calendar-event-border` | `#A2A2A2` (`--primitive-neutral-04`) | `#6D6D6D` (`--primitive-neutral-06`) |
-| `--color-chart-contribution-0` | `#FFFFFF` (`--primitive-neutral-00`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-chart-contribution-0` | `#F1F1F1` (`--primitive-neutral-01`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-chart-contribution-1` | `#CEF6E8` (`--primitive-green-02`) | `#024336` (`--primitive-green-10`) |
 | `--color-chart-contribution-2` | `#6DE0C0` (`--primitive-green-04`) | `#03765A` (`--primitive-green-09`) |
 | `--color-chart-contribution-3` | `#06D6A0` (`--primitive-green-07`) | `#05A67C` (`--primitive-green-08`) |

@@ -89,6 +89,16 @@
           "default": 350
         },
         {
+          "name": "markers",
+          "type": "ChartMarker[]",
+          "typeKind": "array",
+          "required": false,
+          "description": "Marks points on the category axis with a dashed line across the plot and a few words over it: where today falls in a schedule, when a term renews. `at` is one of the `xKey` values; one that is not in the data draws nothing.",
+          "typeRefs": [
+            "ChartMarker"
+          ]
+        },
+        {
           "name": "yAxisFormatter",
           "type": "((value: number) => string)",
           "typeKind": "function",
@@ -214,6 +224,11 @@
       "kind": "type",
       "definition": "type ChartActiveHandler = (\n  datum: Record<string, unknown> | null,\n  index: number | null,\n) => void;",
       "description": "The `onActiveChange` callback of the charts drawn from one `data` array\nover a shared x-axis (Area, Line, Bar, StackedBar, Combo): the active row\nof `data` and its index, or `null, null` when no point is active."
+    },
+    "ChartMarker": {
+      "kind": "interface",
+      "definition": "interface ChartMarker {\n  /** The category it sits on: one of the chart's `xKey` values, as the data spells it. One that is not in the data draws nothing. */\n  at: string | number;\n  /** A few words over the line: \"Today\". Left out, the line stands alone. */\n  label?: string;\n}",
+      "description": "A point on a chart's category axis worth pointing at: where today falls in a schedule, when a term renews."
     },
     "ChartStateLabels": {
       "kind": "type",

@@ -184,7 +184,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       }
       const limit = Math.max(0, Math.min(MOST_ROWS, Number(args.limit ?? 10) || 0));
       const amounts = args.sum ? found.map((row) => String(row[String(args.sum)] ?? '0')).filter((value) => /^-?\d+(\.\d+)?$/.test(value)) : [];
-      return { text: asText({ count: found.length, ...(args.sum ? { sum: { field: args.sum, total: sumDecimal(amounts) } } : {}), today: server.today(), records: found.slice(0, limit) }) };
+      return { text: asText({ count: found.length, ...(args.sum ? { sum: { field: args.sum, total: sumDecimal(amounts) } } : {}), today: server.today(person), records: found.slice(0, limit) }) };
     }),
   };
 
@@ -273,7 +273,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     trace: () => 'Read the app',
     run: guarded(async (_args, { person, agent: client }) => {
       const allowed = await server.permissions(person, client!.id);
-      return { text: asText({ app: appGuide(app), today: server.today(), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
+      return { text: asText({ app: appGuide(app), today: server.today(person), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
     }),
   };
   const apply: AppTool = {
@@ -367,7 +367,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
                 ? `This message is the person pressing the button on the card that says ${preview.label} is blocked, and that press opened the Permissions page, the only place it can be allowed. Nothing has changed. Say in one short sentence that they can allow it there, and propose nothing.`
                 : 'A card is waiting for the person. Nothing has changed.';
   return [
-    `Today is ${server.today()}. You are helping ${person.name}.`,
+    `Today is ${server.today(person)}. You are helping ${person.name}.`,
     placeOf(app, path, (kind) => tables.get(kind) ?? []),
     pointedAt(app, focus, (kind) => tables.get(kind) ?? []),
     said,

@@ -668,3 +668,70 @@ describe('a choice that takes an answer of their own', () => {
     expect(paramsSchema(spec)).toMatchObject({ properties: { category: { type: 'string', maxLength: 12, description: expect.stringContaining('desks') } } });
   });
 });
+
+describe('today is the person\'s own date', () => {
+  const loans = defineEntity<{ tool: string; lent: string; due: string }>('loans', { one: 'loan', many: 'loans', fields: { lent: { label: 'Lent', format: 'date' }, due: { label: 'Due', format: 'date' } }, sample: [{ id: 'l-1', values: { tool: 'Saw', lent: '2026-01-02', due: '2026-01-03' } }] });
+  const lend = loans.action({ id: 'lend', label: 'Lend', description: 'Lends it.', done: 'lent', icon: 'x', params: { lent: { kind: 'date', label: 'Lent', description: 'When it was lent.' } }, defaults: (_values, today) => ({ lent: today }), apply: (_values, { lent }) => ({ lent }), also: ({ records, today }) => records.map(({ id }) => ({ entity: 'loans', id, set: { due: today } })) });
+  const app = defineApp({ name: 'Tools', features: [defineFeature({ id: 'loans', label: 'Loans', records: [loans], actions: [lend] })] });
+  const TOOL = { action: 'lend', ids: ['l-1'] };
+
+  /* A US evening, where UTC is already tomorrow, and a Sydney morning, where UTC is still yesterday. */
+  it.each([
+    ['America/New_York', '2026-12-26T01:30:00Z', '2026-12-25'],
+    ['America/Los_Angeles', '2026-12-26T07:59:00Z', '2026-12-25'],
+    ['America/New_York', '2026-12-26T05:00:00Z', '2026-12-26'],
+    ['Australia/Sydney', '2026-12-25T21:30:00Z', '2026-12-26'],
+  ])('in %s at %s it is %s for the form, the chat, a preview, the change, and an agent', async (zone, at, day) => {
+    const { server, data } = start(app, { now: () => Date.parse(at) });
+    const route = createAppHandler(server);
+    const page = async (body: object) => (await route(new Request('https://tools.test/api/app', { method: 'POST', headers: { 'content-type': 'application/json', 'x-time-zone': zone }, body: JSON.stringify(body) }))).json();
+    const lent = async () => (await data.read('loans', ADA))[0].values;
+
+    expect(await page({ op: 'form', ...TOOL })).toMatchObject({ values: { lent: day } });
+    const { id } = await page({ op: 'preview', ...TOOL });
+    expect(await page({ op: 'confirm', preview: id })).toMatchObject({ status: 'confirmed' });
+    expect(await lent()).toMatchObject({ lent: day, due: day });
+
+    const person = (await server.whoIs(new Request('https://tools.test/api/chat', { headers: { 'x-time-zone': zone } })))!;
+    expect(await server.chat.lines(person, { path: '/' })).toContain(`Today is ${day}.`);
+    expect((await server.state(person)).timeZone).toBe(zone);
+
+    /* An agent has no browser: it gets the zone the page was last open in. */
+    await page({ op: 'undo', entry: id });
+    await page({ op: 'permission', action: 'lend', permission: 'always' });
+    const { key, id: agent } = await page({ op: 'connect', name: 'Claude' });
+    await page({ op: 'permission', action: 'lend', permission: 'always', actor: agent });
+    const mcp = createAppMcpHandler(server);
+    const call = async (name: string, args: object) => {
+      const said = await (await mcp(new Request('https://tools.test/api/mcp', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }))).json();
+      return JSON.parse(said.result.content[0].text) as Record<string, string>;
+    };
+    expect((await call('app_overview', {})).today).toBe(day);
+    const { change_id } = await call('preview_change', { action: 'lend', records: ['l-1'] });
+    await call('apply_change', { change_id });
+    expect(await lent()).toMatchObject({ lent: day, due: day });
+  });
+
+  it('follows the person to another zone, their agent with them', async () => {
+    const { server } = start(app, { now: () => Date.parse('2026-12-26T01:30:00Z') });
+    const seen = (zone?: string) => server.whoIs(new Request('https://tools.test/', zone ? { headers: { 'x-time-zone': zone } } : {}));
+    const { key } = await server.connect((await seen('Australia/Sydney'))!, 'Claude');
+    const agent = async () => server.today((await server.whoseKey(new Request('https://tools.test/', { headers: { authorization: `Bearer ${key}` } })))!.person);
+    expect(await agent()).toBe('2026-12-26');
+    await seen('America/New_York');
+    expect(await agent()).toBe('2026-12-25');
+    expect(server.today((await seen())!)).toBe('2026-12-25');
+    expect(server.today(await server.withTimeZone(ADA))).toBe('2026-12-25');
+  });
+
+  it('is held to a zone the app sets, then the one a person keeps, and a made-up zone is ignored', async () => {
+    const now = () => Date.parse('2026-12-26T01:30:00Z');
+    const from = (zone: string) => new Request('https://tools.test/', { headers: { 'x-time-zone': zone } });
+    const fixed = start(app, { now, timeZone: 'Australia/Sydney' }).server;
+    expect(fixed.today((await fixed.whoIs(from('America/New_York')))!)).toBe('2026-12-26');
+    const own = start(app, { now, person: () => ({ ...ADA, timeZone: 'America/New_York' }) }).server;
+    expect(own.today((await own.whoIs(from('Australia/Sydney')))!)).toBe('2026-12-25');
+    const none = start(app, { now }).server;
+    expect(none.today((await none.whoIs(from('Mars/Olympus')))!)).toBe('2026-12-26');
+  });
+});

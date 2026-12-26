@@ -20,6 +20,9 @@ export const server = createAppServer({
   /* Permissions, previews and the activity log. Redis when its keys are set. */
   store: url && token ? createUpstashStore({ url, token }) : createMemoryStore({ keep: 'app' }),
 
+  /* "Today" is each person's own date, from their browser. To hold everyone to one
+     zone, such as the shop's, name it here: timeZone: 'America/New_York', */
+
   /* Who is asking, from your own sign-in: return null for nobody, and their page
      says to sign in. The sample person is for development alone, so a deployed app
      (and `npm start`) shows nobody the records, and says why, until you replace this.

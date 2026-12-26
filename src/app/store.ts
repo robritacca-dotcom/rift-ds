@@ -21,6 +21,8 @@ export interface AppPerson {
   name: string;
   /** The workspace whose permissions' owner they are and whose activity they share. Their own when left out. */
   team?: string;
+  /** The time zone they are in, as "America/New_York", when you keep one for them. Their browser's when left out. */
+  timeZone?: string;
 }
 
 export interface AppStore {

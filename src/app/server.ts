@@ -25,6 +25,7 @@
  * (over a memory store) in a browser, which is how a preview shows the real thing.
  */
 
+import { TIME_ZONE_HEADER, dayIn, knownTimeZone } from '../behaviors/timeZone';
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
 import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
@@ -176,6 +177,8 @@ export interface AppState {
   log: readonly AppLogEntry[];
   /** Changes outside agents are waiting to make. */
   asks: readonly AppPreview[];
+  /** The time zone this person's "today" is read in. */
+  timeZone?: string;
   /** The agents connected, and the ones disconnected since. */
   agents: readonly AppAgent[];
 }
@@ -223,7 +226,11 @@ export interface AppServerOptions {
   handlers?: Readonly<Record<string, (changes: readonly RecordChange[], context: WriteContext) => Promise<void> | void>>;
   /** The locale money and dates are written in. */
   locale?: string;
-  /** The zone "today" is read in. UTC when left out. */
+  /**
+   * One zone "today" is read in for everyone, as "America/New_York". Left out, it is
+   * each person's own: the one `person` gives, else their browser's. An outside agent
+   * gets the zone the person's page was last open in, and UTC before there is one.
+   */
   timeZone?: string;
   now?: () => number;
 }
@@ -241,7 +248,10 @@ export interface AppServer {
   whoIs: (request: Request) => Promise<AppPerson | null>;
   /** The person and the agent behind an MCP request's key, or null. */
   whoseKey: (request: Request) => Promise<{ person: AppPerson; agent: AgentIdentity } | null>;
-  today: () => string;
+  /** Today's date for a person, as YYYY-MM-DD. */
+  today: (person?: AppPerson) => string;
+  /** The person with the time zone they were last seen in, for one your own sign-in names rather than `whoIs` or `whoseKey`. */
+  withTimeZone: (person: AppPerson) => Promise<AppPerson>;
   read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
   state: (person: AppPerson) => Promise<AppState>;
   log: (person: AppPerson, count?: number) => Promise<AppLogEntry[]>;
@@ -291,10 +301,11 @@ async function digest(text: string): Promise<string> {
 
 /** The app's server half. Hand it to `createAppHandler`, `createChatHandler` and `createAppMcpHandler`. */
 export function createAppServer(options: AppServerOptions): AppServer {
-  const { app, data, store, handlers = {}, locale = 'en-US', timeZone = 'UTC', now = Date.now } = options;
+  const { app, data, store, handlers = {}, locale = 'en-US', timeZone, now = Date.now } = options;
   for (const id of Object.keys(handlers)) if (!app.action(id)) throw new Error(`createAppServer: \`handlers\` names "${id}", which is not an action.`);
 
-  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now());
+  const zoneOf = (person?: AppPerson) => timeZone ?? knownTimeZone(person?.timeZone) ?? 'UTC';
+  const today: AppServer['today'] = (person) => dayIn(zoneOf(person), now());
   const teamOf = (person: AppPerson) => person.team ?? person.id;
   const keys = {
     permission: (person: AppPerson, actor: AppActor, action: string) => `perm:${person.id}:${actor}:${action}`,
@@ -304,8 +315,25 @@ export function createAppServer(options: AppServerOptions): AppServer {
     agents: (person: AppPerson) => `agents:${person.id}`,
     agent: (person: string, id: string) => `agent:${person}:${id}`,
     used: (id: string) => `used:${id}`,
+    zone: (person: AppPerson) => `zone:${person.id}`,
     /* Set over what an agent was first listed with: when it was connected again, or that it is gone. */
     listed: (id: string) => `listed:${id}`,
+  };
+
+  /* ---- whose today ---- */
+
+  /** The person in their zone: their own, else the one this request came from, else the one they were last seen in. The latest is kept for an agent, which has no browser to say. */
+  const placed = async (person: AppPerson, seen?: string | null): Promise<AppPerson> => {
+    if (timeZone) return person;
+    const zone = knownTimeZone(person.timeZone) ?? knownTimeZone(seen);
+    try {
+      const kept = knownTimeZone((await store.get([keys.zone(person)]))[0]);
+      if (zone && zone !== kept) await store.set(keys.zone(person), zone);
+      return { ...person, timeZone: zone ?? kept };
+    } catch {
+      /* A store that is down says so where it is needed; nobody is signed out over a date. */
+      return { ...person, timeZone: zone };
+    }
   };
 
   /* ---- permissions: one key an action, so two settings changed at once never write over each other ---- */
@@ -476,7 +504,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (by) throw new AppError('blocked', by === action.id ? `${action.label} is blocked for ${input.agent.name}.` : `${action.label} includes ${app.action(by)!.label}, which is blocked for ${input.agent.name}.`);
     }
     const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await read(person, kind)] as const)));
-    const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(), locale });
+    const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(person), locale });
     if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '));
     const { plan } = planned;
     if (!plan.changes.length) return { nothing: true, skipped: plan.skipped };
@@ -506,7 +534,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const action = app.action(id);
     if (!action) throw new AppError('not-found', `There is no action "${id}".`);
     const records = action.standalone || !ids.length ? [] : (await read(person, action.entity)).filter((record) => ids.includes(record.id));
-    return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, ...(action.standalone ? { standalone: true } : {}), params: sendable(action.params), values: startingParams(action, records, today()) };
+    return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, ...(action.standalone ? { standalone: true } : {}), params: sendable(action.params), values: startingParams(action, records, today(person)) };
   };
 
   const look: AppServer['look'] = async (person, id) => show(person, await held(person, id));
@@ -590,7 +618,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
         /* A record can move past an action without touching what it writes: a paid invoice is not reminded. */
         const passed = records.some((record) => {
           if (!current.ids.includes(record.id)) return false;
-          const its = paramsFor(action, record, current.params, today());
+          const its = paramsFor(action, record, current.params, today(person));
           return !its.ok || action.skip(record.values, its.params) !== null;
         });
         if (now_ !== 'before' || passed) throw new AppError('stale', 'This has changed since it was shown, so nothing was written. Ask for it again to see it as it is now.');
@@ -708,7 +736,10 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const found = (await store.get([`key:${held}`]))[0] as { person: AppPerson; agent: string; id: string } | null;
     if (!found || (await store.get([keys.agent(found.person.id, found.id)]))[0] !== held) return null;
     await store.set(keys.used(found.id), new Date(now()).toISOString(), { ttlSeconds: KEY_SECONDS });
-    return { person: found.person, agent: { id: found.id, name: found.agent } };
+    /* The zone they are in now, not the one they were in when it was connected. */
+    const { timeZone: before, ...rest } = found.person;
+    const person = await placed(rest);
+    return { person: person.timeZone || !before ? person : { ...person, timeZone: before }, agent: { id: found.id, name: found.agent } };
   };
 
   const state: AppServer['state'] = async (person) => {
@@ -736,6 +767,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       log: entries,
       asks: open.filter((row) => row.step.step === 'ask'),
       agents,
+      timeZone: zoneOf(person),
     };
   };
 
@@ -745,7 +777,11 @@ export function createAppServer(options: AppServerOptions): AppServer {
     form,
     locale,
     today,
-    whoIs: async (request) => options.person(request),
+    withTimeZone: (person) => placed(person),
+    whoIs: async (request) => {
+      const person = await options.person(request);
+      return person && placed(person, request.headers.get(TIME_ZONE_HEADER));
+    },
     whoseKey,
     read,
     state,

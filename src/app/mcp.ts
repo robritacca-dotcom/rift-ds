@@ -51,7 +51,8 @@ export function createAppMcpHandler(server: AppServer, { authenticate, perMinute
     }
     if (typeof message !== 'object' || message === null || Array.isArray(message) || message.jsonrpc !== '2.0' || typeof message.method !== 'string') return problem(null, -32600, 'Send one JSON-RPC 2.0 message.', 400);
 
-    const who = (await authenticate?.(request)) ?? (await server.whoseKey(request));
+    const own = await authenticate?.(request);
+    const who = own ? { ...own, person: await server.withTimeZone(own.person) } : await server.whoseKey(request);
     if (!who) return problem(message.id, -32001, `Connect from ${server.app.name} first: its page gives you a key to send as "Authorization: Bearer".`, 401, { 'WWW-Authenticate': 'Bearer' });
 
     /* A notification takes no answer. */

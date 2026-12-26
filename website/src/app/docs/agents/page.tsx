@@ -87,6 +87,8 @@ const SERVER_SNIPPET = `export const server = createAppServer({
   },
   // Permissions, previews and the log.
   store: createUpstashStore({ url, token }),
+  // "Today" is each person's own date. Name a zone to hold everyone to one.
+  timeZone: 'America/New_York',
   // An action your own code should make: an email to send, a payment to take.
   handlers: { 'email-customer': (changes, { key }) => sendEmail(changes, key) },
 });

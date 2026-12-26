@@ -146,7 +146,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   category?: string;
   /** What it takes beyond the records: an amount, a date, a choice. */
   params?: Spec;
-  /** The params a caller left out, given the first record (none for an action that acts on none) and today. */
+  /** The params a caller left out, given the first record (none for an action that acts on none) and today, the person's own date. */
   defaults?: (values: Values | undefined, today: string) => Partial<ParamsOf<Spec>>;
   /** Acts on one record at a time, as an amount up to one invoice's balance must. */
   single?: boolean;

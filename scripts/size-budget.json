@@ -27,7 +27,7 @@
     ".": 427000,
     "./app": 7800,
     "./app/client": 35500,
-    "./app/server": 18900,
+    "./app/server": 19200,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,
     "./behaviors/AppShellSize": 500,

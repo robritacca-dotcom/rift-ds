@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MOTION_SCROLL_SETTLE_MS } from "rift-ds/tokens/motion";
 import { STAGED_PRODUCT_NAME_ATTR } from "@/components/templates/useStagedProductName";
+import { ownFrameSheets } from "@/lib/own-frame-sheets";
 import { STAGED_SHADER_ATTR } from "@/lib/shaders/staged";
 import { STAGED_CUSTOM_THEME_ATTR } from "@/lib/theme/brand";
 import { APP_FRAME_ATTR } from "@/components/templates/AppFrame/AppFrame";
@@ -106,6 +107,7 @@ export default function TemplatesView({
   const sync = useCallback(() => {
     const doc = frameRef.current?.contentDocument;
     if (!doc?.documentElement || !doc.head) return;
+    ownFrameSheets(doc);
     const root = document.documentElement;
     const frameRoot = doc.documentElement;
 

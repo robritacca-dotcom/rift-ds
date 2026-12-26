@@ -188,6 +188,12 @@ jobs:
       # unreachable and so failed this job before a single test ran.
       - run: npx playwright install chromium
       - run: node scripts/smoke-hydration.mjs
+      # Drags the window narrower on the heaviest pages and fails when a step
+      # costs more than the page's own restyle: a stutter reads as harmless in
+      # the source, and on 2026-12-25 the Rift demo had four of them. Labs are
+      # not among its pages.
+      - run: node scripts/validate-resize-cost.mjs
+        if: needs.changes.outputs.labs-only != 'true'
       # Drives every drag grip on the served site with a 250Hz pointer flood
       # under CPU throttling and fails on a page error, an empty body or a
       # run of React commits that ends with work still pending. A rendered

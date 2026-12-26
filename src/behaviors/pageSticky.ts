@@ -55,14 +55,17 @@ function scrollerOf(node: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** The host's `--ds-sticky-top` at this node, in pixels: a custom property computes to its source text, so it is measured on a probe. */
-function stickyTopAt(node: HTMLElement): number {
+/**
+ * Reads the host's `--ds-sticky-top` at this node, in pixels: a custom property computes to its source text, so it is measured on a
+ * probe. The probe stays for as long as the table is held, because an element added beside the table, or taken away, makes the
+ * browser match every one of its cells to the stylesheets again.
+ */
+function stickyTopProbe(node: HTMLElement) {
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;block-size:var(--ds-sticky-top, 0px);inline-size:0';
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:absolute;inset-block-start:0;inset-inline-start:0;visibility:hidden;pointer-events:none;block-size:var(--ds-sticky-top, 0px);inline-size:0';
   node.appendChild(probe);
-  const top = probe.getBoundingClientRect().height;
-  probe.remove();
-  return top;
+  return { read: () => probe.getBoundingClientRect().height, remove: () => probe.remove() };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -96,6 +99,7 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
     const timelineHost = scroller ?? document.documentElement;
     const native = scrollsOneWay();
     const driven = !native && scrollDriven();
+    const stickyTop = stickyTopProbe(host);
     let offset = 0;
     /* Where, in the scroller's own scroll offset, the header starts and stops holding, and the foot. */
     let headFrom = 0;
@@ -107,56 +111,67 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
     const viewTop = () => (scroller ? scroller.getBoundingClientRect().top : 0);
     const viewHeight = () => (scroller ? scroller.clientHeight : window.innerHeight);
 
+    /* Written on the header or the foot that reads it, and only when it says something new. A custom property is inherited, so one
+       written on the table would restyle every cell in it. */
+    const write = (part: HTMLElement | null, name: string, value: string) => {
+      if (part && part.style.getPropertyValue(name) !== value) part.style.setProperty(name, value);
+    };
+
     /* The marks a shadow and the cover read, from the scroll offset alone. */
-    const mark = () => {
-      const at = scrollTop();
+    const mark = (at: number) => {
       table.toggleAttribute('data-head-stuck', head && room > 0 && at > headFrom);
       table.toggleAttribute('data-foot-stuck', foot && room > 0 && at < footTo);
     };
 
     /* The shift itself, for a browser without scroll-driven animations. */
-    const shift = () => {
-      const at = scrollTop();
-      table.style.setProperty('--ds-dt-head-shift', `${head ? clamp(at - headFrom, 0, room) : 0}px`);
-      table.style.setProperty('--ds-dt-foot-shift', `${foot ? clamp(at - footTo, -room, 0) : 0}px`);
+    const shift = (at: number) => {
+      write(table.tHead, '--ds-dt-head-shift', `${head ? clamp(at - headFrom, 0, room) : 0}px`);
+      write(table.tFoot, '--ds-dt-foot-shift', `${foot ? clamp(at - footTo, -room, 0) : 0}px`);
     };
 
+    /* Everything is read before anything is written, so the page is laid out once however long the table is; and each mode writes only what its own CSS reads. */
     const measure = () => {
-      offset = stickyTopAt(host);
+      offset = stickyTop.read();
+      const at = scrollTop();
       const rect = table.getBoundingClientRect();
       const headHeight = table.tHead?.getBoundingClientRect().height ?? 0;
       const footHeight = table.tFoot?.getBoundingClientRect().height ?? 0;
       room = Math.max(0, rect.height - headHeight - footHeight);
-      const top = rect.top - viewTop() + scrollTop();
+      const top = rect.top - viewTop() + at;
       headFrom = top - offset;
       footTo = top + rect.height - viewHeight();
-      /* A scroll offset is never below zero, so a stretch that would start above the page's top starts at zero,
-         at the shift the part already has there; each runs from that shift to its last. */
-      const headStart = Math.max(0, headFrom);
-      const footStart = Math.max(0, footTo - room);
-      table.style.setProperty('--ds-dt-room', `${room}px`);
-      table.style.setProperty('--ds-dt-head-from', `${headStart}px`);
-      table.style.setProperty('--ds-dt-head-to', `${Math.max(headStart, headFrom + room)}px`);
-      table.style.setProperty('--ds-dt-head-start', `${clamp(headStart - headFrom, 0, room)}px`);
-      table.style.setProperty('--ds-dt-foot-from', `${footStart}px`);
-      table.style.setProperty('--ds-dt-foot-to', `${Math.max(footStart, footTo)}px`);
-      table.style.setProperty('--ds-dt-foot-start', `${clamp(footStart - footTo, -room, 0)}px`);
-      table.style.setProperty('--ds-dt-head-cover', `${offset}px`);
+      /* A sticky box pins inside its scroller's own padding, so that comes off to reach the scroller's edges. */
+      const pad = native && scroller ? getComputedStyle(scroller) : null;
+      const padTop = pad ? parseFloat(pad.paddingTop) : 0;
+      const padBottom = pad ? parseFloat(pad.paddingBottom) : 0;
+      write(table.tHead, '--ds-dt-head-cover', `${offset}px`);
       if (native) {
-        /* A sticky box pins inside its scroller's own padding, so that comes off to reach the scroller's edges. */
-        const pad = scroller ? getComputedStyle(scroller) : null;
-        table.style.setProperty('--ds-dt-stick-top', `${offset - (pad ? parseFloat(pad.paddingTop) : 0)}px`);
-        table.style.setProperty('--ds-dt-stick-bottom', `${pad ? -parseFloat(pad.paddingBottom) : 0}px`);
-      } else if (!driven) shift();
-      mark();
+        write(table.tHead, '--ds-dt-stick-top', `${offset - padTop}px`);
+        write(table.tFoot, '--ds-dt-stick-bottom', `${-padBottom}px`);
+      } else if (driven) {
+        /* A scroll offset is never below zero, so a stretch that would start above the page's top starts at zero,
+           at the shift the part already has there; each runs from that shift to its last. */
+        const headStart = Math.max(0, headFrom);
+        const footStart = Math.max(0, footTo - room);
+        write(table.tHead, '--ds-dt-room', `${room}px`);
+        write(table.tFoot, '--ds-dt-room', `${room}px`);
+        write(table.tHead, '--ds-dt-head-from', `${headStart}px`);
+        write(table.tHead, '--ds-dt-head-to', `${Math.max(headStart, headFrom + room)}px`);
+        write(table.tHead, '--ds-dt-head-start', `${clamp(headStart - headFrom, 0, room)}px`);
+        write(table.tFoot, '--ds-dt-foot-from', `${footStart}px`);
+        write(table.tFoot, '--ds-dt-foot-to', `${Math.max(footStart, footTo)}px`);
+        write(table.tFoot, '--ds-dt-foot-start', `${clamp(footStart - footTo, -room, 0)}px`);
+      } else shift(at);
+      mark(at);
     };
 
     const onScroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (!native && !driven) shift();
-        mark();
+        const at = scrollTop();
+        if (!native && !driven) shift(at);
+        mark(at);
       });
     };
 
@@ -170,10 +185,13 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
     }
     const target: HTMLElement | Window = scroller ?? window;
     target.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', measure);
-    /* The table's own size, and anything above it that moves it down the page. */
+    /* The table's own size, the scroller's, and anything above the table that moves it down the page. The observer answers once a
+       frame and after the page is laid out, where a resize listener would make the browser lay it out early; the window has no box
+       to observe, so it alone is listened to. */
     const observer = new ResizeObserver(measure);
     observer.observe(table);
+    if (scroller) observer.observe(scroller);
+    else window.addEventListener('resize', measure);
     const content = scroller ? scroller.firstElementChild : document.body;
     if (content) observer.observe(content);
     measure();
@@ -181,8 +199,12 @@ export function usePageSticky(table: HTMLTableElement | null, { head, foot }: { 
       target.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', measure);
       observer.disconnect();
+      stickyTop.remove();
       if (frame) cancelAnimationFrame(frame);
-      for (const name of ['--ds-dt-head-shift', '--ds-dt-foot-shift', '--ds-dt-head-cover', '--ds-dt-room', '--ds-dt-head-from', '--ds-dt-head-to', '--ds-dt-foot-from', '--ds-dt-foot-to', '--ds-dt-head-start', '--ds-dt-foot-start', '--ds-dt-stick-top', '--ds-dt-stick-bottom']) table.style.removeProperty(name);
+      for (const name of ['--ds-dt-head-shift', '--ds-dt-foot-shift', '--ds-dt-head-cover', '--ds-dt-room', '--ds-dt-head-from', '--ds-dt-head-to', '--ds-dt-foot-from', '--ds-dt-foot-to', '--ds-dt-head-start', '--ds-dt-foot-start', '--ds-dt-stick-top', '--ds-dt-stick-bottom']) {
+        table.tHead?.style.removeProperty(name);
+        table.tFoot?.style.removeProperty(name);
+      }
       for (const name of ['data-head-stuck', 'data-foot-stuck', 'data-sticky-timeline', 'data-sticky-native']) table.removeAttribute(name);
       host.removeAttribute('data-page-sticky');
       /* The timeline stays on a scroller another held table still reads; a name with no animation on it costs nothing. */

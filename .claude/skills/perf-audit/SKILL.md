@@ -11,7 +11,7 @@ metadata:
 
 # perf-audit
 
-Two budgets hold what the system costs, and both are enforced by the build: `scripts/validate-size-budget.mjs` for the published package and `scripts/validate-route-budget.mjs` for the website. Each script's doc block owns what it measures and its rules. This skill is the work between two readings of those budgets: find the weight, remove it, prove nothing visible changed, and lower the ceiling so the saving holds.
+Three budgets hold what the system costs, and all are enforced by the build: `scripts/validate-size-budget.mjs` for the published package `scripts/validate-route-budget.mjs` for the website, and `scripts/validate-resize-cost.mjs` for the work each step of a window drag takes. Each script's doc block owns what it measures and its rules. This skill is the work between two readings of those budgets: find the weight, remove it, prove nothing visible changed, and lower the ceiling so the saving holds.
 
 **Never commit, push, or deploy.** Fixes land in the working tree for the owner to review.
 
@@ -44,6 +44,7 @@ Run the timings with nothing else heavy running, and say so in the report if tha
 
 - **A component or subpath**: `node scripts/validate-size-budget.mjs --why <entry>` lists the modules in its bundle, largest first. Look for a module the entry only needs on a rare path (an editor behind a menu, data for one variant), and for a shared module drawn in by one small use.
 - **A page**: the route report separates scripts, stylesheets and the document. A heavy document is inline markup or serialised data; heavy scripts on a page that shows little are imports that could wait for the press or the scroll that needs them.
+- **A resize that stutters**: `node scripts/validate-resize-cost.mjs --routes <path>` prints each page's style work and total work, in full restyles of that page. Style over budget means a value written on an ancestor; a total over it with little style means something redrawn or laid out again, such as a chart or a framed page.
 - **A slow frame**: the lab timings give long-task time per route. Profile the page in the browser to name the work before changing anything.
 
 State each finding with its figure and its file before fixing it. A guess about what is slow is a lead, not a finding.

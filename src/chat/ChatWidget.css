@@ -9,8 +9,8 @@
    .ds-chat-launcher__* is ChatLauncher's chrome: the floating button, the
    fixed panel in its docked, overlay, floating and takeover forms, the scrim
    and the grips. The three variables on :root are the panel's geometry and
-   the one contract a host stylesheet reads: --ds-chat-width (rewritten on
-   <html> by the widen grip), --ds-chat-inset and --ds-chat-float-height.
+   the one contract a host stylesheet reads: --ds-chat-width (written on
+   <html> as the widen grip is let go), --ds-chat-inset and --ds-chat-float-height.
    ============================================ */
 
 @layer rift.tokens, rift.preset, rift.components;
@@ -1280,7 +1280,7 @@
   animation: ds-chat-launcher-panel-in var(--motion-duration-slow) var(--motion-ease-entrance);
 }
 
-/* The widen grip drives --ds-chat-width frame by frame; the width glide
+/* The widen grip moves the panel frame by frame; the width glide
    above would rubber-band behind the pointer, so resizing suspends it. */
 /* The panel while the widget's code is still arriving (it loads on first
    open; src/behaviors/deferComponent.ts): the frame above is already
@@ -1420,8 +1420,8 @@ html[data-chat-resizing] .ds-chat-launcher__panel {
 
 /* The widen grip: a 20px grab zone straddling the panel's inner edge, with
    a hover-revealed 4×48px pill. A fixed sibling of the panel, positioned
-   from the same variables, so it tracks the edge as the drag rewrites
-   --ds-chat-width. */
+   from the same variables, so it tracks the edge through a drag
+   (widthFollowers.ts). */
 .ds-chat-launcher__dock-handle {
   position: fixed;
   top: var(--ds-chat-inset);

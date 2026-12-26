@@ -6,10 +6,10 @@ import {
   Funnel,
   LabelList,
   Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
 import { getChartSeriesColors } from '../Chart/palette';
 import { useChartAnimation } from '../Chart/useChartAnimation';
+import { ChartFrame } from '../Chart/ChartFrame';
 import { ChartSkeleton } from '../Chart/ChartSkeleton';
 import { chartState, allZero, type ChartStateLabels } from '../Chart/ChartState';
 import '../Chart/Chart.css';
@@ -220,7 +220,7 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
           aria-label={loading || state ? undefined : ariaLabel}
         >
           {state ?? <ChartSkeleton shape="funnel" height={height} loading={loading} loadingLabel={loadingLabel} />}
-          {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+          {!loading && !state && <ChartFrame height={height}>
             {/* The labels sit beyond each stage's right edge, and the first
                 stage spans the whole width, so the chart keeps room on the
                 right for the longest label (an estimate at the label size:
@@ -258,7 +258,7 @@ export const FunnelChart = React.forwardRef<HTMLDivElement, FunnelChartProps>(
                 )}
               </Funnel>
             </RechartsFunnelChart>
-          </ResponsiveContainer>}
+          </ChartFrame>}
         </div>
       </div>
     );

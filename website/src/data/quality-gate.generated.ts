@@ -314,6 +314,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
     "body": "The token tiers, the themes, and the rules component and site CSS follow.",
     "checks": [
       {
+        "name": "validate-resize-rules",
+        "text": "Nothing restyles or redraws the whole page as its width changes: charts take turns, a measured value is written where it is read, and a framed page has its own stylesheets."
+      },
+      {
         "name": "validate-shader-background",
         "text": "The background config sits inside the tuner's ranges, and its blob colours exist."
       },
@@ -538,6 +542,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
       {
         "name": "smoke-hydration",
         "text": "Serves the build in a real browser: hydration succeeds and every sampled page shows real content."
+      },
+      {
+        "name": "validate-resize-cost",
+        "text": "Drags the window narrower on the heaviest pages and fails when a step, or one small change to the page, costs more than the page's budget."
       },
       {
         "name": "validate-gestures",

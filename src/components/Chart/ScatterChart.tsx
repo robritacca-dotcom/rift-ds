@@ -8,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
   ZAxis,
 } from 'recharts';
@@ -16,6 +15,7 @@ import type { ChartSummaryItem } from './BarChart';
 import { getChartSeriesColors, readTokenPx, chartLegendProps } from './palette';
 import { useChartAnimation } from './useChartAnimation';
 import { MOTION_CHART_ENTRANCE_MS } from '../../tokens/motion';
+import { ChartFrame } from './ChartFrame';
 import { ChartSkeleton } from './ChartSkeleton';
 import { chartState, type ChartStateLabels } from './ChartState';
 import './Chart.css';
@@ -248,7 +248,7 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
 
       <div className={`${baseClass}__body`}>
         {state ?? <ChartSkeleton shape="scatter" height={height} loading={loading} loadingLabel={loadingLabel} />}
-        {!loading && !state && <ResponsiveContainer width="100%" height={height}>
+        {!loading && !state && <ChartFrame height={height}>
           <RechartsScatterChart title={drawingName} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
             <CartesianGrid stroke={gridColor} />
             <XAxis
@@ -286,7 +286,7 @@ export const ScatterChart = React.forwardRef<HTMLDivElement, ScatterChartProps>(
               />
             )}
           </RechartsScatterChart>
-        </ResponsiveContainer>}
+        </ChartFrame>}
       </div>
     </div>
   );

@@ -56,6 +56,7 @@ export const CHAIN = [
   ['generate-site-icons', 'dev'],
   ['generate-quality-gate', 'dev'],
   ['snapshot-source', 'dev'],
+  ['validate-resize-rules', 'build'],
   ['validate-generated-files', 'build'],
   ['validate-component-registry', 'build'],
   ['validate-keyboard-patterns', 'build'],

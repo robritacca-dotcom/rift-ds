@@ -43,6 +43,9 @@ export const MOTION_FEEDBACK_RESET_MS = 2000;
 /** How long after the last scroll event a scroll surface is considered settled. */
 export const MOTION_SCROLL_SETTLE_MS = 600;
 
+/** How long a box's size must hold before the work a resize put off is done (a chart off screen is redrawn). */
+export const MOTION_RESIZE_SETTLE_MS = 200;
+
 /** Slowest the streaming reveal ever runs, in characters per second — the pace a thin trickle of deltas types at. An animation pace, not a schedule timing: the reveal is skipped under reduced motion. */
 export const MOTION_STREAM_FLOOR_CPS = 70;
 

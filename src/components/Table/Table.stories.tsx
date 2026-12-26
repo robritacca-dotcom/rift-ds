@@ -754,7 +754,7 @@ export const StickyToPage: Story = {
   play: async ({ canvasElement }) => {
     const table = canvasElement.querySelector('table')!;
     await expect(table.tFoot!.textContent).toContain('Total');
-    await waitFor(() => expect(table.hasAttribute('data-sticky-native') || table.hasAttribute('data-sticky-timeline') || table.style.getPropertyValue('--ds-dt-foot-shift') !== '').toBe(true));
+    await waitFor(() => expect(table.hasAttribute('data-sticky-native') || table.hasAttribute('data-sticky-timeline') || table.tFoot?.style.getPropertyValue('--ds-dt-foot-shift') !== '').toBe(true));
     const height = window.innerHeight;
     window.scrollTo(0, 500);
     await waitFor(() => expect(Math.abs(table.tHead!.getBoundingClientRect().top)).toBeLessThanOrEqual(2));

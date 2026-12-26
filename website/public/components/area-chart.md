@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.66.1. The same dat
 - Import: `import { AreaChart } from 'rift-ds/charts'; // needs the optional recharts peer`
 - Deep import: `import { AreaChart } from 'rift-ds/components/Chart/AreaChart';`
 - Rendering: client component (declares 'use client')
-- Size: 5.8 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 6.3 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/area-chart
 - Schema: https://rift-ds.com/schema/components/area-chart.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 

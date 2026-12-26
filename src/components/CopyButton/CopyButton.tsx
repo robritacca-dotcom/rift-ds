@@ -99,6 +99,7 @@ export function CopyButton({
       {...rest}
       ref={ref as React.Ref<HTMLButtonElement>}
       className={classes}
+      label={copied ? copiedLabel : copyText}
       iconLeft={icon}
       variant={variant}
       tone={tone}
@@ -106,8 +107,6 @@ export function CopyButton({
       disabled={disabled}
       aria-label={copyLabel && !copied ? copyLabel : undefined}
       onClick={handleClick}
-    >
-      {copied ? copiedLabel : copyText}
-    </Button>
+    />
   );
 }

@@ -408,12 +408,12 @@ Prefix: `--layer-*`.
 | `--layer-chat-launcher` | `1080` |
 | `--layer-chat-panel` | `1100` |
 | `--layer-chat-scrim` | `1090` |
-| `--layer-command` | `110` |
+| `--layer-command` | `1160` |
 | `--layer-dropdown` | `10` |
 | `--layer-floating` | `50` |
-| `--layer-modal` | `100` |
+| `--layer-modal` | `1150` |
 | `--layer-nav` | `80` |
 | `--layer-nav-rail` | `100` |
 | `--layer-nav-scrim` | `90` |
 | `--layer-sticky` | `10` |
-| `--layer-toast` | `200` |
+| `--layer-toast` | `1200` |

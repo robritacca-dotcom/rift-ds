@@ -57,7 +57,7 @@ React 19+ is a peer dependency. The package's own runtime dependencies, TanStack
 
 ## The chat widget
 
-The whole AI chat ships as one widget: the panel with its docked, overlay and takeover forms, the streaming engine, the threads, the rich cards, and the server handlers that call the model. One command scaffolds it into a Next.js app, and a scripted mode runs it with no key, so you see it working before you wire a model.
+The whole AI chat ships as one widget: the panel with its docked, overlay and takeover forms, the streaming engine, the threads, the rich cards, and the server handlers that call the model. One command scaffolds it into a Next.js app, and a scripted mode runs it with no key, so you see it working before you wire a model. The model is Anthropic's Claude, on your own key; other providers are not supported yet.
 
 ```bash
 npx rift-ds init chat
@@ -89,7 +89,7 @@ npx rift-ds init app --ai
 npm run dev
 ```
 
-The app opens at `/`, and takes the place of `init app` and `init block`. It runs with no key and no database, on sample records and a scripted chat; `npx rift-ds init feature orders` adds a feature of your own. To let Claude or another agent use it, open Permissions in the app and press Connect an agent. `npm start` and a deployed app show nobody the records until you add your sign-in in `server/app.ts`. A real model is optional and uses your own key. Once it is on, the chat answers anyone who can open the app, so before you put it online you can add your sign-in to the routes in `app/api/chat/` and turn on the usage limits (`.env.chat.example` lists their variables). Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
+The app opens at `/`, and takes the place of `init app` and `init block`. It runs with no key and no database, on sample records and a scripted chat; `npx rift-ds init feature orders` adds a feature of your own. To let Claude or another agent use it, open Permissions in the app and press Connect an agent. `npm start` and a deployed app show nobody the records until you add your sign-in in `server/app.ts`. A real model is optional: the chat works with Anthropic's Claude on your own key, and other providers are not supported yet. Once it is on, the chat answers anyone who can open the app, so before you put it online you can add your sign-in to the routes in `app/api/chat/` and turn on the usage limits (`.env.chat.example` lists their variables). Each action is Blocked, Ask first or Always allow: the ones that matter wait for a yes, every change is shown with a way to undo it, and each agent they connect has permissions of its own. All of it is `rift-ds/app`, and all of it is optional: the components and the chat work without it. [Agents](https://rift-ds.com/docs/agents) has the rest.
 
 ## Set up your agent
 

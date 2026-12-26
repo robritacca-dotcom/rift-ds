@@ -173,6 +173,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.keys(entity.fields), 'id', 'name']);
       const where = (Array.isArray(args.where) ? args.where : []) as { field?: unknown; op?: unknown; value?: unknown }[];
       const wrong = [...where.map((filter) => String(filter?.field)), ...(args.sort ? [String(args.sort)] : []), ...(args.sum ? [String(args.sum)] : [])].filter((field) => all.length && !fields.has(field));
+      const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
+      if (unknown.length) return failed(`There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.`);
       if (wrong.length) return failed(`${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.`);
       const search = String(args.search ?? '').trim().toLowerCase();
       const found = all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && String(value).toLowerCase().includes(search))) && where.every((filter) => matches(row, filter)));

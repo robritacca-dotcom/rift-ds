@@ -339,7 +339,8 @@ export default function AiChatPage() {
           Three components make it: a provider that holds the conversation, the chat surface,
           and a launcher that is the button and the panel. Everything below is a prop on one of
           them, shown on the chat itself, running on a written conversation with no model
-          behind it. How to add it, its routes and its API are on{" "}
+          behind it. In your app it works with Anthropic&apos;s Claude on your own key; other
+          providers are not supported yet. How to add it, its routes and its API are on{" "}
           <Link href="/docs/agents#chat" className={styles.inlineLink}>
             Agents
           </Link>

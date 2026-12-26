@@ -648,20 +648,21 @@
      Ordering inside one component (a label over a sliding pill, a handle
      over its track) stays a small local integer; validate-stacking.mjs
      owns the line between the two. Equal values are deliberate: an
-     anchored menu and a sticky bar never compete for the same space, and
-     a modal sits level with the app rail it covers by DOM order. */
+     anchored menu and a sticky bar never compete for the same space. A
+     modal sits above the chat: it makes the chat inert, so under the chat
+     its buttons would be hidden and still take the presses. */
   --layer-dropdown: 10;        /* menus and panels anchored to a control */
   --layer-sticky: 10;          /* bars pinned to an edge while the page scrolls */
   --layer-floating: 50;        /* hover cards, context menus; tooltips without the top layer */
   --layer-nav: 80;             /* fixed mobile navigation and its trigger */
   --layer-nav-scrim: 90;       /* the scrim behind the mobile nav drawer */
   --layer-nav-rail: 100;       /* the app rail and its open mobile drawer */
-  --layer-modal: 100;          /* dialogs, drawers and viewers */
-  --layer-command: 110;        /* the command palette, above an open modal */
-  --layer-toast: 200;          /* transient feedback, above every modal */
   --layer-chat-launcher: 1080; /* the chat button */
   --layer-chat-scrim: 1090;    /* the scrim behind the chat panel */
   --layer-chat-panel: 1100;    /* the chat panel itself */
+  --layer-modal: 1150;         /* dialogs, drawers and viewers, above an open chat */
+  --layer-command: 1160;       /* the command palette, above an open modal */
+  --layer-toast: 1200;         /* transient feedback, above every modal */
 }
 
 /* ============================================

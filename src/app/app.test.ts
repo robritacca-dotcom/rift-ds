@@ -78,6 +78,25 @@ describe('declaring a feature is the whole of the work', () => {
     const bad = defineFeature({ id: 'things', label: 'Things', records: [things], actions: [things.action({ id: 'Do It', label: 'Do', description: '', done: 'done', icon: 'x', uses: ['missing'], reads: ['nowhere'] })] });
     expect(() => defineApp({ name: 'Bad', features: [bad] })).toThrow(/lowercase id.*no description.*uses "missing".*reads "nowhere"/);
   });
+
+  it('refuses an action that uses another feature\'s records without naming them, before anyone tries it', () => {
+    const stock = defineEntity<{ left: number }>('stock', { one: 'item', many: 'items', sample: [{ id: 'mug', values: { left: 4 } }] });
+    const orders = defineEntity<{ item: string; amount: string }>('orders', { one: 'order', many: 'orders', sample: [{ id: 'o-1', values: { item: 'mug', amount: '5.00' } }] });
+    const app = (reads?: string[], set = true) => {
+      const ship = orders.action({ id: 'ship', label: 'Ship', description: 'Ships it.', done: 'shipped', icon: 'x', params: { on: { kind: 'date', label: 'On', description: 'When.' } }, ...(reads ? { reads } : {}), also: ({ records, all }) => (set ? records.map(({ values }) => ({ entity: 'stock', id: values.item, set: { left: 3 } })) : all('stock').map(({ id }) => ({ entity: 'orders', id: 'o-1', set: { item: id } }))) });
+      return defineApp({ name: 'Shop', features: [defineFeature({ id: 'stock', label: 'Stock', records: [stock] }), defineFeature({ id: 'orders', label: 'Orders', records: [orders], actions: [ship] })] });
+    };
+    expect(() => app()).toThrow(/"ship".*Name "stock" in its `reads`/);
+    expect(() => app(undefined, false)).toThrow(/Name "stock" in its `reads`/);
+    expect(() => app(['stock'])).not.toThrow();
+  });
+
+  it('tells a search with a condition there is none of which there are, rather than that nothing matches', async () => {
+    const find = start().server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const said = await find.run({ kind: 'products', where: [{ field: 'stock', op: 'less_than', value: 20 }] }, { person: ADA });
+    expect(said.error).toBe(true);
+    expect(said.text).toMatch(/no condition called less_than.*below, at_least/);
+  });
 });
 
 describe('a change', () => {
@@ -531,6 +550,7 @@ describe('an outside agent over MCP', () => {
     const blocked = await left();
     await blocked.server.setPermission(ADA, blocked.id, 'edit-product', 'blocked');
     await expect(blocked.server.answer(ADA, blocked.change_id, 'once')).rejects.toMatchObject({ code: 'blocked' });
+    expect(await blocked.call('apply_change', { change_id: blocked.change_id })).toMatchObject({ isError: true, error: 'Edit product is blocked.' });
     expect(await blocked.price()).toBe('15.00');
 
     const expired = await left();

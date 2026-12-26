@@ -718,7 +718,10 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* One per request: every tool call in the reply shares its scratch object. */
     const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: {} };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus }).catch(() => null) : null;
+    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus }).catch((error: unknown) => {
+      console.error('[chat] the app could not be read for this message, so the model was told nothing of the page or its records:', error);
+      return null;
+    }) : null;
     const system: SystemBlocks = [
       ...(person ? appBlocks : []),
       ...systemBase,

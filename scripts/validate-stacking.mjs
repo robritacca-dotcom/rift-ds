@@ -8,7 +8,7 @@
  * two token sets:
  *
  *   src/tokens/tokens-light.css   --layer-*       the library's layers
- *   website/src/app/globals.css   --layer-site-*  the site's, above them
+ *   website/src/app/globals.css   --layer-site-*  the site's, among them
  *
  * Rules:
  *   - A z-index from -1 to 9 is local order inside one component (a label

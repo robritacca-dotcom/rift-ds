@@ -100,30 +100,15 @@ html[data-theme-ready] {
      template shell's content surface and its docked assistant. */
   --layout-shell-inset: var(--ds-shell-inset);
 
-  /* Toasts go last: they are transient feedback and must be seen, so on
-     the site they outrank the chat chrome the same way they outrank a
-     dialog in the library. The whole stack, library and site, is the
-     --layer-* tokens (lowest to highest in tokens-light.css, then the
-     site's below), rendered on /foundations/layout. */
-  --ds-toast-z: var(--layer-site-overlay);
-
-  /* The site's own stacking layers, above the library's (--layer-* in
-     tokens-light.css). Every z-index of 10 or more in the site's CSS is a
-     layer token or says in place why it is local
-     (scripts/validate-stacking.mjs). */
+  /* The site's own stacking layers, among the library's (--layer-* in
+     tokens-light.css; the whole stack is rendered on /foundations/layout).
+     Every z-index of 10 or more in the site's CSS is a layer token or says
+     in place why it is local (scripts/validate-stacking.mjs). The library's
+     modals, its command palette and its toasts already sit above the site's
+     header and the chat. */
   --layer-site-chrome: 1000;   /* the sticky header, its mobile menu, and the skip link onto it */
   --layer-site-inspect: 1040;  /* inspect mode's section boxes; its hover box and popover step up from here */
-  --layer-site-modal: 1150;    /* the library's modal surfaces, lifted over the site chrome and the chat */
-  --layer-site-overlay: 1200;  /* what must cover the chat panel: the command palette, an expanded diagram, toasts */
-
-  /* The library's modal surfaces (an expanded bento sheet, Dialog, Drawer,
-     AlertDialog, Lightbox, the attachment viewer) sit on --layer-modal,
-     which the library ranks under its own chrome, not under a site header
-     at --layer-site-chrome. Left there, the header covered a sheet's close
-     button and a visitor had no way out. Lifted here, a modal covers the
-     header and the chat; its command palette keeps its one step above. */
-  --layer-modal: var(--layer-site-modal);
-  --layer-command: calc(var(--layer-site-modal) + 10);
+  --layer-site-overlay: 1200;  /* what must cover the chat panel: the command palette, an expanded diagram, the progress bar */
 
   /* The chat FAB holds the bottom-right corner on every page, which is
      also the toast queue's default corner. Bottom-placed toasts start

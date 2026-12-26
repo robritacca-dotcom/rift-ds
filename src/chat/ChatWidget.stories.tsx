@@ -23,6 +23,7 @@ import {
 } from './demo';
 import { ModelPicker } from '../components/ModelPicker/ModelPicker';
 import { Button } from '../components/Button/Button';
+import { Dialog } from '../components/Dialog/Dialog';
 import { Drawer } from '../components/Drawer/Drawer';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { AppToolbar } from '../components/AppToolbar/AppToolbar';
@@ -1676,10 +1677,51 @@ const takeoverPlay: Story['play'] = async ({ canvasElement }) => {
     await userEvent.click(await within(panel).findByRole('button', { name: 'Close chat' }, { timeout: 4000 }));
     await waitFor(() => expect(page).toBeVisible());
     expect(window.scrollY).toBe(600);
+    /* The button that opened it is drawn anew, and focus is on it rather than lost to the page. */
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Ask Acme' })).toHaveFocus());
     expect(document.querySelector('[data-ds-chat-around], [data-ds-chat-behind]')).toBeNull();
   } finally {
     notice.remove();
   }
+};
+
+/** A dialog that arrives while the chat is open (an agent asking to be allowed a change) shows above the chat, its scrim and its button. The chat is inert while it is up, so a press on the chat lands on the dialog's own backdrop and never on something hidden. */
+export const LauncherUnderADialog: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: function UnderADialog(args) {
+    const [asked, setAsked] = useState(false);
+    return (
+      <ChatProvider transport={createDemoTransport(FAST)} renderers={DEMO_RENDERERS} followups={false} feedback={false}>
+        <p>The page.</p>
+        <ChatLauncher label="Ask Acme" widget={{ ...args, closeEnabled: true }} />
+        <button type="button" data-testid="ask" hidden onClick={() => setAsked(true)} />
+        <Dialog open={asked} onOpenChange={setAsked} title="Allow Claude to use Edit product?" footer={<Button label="Allow once" onClick={() => setAsked(false)} />} />
+      </ChatProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Ask Acme' }));
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('.ds-chat-launcher__panel');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    canvas.getByTestId('ask').click();
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Allow Claude to use Edit product?' });
+    const layer = dialog.closest('.ds-dialog')!;
+    const over = (el: Element, across: number) => {
+      const box = el.getBoundingClientRect();
+      return document.elementsFromPoint(box.left + box.width * across, box.top + box.height / 2)[0];
+    };
+    await waitFor(() => {
+      const allow = within(dialog).getByRole('button', { name: 'Allow once' });
+      for (const across of [0.1, 0.5, 0.9]) expect(allow.contains(over(allow, across))).toBe(true);
+      for (const across of [0.1, 0.5, 0.9]) expect(layer.contains(over(panel, across))).toBe(true);
+    });
+    /* Inert, the chat takes no press wherever it is drawn, so the hit alone proves nothing: the layers must be in order too. */
+    expect(Number(getComputedStyle(layer).zIndex)).toBeGreaterThan(Number(getComputedStyle(panel).zIndex));
+  },
 };
 
 /** On a phone the open chat is the whole screen, in the document's own flow, and the page behind it is hidden with no rule in the host. */

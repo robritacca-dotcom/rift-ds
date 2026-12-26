@@ -6,9 +6,9 @@
    until a consumer sets them): a page that keeps its own fixed chrome in a
    corner (a chat launcher, a cookie bar, a docked panel) sets the matching
    inset so toasts stack clear of it rather than on top of it, and raises
-   --ds-toast-z above its own overlay layers. Toasts are transient feedback
+   --ds-toast-z where its own overlay layers rise past the default. Toasts are transient feedback
    and must be seen; a launcher can be covered for five seconds.
-     --ds-toast-z             stacking order (default 200, the library's top)
+     --ds-toast-z             stacking order (default --layer-toast, the library's top)
      --ds-toast-inset-top     gap from the top edge for top-* placements
      --ds-toast-inset-bottom  gap from the bottom edge for bottom-* placements
      --ds-toast-inset-left    gap from the left edge for *-left placements

@@ -684,8 +684,8 @@ export default function AgentsPage() {
           }))}
         />
         <p className={s.sectionNote}>
-          A real model is optional and uses your own key. Once it is on, the chat answers anyone who
-          can open the app, signed in or not. Before you put it online you can add your sign-in to
+          A real model is optional. The chat works with Anthropic&apos;s Claude on your own key; other
+          providers are not supported yet. Once it is on, the chat answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to
           the routes in <code>app/api/chat/</code>, and set Redis for the usage limits. With it, every visitor is rate limited and the day has a spend
           cap: the chat moves to the cheaper model as the day fills, then pauses. Without it there
           are no limits, and an app&apos;s permissions and log are gone when the server restarts.

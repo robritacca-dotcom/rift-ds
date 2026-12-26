@@ -498,6 +498,8 @@ function initFeature({ name, one, app, dryRun }) {
   const variable = ['new', 'class', 'default', 'delete', 'export', 'import', 'return', 'app'].includes(camel) ? `${camel}Feature` : camel;
   const fill = (template) =>
     template.replaceAll('__VAR__', variable).replaceAll('__ID__', name).replaceAll('__ONE_ID__', single).replaceAll('__ONE__', spaced(single)).replaceAll('__MANY__', spaced(name)).replaceAll('__TITLE__', title(name)).replaceAll('__ONE_TITLE__', title(single));
+  /* A prompt is one chip and a longer one is dropped by the chat (SUGGESTION_MAX_CHARS), so a long name writes none that would be. */
+  const fits = (text) => text.split('\n').filter((line) => (line.match(/^\s*\{ say: '([^']*)'/)?.[1].length ?? 0) <= 30).join('\n');
   const templates = join(TEMPLATES_ROOT, 'feature');
   const files = { 'feature.ts.txt': `features/${name}.ts`, 'page.tsx.txt': `app/(app)/${name}/page.tsx`, 'record.tsx.txt': `app/(app)/${name}/[id]/page.tsx` };
   for (const [from, to] of Object.entries(files)) {
@@ -508,7 +510,7 @@ function initFeature({ name, one, app, dryRun }) {
     }
     if (!dryRun) {
       mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, fill(readFileSync(join(templates, from), 'utf8')));
+      writeFileSync(dest, fits(fill(readFileSync(join(templates, from), 'utf8'))));
     }
     console.log(`${dryRun ? '○' : '▸'} ${shown(dest)}`);
   }
@@ -521,7 +523,7 @@ function initFeature({ name, one, app, dryRun }) {
     );
   console.log(`${dryRun ? '○' : '▸'} ${shown(index)} (added ${name})`);
   console.log(dryRun ? `\n✓ Dry run: nothing written.` : `\n✓ ${title(name)} is in the app: its page at /${name}, its nav row, its permissions, the chat, MCP and the activity log.`);
-  console.log(`\nNext: open features/${name}.ts and say what each one holds and what can be done to it. Nothing else needs a change.`);
+  console.log(`\nNext: open features/${name}.ts and say what each one holds, what can be done to it, and in prompts what the chat offers (30 characters each at most). Nothing else needs a change.`);
 }
 
 function initApp({ app, dryRun, ai }) {
@@ -615,7 +617,7 @@ function initApp({ app, dryRun, ai }) {
       `Name it: name in features/index.ts is the sidebar's, the first page's and the browser tab's.`,
       `Add your own: npx ${PACKAGE_NAME} init feature orders. Its page, permissions, chat, MCP and activity come with it.\n     Products is a sample to read and copy. With a feature of your own in, take it out: its two lines in\n     features/index.ts, features/products.ts and the products folder under ${relative(process.cwd(), join(appDir, '(app)'))}.\n     This is the whole app, with its own frame: init app without --ai and init block app-shell or dashboard are the other way to start, not a next step.`,
       `Let an agent such as Claude use this app: open Permissions, press Connect an agent, and run the command it shows.\n     (init mcp connects ${PACKAGE_NAME}'s documentation, not this app.)`,
-      `Optional, a real model on your own key: copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.\n     The chat then answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to\n     the routes in app/api/chat, and turn on the usage limits with the Redis variables in the same file.`,
+      `Optional, a real model: Anthropic's Claude on your own key (other providers are not supported yet). Copy .env.chat.example into .env.local with ANTHROPIC_API_KEY, CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false.\n     The chat then answers anyone who can open the app, signed in or not. Before you put it online you can add your sign-in to\n     the routes in app/api/chat, and turn on the usage limits with the Redis variables in the same file.`,
       `Before you deploy, open server/app.ts: say who is signed in, and where records live. Until then npm start and a deployed app show nobody the records.`,
     ];
     console.log(`\nThen:`);
@@ -685,9 +687,11 @@ function initChat({ app, dryRun, actions }) {
     actions
       ? `  3. Copy .env.chat.example into .env.local and set ANTHROPIC_API_KEY and CHAT_ENABLED=true: the\n` +
           `     propose-and-confirm mount talks to the route, with no scripted demo. Then replace the sample\n` +
-          `     records and applyPlan in components/chat/proposals/ with your own.`
+          `     records and applyPlan in components/chat/proposals/ with your own. The key is for Anthropic's Claude;\n` +
+          `     other providers are not supported yet.`
       : `  3. Copy .env.chat.example into .env.local. With NEXT_PUBLIC_CHAT_DEMO=true the widget plays a scripted\n` +
-          `     conversation and needs no key; set ANTHROPIC_API_KEY and CHAT_ENABLED=true to go live.`
+          `     conversation and needs no key; set ANTHROPIC_API_KEY and CHAT_ENABLED=true to go live. The key is\n` +
+          `     your own, for Anthropic's Claude; other providers are not supported yet.`
   );
   if (ignoresEnvExample()) {
     console.log(

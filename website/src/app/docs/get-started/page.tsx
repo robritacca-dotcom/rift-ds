@@ -871,7 +871,9 @@ export default function GetStartedPage() {
               <h3 className={styles.subheading}>Agents in your app</h3>
               <p className={styles.sectionNote}>
                 These write an app with an assistant, permissions, an activity log and MCP for
-                outside agents, in place of the Next.js start above. It runs with no key.{" "}
+                outside agents, in place of the Next.js start above. It runs with no key. To turn on a
+                real model, the chat works with Anthropic&apos;s Claude on your own key; other providers
+                are not supported yet.{" "}
                 <Link href="/docs/agents" className={styles.inlineLink}>Agents</Link> is the guide,
                 and covers a chat on its own too.
               </p>

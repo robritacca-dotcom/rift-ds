@@ -25,6 +25,12 @@ export const __VAR__ = defineFeature({
   icon: 'folder',
   path: '/__ID__',
   records: [records],
+  /* What the chat offers to do here, each on one chip: 30 characters at most, or it is dropped. One that names its
+     action works before a model is connected; a question waits for one. */
+  prompts: [
+    { say: 'Archive First __ONE__', action: 'archive-__ONE_ID__', records: ['first'] },
+    { say: 'Create __ONE__', action: 'create-__ONE_ID__', params: { name: 'New __ONE__' } },
+  ],
   actions: [
     records.action({
       id: 'create-__ONE_ID__',

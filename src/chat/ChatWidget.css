@@ -1660,6 +1660,15 @@ html[data-chat-launcher] {
   --ds-chat-launcher-foot: calc(var(--control-height-default) + var(--ds-chat-inset) * 2);
 }
 
+/* A docked panel is a column of its own, so a notice in its corner keeps to the page beside it. */
+html[data-chat='docked'] {
+  --ds-toast-inset-right: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
+html[data-chat='docked-left'] {
+  --ds-toast-inset-left: calc(var(--ds-chat-width) + var(--ds-chat-inset));
+}
+
 /* On a phone a notice at the foot of the screen is as wide as it, so it rises clear of the button, its Undo and close with it. */
 @media (max-width: 768px) {
   html[data-chat-launcher="reserve"] {

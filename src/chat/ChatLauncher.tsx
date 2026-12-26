@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePreloadWhenIdle } from '../behaviors/deferComponent';
+import { focusQuietly } from '../behaviors/quietFocus';
 import { useScrollLock } from '../behaviors/useScrollLock';
 import { AiButton, type AiButtonProps, type AiButtonSummary } from '../components/AiButton/AiButton';
 import { Spinner } from '../components/Spinner/Spinner';
@@ -309,15 +310,25 @@ export function ChatLauncher({
   }, [showPanel, takeover]);
 
   /* Closing restores focus to whichever launcher opened the panel, when it
-     is still on the page. */
+     is still on the page. The panel's own button left the page as it opened
+     and is drawn anew once the panel has gone, so it takes focus then. */
   const wasOpen = useRef(false);
+  const fabRef = useRef<HTMLDivElement>(null);
+  const fabTakesFocus = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !open) {
       const target = returnFocusRef.current;
-      if (target && target.isConnected) target.focus();
-    }
+      if (target?.isConnected) target.focus();
+      else fabTakesFocus.current = true;
+    } else if (open) fabTakesFocus.current = false;
     wasOpen.current = open;
   }, [open, returnFocusRef]);
+  useEffect(() => {
+    if (!showsFab || !fabTakesFocus.current) return;
+    fabTakesFocus.current = false;
+    const button = fabRef.current?.querySelector('button');
+    if (button && (!document.activeElement || document.activeElement === document.body)) focusQuietly(button);
+  }, [showsFab, open]);
 
   /* Drag-to-widen, docked or overlaying. Pointer capture, primary button,
      cancel-safe; the panel's outer edge is fixed, so the width delta is the
@@ -513,6 +524,7 @@ export function ChatLauncher({
       <>
       {keepsRoom ? <div className="ds-chat-launcher__room" aria-hidden="true" /> : null}
       <div
+        ref={fabRef}
         className="ds-chat-launcher__fab"
         onPointerEnter={DeferredChatWidget.preload}
         onFocusCapture={DeferredChatWidget.preload}

@@ -32,6 +32,7 @@ Take one block, never both: each is a whole app with a frame of its own. To add 
 
 - The first line makes a Next.js app in this folder, and does nothing where there is a `package.json`. It works in an empty folder, and in one that already holds this file, a README or a `.git`, all of which stay as they are.
 - If `init app` prints a root layout, the project had one of its own: make `app/layout.tsx` that, and keep what was yours. Otherwise the layout is already written.
+- `next dev` adds a block of Next's own to `AGENTS.md`, between markers. That is expected: leave it, and commit it with the rest.
 - A page someone wrote at `/` stays. Link it to the app.
 - In a project that is not Next.js, use Install anywhere else and Setup by hand below in place of `init app`, and run the rest.
 
@@ -53,7 +54,7 @@ When it runs, say in a line each:
 
 - The address to open, and that `npm run dev` starts it again. With an assistant, `npm start` and a deployed app show nobody the records until a real sign-in is added in `server/app.ts`, since the sample person is for development only.
 - Which of the two apps it is, its theme and its pages, and that its data is a sample.
-- With an assistant: how to connect their own agent, in the words above. Never report `init mcp` as that connection. The chat plays a script. A real model is optional and uses their own key, set in `.env.local` as `.env.chat.example` says. Once it is on, the chat answers anyone who can open the app, signed in or not, so before putting it online they can add their sign-in to the routes in `app/api/chat/`, and turn on the usage limits by setting the Redis variables in the same file.
+- With an assistant: how to connect their own agent, in the words above. Never report `init mcp` as that connection. The chat plays a script. A real model is optional: Anthropic's Claude, on their own key, with no other provider supported yet, set in `.env.local` as `.env.chat.example` says. Once it is on, the chat answers anyone who can open the app, signed in or not, so before putting it online they can add their sign-in to the routes in `app/api/chat/`, and turn on the usage limits by setting the Redis variables in the same file.
 - What later sessions start with: the skills in `.claude/skills/` (Claude Code), `AGENTS.md` (other agents), and the documentation server, which loads in their next session, when Claude Code asks once to approve `rift-ds`.
 - Anything that did not finish, and why.
 
@@ -100,9 +101,18 @@ import { Button } from 'rift-ds';
 
 The app `init app --ai` writes (Set up) declares each feature once and wires nothing by hand: one file under `features/` says what a record holds and what can be done to it, and its pages, the chat, the MCP endpoint, a permission for each action and a log of every change follow. `npx rift-ds init feature orders` adds one. To change what the app can do, edit that file: never add a chat tool, a permission or a log line by hand. Both use `rift-ds/app`, which is optional, and https://rift-ds.com/docs/agents is the guide. The rules the app keeps, such as everything on screen being in the assistant's reach, are in https://rift-ds.com/skill/rift-agent-ready/SKILL.md. Read them before you add a page, a control or an action.
 
+**Its own database.** The sample records are in memory. In `server/app.ts`, put your own `data` in place of `createMemoryData`, and drop each feature's `sample`:
+
+- `read(kind, person)` returns every record of that kind the person may see, as `{ id, values }`.
+- `write(changes, { person, key })` makes all the changes or none, so use one transaction. A change is an `edit` (write `after`, only where the row still holds `before`), a `create` or a `remove` (what undoing a create does). `key` is the same on every try at one change.
+- To refuse with a reason, throw `new AppError('invalid', 'That week is locked.')` from `rift-ds/app/server`: the page, the chat and an agent are all told those words. Any other error reads as a plain failure.
+- Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to keep permissions and the log in Redis, or they are gone when the server restarts.
+
+**Each person's own records.** `person(request)` says who is asking, from your sign-in's session and never from the request's body. Filter by that person in `read`: a record it leaves out does not exist for them, nor for the assistant or an agent acting for them. Hold `write` to the same person in its query. Give people who share a workspace the same `team` to share one log.
+
 ## AI chat
 
-For a chat on its own, do not build the UI by hand. `npx rift-ds init chat` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add `--actions` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, `<ChatMount>{children}</ChatMount>`: "this" then means the rows the reader ticked in a `DataTable`, the docked `Drawer` they have open or the record a page names with `useReaderRecord`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: https://rift-ds.com/docs/agents covers both and the protocol, and every prop is on https://rift-ds.com/components/ai-chat.
+For a chat on its own, do not build the UI by hand. `npx rift-ds init chat` scaffolds the package's chat widget into a Next.js app router project: the routes, the mount and an env example. Its routes work with Anthropic's Claude on the project's own key; other providers are not supported yet. It never overwrites a file, and it ends by printing the optional peers to install and the steps to wire it in. Follow that output. For a chat that proposes changes the reader confirms, add `--actions` and build on the example it writes rather than inventing the flow. Put the pages inside the mount it writes, `<ChatMount>{children}</ChatMount>`: "this" then means the rows the reader ticked in a `DataTable`, the docked `Drawer` they have open or the record a page names with `useReaderRecord`, as well as the text they highlighted, which works either way. In any other framework, use the panel over your own endpoint or the headless engine instead: https://rift-ds.com/docs/agents covers both and the protocol, and every prop is on https://rift-ds.com/components/ai-chat.
 
 ## Rules
 

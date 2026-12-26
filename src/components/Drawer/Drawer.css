@@ -282,6 +282,8 @@
 /* A phone has no room beside the page: a docked panel is the whole screen, edge to edge, clear of the notch and the home bar. */
 @media (max-width: 768px) {
   .ds-drawer.ds-drawer--phone-page {
+    /* A page of the app, not a dialog over it: the chat's button and an open chat stay above it. */
+    z-index: calc(var(--layer-chat-launcher) - 1);
     padding: 0;
     --ds-drawer-offset: 100%;
   }

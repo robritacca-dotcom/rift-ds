@@ -419,7 +419,7 @@ export default function LayoutPage() {
       <section className={styles.group}>
         <SectionTitle title="Stacking" />
         <p className={styles.groupNote}>
-          The order surfaces rise in when they leave their component: a menu over the page, a dialog over the menu, a toast over the dialog. The library’s layers are tokens anyone using the package can read; the site adds its own above them. Ordering inside a single component stays a small local number. Highest first.
+          The order surfaces rise in when they leave their component: a menu over the page, an open chat over the page, a dialog over the chat, a toast over the dialog. The library’s layers are tokens anyone using the package can read; the site adds its own among them. Ordering inside a single component stays a small local number. Highest first.
         </p>
         <ol className={styles.layerList}>
           {[...layers].reverse().map((l) => (

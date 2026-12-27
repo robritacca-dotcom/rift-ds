@@ -6,6 +6,7 @@ import type { MentionSource } from './Mention';
 import { ChatMessage } from '../ChatMessage/ChatMessage';
 import { Composer } from '../Composer/Composer';
 import type { ComposerProps } from '../Composer/Composer';
+import { ModelPicker } from '../ModelPicker/ModelPicker';
 
 const PEOPLE: MentionSource = {
   trigger: '@',
@@ -292,6 +293,40 @@ export const SourceButtons: Story = {
     // Rest: an empty field
     await userEvent.clear(field);
     field.blur();
+  },
+};
+
+/**
+ * A bar too narrow for its buttons folds them behind one tools button, and the
+ * send button stays inside the shell. The tools panel holds each source's
+ * button and `actions` as they stood, and a source's list opens from the tools
+ * button.
+ */
+export const SourceButtonsFolded: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div style={{ width: '240px', paddingTop: '320px' }}>
+      <Composer mentions={BUTTON_SOURCES} placeholder="Ask anything" onFilesSelected={fn()} onSubmit={fn()} actions={<ModelPicker models={[{ value: 'a', label: 'Sonnet 5.5' }]} placement="top" />} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tools = await canvas.findByRole('button', { name: 'Tools' });
+    /* Folded: the sources' buttons are behind it, and Send is inside the shell. */
+    await expect(canvas.queryByRole('button', { name: 'Use a skill' })).not.toBeInTheDocument();
+    const shell = canvasElement.querySelector('.ds-composer') as HTMLElement;
+    const send = canvas.getByRole('button', { name: 'Send message' });
+    await expect(send.getBoundingClientRect().right).toBeLessThanOrEqual(shell.getBoundingClientRect().right);
+
+    await userEvent.click(tools);
+    const panel = await canvas.findByRole('dialog', { name: 'Tools' });
+    await waitFor(() => expect(within(panel).getByRole('combobox', { name: 'Choose a model' })).toBeVisible());
+    /* A source's list opens from the tools button, and Escape hands focus back to it. */
+    await userEvent.click(within(panel).getByRole('button', { name: 'Use a skill' }));
+    await canvas.findByRole('combobox', { name: 'Search' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('combobox', { name: 'Search' })).not.toBeInTheDocument());
+    await expect(tools).toHaveFocus();
   },
 };
 

@@ -795,6 +795,27 @@
   align-items: center;
   gap: var(--gap-100);
   margin-inline-start: auto;
+  /* Send never leaves the shell: a bar too narrow for its buttons folds them behind the tools button instead. */
+  flex-shrink: 0;
+}
+
+/* The tools panel: the buttons a narrow bar folded away, in a row as they
+   stood, on the picker's floating surface and placed against the tools button
+   by the shared anchored position. */
+.ds-composer__tools {
+  z-index: var(--layer-dropdown);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-100);
+  max-width: calc(100vw - 2 * var(--gap-400));
+  padding: var(--padding-100);
+  background-color: var(--color-bg-page-primary);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-300);
+  box-shadow: var(--shadow-floating);
+  cursor: default;
+  animation: ds-composer-picker-appear var(--motion-duration-fast) var(--motion-ease-entrance);
 }
 
 /* ============================================

@@ -154,6 +154,8 @@ type ComposerOwnProps = {
   onPasteAsAttachment?: (text: string) => void;
   /** Accessible label for the attach button. */
   attachLabel?: string;
+  /** Accessible name and tooltip of the tools button: when the bar is too narrow for its buttons, the mention and command buttons and `actions` fold behind it, so the send button never leaves the shell. Defaults to "Tools". */
+  toolsLabel?: string;
   /** Text shown on the shell while files are dragged over it. */
   dropLabel?: string;
   /** Accessible label for the list of queued files. */
@@ -334,6 +336,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       pasteThreshold,
       onPasteAsAttachment,
       attachLabel = 'Attach files',
+      toolsLabel = 'Tools',
       dropLabel = 'Drop files to attach',
       filesLabel = 'Attachments',
       attachmentTileLabels,
@@ -543,7 +546,48 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
     const pickerMatches = pickerSource ? findMentionItems(pickerSource, pickerQuery) : [];
     const pickerChoosable = pickerMatches.filter((item) => !item.disabled);
     const pickerItem = pickerChoosable[Math.min(pickerActive, pickerChoosable.length - 1)];
-    const pickerButton = () => (pickerTrigger ? pickerButtons.current.get(pickerTrigger) : null);
+    /* Folded, the list is opened from the tools button, which takes the focus back. */
+    const pickerButton = () => (pickerTrigger ? (pickerButtons.current.get(pickerTrigger) ?? toolsButtonRef.current) : null);
+
+    /* THE FOLD. A bar too narrow for its buttons keeps Attach and Send and folds the rest (each source's button and `actions`) behind one tools button, whose panel holds them as they were. Measured when the bar's width changes, and kept in state only as it crosses the width the whole row needs. */
+    const footerRef = useRef<HTMLDivElement | null>(null);
+    const toolsButtonRef = useRef<HTMLButtonElement | null>(null);
+    const toolsRef = useRef<HTMLDivElement | null>(null);
+    const neededWidth = useRef(0);
+    const [folded, setFolded] = useState(false);
+    const [toolsOpen, setToolsOpen] = useState(false);
+    const foldable = !inline && (buttonSources.length > 0 || Boolean(actions));
+    useLayoutEffect(() => {
+      const footer = footerRef.current;
+      if (!footer || !foldable || typeof ResizeObserver === 'undefined') return;
+      const measure = () => {
+        if (footer.scrollWidth > footer.clientWidth + 1) {
+          /* What the whole row asks for, read while it is drawn whole. */
+          if (!footer.dataset.folded) neededWidth.current = footer.scrollWidth;
+          setFolded(true);
+        } else if (footer.dataset.folded && footer.clientWidth >= neededWidth.current) setFolded(false);
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(footer);
+      return () => observer.disconnect();
+    }, [foldable, buttonSources.length, size]);
+    const toolsShown = folded && foldable && toolsOpen && !disabled;
+    useLayer({
+      open: toolsShown,
+      onDismiss: () => setToolsOpen(false),
+      dismissOnOutsidePress: true,
+      getElements: () => [toolsRef.current, toolsButtonRef.current],
+      returnFocus: () => toolsButtonRef.current,
+    });
+    useAnchoredPosition({
+      open: toolsShown,
+      anchorRef: toolsButtonRef,
+      panelRef: toolsRef,
+      side: 'top',
+      align: 'start',
+      gapProperty: '--gap-050',
+    });
 
     const closePicker = () => {
       setPickerTrigger(null);
@@ -555,7 +599,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
         closePicker();
         return;
       }
-      pickerAnchorRef.current = pickerButtons.current.get(trigger) ?? null;
+      pickerAnchorRef.current = pickerButtons.current.get(trigger) ?? toolsButtonRef.current;
       setPickerTrigger(trigger);
       setPickerQuery('');
       setPickerActive(0);
@@ -1057,7 +1101,27 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
           </div>
         )}
 
-        <div className={`${baseClass}__footer`}>
+        {toolsShown && (
+          <div ref={toolsRef} className={`${baseClass}__tools`} role="dialog" aria-label={toolsLabel}>
+            {buttonSources.map((source) => (
+              <IconButton
+                key={source.trigger}
+                icon={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
+                variant="tertiary"
+                size={size}
+                label={source.button?.label ?? source.label ?? source.trigger}
+                aria-haspopup="listbox"
+                onClick={() => {
+                  setToolsOpen(false);
+                  togglePicker(source.trigger);
+                }}
+              />
+            ))}
+            {actions}
+          </div>
+        )}
+
+        <div ref={footerRef} className={`${baseClass}__footer`} data-folded={folded && foldable ? '' : undefined}>
           {(actions || (armed && attachButton) || buttonSources.length > 0) && (
             <div
               className={[
@@ -1081,23 +1145,39 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
                   onClick={() => fileInputRef.current?.click()}
                 />
               )}
-              {buttonSources.map((source) => (
+              {folded && foldable ? (
                 <IconButton
-                  key={source.trigger}
-                  ref={(node: HTMLButtonElement | null) => {
-                    pickerButtons.current.set(source.trigger, node);
-                  }}
-                  icon={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
+                  ref={toolsButtonRef}
+                  icon="tune"
                   variant="tertiary"
                   size={size}
-                  label={source.button?.label ?? source.label ?? source.trigger}
+                  label={toolsLabel}
                   disabled={disabled}
-                  aria-haspopup="listbox"
-                  aria-expanded={pickerTrigger === source.trigger}
-                  onClick={() => togglePicker(source.trigger)}
+                  aria-haspopup="dialog"
+                  aria-expanded={toolsShown}
+                  onClick={() => setToolsOpen((open) => !open)}
                 />
-              ))}
-              {actions}
+              ) : (
+                <>
+              {buttonSources.map((source) => (
+                    <IconButton
+                      key={source.trigger}
+                      ref={(node: HTMLButtonElement | null) => {
+                        pickerButtons.current.set(source.trigger, node);
+                      }}
+                      icon={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
+                      variant="tertiary"
+                      size={size}
+                      label={source.button?.label ?? source.label ?? source.trigger}
+                      disabled={disabled}
+                      aria-haspopup="listbox"
+                      aria-expanded={pickerTrigger === source.trigger}
+                      onClick={() => togglePicker(source.trigger)}
+                    />
+                  ))}
+                  {actions}
+                </>
+              )}
             </div>
           )}
           <div className={`${baseClass}__trailing`}>

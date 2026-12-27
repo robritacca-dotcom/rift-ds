@@ -1,0 +1,111 @@
+/* The chat map lab: one row for each thing a chat can do, what makes it and
+   the card it draws, at a chat's width. */
+
+.page {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1000);
+  max-width: 1080px; /* ds-allow(mockup): a lab's comparison width, the facts beside a chat-wide card */
+  margin: 0 auto;
+  padding: var(--padding-1000) var(--padding-500);
+  color: var(--color-text-primary);
+}
+
+.head,
+.section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+.head h1,
+.section h2,
+.row h3,
+.head p,
+.line {
+  margin: 0;
+}
+
+.head p,
+.line {
+  color: var(--color-text-secondary);
+}
+
+.titleRow,
+.legend,
+.index,
+.chats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-200) var(--gap-400);
+}
+
+.titleRow {
+  justify-content: space-between;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The facts beside the card; one column on a narrow screen. */
+.row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--gap-1000);
+  padding-block: var(--padding-500);
+  border-block-start: var(--border-025) solid var(--color-divider);
+}
+
+.meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+}
+
+.said {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gap-100) var(--gap-400);
+  margin: 0;
+  font: var(--font-paragraph-sm-weight) var(--font-paragraph-sm-size) / var(--font-paragraph-sm-line-height) var(--font-paragraph-sm-family);
+}
+
+.facts dt {
+  color: var(--color-text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The card, at a docked chat's width, on the chat's own surface. */
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  align-self: start;
+  width: 100%;
+  max-width: 420px; /* ds-allow(mockup): a docked chat's reading width */
+}
+
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

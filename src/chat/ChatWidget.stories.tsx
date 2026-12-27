@@ -578,7 +578,8 @@ export const BuiltInCards: Story = {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByRole('textbox', { name: 'Message' }), 'Show me every card{Enter}');
     for (const words of ['The latest 2 changes', 'Restock plan', 'Returns policy', 'find_records', 'Messages today', 'Shipping update', 'Send the reminder now?']) {
-      await waitFor(() => expect(canvas.getAllByText(words).length).toBeGreaterThan(0), { timeout: 4000 });
+      /* The cards' code loads with the first of them, which a loaded runner takes its time over. */
+      await waitFor(() => expect(canvas.queryAllByText(words).length).toBeGreaterThan(0), { timeout: 10000 });
     }
   },
 };

@@ -76,7 +76,8 @@
   align-items: flex-start;
   /* The detail is the title's subline, set straight under it, as ActionCard's is. */
   gap: 0;
-  padding: var(--padding-400) var(--padding-500);
+  /* The head is the card's header and brings its own block padding, as ActionCard's title does. */
+  padding: 0 var(--padding-500) var(--padding-400);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-600);
   background-color: var(--color-chat-card-bg);
@@ -95,6 +96,10 @@
   justify-content: space-between;
   gap: var(--gap-200);
   align-self: stretch;
+  /* The chat cards' header: a compact control and 4px above and below. */
+  box-sizing: border-box;
+  min-height: calc(var(--control-height-compact) + 2 * var(--padding-100));
+  padding-block: var(--padding-100);
 }
 
 .receiptIcon {
@@ -115,12 +120,21 @@
 
 /* Set in the chat cards' one title tier, as ActionCard's title is. */
 .receiptText {
-  font-family: var(--font-title-body-family);
-  font-size: var(--font-title-body-size);
-  font-weight: var(--font-title-body-weight);
-  line-height: var(--font-title-body-line-height);
-  letter-spacing: var(--font-title-body-letter-spacing);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);
+}
+
+.receiptHead:not(:last-child) {
+  /* The chat cards' rule under the title, on the card's inset, as ActionCard draws it. */
+  border-block-end: var(--border-025) solid var(--color-divider);
+}
+
+.receiptHead + * {
+  margin-block-start: var(--gap-500);
 }
 
 .receiptActions {

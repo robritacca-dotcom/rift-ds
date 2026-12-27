@@ -124,7 +124,7 @@
 /* The divider lives on the steps inside the clip, in both states, so it
    travels with the opening row instead of snapping in on its first frame. */
 .ds-agent-plan__steps {
-  border-top: var(--border-025) solid var(--color-divider);
+  background: var(--ds-chat-card-rule-top);
 }
 
 /* ============================================

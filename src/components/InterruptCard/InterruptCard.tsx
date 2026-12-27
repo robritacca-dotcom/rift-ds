@@ -168,7 +168,6 @@ export const InterruptCard = React.forwardRef<HTMLDivElement, InterruptCardProps
           )}
           <div className={`${baseClass}__heading`}>
             <span className={`${baseClass}__title`}>{title}</span>
-            {description && <p className={`${baseClass}__description`}>{description}</p>}
           </div>
           {!answered && (
             <span className="ds-visually-hidden" role="status">
@@ -176,6 +175,9 @@ export const InterruptCard = React.forwardRef<HTMLDivElement, InterruptCardProps
             </span>
           )}
         </div>
+
+        {/* Under the header's rule, as the card's body: the header is the title alone, the height every chat card's header is. */}
+        {description && <p className={`${baseClass}__description`}>{description}</p>}
 
         {children && <div className={`${baseClass}__detail`}>{children}</div>}
 

@@ -68,6 +68,16 @@
   --ds-chat-card-row-pad: var(--padding-100);
   --ds-chat-card-row-height: calc(var(--control-height-compact) + 2 * var(--ds-chat-card-row-pad));
 
+  /* The rule: one light line under a card's header, and between content that
+     is stacked. It stands on the card's inset at both ends, in line with the
+     text, never out to the card's edges. A header inside a padded card draws
+     it as a border; a block that carries the inset as its own padding draws
+     it as a background, at its top or its bottom, so the line starts and
+     stops where its words do. */
+  --ds-chat-card-rule: var(--border-025) solid var(--color-divider);
+  --ds-chat-card-rule-top: linear-gradient(var(--color-divider), var(--color-divider)) center top / calc(100% - 2 * var(--ds-chat-card-inset)) var(--border-025) no-repeat;
+  --ds-chat-card-rule-bottom: linear-gradient(var(--color-divider), var(--color-divider)) center bottom / calc(100% - 2 * var(--ds-chat-card-inset)) var(--border-025) no-repeat;
+
   /* Every icon in a card, spinners in the same box. */
   --ds-chat-card-icon: var(--icon-size-500);
 }
@@ -187,6 +197,8 @@
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   white-space: nowrap;
+  /* It stands where a button stood and has a button's shape, so it says under the pointer that it is not one: the decision is made. */
+  cursor: not-allowed;
 }
 
 .ds-chat-card-readout--positive {

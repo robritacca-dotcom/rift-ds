@@ -47,12 +47,21 @@
   /* 8px under the text: with the next section's 8px above, every seam in
      the card is 16px, MessageCard's body-to-actions distance; 12px at
      the card's top and bottom edges, every chat card's. */
-  padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset) var(--padding-200);
+  /* The header every chat card shares: the recipe's one-row height and pad. */
+  box-sizing: border-box;
+  align-items: center;
+  min-height: var(--ds-chat-card-row-height);
+  padding: var(--ds-chat-card-row-pad) var(--ds-chat-card-inset);
+}
+
+/* The recipe's rule under the header, over whatever follows it. The foot has none. */
+.ds-interrupt-card__header:not(:last-child) {
+  background: var(--ds-chat-card-rule-bottom);
 }
 
 /* A section that closes the card takes the full bottom padding back. */
-.ds-interrupt-card__header:last-child,
-.ds-interrupt-card__detail:last-child {
+.ds-interrupt-card__detail:last-child,
+.ds-interrupt-card__description:last-child {
   padding-bottom: var(--ds-chat-card-edge);
 }
 
@@ -64,7 +73,6 @@
   order: 1;
   margin-inline-start: auto;
   /* Centre the icon on the title's first line. */
-  margin-top: calc((var(--font-title-body-line-height) - var(--icon-size-500)) / 2);
   color: var(--ds-interrupt-card-color);
 }
 
@@ -84,16 +92,18 @@
 /* The chat cards share one title tier, the scale's card-title role:
    a heading tier inside a reply would outrank the reply's own text. */
 .ds-interrupt-card__title {
-  font-family: var(--font-title-body-family);
-  font-size: var(--font-title-body-size);
-  font-weight: var(--font-title-body-weight);
-  line-height: var(--font-title-body-line-height);
-  letter-spacing: var(--font-title-body-letter-spacing);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);
 }
 
 .ds-interrupt-card__description {
   margin: 0;
+  /* The card's body, under the header's rule: on the inset, a block's seam off the rule and 8px off the foot. */
+  padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset) var(--padding-200);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);
   font-weight: var(--font-paragraph-sm-weight);

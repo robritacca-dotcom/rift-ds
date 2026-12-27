@@ -110,6 +110,16 @@
   /* The meta line is the title's subline, set straight under it. */
   gap: var(--ds-chat-card-gap-subline);
   min-width: 0;
+  /* The header every chat card shares: the recipe's one-row height and pad, its words centred in it. */
+  box-sizing: border-box;
+  justify-content: center;
+  min-height: var(--ds-chat-card-row-height);
+  padding-block: var(--ds-chat-card-row-pad);
+}
+
+/* A card that opens on its header adds no padding of its own above it. */
+.ds-message-card__body:first-child:has(> .ds-message-card__header:first-child) {
+  padding-top: 0;
 }
 
 .ds-message-card__title-row {
@@ -135,11 +145,11 @@
 
 .ds-message-card__title {
   min-width: 0;
-  font-family: var(--font-title-body-family);
-  font-size: var(--font-title-body-size);
-  font-weight: var(--font-title-body-weight);
-  line-height: var(--font-title-body-line-height);
-  letter-spacing: var(--font-title-body-letter-spacing);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);
 }
 
@@ -176,6 +186,11 @@
   justify-content: flex-start;
   gap: var(--gap-200);
   padding: var(--padding-200) var(--ds-chat-card-inset) var(--ds-chat-card-edge);
+}
+
+/* The recipe's rule under the title, where the card says more beneath it. */
+.ds-message-card__header:not(:last-child) {
+  border-block-end: var(--ds-chat-card-rule);
 }
 
 /* The card's own icons take their colour by inheritance, with no rule over

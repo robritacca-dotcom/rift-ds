@@ -19,22 +19,36 @@
   gap: var(--ds-chat-card-gap-text);
   width: 100%;
   min-width: 0;
-  padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset);
+  /* The title is the card's header and brings its own block padding. */
+  padding: 0 var(--ds-chat-card-inset) var(--ds-chat-card-edge);
   border: var(--ds-chat-card-border);
   border-radius: var(--ds-chat-card-radius);
   background-color: var(--ds-chat-card-bg);
 }
 
 .ds-action-readout__title {
+  /* The header every chat card shares: the recipe's one-row height and pad, and the one-row label's face. */
+  box-sizing: border-box;
+  min-height: var(--ds-chat-card-row-height);
+  padding-block: var(--ds-chat-card-row-pad);
   display: flex;
   align-items: center;
   gap: var(--gap-200);
-  font-family: var(--font-title-body-family);
-  font-size: var(--font-title-body-size);
-  font-weight: var(--font-title-body-weight);
-  line-height: var(--font-title-body-line-height);
-  letter-spacing: var(--font-title-body-letter-spacing);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
+  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);
+}
+
+/* The recipe's rule under the title, on the card's inset, over the facts or the steps it heads. */
+.ds-action-readout__title:not(:last-child) {
+  border-block-end: var(--ds-chat-card-rule);
+}
+
+.ds-action-readout__title + .ds-chat-card-steps > .ds-chat-card-step:first-child {
+  border-block-start: 0;
 }
 
 /* The steps end the card, so the last one needs no line or space under it. */

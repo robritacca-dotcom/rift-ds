@@ -409,7 +409,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "AgentPlan",
         chats: [],
         source: "unsent",
-        card: (renderers) => renderers["chat-plan"]?.({ title: "Close the month", steps: [{ title: "Bill unbilled time", status: "done" }, { title: "Send the invoices", status: "active" }, { title: "File the expenses", status: "pending" }] }),
+        card: (renderers) => renderers["chat-plan"]?.({ title: "Close the month", steps: [{ label: "Bill unbilled time", status: "completed" }, { label: "Send the invoices", status: "active" }, { label: "File the expenses", status: "pending" }] }),
       },
       {
         name: "Sources",

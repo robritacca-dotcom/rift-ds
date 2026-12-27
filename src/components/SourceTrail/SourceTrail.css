@@ -132,7 +132,7 @@
   margin: 0;
   /* The recipe's edge above and below, every chat card's edge inset. */
   padding: var(--ds-chat-card-edge) var(--ds-chat-card-inset);
-  border-top: var(--border-025) solid var(--color-divider);
+  background: var(--ds-chat-card-rule-top);
   list-style: none;
   display: flex;
   flex-direction: column;

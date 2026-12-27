@@ -78,6 +78,8 @@ Use this skill when asked to make completed work live — phrases like "send it"
    node scripts/smoke-assistants.mjs          # one real message to every assistant
    npm run eval:demos                         # when the demo is reached
    ```
+   A change to a scaffold (`src/cli/templates/`) is proved by neither: after `npm run build:lib`, run `node scripts/smoke-consumer.mjs`, which writes every scaffold into real projects from the packed tarball and builds them. `verify` does not run it (the Release workflow does), and on 2026-12-26 a scaffold change with a green verify and green CI failed the release's dry run for want of it.
+
    The two evals reach the Shop's assistant alone (`/api/merchant-chat`). A change confined to the Family demo or to the framework's own tools (`src/app/`) has no eval: it is proved by the smoke, by `npx vitest run --project site website/src/lib/demos/family-ai.test.ts` and by `src/app/app.test.ts`, so do not bill the Shop's evals for it.
    `verify` and CI cannot see this class of break: the model API checks a request's tools only when a request reaches it. On 2026-12-15 a change with a green verify, green CI and a rendering page took Rift AI down on the live site for every message, and `eval:demos` would have failed all 219 of its cases. These cost real API spend, and they are required here, not offered. A rate below the eval's usual one is a failure to read, not noise to push past.
 

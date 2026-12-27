@@ -6,7 +6,7 @@
  * changes, undo and the activity log are all real. Set ANTHROPIC_API_KEY,
  * CHAT_ENABLED=true and NEXT_PUBLIC_CHAT_DEMO=false to go live.
  */
-import { useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { AppLive, createAppScript, promptsOf, scriptOf, useAppChatContext, useAppConnection } from 'rift-ds/app/client';
 import { ChatLauncher, ChatProvider } from 'rift-ds/chat';
@@ -29,31 +29,25 @@ const WIDGET = {
   disclaimer: SCRIPTED ? (SCRIPT.length ? 'Playing a script until a model is connected.' : 'Answers once a model is connected.') : 'Answers may be wrong. Changes that matter wait for you.',
 };
 
-/**
- * The chat's state: the conversation, whether the panel is open, the model
- * picked. It goes around the shell, not inside it, so changing the shell's
- * mode, which redraws what the shell holds, never closes the chat or drops
- * what was said. AppFrame mounts it.
- */
-export function ChatRoot({ children }: { children: ReactNode }) {
-  const connection = useAppConnection();
-  const script = useMemo(() => (SCRIPTED ? createAppScript(connection, SCRIPT) : undefined), [connection]);
+/* The chat reads the address, to name the page in its composer. Next knows the address only once a page is asked for, so the chat keeps a boundary of its own: wherever it is mounted, the rest of the page can still be built ahead. */
+export function ChatMount() {
   return (
-    <ChatProvider transport={script} followups={SCRIPTED ? false : '/api/chat/followups'} feedback={SCRIPTED ? false : '/api/chat/feedback'}>
-      {children}
-    </ChatProvider>
+    <Suspense>
+      <Chat />
+    </Suspense>
   );
 }
 
-/** The chat's panel and its launcher, and the notices for every change. Inside the shell, under ChatRoot. */
-export function ChatMount() {
+function Chat() {
+  const connection = useAppConnection();
+  const script = useMemo(() => (SCRIPTED ? createAppScript(connection, SCRIPT) : undefined), [connection]);
   /* The composer names the page the next message is about, from the pages the app declares (features/index.ts). */
   const context = useAppChatContext(usePathname());
   const widget = useMemo(() => ({ ...WIDGET, context }), [context]);
   return (
-    <>
+    <ChatProvider transport={script} followups={SCRIPTED ? false : '/api/chat/followups'} feedback={SCRIPTED ? false : '/api/chat/feedback'}>
       <ChatLauncher reserveSpace label={`Ask ${app.assistant}`} widget={widget} />
       <AppLive />
-    </>
+    </ChatProvider>
   );
 }

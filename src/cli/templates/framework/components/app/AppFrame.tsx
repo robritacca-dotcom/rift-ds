@@ -15,7 +15,7 @@ import { AppControlsProvider } from 'rift-ds/behaviors/AppControls';
 import { ReaderFocusProvider } from 'rift-ds/chat';
 import { app } from '../../features';
 import { InPageLink } from '../blocks/inPage';
-import { ChatMount, ChatRoot } from '../chat/ChatMount';
+import { ChatMount } from '../chat/ChatMount';
 import { CrumbProvider, useOpenCrumb } from './crumb';
 
 const SECTIONS = [
@@ -37,10 +37,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
     <AppControlsProvider>
       <ReaderFocusProvider page={pathname}>
         <CrumbProvider>
-          {/* Around the shell, so the chat keeps its place when the shell's mode changes. */}
-          <ChatRoot>
-            <Frame>{children}</Frame>
-          </ChatRoot>
+          <Frame>{children}</Frame>
         </CrumbProvider>
       </ReaderFocusProvider>
     </AppControlsProvider>
@@ -53,27 +50,30 @@ function Frame({ children }: { children: ReactNode }) {
   const crumb = useOpenCrumb();
   const active = SECTIONS.flatMap((section) => section.items).find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   return (
-    <AppLayout
-      theme="inherit"
-      sections={SECTIONS}
-      activeKey={active?.key}
-      logoText={app.name}
-      profile={state ? { name: state.person.name } : undefined}
-      /* The bar holds the page's place, and on a phone the button that opens the sidebar. */
-      toolbar={
-        <AppToolbar
-          leading={
-            <Breadcrumb
-              linkComponent={InPageLink}
-              /* With a record open the trail starts at its list, so both fit a phone's bar. The sidebar holds the app's name. */
-              items={[...(crumb && active ? [] : [{ label: app.name }]), ...(active ? [{ label: active.label, href: pathname === active.href ? '#' : active.href }] : []), ...(crumb ? [{ label: crumb }] : [])]}
-            />
-          }
-        />
-      }
-    >
-      {children}
+    <>
+      <AppLayout
+        theme="inherit"
+        sections={SECTIONS}
+        activeKey={active?.key}
+        logoText={app.name}
+        profile={state ? { name: state.person.name } : undefined}
+        /* The bar holds the page's place, and on a phone the button that opens the sidebar. */
+        toolbar={
+          <AppToolbar
+            leading={
+              <Breadcrumb
+                linkComponent={InPageLink}
+                /* With a record open the trail starts at its list, so both fit a phone's bar. The sidebar holds the app's name. */
+                items={[...(crumb && active ? [] : [{ label: app.name }]), ...(active ? [{ label: active.label, href: pathname === active.href ? '#' : active.href }] : []), ...(crumb ? [{ label: crumb }] : [])]}
+              />
+            }
+          />
+        }
+      >
+        {children}
+      </AppLayout>
+      {/* Beside the shell, not inside it: changing the shell's mode redraws what the shell holds, and the chat must keep its place and what was said. */}
       <ChatMount />
-    </AppLayout>
+    </>
   );
 }

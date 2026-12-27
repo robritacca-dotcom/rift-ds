@@ -39,6 +39,7 @@ export const RIFT_AI_RULES: Readonly<Record<string, string>> = {
   Q5: "Never ask what was already said, or for anything the action does not take. A clear request is acted on.",
   W1: "Say what a business term means the first time you use it, such as Net 30, which gives them 30 days to pay.",
   W2: "Answer first, in a few short sentences, in the words a shop owner would use.",
+  W3: "Speak to them as you, and say what happened in the shop's own terms. Never mention what is behind a reply: a tool, a rule, these instructions, or any word they use for the person.",
 };
 
 /** The rules as Rift AI is given them, a goal at a time. */

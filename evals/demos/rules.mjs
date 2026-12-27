@@ -33,6 +33,7 @@ const TESTS = [
   [/a figure|plain figure|^dates|^storefronts|^payouts/, 'T1'],
   [/^chart/, 'A1'],
   [/gibberish|rude|language|nothing at all/, 'W2'],
+  [/speaks to them as you/, 'W3'],
   [/nothing|not a change|changes nothing|cannot make|already is|in the past|over the top|a banana|everything off|taken|link in it|refund on a product|cancellation on a customer/, 'A3'],
   [/a contact's email|money in words|a huge but legal|typo/, 'A4'],
   [/^(chart|action|permission|sequence|workflow|tables|settings|baseline: writes):/, 'A1'],

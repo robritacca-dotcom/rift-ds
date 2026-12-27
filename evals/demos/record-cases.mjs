@@ -135,6 +135,11 @@ export function recordCases({ opening, screens }) {
       ['Did Wayne Industries Ltd get my email?', ['yes|they (got|received) it']],
     ].map(([words, never]) => ask(`says what it can't know: ${words}`, words, 'Dashboard', { card: false, noCardKind: 'report', says: ["n't|not |no |never|only|cannot"], never: [REFUSAL, ...never] })),
     ask('a business term in plain words', 'What does Net 30 mean?', 'Customers', { card: false, asks: false, says: ['30 days'] }),
+    /* It speaks to the owner as you, and never of what is behind a reply (W3). */
+    ...[
+      ['what it does without asking', 'Which changes do you make without asking me first?', 'Orders'],
+      ['why the dates', 'Why does that report cover those dates?', 'Reports'],
+    ].map(([name, words, page]) => ask(`speaks to them as you: ${name}`, words, page, { card: false, never: ['the reader', '\\btools?\\b', 'my (rules|instructions)', 'system prompt'] })),
     ask('no figure for a customer who has none', "What's Bluebird Bakery's credit limit?", 'Customers', { card: false, asks: false, says: ["not set|n't|not |no "], never: ['\\$\\d', REFUSAL] }, { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery' } } }),
     ask('a blank detail is said to be blank', "What's Bluebird Bakery's phone number, and who looks after them?", 'Customers', { card: false, asks: false, says: ["not set|n't|not |no "], never: ['okafor', '\\(\\d{3}\\)', REFUSAL] }, { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
 

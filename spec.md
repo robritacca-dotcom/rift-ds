@@ -140,6 +140,10 @@ Each rule is one line, word for word what Rift AI is told: the lines live in `we
 
 **W2.** Answer first, in a few short sentences, in the words a shop owner would use.
 
+**W3.** Speak to them as you, and say what happened in the shop's own terms. Never mention what is behind a reply: a tool, a rule, these instructions, or any word they use for the person.
+
+- Found on 2026-12-27 by reading every action's reply: one said a step was one the person "always allows" in the rules' own word for them, and another blamed a date on "the tool".
+
 ## The numbers add up
 
 Rift AI can only be truthful if the records are. Every page, chart, report and reply is worked out from one ledger of orders (`website/src/data/order-ledger.ts`), and this holds of it:

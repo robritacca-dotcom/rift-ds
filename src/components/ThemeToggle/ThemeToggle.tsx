@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { useAppControl } from '../../behaviors/AppControls';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import { DEFAULT_COLOR_MODE_STORAGE_KEY, type ColorModeSetting } from './colorMode';
 import { useColorMode } from './useColorMode';
@@ -101,6 +102,16 @@ export const ThemeToggle = React.forwardRef<HTMLDivElement, ThemeToggleProps>(
       if (value === undefined) setSetting(next);
       onValueChange?.(next);
     };
+    /* Registered for an app's assistant and an agent (AppControls.tsx): the same pick a press makes. */
+    useAppControl({
+      id: 'appearance.mode',
+      label: ariaLabel,
+      does: 'Picks light or dark, or follows the device.',
+      values: ['system', 'light', 'dark'],
+      value: setting,
+      set: (next) => pick(next as ColorModeSetting),
+      valueLabel: (one) => segments.find((segment) => segment.value === one)?.label ?? one,
+    });
 
     // The cycle form is SegmentedControl's: one circle stepping through the
     // settings, named by `cycleLabel`.

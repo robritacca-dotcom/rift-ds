@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChosenMark } from '../Dropdown/ChosenMark';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { useAppControl } from '../../behaviors/AppControls';
 import { useAnchoredPosition } from '../../behaviors/useAnchoredPosition';
 import { useLayer } from '../../behaviors/useLayer';
 import { useTypeahead } from '../../behaviors/typeahead';
@@ -152,6 +153,23 @@ export const ThemePicker = React.forwardRef<HTMLDivElement, ThemePickerProps>(
       setOpen(false);
       triggerRef.current?.focus();
     };
+    /* Registered for an app's assistant and an agent (AppControls.tsx): the same pick a press on a row makes, with the menu left as it is. */
+    useAppControl(
+      themes.length
+        ? {
+            id: 'appearance.theme',
+            label: menuLabel,
+            does: "Picks the app's theme: its colours, corners and type.",
+            values: themes.map((theme) => theme.value),
+            value: value ?? '',
+            set: (next) => {
+              if (valueProp === undefined) setOwnValue(next);
+              onValueChange?.(next);
+            },
+            valueLabel: (one) => themes.find((theme) => theme.value === one)?.label ?? one,
+          }
+        : null,
+    );
 
     /* Up and down move through the rows (and into the footer's links),
        Home and End jump to the ends, and a letter moves to the next row

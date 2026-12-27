@@ -2416,6 +2416,74 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
         }
       : null,
   );
+  /* What narrows and orders the rows: the same search, sorts, filters and hidden columns the toolbar, the headers and the column menu set. */
+  const sortableKeys = toolbarColumns.filter((col) => col.sortable).map((col) => col.key);
+  const filterableColumns = toolbarColumns.filter((col) => col.filterable);
+  useAppControl(
+    searchable || toolbar
+      ? {
+          id: `${controlId}.search`,
+          label: `${tableName} table: search`,
+          does: 'Shows only the rows that hold these words; none clears the search.',
+          values: { kind: 'text', maxLength: 200 },
+          value: search,
+          set: (value) => setSearch(value.trim().toLowerCase() === 'none' ? '' : value),
+        }
+      : null,
+  );
+  useAppControl(
+    sortableKeys.length
+      ? {
+          id: `${controlId}.sort`,
+          label: `${tableName} table: sort`,
+          does: 'Orders the rows by these columns, first one first, as column:asc or column:desc; an empty value puts them back.',
+          values: { kind: 'list', max: sortableKeys.length, of: sortableKeys.flatMap((key) => [`${key}:asc`, `${key}:desc`]) },
+          value: currentSorts.map((entry) => `${entry.key}:${entry.direction}`).join(','),
+          set: (value) => setSorts(listItems(value).map((item) => ({ key: item.slice(0, item.lastIndexOf(':')), direction: item.endsWith(':desc') ? ('desc' as const) : ('asc' as const) }))),
+        }
+      : null,
+  );
+  useAppControl(
+    toolbarColumns.some((col) => col.hideable)
+      ? {
+          id: `${controlId}.hidden-columns`,
+          label: `${tableName} table: hidden columns`,
+          does: 'Hides these columns and shows every other; an empty value shows them all.',
+          values: { kind: 'list', max: allColumnKeys.length, of: toolbarColumns.filter((col) => col.hideable).map((col) => col.key) },
+          value: [...hidden].join(','),
+          set: (value) => setHidden(listItems(value)),
+        }
+      : null,
+  );
+  useAppControl(
+    filterableColumns.length
+      ? {
+          id: `${controlId}.filters`,
+          label: `${tableName} table: filters`,
+          does: `Shows only the rows that meet every condition, as a JSON list of {"column","operator","value"}; none clears them. Columns: ${filterableColumns.map((col) => `${col.key} (${col.kind}${col.options?.length ? `: ${col.options.slice(0, 10).map((option) => option.value).join(' | ')}` : ''})`).join(', ')}. Operators: ${[...new Set(filterableColumns.map((col) => col.kind))].map((kind) => `${kind} ${OPERATORS[kind].join(' | ')}`).join('; ')}. A list operator takes a list of values, between a pair, and the isEmpty and isChecked ones none.`.slice(0, 900),
+          values: { kind: 'text', maxLength: 1500 },
+          value: filters.length ? JSON.stringify(filters.map(({ column, operator, value }) => ({ column, operator, ...(value === undefined ? {} : { value }) }))) : '',
+          set: (value) => {
+            if (value.trim().toLowerCase() === 'none') return setFilters([]);
+            let asked: unknown;
+            try {
+              asked = JSON.parse(value);
+            } catch {
+              return 'Give the conditions as a JSON list, or none.';
+            }
+            if (!Array.isArray(asked)) return 'Give the conditions as a JSON list, or none.';
+            const next: DataTableFilter[] = [];
+            for (const entry of asked as { column?: unknown; operator?: unknown; value?: unknown }[]) {
+              const col = filterableColumns.find((one) => one.key === entry?.column);
+              if (!col) return `There is no column ${JSON.stringify(entry?.column)} to filter. The columns: ${filterableColumns.map((one) => one.key).join(', ')}.`;
+              if (!OPERATORS[col.kind].includes(entry.operator as DataTableFilterOperator)) return `${col.key} takes one of: ${OPERATORS[col.kind].join(', ')}.`;
+              next.push({ id: newFilterId(col.key, next), column: col.key, operator: entry.operator as DataTableFilterOperator, ...(entry.value === undefined ? {} : { value: entry.value as DataTableFilter['value'] }) });
+            }
+            setFilters(next);
+          },
+        }
+      : null,
+  );
   useAppControl({
     id: `${controlId}.pin-end`,
     label: `${tableName} table: columns pinned to the end`,

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useAppControl } from '../../behaviors/AppControls';
+import { useColorMode } from '../ThemeToggle/useColorMode';
 import { AppSidebar } from '../AppSidebar/AppSidebar';
 import type { AppSidebarSection, AppSidebarProfile, AppSidebarLayout, AppSidebarProps } from '../AppSidebar/AppSidebar';
 import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
@@ -90,6 +92,10 @@ type AppLayoutOwnProps = {
    * @default 'inset'
    */
   layout?: AppSidebarLayout;
+  /** The mode the layout opens in when `layout` is left to it. An app's assistant can then change it (see `appearanceControls`). Defaults to `inset`. */
+  defaultLayout?: AppSidebarLayout;
+  /** Fires when the mode is changed through its control, by an assistant or an agent. With `layout` set, hold the new value here, or the mode can only be read. */
+  onLayoutChange?: (layout: AppSidebarLayout) => void;
   /**
    * How wide the content runs, in any `layout`: `contained` centres it at
    * the contained width (1120px here, or `--ds-shell-contained-width` set
@@ -100,6 +106,10 @@ type AppLayoutOwnProps = {
    * @default 'contained'
    */
   width?: 'contained' | 'full';
+  /** The content width the layout opens at when `width` is left to it. Defaults to `contained`. */
+  defaultWidth?: 'contained' | 'full';
+  /** Fires when the content width is changed through its control. With `width` set, hold the new value here, or it can only be read. */
+  onWidthChange?: (width: 'contained' | 'full') => void;
   /**
    * How tall the page runs. `page` lets the content grow and the page (or,
    * inset, the surface) scroll. `viewport` holds the shell to the window's
@@ -118,6 +128,15 @@ type AppLayoutOwnProps = {
    * @default 'default'
    */
   size?: AppShellSize;
+  /** The density the layout opens at when `size` is left to it. Defaults to `default`. */
+  defaultSize?: AppShellSize;
+  /** Fires when the density is changed through its control. With `size` set, hold the new value here, or it can only be read. */
+  onSizeChange?: (size: AppShellSize) => void;
+  /**
+   * Registers the shell's own settings as app controls (`rift-ds/behaviors/AppControls`), so an app's assistant and a connected agent can set them as a person would: the mode (`appearance.shell`), the density (`appearance.density`), the content width (`appearance.content`) and, with `theme="inherit"`, the colour mode (`appearance.mode`). Each is settable when its prop is left to the layout or has its `on…Change`. A choice made this way lasts until the page reloads unless you store it from the callback. Under no `AppControlsProvider` nothing is registered.
+   * @default true
+   */
+  appearanceControls?: boolean;
   /**
    * Colour scheme: 'dark' pins the layout to the dark theme (the historical
    * behaviour and the default); 'inherit' drops the pin so the layout
@@ -198,10 +217,17 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
       toolbar,
       toolbarOverPanel = false,
       glass = true,
-      layout = 'inset',
-      width = 'contained',
+      layout: layoutProp,
+      defaultLayout = 'inset',
+      onLayoutChange,
+      width: widthProp,
+      defaultWidth = 'contained',
+      onWidthChange,
       height = 'page',
-      size = 'default',
+      size: sizeProp,
+      defaultSize = 'default',
+      onSizeChange,
+      appearanceControls = true,
       theme = 'dark',
       linkComponent,
       sidebarProps,
@@ -213,6 +239,65 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     ref,
   ) => {
     const baseClass = 'ds-app-layout';
+    /* The shell's own settings: the caller's when given, else held here, so an assistant can change what nobody else is holding. */
+    const [ownLayout, setOwnLayout] = useState(defaultLayout);
+    const [ownWidth, setOwnWidth] = useState(defaultWidth);
+    const [ownSize, setOwnSize] = useState(defaultSize);
+    const layout = layoutProp ?? ownLayout;
+    const width = widthProp ?? ownWidth;
+    const size = sizeProp ?? ownSize;
+    const [colorMode, setColorMode] = useColorMode();
+    /* Registered for an app's assistant and an agent (AppControls.tsx). One the caller holds with no callback has nothing to set, so it is left out. */
+    useAppControl(
+      appearanceControls && (layoutProp === undefined || onLayoutChange)
+        ? {
+            id: 'appearance.shell',
+            label: 'Shell',
+            does: 'Picks how the rail and the page meet: flush edge to edge, floating as a card, or inset with a raised page.',
+            values: ['flush', 'floating', 'inset'],
+            value: layout,
+            set: (next) => {
+              if (layoutProp === undefined) setOwnLayout(next as AppSidebarLayout);
+              onLayoutChange?.(next as AppSidebarLayout);
+            },
+          }
+        : null,
+    );
+    useAppControl(
+      appearanceControls && (sizeProp === undefined || onSizeChange)
+        ? {
+            id: 'appearance.density',
+            label: 'Density',
+            does: "Sizes the rail's rows and the bar's controls: default or compact.",
+            values: ['default', 'compact'],
+            value: size,
+            set: (next) => {
+              if (sizeProp === undefined) setOwnSize(next as AppShellSize);
+              onSizeChange?.(next as AppShellSize);
+            },
+          }
+        : null,
+    );
+    useAppControl(
+      appearanceControls && (widthProp === undefined || onWidthChange)
+        ? {
+            id: 'appearance.content',
+            label: 'Content width',
+            does: "Sets how wide the page's content runs: contained, or the full width.",
+            values: ['contained', 'full'],
+            value: width,
+            set: (next) => {
+              if (widthProp === undefined) setOwnWidth(next as 'contained' | 'full');
+              onWidthChange?.(next as 'contained' | 'full');
+            },
+          }
+        : null,
+    );
+    useAppControl(
+      appearanceControls && theme === 'inherit'
+        ? { id: 'appearance.mode', label: 'Colour mode', does: 'Picks light or dark, or follows the device.', values: ['system', 'light', 'dark'], value: colorMode, set: (next) => setColorMode(next as 'system' | 'light' | 'dark') }
+        : null,
+    );
     const [chosenExpanded, setExpanded] = useState(defaultExpanded);
     // Whether a docked panel has left the page too little room beside the
     // expanded rail. The rail is the first thing to give: it folds while the

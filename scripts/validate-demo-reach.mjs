@@ -78,7 +78,10 @@ for (const file of [...registering, ...walk(site('components', 'demos'), isCode)
 }
 const controls = controlSource.join('\n');
 const actions = [site('lib', 'order-actions.ts'), site('lib', 'demos', 'rift-record-actions.ts')].map(read).join('\n');
-const tools = [site('app', 'api', 'merchant-chat', 'route.ts'), site('lib', 'order-ledger-tools.ts')].map(read).join('\n');
+/* The assistant's tools: the ones its route writes, and the engine's own screen tools (open_page, use_control,
+   use_controls: src/chat/screen.ts), which every chat has once its route passes `screen`. */
+const routeSource = read(site('app', 'api', 'merchant-chat', 'route.ts'));
+const tools = [routeSource, read(site('lib', 'order-ledger-tools.ts')), /^\s*screen: /m.test(routeSource) ? read(fromRoot('src', 'chat', 'screen.ts')) : ''].join('\n');
 /* A demo built on rift-ds/app declares its actions in its own features file (lib/demos/<demo>/features.ts), as `entity.action({ id: "…" })`. */
 const appActions = walk(site('lib', 'demos'), (name) => name === 'features.ts').map(read).join('\n');
 const quoted = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

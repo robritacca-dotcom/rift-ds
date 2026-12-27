@@ -562,17 +562,30 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       const footer = footerRef.current;
       if (!footer || !foldable || typeof ResizeObserver === 'undefined') return;
       const measure = () => {
-        if (footer.scrollWidth > footer.clientWidth + 1) {
+        if (!footer.dataset.folded) {
           /* What the whole row asks for, read while it is drawn whole. */
-          if (!footer.dataset.folded) neededWidth.current = footer.scrollWidth;
-          setFolded(true);
-        } else if (footer.dataset.folded && footer.clientWidth >= neededWidth.current) setFolded(false);
+          if (footer.scrollWidth > footer.clientWidth + 1) {
+            neededWidth.current = footer.scrollWidth;
+            setFolded(true);
+          }
+        } else if (footer.clientWidth >= neededWidth.current) setFolded(false);
       };
       measure();
       const observer = new ResizeObserver(measure);
       observer.observe(footer);
       return () => observer.disconnect();
-    }, [foldable, buttonSources.length, size]);
+      /* Measured again whenever it unfolds, so a row that still does not fit folds straight back. */
+    }, [foldable, folded, buttonSources.length, size]);
+    /* An icon drawn before its font arrives is as wide as its name, so a row measured then asks for far more than it needs: once the fonts are in, it is drawn whole and measured again. */
+    useEffect(() => {
+      let live = true;
+      void document.fonts?.ready.then(() => {
+        if (live) setFolded(false);
+      });
+      return () => {
+        live = false;
+      };
+    }, []);
     const toolsShown = folded && foldable && toolsOpen && !disabled;
     useLayer({
       open: toolsShown,

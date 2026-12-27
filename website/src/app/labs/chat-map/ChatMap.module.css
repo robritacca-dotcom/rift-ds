@@ -25,6 +25,7 @@
 .head h1,
 .section h2,
 .row h3,
+.width h3,
 .head p,
 .line {
   margin: 0;
@@ -109,4 +110,19 @@
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The two chat widths, side by side while there is room. */
+.widths {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gap-1000);
+}
+
+.width {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
 }

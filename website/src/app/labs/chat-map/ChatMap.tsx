@@ -465,6 +465,12 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
   },
 ];
 
+/* The docked chat's resting width, before and after it was sized to a card's three answers. */
+const WIDTHS = [
+  { chat: 420, name: "Before: a 420px chat, a 380px card" },
+  { chat: 480, name: "After: a 480px chat, a 440px card" },
+];
+
 /* Nothing answers: a press on a card here is said into a chat with no model behind it. */
 const silent: ChatTransport = async function* silentTransport() {
   yield { type: "done" };
@@ -502,6 +508,22 @@ function Rows() {
 
   return (
     <AppProvider connection={connection}>
+      <section id="width" className={styles.section} aria-label="The chat's width">
+        <h2>The chat&apos;s width</h2>
+        <p className={styles.line}>
+          The docked chat&apos;s resting width is also the narrowest it can be dragged. It is sized to the row a card&apos;s three answers make: at 420px
+          they wrapped, and at 480px they sit on one line. Each card below is the chat&apos;s width less its 20px inset on each side.
+        </p>
+        <div className={styles.widths}>
+          {WIDTHS.map(({ chat, name }) => (
+            <div key={chat} className={styles.width}>
+              <h3>{name}</h3>
+              {/* The two widths being compared are the subject, so each is set where it is named. */}
+              <div style={{ width: chat - 40, maxWidth: "100%" }}>{live.asks ? renderers["app-change"]?.(live.asks) : null}</div>
+            </div>
+          ))}
+        </div>
+      </section>
       {SECTIONS.map((section) => (
         <section key={section.id} id={section.id} className={styles.section} aria-label={section.name}>
           <h2>{section.name}</h2>
@@ -561,6 +583,7 @@ export function ChatMap() {
           ))}
         </div>
         <nav className={styles.index} aria-label="Sections">
+          <a href="#width">The chat&apos;s width</a>
           {SECTIONS.map((section) => (
             <a key={section.id} href={`#${section.id}`}>
               {section.name}

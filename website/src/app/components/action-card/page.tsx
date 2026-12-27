@@ -182,9 +182,12 @@ export default function ActionCardPage() {
           check on Always allow and a block sign on Don’t allow. A card
           whose answers are other words names its own with confirmIcon and
           dismissIcon, or passes null for a button with no icon. The
-          read-out a decision leaves takes confirmedIcon the same way.
+          read-out a decision leaves takes confirmedIcon the same way. The
+          icons show where the card has room for three of them: in a
+          narrower card, a docked chat at its resting width included, the
+          words alone answer.
         </p>
-        <div className={styles.cardStage}>
+        <div className={styles.wideCardStage}>
           <ActionCard title="Allow the assistant to close 3 bookings?" icon="event_busy" onAlwaysAllow={() => {}} />
           <ActionCard title="Send this note to the walk leaders?" detail="“Saturday’s walk starts at nine.”" icon="mail" confirmLabel="Send" confirmIcon="send" dismissLabel="Don’t send" dismissIcon="close" />
         </div>

@@ -4,13 +4,15 @@ import { OPEN_PAGE_ACTION } from './changeCard';
 import { useChatWidget } from './context';
 import type { ChatScreenPress } from './screen';
 
-/** Says a card's press as the person's message. */
 /* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid.
    A press is said once the app has kept it, by when the reply may have ended, so it reads whether one is arriving
    from the ref and never from the render it was pressed in. `did` is what the press already did on the screen
    (a screen receipt's Return or Undo), sent with its words. */
 const optionsOf = (id?: string, did?: ChatScreenPress) => (id || did ? { ...(id ? { change: id } : {}), ...(did ? { did } : {}) } : undefined);
 
+/**
+ * Says a card's press as the person's message. `id` is the change the card is about (its preview's id), sent with the words. The function it returns takes the words and, for a press that already acted on the screen, what it did (`did`).
+ */
 export function useSay(id?: string) {
   const { send, streaming } = useChatWidget();
   const arriving = useRef(streaming);

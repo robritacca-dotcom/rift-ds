@@ -66,7 +66,7 @@ function ControlRow({ item, did, words, say }: { item: { control: string; label:
   const after = (did?.ok ? did.afterLabel : item.value) || words.empty;
   const back = did?.ok ? did.before : item.before;
   const moved = back !== item.value;
-  const line = moved ? words.controlSetTo(label, after) : (words.controlAlready ?? words.controlSetTo)(label, after);
+  const line = moved ? words.controlSetTo(label, after) : words.controlAlready(label, after);
   const undo =
     moved && !undone && back.length <= SAYABLE && !(did?.ok && did.confirm)
       ? () => {

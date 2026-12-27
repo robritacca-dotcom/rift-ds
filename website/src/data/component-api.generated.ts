@@ -322,21 +322,21 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmIcon",
             "type": "string | null",
             "required": false,
-            "description": "The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`.",
+            "description": "The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer.",
             "defaultValue": "'check'"
           },
           {
             "name": "alwaysAllowIcon",
             "type": "string | null",
             "required": false,
-            "description": "The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none.",
+            "description": "The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer.",
             "defaultValue": "'done_all'"
           },
           {
             "name": "dismissIcon",
             "type": "string | null",
             "required": false,
-            "description": "The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none.",
+            "description": "The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer.",
             "defaultValue": "'block'"
           },
           {
@@ -29144,7 +29144,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "action",
             "type": "ReactNode",
             "required": false,
-            "description": "The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press is sent as the person's message."
+            "description": "The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message."
           }
         ]
       },

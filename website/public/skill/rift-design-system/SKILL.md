@@ -70,7 +70,7 @@ Its subpaths, each with the optional peers it needs:
 - `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
 - `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Peers: @upstash/ratelimit, @upstash/redis.
 - `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Peers: recharts.
-- `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider. Peers: recharts.
+- `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider, and the chart card for a host that adds to its foot. Peers: recharts.
 - `rift-ds/chat/chat.css`: The widget's stylesheet.
 
 Every prop is documented at https://rift-ds.com/components/ai-chat (the contract as markdown at https://rift-ds.com/components/ai-chat.md, and through the MCP `get_component` tool by the name `ChatWidget`); how to add it, the protocol and the server options are at https://rift-ds.com/docs/agents. A scripted transport (`scriptChat()`, and the ready-made story in `rift-ds/chat/demo`) runs the widget with no model, route or key, for previews and tests.

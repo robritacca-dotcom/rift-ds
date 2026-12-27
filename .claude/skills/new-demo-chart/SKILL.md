@@ -30,7 +30,7 @@ Nothing to do. A row of `website/src/lib/demos/tables.ts` is chartable by its ow
 
 1. **The library has the chart.** Draw it with a component from `rift-ds`. If none fits, extend or add one in the library first (`new-component`), with a story: the chat never draws a chart of its own.
 2. **The row.** In `CHART_KINDS`, add the kind: `use` (what it shows best, written for a model), `group`, `measures`, `split` and `whole` if they apply, `most` and, if it needs one, `least`. If it groups or refuses in a way no other kind does, add that to `planChart`, with an error that says what to ask instead.
-3. **The drawing.** In `src/chat/AppChartDrawing.tsx`, add its entry to `DRAWN`; the type fails the build until you do. Pass the spec's title, subtitle and formats, and no colours: the system's series colours are the defaults.
+3. **The drawing.** In `src/chat/AppChartDrawing.tsx`, add its entry to `DRAWN` as `(spec, bare)`, spreading `head(spec, bare)` so the chart draws alone when the card's header says its title. Give it a header icon in `KIND_ICON` in `src/chat/charts.tsx` (the name written whole, for the site's icon cut) and an ask in `ASKS` in `website/src/app/labs/chat-map/charts.ts`; the types fail the build until all three exist. Pass the spec's formats, and no colours: the system's series colours are the defaults.
 4. **The example.** In `chart.test.ts`, add its ask to `EXAMPLES`; the type asks for that too.
 
 ## A new option on the ask

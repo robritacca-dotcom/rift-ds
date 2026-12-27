@@ -246,6 +246,7 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
       {!open && covered && (
         <CardAction
           variant="primary"
+          iconLeft="table_view"
           label="Show table"
           says="Show me the table"
           press={() => {

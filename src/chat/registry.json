@@ -14,7 +14,7 @@
         "./chat/actions": "The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.",
         "./chat/upstash": "Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails.",
         "./chat/demo": "A scripted conversation with rich cards and fixtures, for a preview that needs no key.",
-        "./chat/charts": "The drawing of the charts an app's assistant makes, as renderers for the provider.",
+        "./chat/charts": "The drawing of the charts an app's assistant makes, as renderers for the provider, and the chart card for a host that adds to its foot.",
         "./chat/chat.css": "The widget's stylesheet."
       },
       "peers": {

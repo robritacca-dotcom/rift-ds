@@ -5,9 +5,9 @@
  * every chat, on the screen receipt's row (ScreenReceipt): a check,
  * "Navigated to" the page (its name a link to it, so it reads as somewhere
  * to go), and the way back at the row's end. AppReceiptCard draws it for an
- * app's assistant and for a chat with a `screen`; a host whose way back does
- * more than speak (it goes first, then says so) hands its own button as
- * `back` and keeps the rest.
+ * app's assistant and for a chat with a `screen`, where Return goes back
+ * first and then says so (`useGoTo`); a host with a way back of its own
+ * hands its button as `back` and keeps the rest.
  */
 
 import type { ReactNode } from 'react';
@@ -26,6 +26,7 @@ export interface PageOpenedCardProps {
   copy?: Partial<Pick<AppChangeCardCopy, 'opened'>>;
 }
 
+/** The receipt for a page the assistant opened: "Navigated to" the page, its name a link, and the way back at the row's end. */
 export function PageOpenedCard({ title, path, back, copy }: PageOpenedCardProps) {
   const words = { ...DEFAULT_APP_CHANGE_COPY, ...copy };
   const line = words.opened(title);

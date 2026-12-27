@@ -68,6 +68,16 @@ export interface ChangeFact {
   value: string;
 }
 
+/** An action's card in its own words, where its label set beside the record's name reads wrongly. */
+export interface ActionWording {
+  /** The card's title, given the record's name or how many: "Move money from Family Account". */
+  title?: (name: string) => string;
+  /** What was done, given the same: "Money moved from Family Account". */
+  done?: (name: string) => string;
+  /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
+  record?: string;
+}
+
 /** How a field is named and written wherever a change is shown. A plain string is its label. */
 export interface EntityField {
   label: string;
@@ -131,7 +141,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /**
    * The card's two lines in the action's own words, where the label and the record's name set side by side read wrongly: an action on the account money leaves is "Move money from Family Account" and "Money moved from Family Account", never "Family Account moved". Each is given the record's name, or how many. `record` is the question asked when no record was named.
    */
-  wording?: { title?: (name: string) => string; done?: (name: string) => string; /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */ record?: string };
+  wording?: ActionWording;
   /** A Material Symbol. */
   icon: string;
   /** What the change does, in a line on its card, given how many it changes. */
@@ -186,7 +196,7 @@ export interface AppAction {
   label: string;
   description: string;
   done: string;
-  wording?: { title?: (name: string) => string; done?: (name: string) => string; /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */ record?: string };
+  wording?: ActionWording;
   icon: string;
   effect?: (count: number) => string;
   destructive: boolean;

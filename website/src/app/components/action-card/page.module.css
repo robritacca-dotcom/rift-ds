@@ -217,6 +217,14 @@
 
 /* The card fills its container up to its own cap, so the demos give it a
    column the width of a chat's. */
+.wideCardStage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-300);
+  width: 100%;
+  max-width: 520px; /* ds-allow(mockup): wide enough for a card's answers to show their icons */
+}
+
 .cardStage {
   display: flex;
   flex-direction: column;

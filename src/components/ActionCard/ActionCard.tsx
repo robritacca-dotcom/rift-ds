@@ -55,11 +55,11 @@ type ActionCardOwnProps = {
   dismissLabel?: string;
   /** The Always allow button's words. Defaults to "Always allow". */
   alwaysAllowLabel?: string;
-  /** The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`. */
+  /** The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer. */
   confirmIcon?: string | null;
-  /** The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none. */
+  /** The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer. */
   alwaysAllowIcon?: string | null;
-  /** The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none. */
+  /** The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none. Shown where the card has room for every answer's icon on one line; in a narrower card the words alone answer. */
   dismissIcon?: string | null;
   /** The icon in the read-out at a confirmed card's foot: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`. */
   confirmedIcon?: string;

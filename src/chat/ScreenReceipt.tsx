@@ -21,10 +21,11 @@ export interface ScreenReceiptProps {
   label: string;
   /** A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say. */
   swatch?: string;
-  /** The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press is sent as the person's message. */
+  /** The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message. */
   action?: ReactNode;
 }
 
+/** The one-row receipt for something done to the screen that changed no record: a check, what was done, and one way back. */
 export function ScreenReceipt({ line, label, swatch, action }: ScreenReceiptProps) {
   return (
     <ActionCard

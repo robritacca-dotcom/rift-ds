@@ -35,11 +35,10 @@ export const chatPlacement = (id: ChatPlacement) =>
   CHAT_PLACEMENTS.find((placement) => placement.id === id) ?? CHAT_PLACEMENTS[0];
 
 /* A docked panel's drag-to-widen range. The minimum mirrors the
-   --ds-chat-width default in ChatWidget.css (the resting width), and is set
-   by what a reply's widest foot must hold on one row: a card's three answers
-   (Allow once, Always allow, Don't allow), each behind its icon, inside the
-   chat's inset and the card's own, with nothing to spare. Narrower than this they wrap, which only a
-   phone's full-screen chat is left to do. The maximum is about a third wider. One pair for every host with a dock,
+   --ds-chat-width default in ChatWidget.css (the resting width), where a
+   card's three answers sit on one row in words alone; their icons show once
+   the card is wide enough for them (src/behaviors/chat-card.css). The maximum
+   is a little over half again as wide. One pair for every host with a dock,
    so a docked panel and a docked stage card stop at the same two walls. */
 export const DOCK_MIN_WIDTH = 420;
 export const DOCK_MAX_WIDTH = 655;

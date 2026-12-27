@@ -15,7 +15,7 @@ export interface InterruptCardOption {
   value: string;
   /** Button text, e.g. "Allow once". */
   label: string;
-  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. */
+  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. Shown where the card has room for every option's icon on one line, and on the read-out once this option is chosen, unless `answeredIcon` says otherwise. */
   icon?: string;
   /**
    * Visual weight: `primary` for the recommended choice, `secondary` (the
@@ -191,7 +191,7 @@ export const InterruptCard = React.forwardRef<HTMLDivElement, InterruptCardProps
             {/* The recipe's read-out, in the status the choice records. */}
             <span className={`ds-chat-card-readout ds-chat-card-readout--${answeredVariantOf(chosen)} ${baseClass}__readout ${baseClass}__readout--${answeredVariantOf(chosen)}`}>
               <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
-                {chosen?.answeredIcon ?? (answeredVariantOf(chosen) === 'error' ? 'close' : 'check')}
+                {chosen?.answeredIcon ?? chosen?.icon ?? (answeredVariantOf(chosen) === 'error' ? 'close' : 'check')}
               </span>
               {echoedLabel}
             </span>

@@ -193,3 +193,7 @@ In the demo: **a child could see every account opened or connected since the see
 ### Undo had no age (closed 2026-12-26, in the library)
 
 The owner's settled rule is that Undo is offered for a day. `rift-ds/app` offered it for as long as nothing newer touched the record, so a log seeded with months of history showed Undo on every line. `createAppServer` now takes `undoFor`, in milliseconds: past it a line stays in the log, is not `undoable`, and `undo` refuses it. Left out, nothing changes. It is a new option of a published subpath, so it ships with the next minor, and it has no test of its own in `src/app/app.test.ts` yet.
+
+### The chat, every action run through it (2026-12-27)
+
+Each of the 31 actions was asked for in the chat in clear and in vague words, with questions, charts, navigation, undo and several changes at once beside them. What fell short was in the framework, and is fixed there: a wire asked for with no account named failed inside the tool (a bound worked out from a record that was not there yet); a vague request asked only for the account and never the amount or where it goes; the accounts offered included ones the action cannot use; a name that matched nobody was replaced by the person asking; and a card read "Family Account moved". An action can now word its own card (`wording`). Still open: asked to lower a limit for a child with two cards, it picks one and asks only for the figures.

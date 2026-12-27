@@ -11,7 +11,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 - Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
-- Subpath `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider. Optional peers: recharts.
+- Subpath `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider, and the chart card for a host that adds to its foot. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
 - Composes: ActionCard, ActionReadout, AgentPlan, AgentRail, AgentStatus, AiButton, AppSidebar, AreaChart, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, BarChart, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, ComboChart, Composer, ContributionGraph, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, FunnelChart, Gauge, IconButton, InterruptCard, LineChart, Link, Mention, MessageCard, ModelPicker, PieChart, PixelAvatar, PromptSuggestions, Prose, QuestionCard, RadarChart, RadialChart, Reasoning, ScatterChart, Skeleton, SourceTrail, Spinner, StackedBarChart, Table, ThreadHistory, ThreadPanel, ThreadTabs, ToolCall, Treemap, UsageCard
@@ -254,7 +254,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 | line | `ReactNode` | yes |  | What was done, on one line: "Navigated to Accounts", "Theme changed to Signal". It takes a second line when the row is short of room, so the name it ends on is never cut. |
 | label | `string` | yes |  | The same in plain words, the row's name for a screen reader. |
 | swatch | `string` | no |  | A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say. |
-| action | `ReactNode` | no |  | The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press is sent as the person's message. |
+| action | `ReactNode` | no |  | The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message. |
 
 ## PageOpenedCard props
 
@@ -403,8 +403,8 @@ interface AppChangeCardCopy {
   controlSet: (label: string) => string;
   /** The receipt for one control the assistant set, on its one row: the control and what it reads now. */
   controlSetTo: (label: string, value: string) => string;
-  /** A control asked to be set to what it already reads, given its name and the value: "Density is already Compact". Nothing changed, so the row has no Undo. Left out, the row reads as `controlSetTo`. */
-  controlAlready?: (label: string, value: string) => string;
+  /** A control asked to be set to what it already reads, given its name and the value: "Density is already Compact". Nothing changed, so the row has no Undo. */
+  controlAlready: (label: string, value: string) => string;
   /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
   /** What several controls set together are called as a group, for a screen reader: each is its own row. */

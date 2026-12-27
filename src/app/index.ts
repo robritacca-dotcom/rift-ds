@@ -28,6 +28,7 @@ export {
   type ChangePlanInput,
   type Entity,
   type EntityActionInput,
+  type ActionWording,
   type EntityField,
   type EntityInput,
   type RecordChange,

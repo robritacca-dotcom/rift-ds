@@ -23,7 +23,7 @@ Owed, in this order (the tools among these are listed in `website/src/data/demos
 4. A card for a control that was set, with what moved and Undo.
 5. The Shop moved onto `createChatHandler({ app })`, deleting each tool the framework now gives (and any later demo built before the framework).
 6. Connecting an outside agent without a key in a header. The framework's MCP wants `Authorization: Bearer`, which Claude Code can send and the Claude app's connectors cannot; the demos work around it with a short code through the site's own MCP. A code or OAuth in the framework is owed. (The agent's reach to the person's page, `open_page` and `use_control` over MCP, was closed 2026-12-26.)
-7. A dogfood round against the framework alone (the Family demo and a fresh `init app --ai`), after the next npm release: 1.67.0 has only the record half.
+7. A dogfood round against the framework alone (the Family demo and a fresh `init app --ai`) on the published package: 1.68.0, released 2026-12-26, is the first with pages, record places, controls and the agent's reach to the screen.
 
 ## The goal
 

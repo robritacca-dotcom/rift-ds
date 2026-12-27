@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.68.0",
+      "date": "2026-12-26",
+      "title": "Your assistant reaches every page, record and control",
+      "body": [
+        "In an app built with rift-ds/app, the assistant can open any page or record and set anything on screen. Declare every page in defineApp’s pages and say where a record is shown with defineEntity’s page; the assistant opens them by name and is told which one the person is on.",
+        "The shell, the theme controls and the tables register what a person can set: AppLayout its mode, density, content width and colour mode, ThemeToggle and ThemePicker the mode and the theme, and DataTable its search, sort, filters and hidden columns. Under an AppControlsProvider the chat sends them with each message, and the assistant sets one by its id.",
+        "A connected agent has the same reach over MCP. AppLive reports where the person is and what is on their screen while an agent is connected, and opens the page or sets the control the agent asks for, once, with a notice naming the agent.",
+        "Also new: actions that remove a record, checks that read other records, useAppAction for an action opened from a menu, useAppChatContext for the composer’s page, and labelled markers on charts.",
+        "No prop, export or file is removed or renamed. The chat now posts on-screen controls and their values to your chat route (sendControls={false} sends none), a hand-written AppServer, AppConnection or AppState needs the new members, and an AppLayout left to hold its own mode can be changed by the assistant."
+      ]
+    },
+    {
       "version": "1.67.0",
       "date": "2026-12-26",
       "title": "Smooth resizing, and changes that land on your yes",

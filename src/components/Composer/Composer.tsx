@@ -556,7 +556,8 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
     const neededWidth = useRef(0);
     const [folded, setFolded] = useState(false);
     const [toolsOpen, setToolsOpen] = useState(false);
-    const foldable = !inline && (buttonSources.length > 0 || Boolean(actions));
+    /* One thing alone is never folded: a tools button in its place would save no room. */
+    const foldable = !inline && buttonSources.length + (actions ? 1 : 0) > 1;
     useLayoutEffect(() => {
       const footer = footerRef.current;
       if (!footer || !foldable || typeof ResizeObserver === 'undefined') return;

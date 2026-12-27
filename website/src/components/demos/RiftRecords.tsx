@@ -134,7 +134,7 @@ function orderHistory(values: Values, trail?: OrderMoney): TimelineItem[] {
     ...(received?.storefront && late ? banked : []),
     ...(status === "Returned" ? [{ title: "Returned", icon: "assignment_return" }] : []),
     ...(status === "Cancelled" ? [{ title: "Cancelled", icon: "cancel" }] : []),
-    ...(refunded ? [{ title: "Refunded", meta: on(refunded.date), description: `Out of ${refunded.account}`, icon: "undo" }] : []),
+    ...(refunded ? [{ title: "Refunded", meta: on(refunded.date), description: `Out of ${refunded.account}`, icon: "currency_exchange" }] : []),
     ...(delivered || status === "Cancelled" ? [] : [courierStep(values)]),
   ];
 }

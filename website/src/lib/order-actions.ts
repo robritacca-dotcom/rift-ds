@@ -85,7 +85,8 @@ export const ORDER_ACTIONS: Record<OrderActionId, OrderAction> = {
     confirm: (these) => `Yes, refund ${these}`,
     verb: "Refund",
     effect: (count) => (count === 1 ? "Its payment is marked refunded, for the order's full amount." : "Each payment is marked refunded, for the order's full amount."),
-    icon: "undo",
+    /* Money going back, never the undo arrow: on a card that also offers Undo, that arrow would read as a change already made. */
+    icon: "currency_exchange",
     entity: "orders",
     needs: { orders: "write" },
     impact: "high",

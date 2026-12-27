@@ -905,6 +905,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/labs/chat-cards": {
     "about": "the chat cards bench: every card a chat reply can carry, with fictional content, in each state, a labs page outside the IA"
   },
+  "/labs/chat-map": {
+    "about": "the chat map: every card a chat on the site can draw, beside the tool and the chats that have it, with fictional content, a labs page outside the IA"
+  },
   "/labs/glass-chat": {
     "about": "a noindex test page hosting the site chat as frosted glass over a piece of art — a surface experiment whose only prose is the chat widget's own"
   },

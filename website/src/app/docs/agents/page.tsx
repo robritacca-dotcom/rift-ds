@@ -580,6 +580,14 @@ export default function AgentsPage() {
           <code>derived</code> and it is left out.
         </p>
         <p className={s.sectionNote}>
+          A card names its change as the action&apos;s label and the record: “Void invoice:
+          INV-1042”, then “INV-1042 voided”. Where that reads wrongly, as it does
+          for an action on the account money leaves, give the action <code>wording</code>: its{" "}
+          <code>title</code> and <code>done</code> lines, each handed the record&apos;s name, and
+          the <code>record</code> question to ask when none was named, such as “From which
+          account?”. Only the records the action would take are offered as answers.
+        </p>
+        <p className={s.sectionNote}>
           A card&apos;s way back acts first and then says so. Return and Undo do the thing at
           once, then send the press as the person&apos;s message with what it did, so the reply
           opens with the receipt and no tool does it twice. A card of your own does the same with{" "}

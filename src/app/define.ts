@@ -128,6 +128,10 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   description: string;
   /** What was done, after the record's name: "voided". */
   done: string;
+  /**
+   * The card's two lines in the action's own words, where the label and the record's name set side by side read wrongly: an action on the account money leaves is "Move money from Family Account" and "Money moved from Family Account", never "Family Account moved". Each is given the record's name, or how many. `record` is the question asked when no record was named.
+   */
+  wording?: { title?: (name: string) => string; done?: (name: string) => string; /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */ record?: string };
   /** A Material Symbol. */
   icon: string;
   /** What the change does, in a line on its card, given how many it changes. */
@@ -182,6 +186,7 @@ export interface AppAction {
   label: string;
   description: string;
   done: string;
+  wording?: { title?: (name: string) => string; done?: (name: string) => string; /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */ record?: string };
   icon: string;
   effect?: (count: number) => string;
   destructive: boolean;
@@ -313,6 +318,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         label: row.label,
         description: row.description,
         done: row.done,
+        ...(row.wording ? { wording: row.wording } : {}),
         icon: row.icon,
         ...(effect ? { effect: typeof effect === 'string' ? () => effect : effect } : {}),
         destructive: row.destructive ?? false,
@@ -559,8 +565,11 @@ export function changeFacts(app: AppDefinition, action: AppAction, changes: read
     const edits = changes.filter((change): change is Extract<RecordChange, { kind: 'edit' }> => change.kind === 'edit' && change.entity === kind);
     const made = changes.filter((change): change is Extract<RecordChange, { kind: 'create' }> => change.kind === 'create' && change.entity === kind);
     if (own) {
-      if (edits.length > 1) facts.push({ label: capital(entity.many), value: edits.length.toLocaleString(locale) });
-      facts.push(...editFacts(entity, edits, locale, (id) => named?.(kind, id)));
+      const lines = editFacts(entity, edits, locale, (id) => named?.(kind, id));
+      /* How many, unless each is already a line by its name: two balances named say there are two accounts. */
+      const eachNamed = edits.every((edit) => { const name = named?.(kind, edit.id); return name && lines.some((line) => line.label.endsWith(`, ${name}`)); });
+      if (edits.length > 1 && !eachNamed) facts.push({ label: capital(entity.many), value: edits.length.toLocaleString(locale) });
+      facts.push(...lines);
     } else if (edits.length === 1) facts.push(...editFacts(entity, edits, locale).map((fact) => ({ label: `${capital(entity.one)} ${fact.label.toLowerCase()}`, value: fact.value })));
     else if (edits.length > 1) facts.push({ label: capital(entity.many), value: `${edits.length.toLocaleString(locale)} changed` });
     if (made.length === 1 && (own && action.standalone))
@@ -677,8 +686,9 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   }
   const unnamed = !targets.length && !action.find && !action.standalone;
   const checked = paramsFor(action, targets[0], given, today);
-  /* Only what was left out is asked for: a value given wrongly is a problem to put right in words. With no record named, the record comes first, since its own fields may answer the rest. */
-  if (!checked.ok) return { ...fail(...checked.problems, ...(unnamed ? [`Name the ${entity.one} to change.`] : [])), ...(checked.missing?.length === checked.problems.length ? { ask: unnamed ? { params: [], record: true } : { params: checked.missing } } : {}) };
+  /* Only what was left out is asked for: a value given wrongly is a problem to put right in words. With no record named, the record is asked for first, with whatever no record could answer (an amount, where it goes) beside it in the same set; what the record's own fields may answer waits for the record. */
+  const beyond = (names: readonly string[]) => names.filter((name) => !own.some((record) => record.values[name] !== null && record.values[name] !== undefined));
+  if (!checked.ok) return { ...fail(...checked.problems, ...(unnamed ? [`Name the ${entity.one} to change.`] : [])), ...(checked.missing?.length === checked.problems.length ? { ask: unnamed ? { params: beyond(checked.missing ?? []), record: true } : { params: checked.missing } } : {}) };
   const params = checked.params;
 
   if (!targets.length && action.find) {
@@ -767,6 +777,10 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   const ids = takes.filter((target) => action.also || real.some((change) => change.entity === action.entity && change.id === target.id)).map((target) => target.id);
   for (let index = ids.length; index < takes.length; index += 1) leave('already so');
 
+  /* Asked for with nothing said about what to change (a limit to lower, with no figure): nothing would move, so what it could change is what is left to ask. */
+  const open = Object.entries(action.params).filter(([name, kind]) => kind.kind !== 'lines' && isCleared(kind, given[name])).map(([name]) => name);
+  if (!real.length && takes.length && open.length && open.length === Object.keys(action.params).length) return { ...fail(`Say what to change: ${open.map((name) => action.params[name].label).join(', ')}.`), ask: { params: open } };
+
   const shown = takes.filter((target) => ids.includes(target.id));
   const named = shown.length === 1 ? nameOf(entity, shown[0]) : counted(entity, shown.length, locale);
   return {
@@ -778,8 +792,8 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       params: targets.length > 1 ? given : params,
       skipped,
       changes: real,
-      title: action.standalone ? action.label : `${action.label}: ${named}`,
-      done: action.standalone ? `${capital(entity.one)} ${action.done}` : `${named} ${action.done}`,
+      title: action.standalone ? action.label : (action.wording?.title?.(named) ?? `${action.label}: ${named}`),
+      done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named) ?? `${named} ${action.done}`),
       ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
       facts: changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
     },

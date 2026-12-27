@@ -229,6 +229,67 @@ describe('permission', () => {
     expect(enough.preview).toBeDefined();
   });
 
+  it('asks for the record and what no record could answer together, offers only records the action takes, and words its card as the action says', async () => {
+    type Pot = { name: string; held: 'here' | 'away'; balance: string; cap: string | null };
+    const pots = defineEntity<Pot>('pots', {
+      one: 'pot',
+      many: 'pots',
+      name: (pot) => pot.name,
+      fields: { balance: { label: 'Balance', format: 'money', currency: 'CAD' }, cap: { label: 'Cap', format: 'money', currency: 'CAD' } },
+      sample: [
+        { id: 'main', values: { name: 'Main', held: 'here', balance: '500.00', cap: null } },
+        { id: 'spare', values: { name: 'Spare', held: 'here', balance: '80.00', cap: '40.00' } },
+        { id: 'far', values: { name: 'Far', held: 'away', balance: '900.00', cap: null } },
+      ],
+    });
+    const pay = pots.action({
+      id: 'pay-out',
+      label: 'Pay out',
+      description: 'Pays money out of a pot held here.',
+      done: 'paid from',
+      wording: { title: (name) => `Pay out of ${name}`, done: (name) => `Paid out of ${name}`, record: 'From which pot?' },
+      icon: 'payments',
+      single: true,
+      params: {
+        to: { kind: 'text', label: 'To', description: 'Who it is for.' },
+        /* A bound worked out from the pot: nothing to hold an amount to until a pot is named. */
+        amount: { kind: 'amount', label: 'Amount', description: 'How much.', max: (values: Record<string, unknown>) => String(values.balance) },
+      },
+      skip: (pot) => (pot.held === 'away' ? 'held elsewhere' : null),
+      apply: (pot, { amount }) => ({ balance: (Number(pot.balance) - Number(amount)).toFixed(2) }),
+    });
+    const cap = pots.action({
+      id: 'set-cap',
+      label: 'Set cap',
+      description: 'Changes the most a pot pays out at once. Anything left out stays.',
+      done: 'cap changed',
+      icon: 'tune',
+      impact: 'low',
+      params: { cap: { kind: 'amount', label: 'Cap', description: 'The most at once.', optional: true } },
+      apply: (_pot, params) => ({ ...(params.cap ? { cap: params.cap } : {}) }),
+    });
+    const { server } = start(defineApp({ name: 'Pots', features: [defineFeature({ id: 'pots', label: 'Pots', records: [pots], actions: [pay, cap] })] }));
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    /* Nothing named: the pot, under the action's own question, with the amount and who it is for beside it. */
+    const vague = await propose.run({ action: 'pay-out' }, { person: ADA });
+    expect(vague.questions?.questions.map(({ id }) => id)).toEqual(['record', 'to', 'amount']);
+    expect(vague.questions?.questions[0].prompt).toBe('From which pot?');
+    /* A pot the action would leave alone is never offered. */
+    expect(vague.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
+    /* An amount given before the pot is named is not held to a pot's bound, and never fails: only the pot is left to ask. */
+    const unplaced = await propose.run({ action: 'pay-out', params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
+    expect(unplaced.questions?.questions.map(({ id }) => id)).toEqual(['record']);
+    /* Named, the bound is the pot's own. */
+    const over = await propose.run({ action: 'pay-out', records: ['main'], params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
+    expect(over.text).toContain('at most');
+    /* The card says it in the action's words, and two balances are not also counted. */
+    const made = (await propose.run({ action: 'pay-out', records: ['main'], params: { to: 'Ruth', amount: '20.00' } }, { person: ADA })).preview!;
+    expect([made.title, made.done]).toEqual(['Pay out of Main', 'Paid out of Main']);
+    /* Asked to change a pot with nothing said about what: what it could change is asked, on a card. */
+    const what = await propose.run({ action: 'set-cap', records: ['spare'] }, { person: ADA });
+    expect(what.questions?.questions.map(({ id }) => id)).toEqual(['cap']);
+  });
+
   it('lists what was asked for on the receipt of a record just made, and gives the way to it', async () => {
     const notes = defineEntity<{ title: string; rank: number }>('notes', {
       one: 'note',

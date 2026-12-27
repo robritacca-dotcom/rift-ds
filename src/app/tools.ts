@@ -202,7 +202,16 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   const questions: AppQuestion[] = [];
   if (ask.record) {
     const entity = app.entity(action.entity)!;
-    questions.push({ id: 'record', prompt: `Which ${entity.one}?`.slice(0, PROMPT_CHARS), ...answers(await named(action.entity), false) });
+    /* Only the records the action would take: one it would leave alone (an account at another bank, for a payment out of one) is never offered. */
+    const taken = (await server.read(person, action.entity)).filter((row) => {
+      try {
+        return !action.skip(row.values, given as never);
+      } catch {
+        /* A reason that reads an answer not given yet says nothing here. */
+        return true;
+      }
+    }).map((row) => ({ value: row.id, label: nameOf(entity, row) }));
+    questions.push({ id: 'record', prompt: (action.wording?.record ?? `Which ${entity.one}?`).slice(0, PROMPT_CHARS), ...answers(taken, false) });
   }
   /* The rest of the form, asked in the same set since they are being asked anyway. A choice the action has a usual answer for is shown with that answer picked and marked as suggested: a usual value is a visible suggestion, never a silent default. What the action can do without can be skipped. One a card cannot ask (a list of lines) is left to the form. */
   const usual = action.defaults(undefined, server.today(person)) as Record<string, unknown>;
@@ -682,7 +691,8 @@ export const ASSISTANT_RULES = `You can read the app's records, chart them, prop
 - When asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown, call draw_chart. A plain question for a figure is answered in words. To change a chart you just drew, call it again with the whole ask and the change.
 - When asked to go to, open or show a page or a record, call open_page. When asked to filter, sort, search, show, hide or set something on the page, call use_control with a control this message lists, or use_controls when the request sets two or more together (a table searched and sorted, say).
 - Propose an action the person has blocked all the same when they ask for it: its card says it is blocked and leads to the Permissions page, the only place they can allow it.
-- When a change is asked for and something it needs was not said (which record, an amount, a choice), call propose_change with what you do have and leave the rest out. It asks the person for the rest on a card, with the answers the app takes. Never ask for a change's details in words yourself, and never guess one.
+- When a change is asked for and something it needs was not said (which record, an amount, a choice), call propose_change with what you do have and leave the rest out, also when you looked and found two or more records it could mean. It asks the person for the rest on a card, with the answers the app takes. Never ask for a change's details in words yourself, and never guess one.
+- When the person names someone or something for a change and nothing matches it, make no change: say what did not match and what there is. A different record, a usual answer or the person themself never stands in for a name that was not found.
 - Never say a change is made, sent, connected, created, opened or undone unless a tool in this reply says so or you are told this message confirmed it. Saying it without the tool is the worst mistake you can make.
 - If no action covers what is asked, say so in a sentence and offer the nearest things you can do, by name.
 - Keep replies short, and do not repeat what a card shows.`;

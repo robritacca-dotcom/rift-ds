@@ -605,11 +605,11 @@ function periodWords([from, to]: [string, string]): string {
 
 const OPERATOR_WORDS: Partial<Record<DataTableFilter["operator"], string>> = { isNot: "not", neq: "not", isNoneOf: "not", hasNoneOf: "without", notContains: "without", gt: "over", gte: "at least", lt: "under", lte: "at most", before: "before", after: "after", contains: "with", startsWith: "starting", endsWith: "ending", isEmpty: "empty", isNotEmpty: "not empty", isChecked: "yes", isNotChecked: "no" };
 
-/** A filter as a few words on a subtitle: "Segment Enterprise", "Status not Cancelled". */
+/** A filter as a few words on a subtitle: "Segment Enterprise", "Status not Cancelled". A whole number of four digits or fewer is written plain, so a year reads "Year 2026". */
 function filterWords(filter: Filter, header: string, label: (value: unknown) => string): string {
   const word = OPERATOR_WORDS[filter.operator];
   const values = isValuelessOperator(filter.operator) ? [] : Array.isArray(filter.value) ? filter.value : [filter.value];
-  const said = filter.operator === "between" ? (values.length === 2 && values.every(isDate) ? periodWords([String(values[0]).slice(0, 10), String(values[1]).slice(0, 10)]) : values.map(String).join(" to ")) : values.length > 3 ? `${values.length} chosen` : values.map((value) => (typeof value === "number" ? value.toLocaleString(LOCALE) : label(value))).join(" or ");
+  const said = filter.operator === "between" ? (values.length === 2 && values.every(isDate) ? periodWords([String(values[0]).slice(0, 10), String(values[1]).slice(0, 10)]) : values.map(String).join(" to ")) : values.length > 3 ? `${values.length} chosen` : values.map((value) => (typeof value === "number" ? (Number.isInteger(value) && Math.abs(value) < 10_000 ? String(value) : value.toLocaleString(LOCALE)) : label(value))).join(" or ");
   return [header, word, said].filter(Boolean).join(" ");
 }
 

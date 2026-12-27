@@ -76,6 +76,8 @@ export interface AppChangeCardCopy {
   controlSet: (label: string) => string;
   /** The receipt for one control the assistant set, on its one row: the control and what it reads now. */
   controlSetTo: (label: string, value: string) => string;
+  /** A control asked to be set to what it already reads, given its name and the value: "Density is already Compact". Nothing changed, so the row has no Undo. Left out, the row reads as `controlSetTo`. */
+  controlAlready?: (label: string, value: string) => string;
   /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
   /** What several controls set together are called as a group, for a screen reader: each is its own row. */
@@ -136,6 +138,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   sayBack: (title) => `Take me back to ${title}`,
   controlSet: (label) => `${label} changed`,
   controlSetTo: (label, value) => `${label} changed to ${value}`,
+  controlAlready: (label, value) => `${label} is already ${value}`,
   controlNotSet: (label) => `${label} not changed`,
   controlsSet: (count) => `${count} settings changed`,
   undo: 'Undo',

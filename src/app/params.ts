@@ -104,8 +104,9 @@ const NAME = /^[a-z][a-zA-Z0-9]*$/;
 /* Breaks and controls, and the marks that hide or reorder what is written. The joiners stay: emoji and several scripts are written with them. */
 const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\s\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]+/gu;
 
+/* A bound worked out from the record says nothing until there is a record: a change asked for before its record is named is checked against it once it is. */
 const bound = <T>(value: Bound<T> | undefined, record: Values): T | undefined =>
-  typeof value === 'function' ? (value as (values: Values) => T)(record) : value;
+  typeof value === 'function' ? (Object.keys(record).length ? (value as (values: Values) => T)(record) : undefined) : value;
 
 /** A line or a passage of typed words, checked. */
 function checkText(label: string, raw: unknown, { singleLine, maxLength = DEFAULT_TEXT_LENGTH, check }: { singleLine?: boolean; maxLength?: number; check?: (text: string) => string | null }): { value: string } | { refusal: string } {

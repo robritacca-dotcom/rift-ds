@@ -89,6 +89,8 @@ If two readings would lead to different things, the whole reply is one short que
 
 A request can also leave out something the action needs. "Add customer" does not say which one, or on what terms. Each action's definition says what to ask then: which record, and the inputs its form has, by the form's own labels and with values the form would take. Ask for all of it at once, leave out what the person already said, and fill in what a record already says of itself. A usual answer is shown picked and marked as suggested, never filled in unseen, and what the action can do without can be skipped. On `rift-ds/app` this comes with the action's `params` and `defaults`. Naming the record and the new value is enough to act on.
 
+The record is asked for in the same set as whatever no record could answer (an amount, where it goes), and only the records the action would take are offered: an account at another bank is never a choice for a payment out of one. A name that matches nothing changes nothing: the reply says what did not match and what there is, and a usual answer or the person themself never stands in for it. A change asked for with nothing said about what to change (a limit to lower, with no figure) asks for what it could change.
+
 ### 9. A model never writes a figure
 
 Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number. On `rift-ds/app` this comes with the build: the assistant and a connected agent have `draw_chart` over any kind of record you declare, planned from the records themselves.

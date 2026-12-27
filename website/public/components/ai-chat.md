@@ -406,6 +406,10 @@ interface AppChangeCardCopy {
   undoneTitle: (title: string) => string;
   /** The read-out at the foot of that receipt. */
   undone: string;
+  /** The way from a change's card to the record it made or changed, as its button reads. */
+  open: (title: string) => string;
+  /** What that press says, as the person's message. */
+  sayOpen: (title: string) => string;
 }
 ```
 
@@ -797,6 +801,8 @@ interface ChatPageAction {
   name: string;
   /** What the handler is handed. Must survive JSON. */
   input?: unknown;
+  /** The reader's own press on a card made it (Return, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
+  pressed?: boolean;
 }
 ```
 
@@ -851,6 +857,20 @@ interface ChatQuestionSet {
   /** Asked one at a time when there is more than one. A set of more than one holds the composer until it is answered or skipped. */
   questions: ChatQuestion[];
 }
+```
+
+### ChatScreenPress
+
+What a press on a screen receipt already did, sent with the message the
+press says: Return took the person to a page, Undo set a control back.
+The page does it first, so the reply never does it twice; the server
+checks every field, tells the model it is done, and opens the reply with
+the receipt of it.
+
+```ts
+type ChatScreenPress =
+  | { /** The id the page ran it under, which its receipt shares. */ id?: string; /** The path the page opened. */ open: string; /** The path they were on. */ from?: string }
+  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string };
 ```
 
 ### ChatSelection
@@ -944,6 +964,8 @@ interface ChatTransportMessage {
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
   /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */
   change?: string;
+  /** What a press on a screen receipt already did on the page (`send`'s `did`): where Return took them, what Undo set back. The server checks it and tells the model it is done. */
+  did?: ChatScreenPress;
   /** Record the request's context on this message (`send`'s `keepContext`). */
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */

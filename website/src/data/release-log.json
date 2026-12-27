@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.69.0",
+      "date": "2026-12-27",
+      "title": "The chat draws every card itself",
+      "body": [
+        "In an app built with rift-ds/app, the assistant’s work now shows on cards with nothing registered. A page opened and a control set each leave a card with what moved and the way back. A change asked for without its record or a required answer ends the reply on a question that offers only the answers your action takes.",
+        "Several changes asked for together go on one card with one answer, one log line and one undo (propose_changes, and previewSequence on the server), and use_controls sets a whole view at once. Asked in words, the assistant undoes the latest change, and asked what changed, it lists the latest ones.",
+        "The assistant and a connected agent draw a chart of any kind of record with draw_chart, every figure worked out from the records. The planner is rift-ds/app/chart. The figures show as a table until you pass chartRenderers from rift-ds/chat/charts to ChatProvider, which draws the chart and needs recharts.",
+        "A tool of your own can return any of the library’s other AI cards by a built-in kind, such as chat-sources or chat-plan. Also new: Composer folds its buttons behind a tools button when the bar is too narrow, and SplitButton keeps its label while loading.",
+        "No prop, export or file is removed or renamed. ActionCard’s default words are now Allow once and Don’t allow, with Allowed once and Not allowed as its records, so a test that finds Confirm or Dismiss by name needs the new names or the old words passed in. A hand-written AppServer needs previewSequence."
+      ]
+    },
+    {
       "version": "1.68.0",
       "date": "2026-12-26",
       "title": "Your assistant reaches every page, record and control",

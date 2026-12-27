@@ -517,7 +517,7 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
   }
 
   html[data-chat='docked-left'] .ds-app-layout--inset-bar .ds-app-layout__surface > .ds-app-layout__toolbar {
-    left: calc(var(--ds-shell-gutter) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 420px)); /* ds-allow(physical): the bar clears the reader's left dock */
+    left: calc(var(--ds-shell-gutter) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 500px)); /* ds-allow(physical): the bar clears the reader's left dock */
   }
 }
 
@@ -613,7 +613,7 @@ html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel
    both gaps. (On the left the dock seats past the rail card, and the room
    as the recipe makes it already leaves the page that gap.) */
 html[data-chat='docked']:not([data-chat-surface]):has(.ds-app-layout--floating) {
-  --ds-shell-chat-room: calc(var(--ds-chat-width, 420px) + var(--ds-chat-inset, 20px) * 2);
+  --ds-shell-chat-room: calc(var(--ds-chat-width, 500px) + var(--ds-chat-inset, 20px) * 2);
 }
 
 /* The raised dock beside the floating shell puts its header row on the
@@ -913,7 +913,7 @@ html[data-chat='docked-left']:has(.ds-app-layout--inset-bar) .ds-chat-launcher__
   }
 
   html[data-chat='docked-left'] .ds-app-layout--inset .ds-app-layout__scroller {
-    padding-left: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 420px)); /* ds-allow(physical): the page clears the reader's left dock */
+    padding-left: calc(var(--padding-1000) + var(--ds-app-layout-panel, 0px) + var(--ds-chat-width, 500px)); /* ds-allow(physical): the page clears the reader's left dock */
   }
 
   html[data-chat='docked-left']:has(.ds-app-layout--inset) .ds-chat-launcher__panel--inset.ds-chat-launcher__panel--left {

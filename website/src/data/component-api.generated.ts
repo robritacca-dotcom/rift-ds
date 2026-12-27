@@ -28441,7 +28441,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "sendControls",
             "type": "boolean",
             "required": false,
-            "description": "Send the controls on the reader's screen with each message, so an app's\nassistant (`createChatHandler({ app })`) can set any of them: a table's\nfilters, the look, a panel. They are the ones registered under an\n`AppControlsProvider`; with none there is nothing to send. They go with\nthe default transport only: a host that passes its own `transport`\nsends what it chooses. A handler with no app ignores them. Defaults to\ntrue; a host that sends them in its own `getContext` turns it off.",
+            "description": "Send the controls on the reader's screen with each message, so the\nassistant of a handler given an `app` or a `screen` can set any of them: a table's\nfilters, the look, a panel. They are the ones registered under an\n`AppControlsProvider`; with none there is nothing to send. They go with\nthe default transport only: a host that passes its own `transport`\nsends what it chooses. A handler with neither ignores them. Defaults to\ntrue; a host that sends them in its own `getContext` turns it off.",
             "defaultValue": "true"
           },
           {

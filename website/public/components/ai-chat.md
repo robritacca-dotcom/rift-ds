@@ -7,7 +7,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 - Category: widget
 - Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard } from 'rift-ds/chat';`
 - Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the provider that makes it follow what the reader ticks, highlights and opens, and the hooks that write starters for what they picked. Optional peers: react-markdown, remark-gfm.
-- Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, and the checks for what a reader points at, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
+- Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, the checks for what a reader points at, the pages and controls a chat with no app behind it can open and set, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
 - Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
@@ -131,7 +131,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 | pageActions | `Record<string, (input: unknown, action: ChatPageAction) => void>` | no |  | What the page does when a reply sends an `action` event, by the action's `name`: go to a page, set a table's view, open a tab. Each runs once, as the event arrives, never again on a redraw. The input came from the model, so a handler checks it before acting on it. A name with no handler is ignored, with a warning in development. |
 | endpoint | `string` | no | `'/api/chat'` | The endpoint the default transport posts to. |
 | getContext | `(() => string \| null)` | no |  | What the default transport sends as the request's context, read at each send: the page by default (`window.location.pathname`). A host whose chat follows more than the page (a highlight, a selection) returns its own string, which its handler's `sanitiseContext` checks. Pass a stable function (one that reads the latest state itself), since a new one makes a new transport. A `transport` carries its own; the follow-ups still read this one. While the widget's `context` is set, each message keeps the value read at its send, for the handler's `messageContext`. |
-| sendControls | `boolean` | no | `true` | Send the controls on the reader's screen with each message, so an app's assistant (`createChatHandler({ app })`) can set any of them: a table's filters, the look, a panel. They are the ones registered under an `AppControlsProvider`; with none there is nothing to send. They go with the default transport only: a host that passes its own `transport` sends what it chooses. A handler with no app ignores them. Defaults to true; a host that sends them in its own `getContext` turns it off. |
+| sendControls | `boolean` | no | `true` | Send the controls on the reader's screen with each message, so the assistant of a handler given an `app` or a `screen` can set any of them: a table's filters, the look, a panel. They are the ones registered under an `AppControlsProvider`; with none there is nothing to send. They go with the default transport only: a host that passes its own `transport` sends what it chooses. A handler with neither ignores them. Defaults to true; a host that sends them in its own `getContext` turns it off. |
 | followReader | `boolean` | no | `true` | Under a ReaderFocusProvider, send what the reader points at (ticked rows, a highlight, the open record) with each request and name it on the composer. On by default; turn it off for a host that words and sends the focus itself. A `transport` of the host's own carries none. |
 | defaultPlacement | `ChatPlacement` | no | `'right'` | The seat the panel opens in. |
 | placements | `ChatPlacement[]` | no |  | The seats the panel may take, which the position menu offers in the roster's order; a panel in a seat left out moves to the first seat in this list. Empty or left out, all three. |
@@ -371,20 +371,23 @@ interface AppChangeCardCopy {
   opened: (title: string) => string;
   /**
    * The label of the page receipt's from and to.
-   * @deprecated Not shown: the page receipt is one row, and its way back names the page they left.
+   * @deprecated Not shown: the page receipt is one row, with no from and to.
    */
   page: string;
   /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
-  /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
+  /**
+   * The title of a control's receipt when it named no value.
+   * @deprecated The receipt is one row that says the value: `controlSetTo`.
+   */
   controlSet: (label: string) => string;
   /** The receipt for one control the assistant set, on its one row: the control and what it reads now. */
   controlSetTo: (label: string, value: string) => string;
   /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
-  /** The receipt's title for several controls set together. */
+  /** What several controls set together are called as a group, for a screen reader: each is its own row. */
   controlsSet: (count: number) => string;
   /** The control receipt's Undo. */
   undo: string;
@@ -394,7 +397,10 @@ interface AppChangeCardCopy {
   sayClearControl: (label: string) => string;
   /** How an empty value reads on a control's receipt. */
   empty: string;
-  /** What joins the settings Undo names when several go back in one message. */
+  /**
+   * What joined the settings one Undo named when several went back in one message.
+   * @deprecated Not used: each control set has its own row and its own Undo.
+   */
   sayJoin: string;
   /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
   undoneTitle: (title: string) => string;

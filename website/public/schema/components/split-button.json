@@ -103,7 +103,7 @@
           "type": "boolean",
           "typeKind": "primitive",
           "required": false,
-          "description": "Shows a spinner on the primary segment and blocks interaction while an async action runs",
+          "description": "Shows a spinner on the primary segment and blocks interaction while an async action runs. The label stays, with the spinner in the left icon's place.",
           "default": false
         },
         {

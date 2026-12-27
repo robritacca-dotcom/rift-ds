@@ -45,7 +45,7 @@ export const pageScreens: Record<string, PageScreen> = {
     "prose": "use client\nAmara Okafor\nBen Hughes\nChen Wei\nDara Byrne\nElif Demir\nFinn Larsen\nGrace Mensah\nHiro Tanaka\nIsla Murray\nJonah Weiss\nKavya Rao\nLeo Moreau\nMaya Cohen\nNico Rossi\nOmar Haddad\nPriya Shah\nQuinn Doyle\nRosa Lima\nEvery student marked\nSave draft\nSubmit to office\nAction bar\nThe way out of a long list\nA class register, a long form, a queue of claims: the button that finishes the work belongs where the reader is, not at the end of the scroll. The action bar holds a summary line and the primary actions at the bottom of the scroll container. The rows dissolve into it under a progressive blur instead of stopping at a hard edge.\nDocked with a blur\nBy default the bar sticks to the bottom of its scroll container, with the blur reaching a little above it. Mark a student and the count changes. The summary is a polite live region, so a screen reader hears the new line once it settles.\nSolid\nblur={false} draws the bar on the page surface with a hairline above it. Point --ds-action-bar-surface at another fill when the list sits on a container.\n{false}\nIn flow\nsticky={false} leaves the bar after the last row, where it scrolls with the list. Use it when the list is short enough that its end is always in view."
   },
   "/components/action-card": {
-    "prose": "use client\nClose bookings: 8 walks\nLeft as they are: 2 already full\nPropose it again\nClose bookings for 3 walks\nStatus\nOpen → Closed\nEmail 41 walkers\nSent to\nEveryone booked\nLeft alone\n2 on the waitlist\nAction card\nA change the reader confirms\nAction card is how an assistant asks before it changes anything. It says what the change does and what it leaves alone, and waits for Confirm. The card never makes the change: the host does, through the same action its own buttons use, then the card keeps the record of what happened, with Undo while it can be reversed.\nPropose, confirm, undo\nConfirm and the card keeps its shape: it says what was done, announced to a screen reader as a status, keeps any facts under it, and its foot reads Confirmed, with Undo beside it while the change can be reversed. The icon stays at the top end in every state, and every action sits in the foot. Dismiss and it says nothing changed, in one row. The host owns the status: onConfirm makes the change and sets it to confirmed, onUndo reverses it.\nA change that takes something away\nSet tone to destructive and Confirm takes the destructive colour, for a cancellation or a refund. The other button reads Dismiss, never Cancel, which beside a cancellation would read as the action itself.\nCancel bookings: 14 bookings\nLeft as they are: 3 already cancelled\nRecords\nOnce the reader has answered, the card is the thread's record of it: what was done, or that nothing changed, or that it was reversed. Where a change needs the reader's permission, the card asks for it, and allowing it is the confirm. Where the reader's own settings stop a change, the blocked card says so, and leads to those settings.\nAllow the assistant to close 3 bookings?\nAlways allow stops it asking for Close bookings.\nClose bookings is blocked\nNothing has changed. You can allow it on the Permissions page.\nOpen Permissions\nWith its facts\nGive the card facts and the reader confirms with the numbers in front of them: a line each, label beside value. Confirmed, the card keeps them under the receipt, over the foot where Confirm was, so the proposal and its record share one shape. Write the facts for the state the card is in.\nTheir waitlists are kept.\nOpen 6 · Nearly full 2 → Closed 8\nBooked\n41 walkers\n3 already full\nSeveral changes\nGive the card steps when changes are made together, in order: a numbered section for each, one answer for all of them, and one Undo. Where one of them is blocked, mark that step and none is made.\nAllow the assistant to make these 2 changes?\nAlways allow stops it asking for Close bookings and Email walkers.\n1 of these 2 changes is blocked\nNothing has changed. You can allow Email walkers on the Permissions page.\nMore actions\nGive the card actions and your own buttons join its foot, after Confirm and Dismiss or after the read-out, and always before Undo, which is last. The primary always comes first. Use it for a way to the page a change landed on, so the card never needs a second card beside it for one more button.\nGo to Walks"
+    "prose": "use client\nClose bookings: 8 walks\nLeft as they are: 2 already full\nPropose it again\nClose bookings for 3 walks\nStatus\nOpen → Closed\nEmail 41 walkers\nSent to\nEveryone booked\nLeft alone\n2 on the waitlist\nAction card\nA change the reader confirms\nAction card is how an assistant asks before it changes anything. It says what the change does and what it leaves alone, and waits for Allow once. Its answers are worded as the permission they give, the same words the Permissions page uses. The card never makes the change: the host does, through the same action its own buttons use, then the card keeps the record of what happened, with Undo while it can be reversed.\nPropose, confirm, undo\nAllow it once and the card keeps its shape: it says what was done, announced to a screen reader as a status, keeps any facts under it, and its foot reads Allowed once, with Undo beside it while the change can be reversed. The icon stays at the top end in every state, and every action sits in the foot. Don’t allow it and the card says so, in one row. The host owns the status: onConfirm makes the change and sets it to confirmed, onUndo reverses it.\nA change that takes something away\nSet tone to destructive and Allow once takes the destructive colour, for a cancellation or a refund. The other button reads Don’t allow, never Cancel, which beside a cancellation would read as the action itself.\nCancel bookings: 14 bookings\nLeft as they are: 3 already cancelled\nRecords\nOnce the reader has answered, the card is the thread's record of it: what was done, or that nothing changed, or that it was reversed. Where a change needs the reader's permission, the card asks for it, and allowing it is the confirm. Where the reader's own settings stop a change, the blocked card says so, and leads to those settings.\nAllow the assistant to close 3 bookings?\nAlways allow stops it asking for Close bookings.\nClose bookings is blocked\nNothing has changed. You can allow it on the Permissions page.\nOpen Permissions\nWith its facts\nGive the card facts and the reader confirms with the numbers in front of them: a line each, label beside value. Confirmed, the card keeps them under the receipt, over the foot where Allow once was, so the proposal and its record share one shape. Write the facts for the state the card is in.\nTheir waitlists are kept.\nOpen 6 · Nearly full 2 → Closed 8\nBooked\n41 walkers\n3 already full\nSeveral changes\nGive the card steps when changes are made together, in order: a numbered section for each, one answer for all of them, and one Undo. Where one of them is blocked, mark that step and none is made.\nAllow the assistant to make these 2 changes?\nAlways allow stops it asking for Close bookings and Email walkers.\n1 of these 2 changes is blocked\nNothing has changed. You can allow Email walkers on the Permissions page.\nMore actions\nGive the card actions and your own buttons join its foot, after the answers or after the read-out, and always before Undo, which is last. The primary always comes first. Use it for a way to the page a change landed on, so the card never needs a second card beside it for one more button.\nGo to Walks"
   },
   "/components/action-readout": {
     "prose": "Action readout\nWhat a change did\nAction readout opens the reply a confirmed change gets: what was done, then what it did, a line each. The host works the facts out from the records as they were just before the change, so the readout is exact and needs no model. The assistant's words follow it, about what it means or what to do next.\nA title over its facts\nThe facts are a description list, so a screen reader reads each label with its value. A long value wraps inside its column and the card keeps its width.\n8 walks closed to bookings\nStatus\nOpen 6 · Waitlist 2 → Closed 8\nBookings kept\nWalks\nHeron Loop, Quarry Rise, Saltmarsh Way and 5 more\nLeft alone\n2 already full"
@@ -971,6 +971,14 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/action-card"
     },
     {
+      "label": "Action readout",
+      "path": "/components/action-readout"
+    },
+    {
+      "label": "Agent plan",
+      "path": "/components/agent-plan"
+    },
+    {
       "label": "Agent rail",
       "path": "/components/agent-rail"
     },
@@ -987,6 +995,10 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/app-sidebar"
     },
     {
+      "label": "Area chart",
+      "path": "/components/area-chart"
+    },
+    {
       "label": "Artifact card",
       "path": "/components/artifact-card"
     },
@@ -1001,6 +1013,10 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
     {
       "label": "Attachment group",
       "path": "/components/attachment-group"
+    },
+    {
+      "label": "Bar chart",
+      "path": "/components/bar-chart"
     },
     {
       "label": "Button",
@@ -1023,8 +1039,16 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/code-block"
     },
     {
+      "label": "Combo chart",
+      "path": "/components/combo-chart"
+    },
+    {
       "label": "Composer",
       "path": "/components/composer"
+    },
+    {
+      "label": "Contribution graph",
+      "path": "/components/contribution-graph"
     },
     {
       "label": "Document chip (Deprecated)",
@@ -1047,16 +1071,40 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/entity-switcher"
     },
     {
+      "label": "Funnel chart",
+      "path": "/components/funnel-chart"
+    },
+    {
+      "label": "Gauge",
+      "path": "/components/gauge"
+    },
+    {
       "label": "Icon button",
       "path": "/components/icon-button"
+    },
+    {
+      "label": "Interrupt card",
+      "path": "/components/interrupt-card"
+    },
+    {
+      "label": "Line chart",
+      "path": "/components/line-chart"
     },
     {
       "label": "Mention",
       "path": "/components/mention"
     },
     {
+      "label": "Message card",
+      "path": "/components/message-card"
+    },
+    {
       "label": "Model picker",
       "path": "/components/model-picker"
+    },
+    {
+      "label": "Pie chart",
+      "path": "/components/pie-chart"
     },
     {
       "label": "Pixel avatar",
@@ -1075,12 +1123,40 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/question-card"
     },
     {
+      "label": "Radar chart",
+      "path": "/components/radar-chart"
+    },
+    {
+      "label": "Radial chart",
+      "path": "/components/radial-chart"
+    },
+    {
       "label": "Reasoning",
       "path": "/components/reasoning"
     },
     {
+      "label": "Scatter chart",
+      "path": "/components/scatter-chart"
+    },
+    {
+      "label": "Skeleton",
+      "path": "/components/skeleton"
+    },
+    {
+      "label": "Source trail",
+      "path": "/components/source-trail"
+    },
+    {
       "label": "Spinner",
       "path": "/components/spinner"
+    },
+    {
+      "label": "Stacked bar chart",
+      "path": "/components/stacked-bar-chart"
+    },
+    {
+      "label": "Table",
+      "path": "/components/table"
     },
     {
       "label": "Thread history",
@@ -1093,6 +1169,18 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
     {
       "label": "Thread tabs",
       "path": "/components/thread-tabs"
+    },
+    {
+      "label": "Tool call",
+      "path": "/components/tool-call"
+    },
+    {
+      "label": "Treemap",
+      "path": "/components/treemap"
+    },
+    {
+      "label": "Usage card",
+      "path": "/components/usage-card"
     }
   ]
 };

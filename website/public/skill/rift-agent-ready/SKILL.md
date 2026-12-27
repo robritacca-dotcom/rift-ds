@@ -87,7 +87,7 @@ A request can also leave out something the action needs. "Add customer" does not
 
 ### 9. A model never writes a figure
 
-Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number.
+Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number. On `rift-ds/app` this comes with the build: the assistant and a connected agent have `draw_chart` over any kind of record you declare, planned from the records themselves.
 
 ### 10. What comes in is data
 
@@ -130,7 +130,7 @@ useAppControl({
 
 **The shell and the tables come with theirs.** `AppLayout` registers its mode, density, content width and, when it follows the page's colour mode, the colour mode (`appearance.shell`, `appearance.density`, `appearance.content`, `appearance.mode`). `ThemeToggle` and `ThemePicker` register the colour mode and the theme. A `DataTable` registers its search, sort, filters, hidden columns, page, rows per page, groups, totals, pins, widths and ticked rows. So an app that draws the library's shell and tables gives its assistant and its agents the screen with nothing written.
 
-**The assistant uses them with nothing more to write.** Under `AppControlsProvider`, the chat's `ChatProvider` sends what is on screen with each message, and a chat handler given your app (`createChatHandler({ app })`) offers the model one tool, `use_control`, that takes an id and a value. The page applies it through the control's own `set`, which checks the value. A chat with no app sends them all the same on the default transport (turn that off with `sendControls={false}`); its handler ignores them unless a tool of yours reads them.
+**The assistant uses them with nothing more to write.** Under `AppControlsProvider`, the chat's `ChatProvider` sends what is on screen with each message, and a chat handler given your app (`createChatHandler({ app })`) offers the model `use_control`, that takes an id and a value, and `use_controls` for several set together. The page applies each through the control's own `set`, which checks the value, and the reply shows a card with what each read before and now, and the way back. A chat with no app sends them all the same on the default transport (turn that off with `sendControls={false}`); its handler ignores them unless a tool of yours reads them.
 
 **An outside agent gets the same reach.** `AppLive`, mounted once beside the chat, tells the server where the person is and what is on their screen while an agent is connected, and does what the agent asks to be shown: a page opened, a control set, once, with a notice naming the agent. The agent's `app_overview` says where the person is, and its `open_page` and `use_control` are the assistant's own. With no page of the person's open, the agent is told so.
 

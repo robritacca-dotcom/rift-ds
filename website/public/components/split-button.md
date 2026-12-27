@@ -24,7 +24,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.68.0. The same dat
 | tone | `"default" \| "destructive" \| "neutral"` | no |  | Colour, shared by both segments: `default` carries the action colour, `neutral` the greys, `destructive` the danger colour. |
 | size | `"default" \| "compact"` | no | `'default'` | Component size |
 | disabled | `boolean` | no | `false` | Disables both segments |
-| loading | `boolean` | no | `false` | Shows a spinner on the primary segment and blocks interaction while an async action runs |
+| loading | `boolean` | no | `false` | Shows a spinner on the primary segment and blocks interaction while an async action runs. The label stays, with the spinner in the left icon's place. |
 | iconLeft | `string \| ReactNode` | no |  | Icon for the primary segment — Material Symbol name or custom element |
 | align | `"start" \| "end"` | no | `'end'` | Horizontal alignment of the menu panel relative to the control |
 | menuLabel | `string` | no | `'More actions'` | Accessible name of the menu trigger segment |

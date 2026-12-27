@@ -231,6 +231,14 @@
           "default": "Attach files"
         },
         {
+          "name": "toolsLabel",
+          "type": "string",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Accessible name and tooltip of the tools button: when the bar is too narrow for its buttons, the mention and command buttons and `actions` fold behind it, so the send button never leaves the shell. Defaults to \"Tools\".",
+          "default": "Tools"
+        },
+        {
           "name": "dropLabel",
           "type": "string",
           "typeKind": "primitive",

@@ -47,6 +47,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.68.0. The same dat
 | pasteThreshold | `number` | no |  | Pasted text at least this many characters long becomes an attachment instead of landing in the textarea. Off unless set, and inert without `onPasteAsAttachment`. |
 | onPasteAsAttachment | `((text: string) => void)` | no |  | Receives pasted text that met `pasteThreshold`. |
 | attachLabel | `string` | no | `'Attach files'` | Accessible label for the attach button. |
+| toolsLabel | `string` | no | `'Tools'` | Accessible name and tooltip of the tools button: when the bar is too narrow for its buttons, the mention and command buttons and `actions` fold behind it, so the send button never leaves the shell. Defaults to "Tools". |
 | dropLabel | `string` | no | `'Drop files to attach'` | Text shown on the shell while files are dragged over it. |
 | filesLabel | `string` | no | `'Attachments'` | Accessible label for the list of queued files. |
 | attachmentTileLabels | `(Pick<AttachmentTileProps, "uploadingLabel" \| "errorLabel" \| "unavailableLabel" \| "progressLabel"> & { removeLabel?: ((name: string) => string); })` | no |  | The words each queued file's tile writes, merged over the tile's English defaults: its status lines ("Uploading…", "Upload failed", "Unavailable"), its progress spinner's name, and its remove button's name, which is given the file name and defaults to "Remove" followed by it. |

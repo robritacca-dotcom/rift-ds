@@ -11,9 +11,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.68.0. The same dat
 - Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
 - Subpath `rift-ds/chat/upstash`: Rate limits, a daily budget and the exchange log over Upstash Redis, as the handlers' guardrails. Optional peers: @upstash/ratelimit, @upstash/redis.
 - Subpath `rift-ds/chat/demo`: A scripted conversation with rich cards and fixtures, for a preview that needs no key. Optional peers: recharts.
+- Subpath `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
-- Composes: ActionCard, AgentRail, AgentStatus, AiButton, AppSidebar, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, Composer, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, IconButton, Mention, ModelPicker, PixelAvatar, PromptSuggestions, Prose, QuestionCard, Reasoning, Spinner, ThreadHistory, ThreadPanel, ThreadTabs
+- Composes: ActionCard, ActionReadout, AgentPlan, AgentRail, AgentStatus, AiButton, AppSidebar, AreaChart, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, BarChart, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, ComboChart, Composer, ContributionGraph, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, FunnelChart, Gauge, IconButton, InterruptCard, LineChart, Mention, MessageCard, ModelPicker, PieChart, PixelAvatar, PromptSuggestions, Prose, QuestionCard, RadarChart, RadialChart, Reasoning, ScatterChart, Skeleton, SourceTrail, Spinner, StackedBarChart, Table, ThreadHistory, ThreadPanel, ThreadTabs, ToolCall, Treemap, UsageCard
 - Rendering: client component (declares 'use client')
 - Live docs: https://rift-ds.com/components/ai-chat
 - Schema: https://rift-ds.com/schema/components/ai-chat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
@@ -362,6 +363,38 @@ interface AppChangeCardCopy {
   say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string; };
   /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;
+  /** The question on several changes that wait on one answer. */
+  askChanges: (count: number) => string;
+  /** The title of the card for several changes of which some are blocked. */
+  blockedSteps: (blocked: number, count: number) => string;
+  /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
+  opened: (title: string) => string;
+  /** The label of the page receipt's from and to. */
+  page: string;
+  /** The page receipt's way back, as its button reads. */
+  back: (title: string) => string;
+  /** What that press says, as the person's message. */
+  sayBack: (title: string) => string;
+  /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
+  controlSet: (label: string) => string;
+  /** The control receipt's title when the page would not take the value. */
+  controlNotSet: (label: string) => string;
+  /** The receipt's title for several controls set together. */
+  controlsSet: (count: number) => string;
+  /** The control receipt's Undo. */
+  undo: string;
+  /** What Undo says for a control that goes back to a value, as the person's message. */
+  sayUndoControl: (label: string, before: string) => string;
+  /** What Undo says for a control that goes back to empty. */
+  sayClearControl: (label: string) => string;
+  /** How an empty value reads on a control's receipt. */
+  empty: string;
+  /** What joins the settings Undo names when several go back in one message. */
+  sayJoin: string;
+  /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
+  undoneTitle: (title: string) => string;
+  /** The read-out at the foot of that receipt. */
+  undone: string;
 }
 ```
 

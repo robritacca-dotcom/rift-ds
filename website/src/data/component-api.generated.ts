@@ -196,7 +196,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "facts",
             "type": "ActionReadoutFact[]",
             "required": false,
-            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in.",
+            "description": "What the change will do, a line each, as ActionReadout lists what one did: shown over the answers, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in.",
             "typeRefs": [
               "ActionReadoutFact"
             ]
@@ -205,7 +205,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "steps",
             "type": "ActionCardStep[]",
             "required": false,
-            "description": "Several changes made together, in order: each a numbered section with its own facts, under one title and answered once (\"Allow Rift AI to make these 2 changes?\"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`.",
+            "description": "Several changes made together, in order: each a numbered section with its own facts, under one title and answered once (\"Allow Rift AI to make these 2 changes?\"). Shown over the answers, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`.",
             "typeRefs": [
               "ActionCardStep"
             ]
@@ -220,7 +220,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "status",
             "type": "ActionCardStatus",
             "required": false,
-            "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`.",
+            "description": "Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers its answers (Allow once and Don’t allow); `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`.",
             "values": [
               "blocked",
               "confirmed",
@@ -243,7 +243,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "tone",
             "type": "\"default\" | \"destructive\"",
             "required": false,
-            "description": "The colour of Confirm: `destructive` for a change that takes something away (a cancellation, a refund). Defaults to `default`.",
+            "description": "The colour of the button that makes the change: `destructive` for a change that takes something away (a cancellation, a refund). Defaults to `default`.",
             "values": [
               "default",
               "destructive"
@@ -254,19 +254,19 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onConfirm",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Confirm. The host makes the change, then sets `status` to `confirmed`."
+            "description": "Called by the button that makes the change (Allow once). The host makes the change, then sets `status` to `confirmed`."
           },
           {
             "name": "onDismiss",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Dismiss. The host sets `status` to `dismissed`; nothing changed."
+            "description": "Called by the button that turns it down (Don’t allow). The host sets `status` to `dismissed`; nothing changed."
           },
           {
             "name": "onAlwaysAllow",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question (\"Allow Rift AI to refund ORD-1000201?\"), `confirmLabel` \"Allow once\", `dismissLabel` \"Don't allow\"."
+            "description": "Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. `title` is then the question (\"Allow Rift AI to refund ORD-1000201?\")."
           },
           {
             "name": "onUndo",
@@ -284,21 +284,21 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none."
+            "description": "More actions for the foot, after the answers, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none."
           },
           {
             "name": "confirmLabel",
             "type": "string",
             "required": false,
-            "description": "The Confirm button's words. Defaults to \"Confirm\".",
-            "defaultValue": "'Confirm'"
+            "description": "The words of the button that makes the change. Defaults to \"Allow once\": the card's answers are worded as the permission they give, in every app, so a card and the Permissions page say the same thing.",
+            "defaultValue": "'Allow once'"
           },
           {
             "name": "dismissLabel",
             "type": "string",
             "required": false,
-            "description": "The Dismiss button's words. Not \"Cancel\", which beside a cancellation reads as the action itself. Defaults to \"Dismiss\".",
-            "defaultValue": "'Dismiss'"
+            "description": "The words of the button that turns the change down. Not \"Cancel\", which beside a cancellation reads as the action itself. Defaults to \"Don’t allow\".",
+            "defaultValue": "'Don’t allow'"
           },
           {
             "name": "alwaysAllowLabel",
@@ -318,21 +318,21 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to \"Confirmed\".",
-            "defaultValue": "'Confirmed'"
+            "description": "The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to \"Allowed once\"; a change made with nothing asked says \"Done\".",
+            "defaultValue": "'Allowed once'"
           },
           {
             "name": "dismissedLabel",
             "type": "string",
             "required": false,
-            "description": "What a dismissed card says after its title. Defaults to \"Not changed\".",
-            "defaultValue": "'Not changed'"
+            "description": "What a dismissed card says after its title. Defaults to \"Not allowed\".",
+            "defaultValue": "'Not allowed'"
           },
           {
             "name": "blockedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
+            "description": "The read-out at the foot of a blocked card, where the answers would stand, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
             "defaultValue": "'Blocked'"
           },
           {
@@ -7031,6 +7031,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "required": false,
             "description": "Accessible label for the attach button.",
             "defaultValue": "'Attach files'"
+          },
+          {
+            "name": "toolsLabel",
+            "type": "string",
+            "required": false,
+            "description": "Accessible name and tooltip of the tools button: when the bar is too narrow for its buttons, the mention and command buttons and `actions` fold behind it, so the send button never leaves the shell. Defaults to \"Tools\".",
+            "defaultValue": "'Tools'"
           },
           {
             "name": "dropLabel",
@@ -22854,7 +22861,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "loading",
             "type": "boolean",
             "required": false,
-            "description": "Shows a spinner on the primary segment and blocks interaction while an async action runs",
+            "description": "Shows a spinner on the primary segment and blocks interaction while an async action runs. The label stays, with the spinner in the left icon's place.",
             "defaultValue": "false"
           },
           {

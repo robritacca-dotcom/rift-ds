@@ -117,9 +117,15 @@ export const WithIcon: Story = {
   },
 };
 
+/** Loading keeps the label: the spinner stands beside it, never over it. */
 export const Loading: Story = {
   args: {
     loading: true,
+  },
+  play: async ({ canvasElement }) => {
+    const text = canvasElement.querySelector('.ds-split-button__main .ds-button__text') as HTMLElement;
+    await expect(getComputedStyle(text).opacity).toBe('1');
+    await expect(canvasElement.querySelector('.ds-split-button__main .ds-spinner')).not.toBeNull();
   },
 };
 

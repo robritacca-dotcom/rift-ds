@@ -106,7 +106,8 @@ export const SplitButton = React.forwardRef<HTMLButtonElement, SplitButtonProps>
           ref={ref}
           className={`${baseClass}__main`}
           label={label}
-          iconLeft={iconLeft}
+          /* Loading, the spinner stands beside the label, never over it: the label is what says which action is running, and here it often changes with the state ("Saving"). Any left icon gives Button the slot its spinner takes. */
+          iconLeft={iconLeft ?? (loading ? 'progress_activity' : undefined)}
           variant={emphasis}
           tone={resolvedTone}
           size={size}

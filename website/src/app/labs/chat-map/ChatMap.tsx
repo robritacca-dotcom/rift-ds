@@ -142,7 +142,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         said: "“Show only paid orders, biggest first”",
         tool: "set_table, reset_table",
         kind: "table-view",
-        draws: "ChatReceipt (the Shop's own markup)",
+        draws: "ChatReceipt, on MessageCard",
         chats: ["Shop"],
         source: "shop",
         note: "The engine sets the same view through use_controls, as stacked rows. This card adds the table's facts and Show table.",
@@ -488,7 +488,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
 /* The docked chat at its resting width, and dragged wide enough for the answers' icons. */
 const WIDTHS = [
   { chat: 420, name: "At rest: a 420px chat, a 380px card" },
-  { chat: 480, name: "Dragged wider: a 480px chat, a 440px card" },
+  { chat: 520, name: "Dragged wider: a 520px chat, a 480px card" },
 ];
 
 /* Nothing answers: a press on a card here is said into a chat with no model behind it. */

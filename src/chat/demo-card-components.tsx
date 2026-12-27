@@ -71,7 +71,7 @@ export function DemoToolCall({ card }: { card: DemoToolCallCard }) {
       duration={status === 'running' ? undefined : card.duration}
       actions={
         card.retryable && status === 'error' ? (
-          <Button label="Retry" variant="secondary" size="compact" onClick={() => setStatus('running')} />
+          <Button label="Retry" iconLeft="refresh" variant="secondary" size="compact" onClick={() => setStatus('running')} />
         ) : undefined
       }
     >

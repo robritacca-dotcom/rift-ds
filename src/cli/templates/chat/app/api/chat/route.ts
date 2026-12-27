@@ -21,6 +21,10 @@ const handler = createChatHandler({
   models: CHAT_MODELS,
   defaultModel: DEFAULT_CHAT_MODEL,
   // tools: [], // Deterministic lookups the model may call; a tool can answer with a card.
+  // List your pages and the assistant opens them, and sets any control your
+  // page registers, each on a one-row card with the way back. It changes no
+  // data, so it asks no permission.
+  // screen: { pages: [{ id: 'pricing', label: 'Pricing', path: '/pricing', about: 'Plans and what each includes.' }] },
   // A reply can end in a question with answers to pick, drawn as a card the
   // visitor taps. Asking ends the exchange; the answer arrives as the next message.
   askUser: true,

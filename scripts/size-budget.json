@@ -28,7 +28,7 @@
     "./app": 8500,
     "./app/chart": 10500,
     "./app/client": 37900,
-    "./app/server": 37900,
+    "./app/server": 38700,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,
     "./behaviors/AppShellSize": 500,

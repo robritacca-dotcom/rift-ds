@@ -248,7 +248,8 @@
   vertical-align: middle;
 }
 
-/* A card's answers (Allow once, Always allow, Don't allow): each leads
+/* A card's foot (its answers: Allow once, Always allow, Don't allow; or,
+   once answered, the read-out beside Go to and Undo): each button leads
    with its icon where the card has room for three of them on one line.
    In a card narrower than that (a docked chat at its resting width) the
    icons step aside and the words alone answer, so the row never wraps
@@ -257,8 +258,8 @@
    carries the inset as its own padding, so the measure is the room
    inside it, and `ds-chat-card-outer` where its parts carry the inset,
    so the measure is the whole card. */
-/* ds-allow(breakpoint): the width three compact answers with icons need; a card's own measure, not a page breakpoint. */
-@container ds-chat-card (max-width: 393px) {
+/* ds-allow(breakpoint): the width three compact answers with icons need, with room to spare for a wider face or a longer word; a card's own measure, not a page breakpoint. */
+@container ds-chat-card (max-width: 419px) {
   .ds-chat-card-answers .ds-button__icon {
     display: none;
   }
@@ -270,7 +271,7 @@
 }
 
 /* ds-allow(breakpoint): the same measure, with the card's inset on each side. */
-@container ds-chat-card-outer (max-width: 433px) {
+@container ds-chat-card-outer (max-width: 459px) {
   .ds-chat-card-answers .ds-button__icon {
     display: none;
   }

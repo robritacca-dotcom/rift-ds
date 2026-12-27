@@ -289,7 +289,7 @@ function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) 
         (back ? (
           <CardAction variant="tertiary" iconLeft="arrow_back" label={words.back(back.title)} says={words.sayBack(back.title)} press={() => changes.goTo(back)} />
         ) : (
-          <CardAction label={`Open ${title}`} says={`Open ${title}`} press={() => changes.goTo({ title, path })} />
+          <CardAction iconLeft="arrow_forward" label={`Open ${title}`} says={`Open ${title}`} press={() => changes.goTo({ title, path })} />
         ))
       }
     />

@@ -244,3 +244,40 @@ export const TheShellIsSetByItsControls: Story = {
     await expect(shell()).toHaveAttribute('data-ds-shell', 'floating');
   },
 };
+
+/** Sets the theme and shows the colour the result carries for it. */
+function SwatchReader() {
+  const controls = useAppControls();
+  const [swatch, setSwatch] = useState('none yet');
+  return (
+    <div>
+      <Button
+        variant="secondary"
+        label="Set the Ember theme"
+        onClick={() => {
+          const result = controls?.set('appearance.theme', 'ember');
+          setSwatch(result && 'afterSwatch' in result && result.afterSwatch ? result.afterSwatch : 'none');
+        }}
+      />
+      <output data-testid="swatch">{swatch}</output>
+    </div>
+  );
+}
+
+/**
+ * A control whose values have a colour of their own hands it back with the
+ * result (`valueSwatch`), so a chat's receipt can show it after the name: a
+ * ThemePicker does, from each theme's `color`.
+ */
+export const AValueCarriesItsColour: Story = {
+  render: () => (
+    <AppControlsProvider>
+      <SwatchReader />
+      <ThemePicker themes={[{ value: 'tide', label: 'Tide', color: 'teal' }, { value: 'ember', label: 'Ember', color: 'orangered' }]} defaultValue="tide" />
+    </AppControlsProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Set the Ember theme' }));
+    await waitFor(async () => expect((await canvas.findByTestId('swatch')).textContent).toBe('orangered'));
+  },
+};

@@ -190,7 +190,7 @@ export function ActionCard({
         {factList}
         {stepList}
         {body}
-        <span className={`${baseClass}__actions`}>
+        <span className={`${baseClass}__actions ds-chat-card-answers`}>
           <span className={`ds-chat-card-readout ds-chat-card-readout--positive ${baseClass}__readout`}>
             <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded ${mirrorClass(confirmedIcon)}`} aria-hidden="true">
               {confirmedIcon}
@@ -217,7 +217,7 @@ export function ActionCard({
         {factList}
         {stepList}
         {body}
-        <span className={`${baseClass}__actions`}>
+        <span className={`${baseClass}__actions ds-chat-card-answers`}>
           <span className={`ds-chat-card-readout ds-chat-card-readout--error ${baseClass}__readout`}>
             <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
               block

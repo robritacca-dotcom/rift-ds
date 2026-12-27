@@ -29,7 +29,7 @@ export interface DemoProductCard {
   title: string;
   description: string;
   meta?: string;
-  actions?: { label: string; variant: 'secondary' | 'tertiary' }[];
+  actions?: { label: string; variant: 'secondary' | 'tertiary'; /** A Material Symbol the button leads with, as a card's foot buttons do. */ icon?: string }[];
 }
 
 export interface DemoSourcesCard {
@@ -58,7 +58,7 @@ export const DEMO_RENDERERS: ChatCardRenderers = {
         description={card.description}
         meta={card.meta}
         actions={card.actions?.map((action) => (
-          <Button key={action.label} label={action.label} variant={action.variant} size="compact" />
+          <Button key={action.label} label={action.label} iconLeft={action.icon} variant={action.variant} size="compact" />
         ))}
       />
     );

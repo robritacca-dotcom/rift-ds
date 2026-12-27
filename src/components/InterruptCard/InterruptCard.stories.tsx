@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { InterruptCard, type InterruptCardOption } from './InterruptCard';
 import { Button } from '../Button/Button';
 import { ToolCall } from '../ToolCall/ToolCall';
@@ -117,6 +117,30 @@ const InteractiveDemo = () => {
 
 export const Interactive: Story = {
   render: () => <InteractiveDemo />,
+};
+
+/** Each option leads with its icon, drawn and never read, and the description is the card's body under the header's rule. */
+export const OptionIcons: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buttons = ['Allow once', 'Always allow', 'Deny'].map((name) => canvas.getByRole('button', { name }));
+    await expect(buttons.map((button) => button.querySelector('.material-symbols-rounded')?.textContent)).toEqual(['check', 'done_all', 'block']);
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).toBeVisible();
+    const header = canvasElement.querySelector<HTMLElement>('.ds-interrupt-card__header')!;
+    const description = canvas.getByText('The agent wants to write to src/routes/checkout.ts.');
+    await expect(header.contains(description)).toBe(false);
+    await expect(description.getBoundingClientRect().top).toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom);
+  },
+};
+
+/** At a docked chat's resting width the options answer in words alone, on one line. */
+export const OptionsInANarrowCard: Story = {
+  decorators: [(Story) => <div style={{ inlineSize: 380 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button');
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
+    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
+  },
 };
 
 /** In a chat on a small phone, three options do not fit one line: the last takes a line of its own, and every button keeps its label whole. */

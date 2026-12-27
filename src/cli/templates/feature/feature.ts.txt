@@ -5,7 +5,7 @@
  */
 import { defineEntity, defineFeature } from 'rift-ds/app';
 
-type Values = { name: string; status: 'active' | 'archived' };
+type Values = { name: string; note?: string | null; status: 'active' | 'archived' };
 
 const records = defineEntity<Values>('__ID__', {
   one: '__ONE__',
@@ -13,7 +13,8 @@ const records = defineEntity<Values>('__ID__', {
   name: (values) => values.name,
   /* Where one is shown, so the assistant can open it by name. */
   page: (id) => `/__ID__/${id}`,
-  fields: { name: 'Name', status: { label: 'Status', options: { active: 'Active', archived: 'Archived' } } },
+  /* `derived` marks a field the app works out itself, so the receipt of a new one lists only what the person asked for. */
+  fields: { name: 'Name', note: 'Note', status: { label: 'Status', derived: true, options: { active: 'Active', archived: 'Archived' } } },
   /* Where a test app starts. A real one reads its own database (server/app.ts) and drops this. */
   sample: [
     { id: 'first', values: { name: 'First __ONE__', status: 'active' } },
@@ -40,8 +41,12 @@ export const __VAR__ = defineFeature({
       description: 'Adds a new __ONE__.',
       done: 'created',
       icon: 'add',
-      params: { name: { kind: 'text', label: 'Name', description: 'What it is called.', maxLength: 80 } },
-      create: ({ name }) => ({ name, status: 'active' }),
+      /* Asked for without a name, the chat asks for the whole form at once: the name first, then the note, which can be skipped (`optional`). */
+      params: {
+        name: { kind: 'text', label: 'Name', description: 'What it is called.', maxLength: 80 },
+        note: { kind: 'text', label: 'Note', description: 'Anything worth remembering about it.', maxLength: 120, optional: true },
+      },
+      create: ({ name, note }) => ({ name, note: note ?? null, status: 'active' }),
     }),
     records.action({
       id: 'edit-__ONE_ID__',

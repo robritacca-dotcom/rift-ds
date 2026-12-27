@@ -189,6 +189,53 @@ export const AsksPermission: Story = {
   },
 };
 
+/** The answers' icons are the host's to change: another name on any of them, or `null` for none. */
+export const OtherAnswerIcons: Story = {
+  args: {
+    title: 'Send the invoice to Acme Supply?',
+    confirmLabel: 'Send',
+    dismissLabel: 'Not now',
+    confirmIcon: 'send',
+    dismissIcon: null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Send' }).querySelector('.material-symbols-rounded')?.textContent).toBe('send');
+    await expect(canvas.getByRole('button', { name: 'Not now' }).querySelector('.material-symbols-rounded')).toBeNull();
+  },
+};
+
+/** In a card too narrow for three answers with icons (a docked chat at its resting width), the words alone answer, on one line. */
+export const AnswersInANarrowCard: Story = {
+  ...AsksPermission,
+  decorators: [(Story) => <div style={{ inlineSize: 380 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button');
+    await expect(buttons).toHaveLength(3);
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
+    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
+  },
+};
+
+/** The same card with room: each answer leads with its icon. */
+export const AnswersInAWideCard: Story = {
+  ...AsksPermission,
+  decorators: [(Story) => <div style={{ inlineSize: 480 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button');
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).toBeVisible();
+    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
+  },
+};
+
+/** Allowed for good: the record's mark is the one Always allow wore (`confirmedIcon`). */
+export const ConfirmedAlways: Story = {
+  args: { status: 'confirmed', confirmedLabel: 'Always allowed', confirmedIcon: 'done_all' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('.ds-chat-card-readout__icon')?.textContent).toBe('done_all');
+  },
+};
+
 /** Blocked: the reader's own settings stop it, so there is nothing to confirm, only the way to those settings. */
 export const Blocked: Story = {
   args: {

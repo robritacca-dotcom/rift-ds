@@ -212,7 +212,7 @@ Claude is supported first and best, and is the shipped default. Nothing at the c
 
 ## The published shape
 
-Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (table views and controls, access by feature, the connection state) come with the demo's move onto it, after the demo post.
+Built 2026-12-19, smaller than first planned: four subpaths, where the table below had seven. `rift-ds/app` is the declaration, `rift-ds/app/server` the one path every change takes with the chat's tools, the page's route and MCP over it, `rift-ds/app/client` the hooks, the action button and the notices, and `rift-ds/app/upstash` the store over Redis. The rows below not yet in it (a whole table view in one call, access by feature, the connection state; controls came 2026-12-26 as `use_control`) come with the demo's move onto it, after the demo post.
 
 | Piece | Home (working names, permanent once published) |
 |---|---|
@@ -222,7 +222,7 @@ Built 2026-12-19, smaller than first planned: four subpaths, where the table bel
 | Permissions, the part about access: the features and their levels | `rift-ds/app` |
 | The activity log: written by the engine, read through the store, with its page (`agent-ready.md` rule 6) | its line (`ActionLogEntry`) in `rift-ds/chat/actions` and its page as the `activity` block, both in the tree; the writing and reading in `rift-ds/app` |
 | Store adapters | `rift-ds/app/stores` (browser, memory), `rift-ds/app/upstash` (paired stores, guardrails, pauses) |
-| `createAppMcpHandler(server)`: an overview, finding records, preview, apply, recent changes and undo | `rift-ds/app/server`, built |
+| `createAppMcpHandler(server)`: an overview, finding records, preview, apply, recent changes and undo, opening a page and setting a control on the person's screen | `rift-ds/app/server`, built |
 | `createChatHandler({ app })` and `ChatModelAdapter` | `rift-ds/chat/server` |
 | The change feed; the connect control (the toolbar button wearing the agent's mark, and its panel) | components, each with a page, stories and the keyboard contract |
 | The agent's mark: the host logo in AiButton's seat with the state on the button's ring in the host's colour, the shipped host marks (Claude, ChatGPT, Cursor) and their ring colours, the status dot fallback | AiButton's `logo` and `ringColor`, through AppToolbar's `agent` (the ring, the seat and the still idle state are in the library; the host marks and colours move into the package with the connect control) |

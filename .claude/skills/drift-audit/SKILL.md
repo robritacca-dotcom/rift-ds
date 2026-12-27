@@ -81,6 +81,7 @@ The recent commits say what kind of change landed; each kind has surfaces that m
 - **Keyboard or focus behaviour change** (a key added or removed, focus moving somewhere new, a role changed): the component's keyboard class in the registry (`pattern`, `partPatterns`, or the sentence in `keys.note`), the pattern's table in `src/components/keyboard-patterns.json` when the change is to a shared row, the design.md spec section, any hand-written Keyboard section on its page, and its JSDoc.
 - **Token change**: the homes the `new-token` skill lists, the foundations page captions, and the theme presets.
 - **Route change**: navigation config, cross-links in page prose, the sitemap, llms.txt, page summaries, and `EXCLUDED_ROUTES` or other route lists in the corpus generator.
+- **Framework or AI layer change** (a tool, an option or a behaviour added to `src/app/`, or to what `src/chat/` sends and applies for it): the scaffolds (`src/cli/templates/framework/` and `src/cli/templates/feature/`), `agent-ready.md` and its generated consumer skill, the public guide at `/docs/agents`, `website/src/data/demos/assistant-parity.json` (a tool the framework now gives loses its row), `src/app/app.test.ts`, the path lists in the `send` skill's steps 0b and 2e, the `security-audit` and `content-audit` scopes, /privacy when it changes what a demo keeps or sends, and `scripts/size-budget.json`.
 
 ### 4. Skills self-audit — the highest-yield section
 

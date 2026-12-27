@@ -2,7 +2,7 @@
 name: new-demo
 description: Start another demo beside the Rift demo (another business over fictional data that a person, its assistant and an agent over MCP can change). Use when asked to start a new demo. Follows the engine the Rift demo runs on: a registry row, a catalogue row, an app row and pages.
 icon: add_box
-displayDescription: "Starts another demo from a registry row and its own catalogue. The engine takes everything from the demo a request names, so a new demo is rows, not plumbing."
+displayDescription: "Starts another demo as an app of the framework: its features, records, actions and pages are declared once, and its assistant, permissions, activity and MCP follow with no tool written by hand."
 invoke: ["start a new demo for [X]","add a second demo","new demo"]
 category: build
 metadata:
@@ -12,6 +12,24 @@ metadata:
 # new-demo
 
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
+
+**A demo is a first-class consumer, never a quick one-off.** Build it on `rift-ds/app` the way a project outside this repo would (the Family demo is the reference). The only code a demo owns is what is about its own business. If its assistant, its pages or its agents need something generic the framework does not give (a tool, a card, a chart, a control), stop and add it to the framework (`src/app/`, with a test in `src/app/app.test.ts`), its scaffold (`src/cli/templates/framework/` and `src/cli/templates/feature/`), `agent-ready.md` and `/docs/agents` (`website/src/app/docs/agents/page.tsx`) first, in one change; never write it in the demo's route. Dogfood the result as a consumer would have it: through the framework alone.
+
+## The framework shape
+
+What the Family demo has, each of which a new demo needs:
+
+1. `website/src/lib/demos/<demo>/features.ts`: its records (`defineEntity`, with `page` for a kind that has a place of its own), its features (`defineFeature`, each action an `entity.action({…})`), and `defineApp` with `pages`, a row for every page that is not a feature's own. Beside it `server.ts`, `store.ts`, `visitor.ts` and `tables.ts`.
+2. Routes under `website/src/app/api/demos/<demo>/`: `app` (`createAppHandler`), `chat` (`createChatHandler({ app })`, with no `tools` of its own), `mcp` (`createAppMcpHandler`), `code` and `table-command`, each behind the demo guardrails.
+3. `bridge.ts` and the demo's listing in `website/src/lib/demos/mcp.ts`, so the site's `demo_*` tools reach it by a code.
+4. Pages under `website/src/app/demo/<demo>/` and components under `website/src/components/demos/<demo>/`, inside one `AppControlsProvider`, with `AppLive` mounted and the chat's `context` from `useAppChatContext`. Every press carries a reach mark (`scripts/validate-demo-reach.mjs`).
+5. A no-model test like `website/src/lib/demos/family-ai.test.ts`: a case per action, every record kind found, every route a declared page.
+6. The demo's chat route in `website/src/data/demos/assistant-parity.json` with `"tools": {}`. `website/src/lib/demos/assistant-parity.test.ts` fails on a demo chat route that is not listed and on a tool written in one.
+7. A probe in `scripts/smoke-assistants.mjs`, a paragraph on /privacy for what it keeps, and rows in `scripts/route-budget.json`.
+
+## The Shop's older shape (do not start a demo this way)
+
+The Shop was built before the framework, on an engine of its own. This is how it is made, kept for work on the Shop until it moves onto the framework (`website/src/data/demos/assistant-parity.json` lists what is owed).
 
 A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue and record types (`website/src/lib/demos/catalogues.ts`), its working parts (`website/src/lib/demos/apps.ts`: its reads and its store's operations) and its pages. The chat route (`website/src/app/api/merchant-chat/route.ts`), its context (`website/src/lib/merchant-chat-context.ts`), the manifest (`website/src/lib/demos/manifest.ts`) and the MCP demo tools (`website/src/lib/demos/mcp.ts`) take all of it from the demo a request names (the store code's prefix, or the context's `demo`), and `scripts/validate-template-density.mjs` reads the demos' page folders from the registry. `website/src/lib/demos/apps.test.ts` fails a registry row without its catalogue and app row.
 

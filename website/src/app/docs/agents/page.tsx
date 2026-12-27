@@ -68,7 +68,27 @@ export const products = defineFeature({
 });`;
 
 
-const APP_SNIPPET = `export const app = defineApp({ name: 'Corner Shop', features: [products, orders] });`;
+const APP_SNIPPET = `export const app = defineApp({
+  name: 'Corner Shop',
+  features: [products, orders],
+  // Every page that is not a feature's own, so the assistant can open it.
+  pages: [
+    { id: 'home', label: 'Home', path: '/', about: 'Today at a glance.' },
+    { id: 'low-stock', label: 'Low stock', path: '/products/low-stock', about: 'Products under ten left.' },
+  ],
+});`;
+
+const PLACE_SNIPPET = `const products = defineEntity<Product>('products', {
+  one: 'product',
+  many: 'products',
+  name: (product) => product.name,
+  // Where one is shown: "open the oat milk" takes the person there.
+  page: (id) => \`/products/\${id}\`,
+});
+
+// In the chat's mount: the composer names the page the next message is about.
+const context = useAppChatContext(usePathname());
+<ChatLauncher label="Ask" widget={{ title: 'Assistant', context }} />`;
 
 
 const PAGE_SNIPPET = `const { records } = useAppRecords<Product>('products');
@@ -477,7 +497,11 @@ export default function AgentsPage() {
           and what it writes, and anything left out of an edit stays as it was.
         </p>
         <CodeBlock code={FEATURE_SNIPPET} language="ts" showCopy />
-        <p className={s.sectionNote}>The app is the list of them. Nothing else is registered:</p>
+        <p className={s.sectionNote}>
+          The app is the list of them, and of its pages. A feature&apos;s <code>path</code> is its
+          page; every other page a person can reach is a row of <code>pages</code>. Nothing else is
+          registered:
+        </p>
         <CodeBlock code={APP_SNIPPET} language="ts" showCopy />
         <Table
           bordered
@@ -496,6 +520,35 @@ export default function AgentsPage() {
           <code>all</code>, for a rule no one record shows, such as a day&apos;s limit. A{" "}
           <code>choice</code> can take an answer of the person&apos;s own with <code>other</code>. A
           record is found by its name as a person types it, so a plain apostrophe finds a curly one.
+        </p>
+
+        <h3 className={s.propsHeading}>Pages, records and controls</h3>
+        <p className={s.sectionNote}>
+          The assistant can take a person to any page the app declares, and to any record whose kind
+          says where one is shown with <code>page</code>, by the name they use for it. It is told which
+          page they are on from the address, and a record shown in a panel beside its list names
+          itself with <code>useReaderRecord</code>. <code>useAppChatContext</code> gives the
+          chat&apos;s composer the same page to name, and{" "}
+          <code>useApp().state?.pages</code> holds the list for a nav or a search to read.
+        </p>
+        <CodeBlock code={PLACE_SNIPPET} language="tsx" showCopy />
+        <p className={s.sectionNote}>
+          It can also set anything on screen. Wrap the app once in{" "}
+          <code>AppControlsProvider</code> from <code>{PACKAGE_NAME}/behaviors/AppControls</code>: the
+          shell&apos;s mode, density, content width and colour mode, the theme picker&apos;s theme,
+          a data table&apos;s search, sort, filters, columns and page, the sidebar, the toolbar and
+          the chat register themselves, and a control of your own registers with{" "}
+          <code>useAppControl</code>.
+          The chat sends what is on screen with each message, and the assistant sets one by its id.
+          Nothing is listed twice, and a page that is not declared, or a control that is not
+          registered, is one the assistant cannot reach.
+        </p>
+        <p className={s.sectionNote}>
+          A connected agent has the same two tools over MCP. It has no page of its own, so{" "}
+          <code>AppLive</code> does the work on the person&apos;s: while an agent is connected it
+          reports where they are and what is on screen, and it opens the page or sets the control
+          the agent asks for, once, with a notice naming the agent. An agent that asks while the
+          person has the app closed is told nobody is there.
         </p>
 
         <h3 className={s.propsHeading}>Use it in a page of your own</h3>

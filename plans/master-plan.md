@@ -1,8 +1,29 @@
 # Master plan
 
-Status: 2026-12-25. This file is the one plan, and it holds only what is left before the demo is posted. Everything set aside for after the post was taken out, and is in this file's history (commit `5872a55a3`). Update it in the same change as the work.
+Status: 2026-12-26. This file is the one plan, and it holds only what is left before the demo is posted. Everything set aside for after the post was taken out, and is in this file's history (commit `5872a55a3`). Update it in the same change as the work.
 
 **What to read:** the rules every change keeps are [`agent-ready.md`](../agent-ready.md); read it first. What Rift AI must do is [`spec.md`](../spec.md). [`ai-layer.md`](ai-layer.md) owns the design.
+
+
+## Demos are first-class consumers (owner, 2026-12-26)
+
+Found on the live Family demo: its Rift AI could not open most pages, set a control, name the page in its composer or make a report, while the Shop's could. The cause: the Shop's assistant was built first as its own route, and only the record half (find, propose, permission, undo, log) moved into `rift-ds/app`. Everything else stayed in Shop-only code, and every check and dogfood round ran against the Shop's route, so nothing showed what a consumer of the framework was missing.
+
+The rule from here, written into `agent-ready.md`, CLAUDE.md and the `new-demo` skill: a demo owns only what is about its own business. Anything generic comes from the framework, and a gap is closed in the framework, its scaffold and the recipe in the same change. Each demo that gets better makes the recipe better, until a demo finds nothing left to add.
+
+Proved 2026-12-26 by a mock dogfood: a fresh Next app from the packed package, `init app --ai` and `init feature`, fictional clinic records and five actions, a stand-in for the model API, and 70 checks through the app's real routes (every assistant tool, every agent tool over MCP, permissions, undo), then the browser round trip. It found one framework bug, fixed: a control given a value it would refuse was reported as set.
+
+Done 2026-12-26, in the framework: an outside agent opens a page and sets a control on the person's own screen (`open_page` and `use_control` over MCP, with `AppLive` reporting the screen while an agent is connected and doing what is asked, once, with a notice). Also: every declared page and record place opens (`defineApp` `pages`, `defineEntity` `page`), any registered control is set (`use_control`), the composer names the page (`useAppChatContext`), and firmer rules against claiming a change no tool made.
+
+Owed, in this order (the tools among these are listed in `website/src/data/demos/assistant-parity.json`, which only shrinks; it also lists the Shop's saved report builder and its "what is not kept" answer):
+
+1. Charts drawn from the records (`website/src/lib/demos/engine/chart.ts`) into the framework.
+2. A sequence of changes on one card, and undo in words, for the framework's own assistant.
+3. A whole table view in one call, and grouping (since 2026-12-26 a table's search, sort, filters and hidden columns are each a control; each is set alone).
+4. A card for a control that was set, with what moved and Undo.
+5. The Shop moved onto `createChatHandler({ app })`, deleting each tool the framework now gives (and any later demo built before the framework).
+6. Connecting an outside agent without a key in a header. The framework's MCP wants `Authorization: Bearer`, which Claude Code can send and the Claude app's connectors cannot; the demos work around it with a short code through the site's own MCP. A code or OAuth in the framework is owed. (The agent's reach to the person's page, `open_page` and `use_control` over MCP, was closed 2026-12-26.)
+7. A dogfood round against the framework alone (the Family demo and a fresh `init app --ai`), after the next npm release: 1.67.0 has only the record half.
 
 ## The goal
 

@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-chart
 
+**This is the Shop's shape.** A kind added here is added to code owed to the framework (`website/src/data/demos/assistant-parity.json`, `draw_chart`), so check the master plan before growing it.
+
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`website/src/lib/demos/engine/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
@@ -41,7 +43,7 @@ A way of counting or grouping that every kind may use, as `running`, `over` and 
 
 ## What follows with no edit
 
-Rift AI's `draw_chart` in every demo, with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said.
+Rift AI's `draw_chart` in the Shop (the Family demo and any app on `rift-ds/app` have no chart tool until charts move into the framework: `plans/master-plan.md`, owed item 1), with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said.
 
 If a new kind needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
 

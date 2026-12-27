@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-page
 
+**This is the Shop's shape.** On a demo built on `rift-ds/app` (the Family demo), a page is a route under `website/src/app/demo/<demo>/` and a row of `defineApp`'s `pages` in its `features.ts` (or an entity's `page`, for one record's place), with starters in `website/src/components/demos/<demo>/starters.ts` and a row in `scripts/route-budget.json`. The assistant's `open_page` and the composer's context come from that row, and `website/src/lib/demos/family-ai.test.ts` fails on a route that is not declared.
+
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 A demo page is a registry row and a route. Lean and real: the row lands with the working page, never ahead of it, and every control on it does something.
@@ -37,6 +39,6 @@ Every button, menu, setting and link the page draws names its way in for an assi
 ## Check
 
 - `npx vitest run --project site`, the website's type-check, `node scripts/validate-page-summaries.mjs`, `node scripts/validate-template-density.mjs`, `node scripts/validate-demo-reach.mjs`.
-- `npm run eval:demos` against the dev server.
+- the new row's cases of `npm run eval:demos` once against the dev server (`--filter-pattern`), and the full eval before a ship.
 - A figure the page shows joins `website/src/lib/demos/ledger-truth.test.ts`, which holds the demo's numbers to each other and to the ledger.
 - Open the page, ask Rift AI "what am I looking at?", and ask it to take you there from another page.

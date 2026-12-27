@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-action
 
+**This is the Shop's shape.** On a demo built on `rift-ds/app` (the Family demo), an action is one `entity.action({ id, … })` in `website/src/lib/demos/<demo>/features.ts`, drawn with `AppActionButton` or `useAppAction`, with a case in `ACTIONS` of `website/src/lib/demos/family-ai.test.ts`, and nothing else: its permission, card, log line, undo and tools follow. A gap is closed in `src/app/`, `src/cli/templates/framework/`, `agent-ready.md` and `/docs/agents` in the same change, never in `website/src/lib/demos/engine/`.
+
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 Add a change to the Rift demo's orders, or to any of its other records (products, customers, storefronts, accounts, saved reports, calendar plans), written once. The row is the whole feature: if a step below asks for an edit to a route, a tool, the store, the chat's prompt or the MCP server, stop: that is a gap in the plumbing, fixed in the engine first, never worked around in the action.
@@ -44,6 +46,6 @@ The toast a change lands with, worded from the row's `done` (`website/src/compon
 
 - `npx vitest run --project site` (the round trips cover it) and the website's type-check.
 - `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
-- `npm run eval:demos` against the dev server.
+- the new row's cases of `npm run eval:demos` once against the dev server (`--filter-pattern`), and the full eval before a ship.
 - Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).
 - Make it from the bar, from Rift AI and from an agent: one made by hand lands with Show, then Undo; an agent's, or Rift AI's with the chat closed, with Activity, Chat and Undo; and Rift AI's with the chat open with no toast, since its card says it (`agent-ready.md` rule 5). Rift AI's cards say what changed, from → to ( `/labs/chat-cards` shows every card part).

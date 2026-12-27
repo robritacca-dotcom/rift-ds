@@ -20,7 +20,7 @@ Branch `feat/family-demo`, started 2026-12-26 from `origin/main` at `3d4757be9`.
 - **The checks.** `validate-demo-reach.mjs`, `validate-template-density.mjs`, `validate-chat-starters.mjs`, the evals and `smoke-assistants.mjs` each lost their second-demo half.
 - **Its assistant's name** is the literal type `"Rift AI"` on `DemoApp`.
 
-**Decided 2026-12-26:** the demo lives on its own, on `rift-ds/app`, so more than one demo can run at once and one can be deleted or folded into another later. The Rift engine's seams stay as they are. What the Rift demo has that the framework does not (Describe, charts drawn in chat, `use_control`, the shared `demo_*` MCP tools) is each a gap below when the family app needs it.
+**Decided 2026-12-26:** the demo lives on its own, on `rift-ds/app`, so more than one demo can run at once and one can be deleted or folded into another later. The Rift engine's seams stay as they are. What the Rift demo has that the framework does not (Describe, charts drawn in chat, the shared `demo_*` MCP tools; `use_control` came to the framework 2026-12-26) is each a gap below when the family app needs it.
 
 ### 2. The master plan freezes this
 
@@ -88,7 +88,11 @@ A person in the rail (the family's members, each a filter of Accounts) should we
 
 The owner asked for real Canadian bank logos (2026-12-26). `components/demos/family/banks/` holds ten, copied from the local-only set whose own note says not to publish them: each is its bank's trademark, taken from the bank's favicon. They name where an invented account is held, which is how any aggregator shows a bank, but the repository is public and the demo may go live, so this is a decision to make before it ships: keep them, or go back to invented banks (`InstitutionMarks`, three today).
 
-### 18. A report is a page, not a thing the assistant can build
+### 18. A report is a page, not a thing the assistant can build (partly closed 2026-12-26)
+
+Since 2026-12-26 the family can make and delete a report of their own (`create-report`, `delete-report`, the saved-reports records), by a button or through Rift AI. What is left: the five the app comes with are still pages, and a made report's settings cannot be changed after it is made.
+
+As first written:
 
 The Shop's reports are settings a person, Rift AI and an agent can each make and save (`report.open`, `build_report`). The family's five reports (year over year, month to month, investments, mortgage, car loan) are pages that read the app's records; Rift AI can answer from the same records and open a report's page, but cannot build one, change its dates or save it. The framework has no notion of a report.
 
@@ -130,7 +134,7 @@ Measured against a business bank's public demo (2026-12-26). Scheduled transfers
 
 ### 28. Still open in the library, by size
 
-Real gaps the demo composed around and that are not yet closed: **no toast for a change the person is watching in chat** (8); **a shell bar without the site's search** (10); The new framework props below are not yet in `/docs/ai-actions`, and the size budget has not been re-measured.
+Real gaps the demo composed around and that are not yet closed: **no toast for a change the person is watching in chat** (8); **a shell bar without the site's search** (10); The new framework props below are not yet in `/docs/agents`, and the size budget has not been re-measured.
 
 ### 29. What the AI evals left open
 
@@ -145,6 +149,14 @@ The Dashboard's growth chart draws a line a member from today's shares of the fa
 It stands alone. Delete `website/src/app/demo/family/`, `website/src/app/api/demos/family/`, `website/src/components/demos/family/`, `website/src/lib/demos/family/`, `website/src/lib/demos/family-ledger.test.ts` and `website/src/data/family-ledger.ts`; take its row out of `website/src/lib/model-limits.test.ts`; take the Family row out of `website/src/components/demos/demoSwitcher.ts` (with one row left, drop the switcher from `RiftDemo.tsx`); and rebuild the generated files. Nothing else names it.
 
 ## Closed
+
+### An outside agent could not reach the person's page, and a refused control read as set (closed 2026-12-26)
+
+Found by a mock dogfood of a fresh app built from the packed package. Over MCP an agent had every record and action but no way to open a page or set a control. Closed in the framework: the agent's `open_page` and `use_control`, with `AppLive` reporting the screen while an agent is connected and doing what is asked once, with a notice. The same round found `use_control` telling the assistant a control was set when the page had refused the value; the control's accepted values now travel with it and the server refuses a bad one in words. Also noted, not changed: an entity field's format is `money` while an action's param kind is `amount`, which a builder trips on once.
+
+### The framework's assistant could not open most pages, set a control or name the page (closed 2026-12-26)
+
+Found by the owner on the live Family demo: Rift AI there could open only the four features with a path, could not set anything on screen, had no context note in its composer, and could not make a report. The Shop's assistant does all of it from tools written in its own route, which never reached `rift-ds/app`. Closed in the framework: `defineApp`'s `pages` and `defineEntity`'s `page` (open_page opens any of them, by id or by a record's name), `use_control` over whatever `AppControlsProvider` holds, sent by `ChatProvider` with each message, `useAppChatContext` for the composer, and firmer rules against saying a change was made without the tool. Family declares its pages and gains `create-report` and `delete-report`. Still owed to the framework, listed in `website/src/data/demos/assistant-parity.json`: charts, a sequence of changes on one card, undo in words, a whole table view in one call, and moving the Shop itself onto the framework.
 
 ### An agent could only connect with a key in a header (closed 2026-12-26)
 

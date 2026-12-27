@@ -11,6 +11,8 @@ metadata:
 
 # new-demo-workflow
 
+**This is the Shop's shape, and the framework has no equal yet.** `rift-ds/app` proposes one change at a time: several changes on one card is owed (`plans/master-plan.md`, the owed list). On a demo built on the framework (the Family demo) a workflow cannot be added this way.
+
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
 A workflow is a sequence of actions the catalogue already has, run in order, each on the records as the step before leaves them (the library's `planSequence`). It is a row, never a tool: if it needs a change the catalogue cannot make, add that action first with `new-demo-action`.
@@ -27,5 +29,5 @@ Rift AI is told it (the manifest's workflows) and proposes it with `propose_orde
 ## Check
 
 - `npx vitest run --project site` (the manifest test builds it).
-- `npm run eval:demos` against the dev server.
+- the new row's cases of `npm run eval:demos` once against the dev server (`--filter-pattern`), and the full eval before a ship.
 - Ask Rift AI for it by name on a ticked order; Allow once; Undo.

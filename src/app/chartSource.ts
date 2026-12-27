@@ -10,7 +10,14 @@
  */
 
 import type { DataTableColumnType, DataTableFilter, DataTableFilterOperator, DataTableRow } from '../components/DataTable/DataTable';
-import { dataTableFilterKind, dataTableFilterOperators, isValuelessOperator, matchesDataTableFilter, type DataTableFilterKind } from '../components/DataTable/filters';
+/* The table family's own filter model, read where DataTable reads it (the public helpers in DataTable/filters.ts wrap these). */
+import { TYPE_DEFAULTS } from '../components/DataTable/columnTypes';
+import { OPERATORS as KIND_OPERATORS, VALUELESS, VIEW_OPERATORS, matches, type FilterKind as DataTableFilterKind } from '../components/DataTable/filterModel';
+
+const dataTableFilterKind = (type: DataTableColumnType): DataTableFilterKind => TYPE_DEFAULTS[type].filter;
+const dataTableFilterOperators = (kind: DataTableFilterKind, { view = false }: { view?: boolean } = {}): readonly DataTableFilterOperator[] => (view ? [...KIND_OPERATORS[kind], ...(VIEW_OPERATORS[kind] ?? [])] : KIND_OPERATORS[kind]);
+const isValuelessOperator = (operator: DataTableFilterOperator) => VALUELESS.has(operator);
+const matchesDataTableFilter = (filter: Filter, value: Parameters<typeof matches>[1]) => matches({ id: '', ...filter }, value);
 import { chartAskSchema, type ChartSource } from './chart';
 import { nameOf, type ActionRecord, type AppEntity } from './define';
 
@@ -100,7 +107,7 @@ export function entityChartSource(entity: AppEntity, records: readonly ActionRec
       const needle = search?.trim().toLowerCase();
       return rows.filter(
         (row) =>
-          filters.every((filter) => matchesDataTableFilter(filter, row.values[filter.column] as Parameters<typeof matchesDataTableFilter>[1])) &&
+          filters.every((filter) => matchesDataTableFilter(filter, row.values[filter.column] as Parameters<typeof matches>[1])) &&
           (!needle || Object.values(row.values).some((cell) => cell != null && String(cell).toLowerCase().includes(needle)))
       );
     },

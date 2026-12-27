@@ -20,7 +20,10 @@
  */
 
 import type { DataTableFilter, DataTableRow } from '../components/DataTable/DataTable';
-import { isValuelessOperator } from '../components/DataTable/filters';
+/* The table family's own filter model, read where DataTable reads it (the public helpers in DataTable/filters.ts wrap these). */
+import { VALUELESS } from '../components/DataTable/filterModel';
+
+const isValuelessOperator = (operator: DataTableFilter['operator']) => VALUELESS.has(operator);
 
 type Filter = Omit<DataTableFilter, "id">;
 

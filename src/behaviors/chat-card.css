@@ -18,8 +18,9 @@
    its own outside it. design.md's "The chat cards
    are one family" owns the rules these encode.
 
-   Below the properties, the two marks more than
-   one card shows, drawn once here and composed
+   Below the properties, the marks more than
+   one card shows (the fact list, the steps, the
+   read-out, the stack and the swatch), drawn once here and composed
    by each card that shows one: the fact list and
    the decision's read-out.
    ============================================ */
@@ -77,6 +78,11 @@
   --ds-chat-card-rule: var(--border-025) solid var(--color-divider);
   --ds-chat-card-rule-top: linear-gradient(var(--color-divider), var(--color-divider)) center top / calc(100% - 2 * var(--ds-chat-card-inset)) var(--border-025) no-repeat;
   --ds-chat-card-rule-bottom: linear-gradient(var(--color-divider), var(--color-divider)) center bottom / calc(100% - 2 * var(--ds-chat-card-inset)) var(--border-025) no-repeat;
+
+  /* A card's title: the small label's size at Title Body's weight, the
+     style the scale keeps for card titles, so the title leads the card
+     without growing. Every card's title reads it, so they move together. */
+  --ds-chat-card-title-weight: var(--font-title-body-weight);
 
   /* Every icon in a card, spinners in the same box. */
   --ds-chat-card-icon: var(--icon-size-500);
@@ -237,7 +243,56 @@
   margin-inline-start: var(--gap-200);
   border: var(--border-025) solid var(--color-bg-container-border);
   border-radius: var(--radius-pill);
+  /* The value's own colour, which is data: its host sets the property inline, as Swatch's does. */
+  background-color: var(--ds-chat-card-swatch-color, transparent);
   vertical-align: middle;
+}
+
+/* A card's answers (Allow once, Always allow, Don't allow): each leads
+   with its icon where the card has room for three of them on one line.
+   In a card narrower than that (a docked chat at its resting width) the
+   icons step aside and the words alone answer, so the row never wraps
+   for the sake of a mark; a wider chat, dragged or full screen, shows
+   them. The card names itself the container: `ds-chat-card` where it
+   carries the inset as its own padding, so the measure is the room
+   inside it, and `ds-chat-card-outer` where its parts carry the inset,
+   so the measure is the whole card. */
+/* ds-allow(breakpoint): the width three compact answers with icons need; a card's own measure, not a page breakpoint. */
+@container ds-chat-card (max-width: 393px) {
+  .ds-chat-card-answers .ds-button__icon {
+    display: none;
+  }
+
+  /* With no icon, the side that held it takes the text side's padding back. */
+  .ds-chat-card-answers .ds-button--compact.ds-button--icon-start {
+    padding-inline-start: var(--padding-300);
+  }
+}
+
+/* ds-allow(breakpoint): the same measure, with the card's inset on each side. */
+@container ds-chat-card-outer (max-width: 433px) {
+  .ds-chat-card-answers .ds-button__icon {
+    display: none;
+  }
+
+  .ds-chat-card-answers .ds-button--compact.ds-button--icon-start {
+    padding-inline-start: var(--padding-300);
+  }
+}
+
+/* Words under a card's picture (what a chart measures): the recipe's rule
+   over them, across the body's own inset, since the picture and the words
+   are two parts of one body. */
+.ds-chat-card-caption {
+  margin: var(--padding-300) 0 0;
+  padding-block-start: var(--padding-300);
+  border-block-start: var(--ds-chat-card-rule);
+  font-family: var(--font-paragraph-sm-family);
+  font-size: var(--font-paragraph-sm-size);
+  font-weight: var(--font-paragraph-sm-weight);
+  line-height: var(--font-paragraph-sm-line-height);
+  letter-spacing: var(--font-paragraph-sm-letter-spacing);
+  color: var(--color-text-secondary);
 }
 
 .ds-chat-card-readout__icon {

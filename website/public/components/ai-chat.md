@@ -5,7 +5,7 @@ The whole AI chat, as a panel or as the page itself: streaming replies, history,
 Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same data ships in the package's .d.ts and is served by the MCP endpoint at https://rift-ds.com/api/mcp.
 
 - Category: widget
-- Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard } from 'rift-ds/chat';`
+- Import: `import { ChatWidget, ChatProvider, ChatLauncher, ChatThreads, ChatTabs, ChatWelcome, ChatAgentPane, ChatArtifactPane, ChatArtifactCard, ScreenReceipt, PageOpenedCard } from 'rift-ds/chat';`
 - Subpath `rift-ds/chat`: The widget, the provider, the launcher and the engine under them, with the provider that makes it follow what the reader ticks, highlights and opens, and the hooks that write starters for what they picked. Optional peers: react-markdown, remark-gfm.
 - Subpath `rift-ds/chat/server`: The streaming chat handler, with an opt-in tool for asking the visitor questions, the cards a reply opens with, the page actions a tool returns, its follow-ups, starters and feedback siblings, the checks for what a reader points at, the pages and controls a chat with no app behind it can open and set, and web search over the open web or only the sources you name, for any web-standard route. Optional peers: @anthropic-ai/sdk.
 - Subpath `rift-ds/chat/actions`: The action definitions a page and its route share, their dry run alone or in a sequence, the mark that says a change was confirmed on its card, and the declared shape of a page's context, and the one decision of what an assistant may do: its permissions, whether to refuse, ask, confirm or make it at once, and the activity log's line. It has no dependencies.
@@ -246,6 +246,24 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | artifact | `ChatArtifact` | yes |  | The artifact this tile stands for. |
+
+## ScreenReceipt props
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| line | `ReactNode` | yes |  | What was done, on one line: "Navigated to Accounts", "Theme changed to Signal". It takes a second line when the row is short of room, so the name it ends on is never cut. |
+| label | `string` | yes |  | The same in plain words, the row's name for a screen reader. |
+| swatch | `string` | no |  | A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say. |
+| action | `ReactNode` | no |  | The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press is sent as the person's message. |
+
+## PageOpenedCard props
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| title | `string` | yes |  | The page they were taken to, as a person reads it. Replaces the native `title` attribute. |
+| path | `string` | yes |  | Its path, which the title links to through the app's own router (LinkProvider). |
+| back | `ReactNode` | no |  | The way back, at the row's end: a compact tertiary Button reading "Return" (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to. |
+| copy | `Partial<Pick<AppChangeCardCopy, "opened">>` | no |  | Replacement words, over the English ones: `opened` is the line, and the page's name inside it becomes the link. |
 
 ## Types
 

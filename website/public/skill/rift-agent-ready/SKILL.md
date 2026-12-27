@@ -61,6 +61,8 @@ Every button on a card is the person speaking, whether it makes a change, takes 
 
 A change that makes a record, or changes one, offers the way to it on its card once made, wherever that kind of record has a place of its own. The receipt of a new record lists what the person asked for, never what the app worked out for itself (its place in a list, a limit that follows from its kind).
 
+A way back acts first, then says so. Return on a page's receipt and Undo on a setting's do the thing at once, and the press is then said as the person's message carrying what it did, so the reply opens with the receipt of it and no tool does it a second time. Every card's way to a page works the same.
+
 Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ. A notice is for someone looking elsewhere: a change the person is already watching, in the open chat or on its own line of the log, shows none.
 
 What waits for the person and what is over are two lists, never one. A request waits under Needs you, counted in red wherever the list is reached, until they answer; everything else is Closed. A request an agent makes is there from the moment it asks, even while the agent's own app is asking too, so a person who walks away finds it; either answer settles both. One nobody answers ends as Expired, with what it would have done. An app may say an action is approved only inside it, whatever the agent's app can ask, as a payroll app might for money that moves. Which actions, if any, is the app's builder's to decide.

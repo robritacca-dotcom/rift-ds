@@ -85,7 +85,7 @@
   color: var(--color-text-primary);
   font-family: var(--font-paragraph-sm-emphasis-family);
   font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-weight: var(--ds-chat-card-title-weight);
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
 }

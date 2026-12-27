@@ -254,7 +254,7 @@ export function ActionCard({
       {factList}
       {stepList}
       {body}
-      <span className={`${baseClass}__actions`}>
+      <span className={`${baseClass}__actions ds-chat-card-answers`}>
         <Button variant="primary" tone={tone} size="compact" iconLeft={confirmIcon ?? undefined} label={confirmLabel} onClick={onConfirm} />
         {onAlwaysAllow && <Button variant="secondary" size="compact" iconLeft={alwaysAllowIcon ?? undefined} label={alwaysAllowLabel} onClick={onAlwaysAllow} />}
         <Button variant="secondary" tone="neutral" size="compact" iconLeft={dismissIcon ?? undefined} label={dismissLabel} onClick={onDismiss} />

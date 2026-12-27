@@ -19,7 +19,7 @@
 
 :root {
   /* The docked panel's resting width; DOCK_MIN_WIDTH in placement.ts mirrors it. */
-  --ds-chat-width: 480px;
+  --ds-chat-width: 420px;
   /* The gap the panel and the launcher float off the viewport edges. */
   --ds-chat-inset: 20px;
   /* The artifact card's resting width, held through its open and close
@@ -254,7 +254,7 @@
 /* The panel is a viewport of its own. tokens-typography.css collapses
    sub-display to 24px/36px under a 768px *viewport*, but a docked panel is
    phone-width on a desktop window, where that media query still serves the
-   30px desktop size into a 480px card. So the ask line takes the same step
+   30px desktop size into a 420px card. So the ask line takes the same step
    on the *container's* width, at the same 768px line. The values restate
    the token layer's own phone step rather than referencing it, because a
    value inside an unmatched media query is unreachable; tokens-typography.css

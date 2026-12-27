@@ -18,16 +18,14 @@
  * these by itself: an app has nothing to register.
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/Button/Button';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 import { useApp, useAppConnection } from '../app/AppProvider';
 import type { AppPreview } from '../app/server';
 import { useTurnAwaiting } from './awaiting';
-import { DEFAULT_APP_CHANGE_COPY, OPEN_PAGE_ACTION, type AppChangeCardCopy } from './changeCard';
-import { arrivedAt } from './arrived';
-import { useChatWidget } from './context';
-import { useSay } from './useSay';
+import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
+import { useGoTo, useSay } from './useSay';
 
 export interface AppChangeCardProps {
   /** The change, as it stood when the card was sent. */
@@ -68,21 +66,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   }, [connection, made]);
 
   /* A card's way to a record opens it first and then says so, with where it went, so the reply opens with the receipt of it. */
-  const { act } = useChatWidget();
-  const sayMoved = useSay();
-  const going = useRef(false);
-  const goTo = async (to: { path: string; title: string }) => {
-    if (going.current) return;
-    going.current = true;
-    try {
-      const here = `${window.location.pathname}${window.location.search}`;
-      const id = act({ name: OPEN_PAGE_ACTION, input: { path: to.path } });
-      await arrivedAt(to.path);
-      sayMoved(words.sayOpen(to.title), { id, open: to.path, from: here });
-    } finally {
-      going.current = false;
-    }
-  };
+  const goTo = useGoTo();
 
   const press = async (work: () => Promise<unknown>, then: () => void) => {
     if (busy) return;
@@ -155,7 +139,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
       onConfirm={problem || change.status !== 'open' ? undefined : () => void press(() => app.confirm(sent.id), () => say(words.say.confirm(change.title)))}
       onDismiss={change.status !== 'open' ? undefined : () => void press(() => app.dismiss(sent.id), () => say(words.say.dismiss))}
       /* The way to what it made or changed: there at once, then said, as every way to a page is. */
-      actions={status === 'confirmed' && change.opens ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label={words.open(change.opens.title)} onClick={() => void goTo(change.opens!)} /> : undefined}
+      actions={status === 'confirmed' && change.opens ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label={words.open(change.opens.title)} onClick={() => void goTo(change.opens!, words.sayOpen(change.opens!.title))} /> : undefined}
       onUndo={role === 'record' && entry?.undoable ? () => void press(() => app.undo(entry.id), () => say(words.say.undo)) : undefined}
     />
   );

@@ -29118,6 +29118,67 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           }
         ]
+      },
+      {
+        "component": "ScreenReceipt",
+        "props": [
+          {
+            "name": "line",
+            "type": "ReactNode",
+            "required": true,
+            "description": "What was done, on one line: \"Navigated to Accounts\", \"Theme changed to Signal\". It takes a second line when the row is short of room, so the name it ends on is never cut."
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "description": "The same in plain words, the row's name for a screen reader."
+          },
+          {
+            "name": "swatch",
+            "type": "string",
+            "required": false,
+            "description": "A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say."
+          },
+          {
+            "name": "action",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press is sent as the person's message."
+          }
+        ]
+      },
+      {
+        "component": "PageOpenedCard",
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "The page they were taken to, as a person reads it. Replaces the native `title` attribute."
+          },
+          {
+            "name": "path",
+            "type": "string",
+            "required": true,
+            "description": "Its path, which the title links to through the app's own router (LinkProvider)."
+          },
+          {
+            "name": "back",
+            "type": "ReactNode",
+            "required": false,
+            "description": "The way back, at the row's end: a compact tertiary Button reading \"Return\" (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to."
+          },
+          {
+            "name": "copy",
+            "type": "Partial<Pick<AppChangeCardCopy, \"opened\">>",
+            "required": false,
+            "description": "Replacement words, over the English ones: `opened` is the line, and the page's name inside it becomes the link.",
+            "typeRefs": [
+              "AppChangeCardCopy"
+            ]
+          }
+        ]
       }
     ]
   }

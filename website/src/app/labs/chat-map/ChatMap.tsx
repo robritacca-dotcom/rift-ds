@@ -485,10 +485,10 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
   },
 ];
 
-/* The docked chat's resting width, before and after it was sized to a card's three answers. */
+/* The docked chat at its resting width, and dragged wide enough for the answers' icons. */
 const WIDTHS = [
-  { chat: 420, name: "Before: a 420px chat, a 380px card" },
-  { chat: 480, name: "After: a 480px chat, a 440px card" },
+  { chat: 420, name: "At rest: a 420px chat, a 380px card" },
+  { chat: 480, name: "Dragged wider: a 480px chat, a 440px card" },
 ];
 
 /* Nothing answers: a press on a card here is said into a chat with no model behind it. */
@@ -531,8 +531,8 @@ function Rows({ charts }: { charts: MapChart[] }) {
       <section id="width" className={styles.section} aria-label="The chat's width">
         <h2>The chat&apos;s width</h2>
         <p className={styles.line}>
-          The docked chat&apos;s resting width is also the narrowest it can be dragged. It is sized to the row a card&apos;s three answers make: at 420px
-          they wrapped, and at 480px they sit on one line. Each card below is the chat&apos;s width less its 20px inset on each side.
+          The docked chat&apos;s resting width is also the narrowest it can be dragged. At that width a card&apos;s three answers sit on one line
+          in words alone; once the card has room for their icons, they show. Each card below is the chat&apos;s width less its 20px inset on each side.
         </p>
         <div className={styles.widths}>
           {WIDTHS.map(({ chat, name }) => (

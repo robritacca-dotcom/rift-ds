@@ -15,7 +15,10 @@
  */
 export { ChatProvider, type ChatProviderProps } from './ChatProvider';
 export { PageOpenedCard, type PageOpenedCardProps } from './PageOpenedCard';
-export { ScreenReceipt, type ScreenReceiptProps } from './ScreenReceipt';
+export { ScreenReceipt, ScreenReceiptStack, type ScreenReceiptProps, type ScreenReceiptStackProps } from './ScreenReceipt';
+export { useSay, useGoTo } from './useSay';
+export { arrivedAt } from './arrived';
+export type { ChatScreenPress } from './screen';
 export { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION, DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 export { controlReceipts } from './controlReceipts';
 export type { ChatCardData, ChatCardKind } from './ChatCards';

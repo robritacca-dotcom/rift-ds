@@ -21,8 +21,9 @@
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import type { ChatCardData, ChatCardKind } from '../chat/ChatCards';
 import { permissionOf } from '../chat/permissions';
+import { MAX_QUESTIONS } from '../chat/questions';
 import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
-import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceipt, type ScreenTool } from '../chat/screen';
+import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceiptData, type ScreenTool } from '../chat/screen';
 import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
 import { isCleared, type ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
@@ -55,7 +56,7 @@ export interface AppToolResult {
 
 /** A page opened or a control set, as the chat's card says it. */
 export type AppReceipt =
-  | ScreenReceipt
+  | ScreenReceiptData
   | { kind: 'undone'; /** The change taken back, as its log line names it. */ title: string; /** What it had moved, each fact now going back. */ facts: { label: string; value: string }[] };
 
 /** One question about a change, in the shape the chat's question card takes. */
@@ -98,8 +99,6 @@ const RECENT_SHOWN = 5;
 const MOST_ANSWERS = 5;
 const ANSWER_CHARS = 30;
 const PROMPT_CHARS = 60;
-/* As many as one card asks (src/chat/questions.ts). */
-const MAX_QUESTIONS = 8;
 const ASK_WAIT_MS = 20_000;
 
 const paramText = (name: string, kind: ParamKind): string => {
@@ -335,7 +334,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         return {
           text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
           /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
-          questions: { questions, ...(questions.length > 1 ? { intro: questions.some((question) => question.optional) ? "A few details first. Skip any you don't have." : 'A few details first.' } : {}) },
+          questions: { questions, ...(questions.length > 1 ? { intro: questions.some((question) => question.optional) ? 'A few details first. Skip any you don’t have.' : 'A few details first.' } : {}) },
         };
       }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);

@@ -219,7 +219,7 @@ describe('permission', () => {
     expect(asked.questions?.questions.map(({ id, optional }) => [id, Boolean(optional)])).toEqual([['title', false], ['shelf', false], ['note', true], ['tag', true]]);
     /* A usual answer is a suggestion they can see and change, never filled in unseen. */
     expect(asked.questions?.questions.find(({ id }) => id === 'shelf')?.defaultValue).toBe('inbox');
-    expect(asked.questions?.intro).toBe("A few details first. Skip any you don't have.");
+    expect(asked.questions?.intro).toBe("A few details first. Skip any you don’t have.");
     /* What was already said is never asked again. */
     const some = await propose.run({ action: 'add-note', params: { tag: 'work' } }, { person: ADA });
     expect(some.questions?.questions.map(({ id }) => id)).toEqual(['title', 'shelf', 'note']);

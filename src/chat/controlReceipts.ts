@@ -13,6 +13,7 @@ const listeners = new Set<() => void>();
 /* A page keeps a handful at most; the oldest go first. */
 const MOST = 200;
 
+/** What the page did with each control the assistant asked it to set, by the id the action and its card share. A host that runs `SET_CONTROL_ACTION` itself (`pageActions`) calls `set` with the action's id and the result, so the card says what happened. Several set together share an id as `<id>:<index>`. */
 export const controlReceipts = {
   set(id: string, result: AppControlResult) {
     results.set(id, result);

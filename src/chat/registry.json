@@ -102,7 +102,9 @@
         "ChatWelcome",
         "ChatAgentPane",
         "ChatArtifactPane",
-        "ChatArtifactCard"
+        "ChatArtifactCard",
+        "ScreenReceipt",
+        "PageOpenedCard"
       ]
     }
   ]

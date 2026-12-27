@@ -24,6 +24,8 @@
   align-items: flex-start;
   width: 100%;
   min-width: 0;
+  /* The card is the room its answers are measured against (the recipe's ds-chat-card-answers). */
+  container: ds-chat-card / inline-size;
   /* The title is the card's header and brings its own block padding, so the card adds none above it. */
   padding: 0 var(--ds-chat-card-inset) var(--ds-chat-card-edge);
   border: var(--ds-chat-card-border);
@@ -78,7 +80,7 @@
   padding-block: var(--ds-chat-card-row-pad);
   font-family: var(--font-paragraph-sm-emphasis-family);
   font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-weight: var(--ds-chat-card-title-weight);
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);
@@ -99,7 +101,7 @@
 .ds-action-card__record {
   font-family: var(--font-paragraph-sm-emphasis-family);
   font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-weight: var(--ds-chat-card-title-weight);
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);

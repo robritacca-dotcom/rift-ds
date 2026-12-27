@@ -41,7 +41,7 @@ export const chatPlacement = (id: ChatPlacement) =>
    chat's inset and the card's own, with nothing to spare. Narrower than this they wrap, which only a
    phone's full-screen chat is left to do. The maximum is about a third wider. One pair for every host with a dock,
    so a docked panel and a docked stage card stop at the same two walls. */
-export const DOCK_MIN_WIDTH = 480;
+export const DOCK_MIN_WIDTH = 420;
 export const DOCK_MAX_WIDTH = 655;
 
 /** The page room the dock threshold promises: the narrowest viewport that

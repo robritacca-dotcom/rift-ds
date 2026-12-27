@@ -10,15 +10,14 @@
  * and the reply to it is the next receipt.
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 import { Button } from '../components/Button/Button';
 import type { AppReceipt } from '../app/tools';
 import { PageOpenedCard } from './PageOpenedCard';
-import { ScreenReceipt } from './ScreenReceipt';
-import { useSay } from './useSay';
-import { DEFAULT_APP_CHANGE_COPY, OPEN_PAGE_ACTION, SET_CONTROL_ACTION, type AppChangeCardCopy } from './changeCard';
-import { arrivedAt } from './arrived';
+import { ScreenReceipt, ScreenReceiptStack } from './ScreenReceipt';
+import { useGoTo, useSay } from './useSay';
+import { DEFAULT_APP_CHANGE_COPY, SET_CONTROL_ACTION, type AppChangeCardCopy } from './changeCard';
 import { useChatWidget } from './context';
 import { controlReceipts } from './controlReceipts';
 import { useAppConnection } from '../app/AppProvider';
@@ -40,7 +39,7 @@ export function AppReceiptCard({ receipt, copy }: AppReceiptCardProps) {
   const none = useCallback(() => undefined, []);
   const did = useSyncExternalStore(controlReceipts.subscribe, read, none);
 
-  if (receipt.kind === 'page') return <PageRow receipt={receipt} words={words} say={say} copy={copy} />;
+  if (receipt.kind === 'page') return <PageRow receipt={receipt} words={words} copy={copy} />;
 
   if (receipt.kind === 'controls') return <Several receipt={receipt} words={words} say={say} />;
   if (receipt.kind === 'undone') return <Undone receipt={receipt} title={words.undoneTitle(receipt.title)} label={words.undone} />;
@@ -49,23 +48,10 @@ export function AppReceiptCard({ receipt, copy }: AppReceiptCardProps) {
 }
 
 /* A page opened, on the screen receipt's row. Return goes back at once, then says so with where it went, so the reply opens with the receipt of it and never opens the page twice. */
-function PageRow({ receipt, words, say, copy }: { receipt: Extract<AppReceipt, { kind: 'page' }>; words: AppChangeCardCopy; say: Say; copy?: Partial<AppChangeCardCopy> }) {
+function PageRow({ receipt, words, copy }: { receipt: Extract<AppReceipt, { kind: 'page' }>; words: AppChangeCardCopy; copy?: Partial<AppChangeCardCopy> }) {
   const { title, path, from } = receipt;
-  const { act } = useChatWidget();
-  const busy = useRef(false);
-  const back = async () => {
-    if (!from || busy.current) return;
-    busy.current = true;
-    try {
-      const here = `${window.location.pathname}${window.location.search}`;
-      const id = act({ name: OPEN_PAGE_ACTION, input: { path: from.path } });
-      await arrivedAt(from.path);
-      say(words.sayBack(from.title), { id, open: from.path, from: here });
-    } finally {
-      busy.current = false;
-    }
-  };
-  return <PageOpenedCard title={title} path={path} copy={copy} back={from ? <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label={words.back(from.title)} onClick={() => void back()} /> : undefined} />;
+  const goTo = useGoTo();
+  return <PageOpenedCard title={title} path={path} copy={copy} back={from ? <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label={words.back(from.title)} onClick={() => void goTo(from, words.sayBack(from.title))} /> : undefined} />;
 }
 
 type Say = ReturnType<typeof useSay>;
@@ -110,10 +96,10 @@ function Several({ receipt, words, say }: { receipt: Extract<AppReceipt, { kind:
   useSyncExternalStore(controlReceipts.subscribe, key, () => '');
   const did = read();
   return (
-    <div className="ds-chat-card-stack" role="group" aria-label={words.controlsSet(receipt.items.length)}>
+    <ScreenReceiptStack label={words.controlsSet(receipt.items.length)}>
       {receipt.items.map((item, index) => (
         <ControlRow key={`${index}-${item.control}`} item={item} did={did[index]} words={words} say={say} />
       ))}
-    </div>
+    </ScreenReceiptStack>
   );
 }

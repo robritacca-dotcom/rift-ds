@@ -64,7 +64,7 @@ export {
   type ContextSchema,
 } from './actions';
 export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
-export { screenTools, screenRules, type ChatScreen, type ScreenAt, type ScreenPage, type ScreenReceipt, type ScreenTool, type ScreenToolResult } from './screen';
+export { screenTools, screenRules, sanitiseScreenPress, screenPressed, type ChatScreen, type ChatScreenPress, type ScreenAt, type ScreenPage, type ScreenReceiptData, type ScreenTool, type ScreenToolResult } from './screen';
 export { sanitiseReaderFocus, readerFocusLines, READER_FOCUS_RULE, type SentReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {

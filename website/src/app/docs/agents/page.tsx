@@ -571,12 +571,32 @@ export default function AgentsPage() {
           assistant undoes the latest change, and asked what changed, it lists the latest ones.
         </p>
         <p className={s.sectionNote}>
+          The question asks for the whole form at once: what the action needs first, then a choice
+          it has a usual answer for (its <code>defaults</code>), shown as the suggested answer and
+          never filled in unseen, then anything marked <code>optional</code>, which the person can
+          skip. Once a change is made, its card offers the way to the record it made or changed,
+          wherever that kind of record has a place of its own. The receipt of a new record lists
+          what was asked for, so mark a field your app works out itself as{" "}
+          <code>derived</code> and it is left out.
+        </p>
+        <p className={s.sectionNote}>
+          A card&apos;s way back acts first and then says so. Return and Undo do the thing at
+          once, then send the press as the person&apos;s message with what it did, so the reply
+          opens with the receipt and no tool does it twice. A card of your own does the same with{" "}
+          <code>useGoTo</code> from <code>{PACKAGE_NAME}/chat</code>. A host that runs the page
+          actions itself passes handlers for <code>OPEN_PAGE_ACTION</code> and{" "}
+          <code>SET_CONTROL_ACTION</code> to <code>pageActions</code>, and reports each control
+          it set with <code>controlReceipts.set</code>, so the card says what happened.
+        </p>
+        <p className={s.sectionNote}>
           It also draws a chart from any kind of record you declare. It asks for measures and
           groups, and the figures are worked out from the records, so it never writes a number.
           The chart&apos;s figures show as a table until you pass <code>chartRenderers</code> from{" "}
           <code>{PACKAGE_NAME}/chat/charts</code> to <code>ChatProvider</code>&apos;s{" "}
-          <code>renderers</code>, which draws the chart and needs the optional{" "}
-          <code>recharts</code> package. A tool of your own can return any of the library&apos;s
+          <code>renderers</code>, which draws the chart on a card like every other (its title in
+          the header, the chart, then what it measures) and needs the optional{" "}
+          <code>recharts</code> package. <code>AppChartCard</code> from the same subpath is that
+          card, for a host that adds buttons to its foot. A tool of your own can return any of the library&apos;s
           other AI cards by its built-in kind, such as <code>chat-sources</code> or{" "}
           <code>chat-plan</code>, with that card&apos;s props as its data.
         </p>

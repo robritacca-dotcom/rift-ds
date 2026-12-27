@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "c60626721123375ee2c2527393e6bce4080ca095d13ccbb744bca833e51d7b76",
-  "font": "9f59dfcc9f058272d5a51128c0f2b374f61bdd2055d65cdbd93b673e9aea2200",
+  "from": "d94fb12050dc7a0b406b5e3f564de206890e434613557a7a92d597e6a3f7fbcf",
+  "font": "1aacb42799e03ae75ab159e14ba439ee64efb41eed1993bc047533bacd9bcb0d",
   "icons": [
     "ac_unit",
     "access_time",
@@ -41,6 +41,7 @@
     "apps",
     "architecture",
     "archive",
+    "area_chart",
     "arrow_back",
     "arrow_back_ios",
     "arrow_back_ios_new",
@@ -712,6 +713,7 @@
     "sports_tennis",
     "square",
     "stack",
+    "stacked_bar_chart",
     "stacks",
     "star",
     "star_border",

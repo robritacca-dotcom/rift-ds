@@ -16,7 +16,7 @@ import { ScreenReceipt } from './ScreenReceipt';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 
 export interface PageOpenedCardProps {
-  /** The page they were taken to, as a person reads it. */
+  /** The page they were taken to, as a person reads it. Replaces the native `title` attribute. */
   title: string;
   /** Its path, which the title links to through the app's own router (LinkProvider). */
   path: string;

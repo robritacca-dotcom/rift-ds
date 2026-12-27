@@ -199,7 +199,7 @@ export const InterruptCard = React.forwardRef<HTMLDivElement, InterruptCardProps
         ) : (
           options &&
           options.length > 0 && (
-            <div className={`${baseClass}__options`}>
+            <div className={`${baseClass}__options ds-chat-card-answers`}>
               {options.map((option, index) => (
                 <Button
                   key={option.value}

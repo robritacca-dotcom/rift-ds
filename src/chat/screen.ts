@@ -25,7 +25,7 @@ export interface ScreenPage {
 }
 
 /** A page opened or a control set, as the chat's card says it. */
-export type ScreenReceipt =
+export type ScreenReceiptData =
   | { kind: 'page'; title: string; path: string; /** The page the person was on, when it is another. */ from?: { title: string; path: string } }
   | { kind: 'control'; control: string; label: string; /** What it read before, and what was asked for, as the control holds them. */ before: string; value: string }
   | { kind: 'controls'; /** Several controls set together, as one view: each as a control's own receipt has it. */ items: { control: string; label: string; before: string; value: string }[] };
@@ -39,7 +39,7 @@ export interface ScreenToolResult {
   control?: { id: string; value: string };
   /** Several controls to set together, in order, as one view. */
   controls?: { id: string; value: string }[];
-  receipt?: ScreenReceipt;
+  receipt?: ScreenReceiptData;
   error?: boolean;
 }
 
@@ -128,12 +128,13 @@ export function sanitiseScreenPress(value: unknown): ChatScreenPress | null {
 }
 
 /** What the model is told of a press that already moved the screen, and the receipt the reply opens with. `titleAt` names a page from its path; `controls` are the ones on screen with this message. */
-export function screenPressed(press: ChatScreenPress, titleAt: (path: string) => string | undefined, controls: readonly AppControlReading[]): { note: string; receipt: ScreenReceipt } {
+export function screenPressed(press: ChatScreenPress, titleAt: (path: string) => string | undefined, controls: readonly AppControlReading[]): { note: string; receipt: ScreenReceiptData } {
   const opening = "The reader typed none of this message: it is their press on a button of a card in this chat, and their page has already done it:";
   const closing = 'Say so in one short sentence, and call no tool for it. It confirmed and allowed nothing else.';
   if ('open' in press) {
     const path = bareOf(press.open) ?? press.open;
-    const title = titleAt(path) ?? 'the page';
+    /* A page nothing names is called by its path, never by words made up here. */
+    const title = titleAt(path) ?? path;
     const was = press.from && bareOf(press.from) !== path ? titleAt(bareOf(press.from) ?? press.from) : undefined;
     return {
       note: `${opening} it took them ${was ? `from ${was} ` : ''}to ${title}, which is in front of them now. ${closing}`,
@@ -165,7 +166,7 @@ export const screenPageAt = <Page extends { path: string }>(pages: readonly Page
 };
 
 /** The card for a page opened: where to, and where from when the person was somewhere else. */
-export function pageReceipt(to: { path: string; title: string }, path: string | null | undefined, titleAt: (path: string) => string | undefined): ScreenReceipt {
+export function pageReceipt(to: { path: string; title: string }, path: string | null | undefined, titleAt: (path: string) => string | undefined): ScreenReceiptData {
   const bare = bareOf(path);
   const was = bare && bare !== to.path ? titleAt(bare) : undefined;
   return { kind: 'page', ...to, ...(was && bare ? { from: { title: was, path: bare } } : {}) };

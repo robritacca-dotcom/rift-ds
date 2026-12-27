@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { arrivedAt } from './arrived';
+import { OPEN_PAGE_ACTION } from './changeCard';
 import { useChatWidget } from './context';
 import type { ChatScreenPress } from './screen';
 
+/** Says a card's press as the person's message. */
 /* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid.
    A press is said once the app has kept it, by when the reply may have ended, so it reads whether one is arriving
    from the ref and never from the render it was pressed in. `did` is what the press already did on the screen
@@ -22,4 +25,31 @@ export function useSay(id?: string) {
   return (text: string, did?: ChatScreenPress) => {
     if (arriving.current || !send(text, optionsOf(id, did))) queued.current = { text, did };
   };
+}
+
+/**
+ * A card's way to a page, as every one in a chat works: the page opens at
+ * once, and once it is the one in front the press is said as the person's
+ * message, carrying where it went (`did`), so the reply opens with the
+ * receipt of it and no tool opens it twice. One press at a time.
+ */
+export function useGoTo() {
+  const { act } = useChatWidget();
+  const say = useSay();
+  const going = useRef(false);
+  return useCallback(
+    async (to: { path: string }, words: string) => {
+      if (going.current) return;
+      going.current = true;
+      try {
+        const here = `${window.location.pathname}${window.location.search}`;
+        const id = act({ name: OPEN_PAGE_ACTION, input: { path: to.path } });
+        await arrivedAt(to.path);
+        say(words, { id, open: to.path, from: here });
+      } finally {
+        going.current = false;
+      }
+    },
+    [act, say]
+  );
 }

@@ -37,12 +37,12 @@ import {
 import { ActionCard, type ActionCardProps } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Button } from "rift-ds/components/Button/Button";
-import { MessageCard } from "rift-ds/components/MessageCard/MessageCard";
 import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
 import { showRowsSays, type ChartSpec } from "@/lib/demos/engine/chart";
+import type { AppChartCardProps } from "rift-ds/chat/charts";
 import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
@@ -662,23 +662,20 @@ export function useChatChanges() {
   return changes ? { stageCard: changes.stageCard, openPage: changes.openPage, goTo: changes.goTo } : null;
 }
 
-/* The charts load with the first one drawn: a chat that draws none never pays for them. */
-const deferredChart = deferComponent<{ spec: ChartSpec }>(() => import("rift-ds/chat/charts").then((module) => module.AppChartDrawing));
+/* The chart card is the engine's (rift-ds/chat/charts), and loads with the first one drawn: a chat that draws none never pays for the charts. */
+const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-ds/chat/charts").then((module) => module.AppChartCard));
 
 /**
- * A chart the assistant drew (draw_chart): the chart itself, in the chat's own
- * card for a picture, and the way to the rows it counts. The spec carries every
+ * A chart the assistant drew (draw_chart): the engine's chart card, with the way
+ * to the rows it counts in its foot. The spec carries every
  * figure, so nothing here works one out.
  */
 function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; shown?: boolean }) {
   const changes = useChanges();
   return (
-    <MessageCard
-      media={
-        <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
-          <deferredChart.Component spec={spec} />
-        </React.Suspense>
-      }
+    <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
+    <deferredChartCard.Component
+      spec={spec}
       actions={
         shown && changes ? (
           <CardAction
@@ -696,6 +693,7 @@ function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; 
         ) : undefined
       }
     />
+    </React.Suspense>
   );
 }
 /* The room the chart will take, header and plot, so the reply does not jump when it is drawn. */

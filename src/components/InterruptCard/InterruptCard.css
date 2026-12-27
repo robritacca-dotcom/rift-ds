@@ -21,6 +21,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* The card is the room its answers are measured against (the recipe's ds-chat-card-answers). */
+  container: ds-chat-card-outer / inline-size;
   background-color: var(--ds-chat-card-bg);
   border: var(--ds-chat-card-border);
   /* The chat furniture's shared 24px shell — see ToolCall. */
@@ -94,7 +96,7 @@
 .ds-interrupt-card__title {
   font-family: var(--font-paragraph-sm-emphasis-family);
   font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  font-weight: var(--ds-chat-card-title-weight);
   line-height: var(--font-paragraph-sm-emphasis-line-height);
   letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
   color: var(--color-text-primary);

@@ -11,7 +11,7 @@
  * too, never a card of its own.
  */
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 
 export interface ScreenReceiptProps {
@@ -36,7 +36,7 @@ export function ScreenReceipt({ line, label, swatch, action }: ScreenReceiptProp
         swatch ? (
           <>
             {line}
-            <span className="ds-chat-card-swatch" style={{ backgroundColor: swatch }} aria-hidden="true" />
+            <span className="ds-chat-card-swatch" style={{ '--ds-chat-card-swatch-color': swatch } as CSSProperties} aria-hidden="true" />
           </>
         ) : (
           line
@@ -44,5 +44,21 @@ export function ScreenReceipt({ line, label, swatch, action }: ScreenReceiptProp
       }
       actions={action}
     />
+  );
+}
+
+export interface ScreenReceiptStackProps {
+  /** What the rows are together, for a screen reader: "2 settings changed". */
+  label: string;
+  /** The rows, a ScreenReceipt each. */
+  children: ReactNode;
+}
+
+/** Several screen receipts from one request (a theme and a density set together), a row each, as one group. */
+export function ScreenReceiptStack({ label, children }: ScreenReceiptStackProps) {
+  return (
+    <div className="ds-chat-card-stack" role="group" aria-label={label}>
+      {children}
+    </div>
   );
 }

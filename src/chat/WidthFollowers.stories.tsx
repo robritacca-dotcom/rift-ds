@@ -44,15 +44,22 @@ export const FollowsTheEdge: StoryObj<typeof ChatLauncher> = {
     if (root.getAttribute('data-chat') !== 'docked') return;
     const find = (selector: string) => canvasElement.ownerDocument.querySelector<HTMLElement>(selector)!;
     const panel = find('.ds-chat-launcher__panel');
-    const edges = () => ({
-      panel: Math.round(panel.getBoundingClientRect().left),
-      page: Math.round(find('.ds-app-layout__main').getBoundingClientRect().right),
-      notice: Math.round(find('.edge-notice').getBoundingClientRect().right),
+    const measured = () => ({
+      panel: panel.getBoundingClientRect().left,
+      page: find('.ds-app-layout__main').getBoundingClientRect().right,
+      notice: find('.edge-notice').getBoundingClientRect().right,
     });
+    const edges = () => {
+      const now = measured();
+      return { panel: Math.round(now.panel), page: Math.round(now.page), notice: Math.round(now.notice) };
+    };
+    // Held to the unrounded edges: the tail of the opening transition moves a
+    // fraction of a pixel between two reads, which rounds the same both times
+    // and then lands a pixel away.
     const settled = async () => {
       let last = '';
       await waitFor(() => {
-        const now = JSON.stringify(edges());
+        const now = JSON.stringify(measured());
         const same = now === last;
         last = now;
         expect(same).toBe(true);

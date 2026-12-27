@@ -36,7 +36,7 @@ type SplitButtonOwnProps = {
   size?: 'default' | 'compact';
   /** Disables both segments */
   disabled?: boolean;
-  /** Shows a spinner on the primary segment and blocks interaction while an async action runs */
+  /** Shows a spinner on the primary segment and blocks interaction while an async action runs. The label stays, with the spinner in the left icon's place. */
   loading?: boolean;
   /** Icon for the primary segment — Material Symbol name or custom element */
   iconLeft?: string | React.ReactNode;

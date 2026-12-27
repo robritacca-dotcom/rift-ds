@@ -42,6 +42,7 @@ export interface ChatCardData {
   'chat-interrupt': { title: string; description?: string; icon?: string; options: InterruptCardOption[] };
 }
 
+/** The built-in card kinds. */
 export type ChatCardKind = keyof ChatCardData;
 
 /* A decision that stops the run. The answer is the person speaking: it is sent as their message, and the card keeps it. */

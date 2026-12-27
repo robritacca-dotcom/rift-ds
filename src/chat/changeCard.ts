@@ -4,6 +4,7 @@ export const APP_CHANGE_CARD_KIND = 'app-change';
 export const APP_RECEIPT_CARD_KIND = 'app-receipt';
 /** The card for a chart of the app's records. ChatProvider draws its figures as a table; `chartRenderers` (rift-ds/chat/charts, which needs recharts) draws the chart itself. */
 export const APP_CHART_CARD_KIND = 'app-chart';
+/** The page action that opens a page of the app: the provider follows it with the app's own router. */
 export const OPEN_PAGE_ACTION = 'app-open-page';
 /** The page action that sets a control on the reader's screen: the provider runs it through the control's own registration. */
 export const SET_CONTROL_ACTION = 'app-set-control';
@@ -59,20 +60,31 @@ export interface AppChangeCardCopy {
   blockedSteps: (blocked: number, count: number) => string;
   /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
   opened: (title: string) => string;
+  /** The label of the page receipt's from and to. */
   page: string;
+  /** The page receipt's way back, as its button reads. */
   back: (title: string) => string;
+  /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
   /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
   controlSet: (label: string) => string;
+  /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
   /** The receipt's title for several controls set together. */
   controlsSet: (count: number) => string;
+  /** The control receipt's Undo. */
   undo: string;
+  /** What Undo says for a control that goes back to a value, as the person's message. */
   sayUndoControl: (label: string, before: string) => string;
+  /** What Undo says for a control that goes back to empty. */
   sayClearControl: (label: string) => string;
+  /** How an empty value reads on a control's receipt. */
   empty: string;
+  /** What joins the settings Undo names when several go back in one message. */
+  sayJoin: string;
   /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
   undoneTitle: (title: string) => string;
+  /** The read-out at the foot of that receipt. */
   undone: string;
 }
 
@@ -114,6 +126,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   sayUndoControl: (label, before) => `Set ${label} back to ${before}`,
   sayClearControl: (label) => `Clear ${label}`,
   empty: 'None',
+  sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',
 };

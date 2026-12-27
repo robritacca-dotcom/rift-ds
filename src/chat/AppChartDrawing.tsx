@@ -75,7 +75,7 @@ const DRAWN: Record<ChartKind, Drawing> = {
     const most = Math.max(...spec.data.map((row) => Number(row.s0)));
     const days: ContributionDay[] = spec.data.map((row) => ({ date: String(row.label), count: Number(row.s0), level: (Number(row.s0) > 0 ? Math.max(1, Math.ceil((Number(row.s0) / most) * LEVELS)) : 0) as ContributionDay["level"] }));
     const write = full(spec.series[0].format);
-    return <ContributionGraph title={spec.title} subtitle={spec.subtitle} days={days} gridLabel={`${spec.title}. ${spec.subtitle}`} cellLabel={(count, date) => `${write(count)}, ${date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`} />;
+    return <ContributionGraph title={spec.title} subtitle={spec.subtitle} days={days} gridLabel={`${spec.title}. ${spec.subtitle}`} cellLabel={(count, date) => `${write(count)}, ${date.toLocaleDateString(spec.series[0].format.locale ?? "en-US", { month: "short", day: "numeric", year: "numeric" })}`} />;
   },
   gauge: (spec) => <Gauge title={spec.title} subtitle={spec.subtitle} value={Number(spec.data[0].s0)} label={spec.series[0].label} formatValue={full(spec.series[0].format)} />,
 };
@@ -87,4 +87,3 @@ function Drawing({ spec }: { spec: ChartSpec }) {
 
 /** A chart spec, drawn. */
 export const AppChartDrawing = memo(Drawing);
-export default AppChartDrawing;

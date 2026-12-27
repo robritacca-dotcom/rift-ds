@@ -106,7 +106,7 @@ function Several({ receipt, words, say }: { receipt: Extract<AppReceipt, { kind:
       confirmedLabel={words.made}
       undoLabel={words.undo}
       facts={facts}
-      onUndo={sayable && !refused ? () => say(back.map((item) => (item.before ? words.sayUndoControl(item.label, item.before) : words.sayClearControl(item.label))).join(', and ')) : undefined}
+      onUndo={sayable && !refused ? () => say(back.map((item) => (item.before ? words.sayUndoControl(item.label, item.before) : words.sayClearControl(item.label))).join(words.sayJoin)) : undefined}
     />
   );
 }

@@ -36,7 +36,7 @@ import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 export { createMemoryData, createMemoryStore, type AppData, type AppPerson, type AppStore, type MemoryOptions, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
-export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppTool, type AppToolResult } from './tools';
+export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppTool, type AppToolResult } from './tools';
 
 /** Whose permissions: the app's own assistant, or one connected agent by its id. Each has its own. */
 export type AppActor = 'assistant' | (string & {});
@@ -256,7 +256,9 @@ export interface AppActionForm {
 /** A preview that would change nothing: who was left alone, and why. */
 /** Several changes to work out together, in order. */
 export interface SequenceInput {
+  /** The changes, in the order they are made: each an action with the records it acts on and its params. */
   steps: readonly { action: string; ids?: readonly string[]; params?: unknown }[];
+  /** Through what they are asked for. */
   source: ChangeSource;
   /** The outside agent asking, for the source `agent`. */
   agent?: AgentIdentity;

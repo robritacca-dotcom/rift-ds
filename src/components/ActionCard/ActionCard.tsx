@@ -23,29 +23,29 @@ type ActionCardOwnProps = {
   title: React.ReactNode;
   /** A quiet line under the title: what the change leaves alone, and why ("Left as they are: 2 already shipped"). */
   detail?: React.ReactNode;
-  /** What the change will do, a line each, as ActionReadout lists what one did: shown over Confirm, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in. */
+  /** What the change will do, a line each, as ActionReadout lists what one did: shown over the answers, then kept, under the receipt, by the confirmed card. A blocked card shows them too; a dismissed or undone card is one row and shows none. Write them for the state the card is in. */
   facts?: ActionReadoutFact[];
-  /** Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over Confirm, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. */
+  /** Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over the answers, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. */
   steps?: ActionCardStep[];
   /** The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. */
   icon?: string | React.ReactNode;
-  /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers Confirm and Dismiss; `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. */
+  /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers its answers (Allow once and Don’t allow); `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. */
   status?: ActionCardStatus;
   /** What the confirmed card says was done: "69 orders cancelled". Defaults to the title. */
   receipt?: React.ReactNode;
-  /** The colour of Confirm: `destructive` for a change that takes something away (a cancellation, a refund). Defaults to `default`. */
+  /** The colour of the button that makes the change: `destructive` for a change that takes something away (a cancellation, a refund). Defaults to `default`. */
   tone?: 'default' | 'destructive';
-  /** Called by Confirm. The host makes the change, then sets `status` to `confirmed`. */
+  /** Called by the button that makes the change (Allow once). The host makes the change, then sets `status` to `confirmed`. */
   onConfirm?: () => void;
-  /** Called by Dismiss. The host sets `status` to `dismissed`; nothing changed. */
+  /** Called by the button that turns it down (Don’t allow). The host sets `status` to `dismissed`; nothing changed. */
   onDismiss?: () => void;
-  /** Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. Word the other two to match: `title` the question ("Allow Rift AI to refund ORD-1000201?"), `confirmLabel` "Allow once", `dismissLabel` "Don't allow". */
+  /** Called by Always allow, between Confirm and Dismiss, shown only when this is set: the change waits on the reader's permission, so the card asks for it, and this answer makes the change and stops the asking. `title` is then the question ("Allow Rift AI to refund ORD-1000201?"). */
   onAlwaysAllow?: () => void;
   /** Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`. */
   onUndo?: () => void;
   /** The card's body, between its facts and its foot: any of the library's content a change needs shown before it is confirmed (a draft document, a message as it will read, a small table). Kept by the confirmed card and shown by a blocked one; a dismissed or undone card is one row and shows none. */
   children?: React.ReactNode;
-  /** More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
+  /** More actions for the foot, after the answers, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
   actions?: React.ReactNode;
   /** The words of the button that makes the change. Defaults to "Allow once": the card's answers are worded as the permission they give, in every app, so a card and the Permissions page say the same thing. */
   confirmLabel?: string;
@@ -59,7 +59,7 @@ type ActionCardOwnProps = {
   confirmedLabel?: string;
   /** What a dismissed card says after its title. Defaults to "Not allowed". */
   dismissedLabel?: string;
-  /** The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to "Blocked". */
+  /** The read-out at the foot of a blocked card, where the answers would stand, and the mark on each of its `steps` that is blocked. Defaults to "Blocked". */
   blockedLabel?: string;
   /** What an undone card says after its title. Defaults to "Undone". */
   undoneLabel?: string;
@@ -79,7 +79,7 @@ const groupNamed = (...parts: React.ReactNode[]) =>
 
 /**
  * A change an assistant proposes and the reader confirms: what it does and what
- * it leaves alone, with Confirm and Dismiss, then the record of what happened,
+ * it leaves alone, with its answers (Allow once, Don’t allow), then the record of what happened,
  * with Undo in the same foot while it can be reversed. Where the change waits on
  * the reader's permission, the card asks for that instead, about this very change:
  * allowing it is the confirm. The card never makes the change itself:
@@ -140,7 +140,7 @@ export function ActionCard({
 
   /* A confirmed card keeps the proposal's shape: the receipt in the title tier with the
      action's icon at its end, the facts under it, and one row of actions at the foot, where
-     Confirm stood a read-out of the decision in the positive status, with Undo beside it.
+     the answers stood a read-out of the decision in the positive status, with Undo beside it.
      Undo is the foot's, never the head's, so the icon holds its place, and a host that holds
      Undo back (until its reply has finished) adds a button without moving anything. */
   if (status === 'confirmed') {
@@ -168,7 +168,7 @@ export function ActionCard({
     );
   }
 
-  /* Stopped by the reader's own settings: the proposal's shape, with the read-out where Confirm would be. */
+  /* Stopped by the reader's own settings: the proposal's shape, with the read-out where the answers would be. */
   if (status === 'blocked') {
     return (
       <ActionCardRoot tabIndex={-1} {...groupNamed(title, blockedLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>

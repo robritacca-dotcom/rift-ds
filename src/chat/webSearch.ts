@@ -25,6 +25,7 @@
  */
 
 import type Anthropic from '@anthropic-ai/sdk';
+import type { ChatCardKind } from './ChatCards';
 import type { ChatTool } from './server';
 
 /** One readable thing a source holds: a page, a post, a file. */
@@ -194,7 +195,7 @@ function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[
       const text = range ? numbered(doc.text, Number(range[1]), Number(range[2] ?? range[1])) : doc.text;
       const cut = text.length > maxFetch;
       const read = [`${doc.title} (${source.id}), ${doc.url}${cut ? `; the first ${maxFetch} of ${text.length} characters` : ''}:`, cut ? text.slice(0, maxFetch) : text].join('\n');
-      return options.showSources ? { text: read, card: { kind: 'chat-sources', data: { items: [{ title: doc.title, href: doc.url, detail: source.id }] } } } : read;
+      return options.showSources ? { text: read, card: { kind: 'chat-sources' satisfies ChatCardKind, data: { items: [{ title: doc.title, href: doc.url, detail: source.id }] } } } : read;
     },
     tracePoint: (args) => (typeof args.url === 'string' && args.url.trim() ? labels.read(args.url.trim()) : labels.readPage),
   };

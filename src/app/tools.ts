@@ -6,14 +6,20 @@
  *
  *   find_records     search, filter, count and total any kind of record
  *   propose_change   work a change out and put it in front of the person
+ *   propose_changes  several changes asked for together, on one card with one answer
+ *                    (preview_change and preview_changes for an agent)
  *   recent_changes   what was done, by whom, and whether it still stands
+ *   undo_change      take back a change that was made, the latest or one by id
  *   open_page        take the person to any declared page, or to a record by its name
  *   use_control      set any control registered on the person's screen
- *   apply_change,    an agent's half of the path: its own app shows the preview,
- *   undo_change      and the server holds it to what the person allows
+ *   use_controls     several of them together, as one view (the assistant's)
+ *   draw_chart       a chart of any kind of record, planned from the records (chart.ts)
+ *   apply_change     an agent's half of the path: its own app shows the preview,
+ *                    and the server holds it to what the person allows
  */
 
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
+import type { ChatCardData, ChatCardKind } from '../chat/ChatCards';
 import { permissionOf } from '../chat/permissions';
 import { MAX_CONTROL_VALUE, controlLines, type AppControlReading } from '../behaviors/appControlReadings';
 import { checkControlValue } from '../behaviors/appControlValues';
@@ -39,7 +45,7 @@ export interface AppToolResult {
   /** What the chat draws for a page opened or a control set: where from and where to, or the control's name and what it read before. */
   receipt?: AppReceipt;
   /** One of the chat's built-in cards (src/chat/ChatCards.tsx), by its kind, with that card's props. */
-  card?: { kind: string; data: unknown };
+  card?: { [Kind in ChatCardKind]: { kind: Kind; data: ChatCardData[Kind] } }[ChatCardKind];
   /** A chart to draw in the reply, every figure worked out from the records. */
   chart?: ChartSpec;
   /** What the change still needs, as questions the chat puts on a card with the answers the app takes, under `intro`. */
@@ -56,9 +62,13 @@ export type AppReceipt =
 
 /** One question about a change, in the shape the chat's question card takes. */
 export interface AppQuestion {
+  /** The param it asks for, or `record` for which record. */
   id: string;
+  /** The question's own heading: a few words. */
   prompt: string;
+  /** Takes several of its options. One when left out. */
   mode?: 'multi';
+  /** The answers the app takes, a few at most, each one line. */
   options: { value?: string; label: string }[];
   /** Takes an answer in the person's own words too. With no options, it is a field to write in. */
   other?: boolean;

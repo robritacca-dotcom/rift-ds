@@ -26,9 +26,9 @@ import styles from "./ChatCardsBench.module.css";
 const noop = () => {};
 
 const APPROVAL: InterruptCardOption[] = [
-  { value: "allow-once", label: "Allow once", variant: "primary", answeredLabel: "Allowed once" },
-  { value: "allow-always", label: "Always allow", answeredVariant: "positive", answeredLabel: "Always allowed" },
-  { value: "deny", label: "Deny", answeredVariant: "error", answeredLabel: "Denied" },
+  { value: "allow-once", label: "Allow once", icon: "check", variant: "primary", answeredLabel: "Allowed once" },
+  { value: "allow-always", label: "Always allow", icon: "done_all", answeredVariant: "positive", answeredLabel: "Always allowed" },
+  { value: "deny", label: "Deny", icon: "block", answeredVariant: "error", answeredLabel: "Denied" },
 ];
 
 const WRITE_ARGS = `{

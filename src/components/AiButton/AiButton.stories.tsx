@@ -106,8 +106,8 @@ export const WithRequest: Story = {
         title="Allow file edit?"
         description="The agent wants to write to src/routes/checkout.ts."
         options={[
-          { value: 'allow-once', label: 'Allow once', variant: 'primary' },
-          { value: 'deny', label: 'Deny' },
+          { value: 'allow-once', label: 'Allow once', icon: 'check', variant: 'primary' },
+          { value: 'deny', label: 'Deny', icon: 'block' },
         ]}
       />
     ),

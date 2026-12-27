@@ -111,7 +111,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
         icon={change.icon}
         status="blocked"
         blockedLabel={words.blocked}
-        actions={path ? <Button variant="secondary" tone="neutral" size="compact" label={words.openPermissions} href={path} onClick={() => say(words.openPermissions)} /> : undefined}
+        actions={path ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label={words.openPermissions} href={path} onClick={() => say(words.openPermissions)} /> : undefined}
       />
     );
   }
@@ -133,6 +133,8 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
       status={status}
       /* Made at once, nothing was asked. */
       confirmedLabel={sent.step.step === 'apply' ? words.made : entry?.permission === 'always' ? words.answered.always : words.answered.once}
+      /* The Permissions page's own mark for an answer that always allows. */
+      confirmedIcon={sent.step.step !== 'apply' && entry?.permission === 'always' ? 'done_all' : 'check'}
       dismissedLabel={words.answered.refuse}
       confirmLabel={words.once}
       alwaysAllowLabel={words.always}

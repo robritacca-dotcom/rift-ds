@@ -47,6 +47,11 @@
   border-block-end: var(--ds-chat-card-rule);
 }
 
+/* The first step brings its own seam under the title's rule, so the card's gap is not added to it. */
+.ds-action-readout__title + .ds-chat-card-steps {
+  margin-block-start: calc(-1 * var(--ds-chat-card-gap-text));
+}
+
 .ds-action-readout__title + .ds-chat-card-steps > .ds-chat-card-step:first-child {
   border-block-start: 0;
 }

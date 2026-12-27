@@ -13,9 +13,9 @@ import ComponentInstallStrip from "@/components/ComponentInstallStrip/ComponentI
 
 
 const APPROVAL_OPTIONS = [
-  { value: "allow-once", label: "Allow once", variant: "primary" as const, answeredLabel: "Allowed once" },
-  { value: "allow-always", label: "Always allow", answeredLabel: "Always allowed", answeredVariant: "positive" as const },
-  { value: "deny", label: "Deny", answeredLabel: "Denied", answeredVariant: "error" as const },
+  { value: "allow-once", label: "Allow once", icon: "check", variant: "primary" as const, answeredLabel: "Allowed once" },
+  { value: "allow-always", label: "Always allow", icon: "done_all", answeredLabel: "Always allowed", answeredVariant: "positive" as const },
+  { value: "deny", label: "Deny", icon: "block", answeredLabel: "Denied", answeredVariant: "error" as const },
 ];
 
 const WRITE_ARGS = `{
@@ -169,8 +169,8 @@ export default function InterruptCardPage() {
               title="Allow file edit?"
               description="The agent wants to write to src/routes/checkout.ts."
               options={[
-                { value: "allow-once", label: "Allow once", variant: "primary" },
-                { value: "deny", label: "Deny" },
+                { value: "allow-once", label: "Allow once", icon: "check", variant: "primary" },
+                { value: "deny", label: "Deny", icon: "block" },
               ]}
             />
           </div>

@@ -84,7 +84,9 @@ export function FeedbackDraftCard(draft: FeedbackDraft) {
       icon={draft.kind === "request" ? "add_circle" : "rate_review"}
       status={status}
       confirmLabel="Send"
+      confirmIcon="send"
       dismissLabel="Don't send"
+      dismissIcon="close"
       confirmedLabel="Sent"
       dismissedLabel="Not sent"
       receipt={`${label} sent`}

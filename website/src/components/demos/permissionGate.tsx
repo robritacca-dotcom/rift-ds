@@ -91,7 +91,7 @@ export function PermissionGate({ actions, steps, settled, goTo, children }: { /*
       title={!several ? `${labelOf(held[at]!)} is blocked` : count === actions.length ? `These ${count} changes are blocked` : `${count} of these ${actions.length} changes ${count === 1 ? "is" : "are"} blocked`}
       detail={`${included}Nothing has changed. You can allow ${several ? namesOf(by.filter((action) => action !== null), labelOf) : "it"} on the ${permissionsTitle} page.`}
       steps={several ? steps.map((one, index) => (by[index] ? { title: one.title, blocked: true } : one)) : undefined}
-      actions={<CardAction label={`Open ${permissionsTitle}`} says={`Open ${permissionsTitle}`} press={open} />}
+      actions={<CardAction iconLeft="shield_person" label={`Open ${permissionsTitle}`} says={`Open ${permissionsTitle}`} press={open} />}
     />
   );
 }
@@ -117,6 +117,7 @@ export function useAllowCard() {
       confirmLabel: "Allow once",
       dismissLabel: "Don't allow",
       confirmedLabel: answered === "always" ? "Always allowed" : "Allowed once",
+      confirmedIcon: answered === "always" ? "done_all" : "check",
       dismissedLabel: "Not allowed",
       onAlwaysAllow: always
         ? () => {

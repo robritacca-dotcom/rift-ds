@@ -58,7 +58,8 @@
 .row {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  /* The card's column is the narrowest docked chat's reading width, never squeezed below it. */
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--gap-1000);
   padding-block: var(--padding-500);
   border-block-start: var(--border-025) solid var(--color-divider);
@@ -93,15 +94,15 @@
   overflow-wrap: anywhere;
 }
 
-/* The card, at a docked chat's width, on the chat's own surface. */
+/* The card as the narrowest docked chat shows it: the dock's minimum width (DOCK_MIN_WIDTH in src/chat/placement.ts) less the chat's inset on each side. */
 .card {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-200);
   align-self: start;
-  width: 100%;
-  max-width: 420px; /* ds-allow(mockup): a docked chat's reading width */
+  width: calc(420px - 2 * var(--padding-500)); /* ds-allow(mockup): the docked chat's minimum width, less its inset */
+  max-width: 100%;
 }
 
 @media (max-width: 760px) {

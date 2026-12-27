@@ -181,7 +181,9 @@ export const AsksPermission: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole('button').map((button) => button.textContent)).toEqual(['Allow once', 'Always allow', 'Don’t allow']);
+    /* Each behind the Permissions page's own icon, which is drawn and never read: the names are the words alone. */
+    for (const name of ['Allow once', 'Always allow', 'Don’t allow']) await expect(canvas.getByRole('button', { name })).toBeVisible();
+    await expect(canvas.getAllByRole('button').map((button) => button.querySelector('.material-symbols-rounded')?.textContent)).toEqual(['check', 'done_all', 'block']);
     await userEvent.click(canvas.getByRole('button', { name: 'Always allow' }));
     await expect(args.onAlwaysAllow).toHaveBeenCalledOnce();
   },

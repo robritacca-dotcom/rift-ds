@@ -55,6 +55,14 @@ type ActionCardOwnProps = {
   dismissLabel?: string;
   /** The Always allow button's words. Defaults to "Always allow". */
   alwaysAllowLabel?: string;
+  /** The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`. */
+  confirmIcon?: string | null;
+  /** The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none. */
+  alwaysAllowIcon?: string | null;
+  /** The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none. */
+  dismissIcon?: string | null;
+  /** The icon in the read-out at a confirmed card's foot: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`. */
+  confirmedIcon?: string;
   /** The Undo button's words. Defaults to "Undo". */
   undoLabel?: string;
   /** The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to "Allowed once"; a change made with nothing asked says "Done". In `layout="row"` it is not shown: it is only part of the card's accessible name. */
@@ -113,6 +121,10 @@ export function ActionCard({
   dismissLabel = 'Don’t allow',
   alwaysAllowLabel = 'Always allow',
   undoLabel = 'Undo',
+  confirmIcon = 'check',
+  alwaysAllowIcon = 'done_all',
+  dismissIcon = 'block',
+  confirmedIcon = 'check',
   confirmedLabel = 'Allowed once',
   dismissedLabel = 'Not allowed',
   undoneLabel = 'Undone',
@@ -180,8 +192,8 @@ export function ActionCard({
         {body}
         <span className={`${baseClass}__actions`}>
           <span className={`ds-chat-card-readout ds-chat-card-readout--positive ${baseClass}__readout`}>
-            <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded`} aria-hidden="true">
-              check
+            <span className={`ds-chat-card-readout__icon ${baseClass}__readout-icon material-symbols-rounded ${mirrorClass(confirmedIcon)}`} aria-hidden="true">
+              {confirmedIcon}
             </span>
             {confirmedLabel}
           </span>
@@ -243,9 +255,9 @@ export function ActionCard({
       {stepList}
       {body}
       <span className={`${baseClass}__actions`}>
-        <Button variant="primary" tone={tone} size="compact" label={confirmLabel} onClick={onConfirm} />
-        {onAlwaysAllow && <Button variant="secondary" size="compact" label={alwaysAllowLabel} onClick={onAlwaysAllow} />}
-        <Button variant="secondary" tone="neutral" size="compact" label={dismissLabel} onClick={onDismiss} />
+        <Button variant="primary" tone={tone} size="compact" iconLeft={confirmIcon ?? undefined} label={confirmLabel} onClick={onConfirm} />
+        {onAlwaysAllow && <Button variant="secondary" size="compact" iconLeft={alwaysAllowIcon ?? undefined} label={alwaysAllowLabel} onClick={onAlwaysAllow} />}
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft={dismissIcon ?? undefined} label={dismissLabel} onClick={onDismiss} />
         {actions}
       </span>
     </ActionCardRoot>

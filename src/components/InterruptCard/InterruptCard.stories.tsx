@@ -7,9 +7,9 @@ import { ToolCall } from '../ToolCall/ToolCall';
 import { CodeBlock } from '../CodeBlock/CodeBlock';
 
 const APPROVAL_OPTIONS: InterruptCardOption[] = [
-  { value: 'allow-once', label: 'Allow once', variant: 'primary', answeredLabel: 'Allowed once' },
-  { value: 'allow-always', label: 'Always allow', answeredVariant: 'positive', answeredLabel: 'Always allowed' },
-  { value: 'deny', label: 'Deny', answeredVariant: 'error', answeredLabel: 'Denied' },
+  { value: 'allow-once', label: 'Allow once', icon: 'check', variant: 'primary', answeredLabel: 'Allowed once' },
+  { value: 'allow-always', label: 'Always allow', icon: 'done_all', answeredVariant: 'positive', answeredLabel: 'Always allowed' },
+  { value: 'deny', label: 'Deny', icon: 'block', answeredVariant: 'error', answeredLabel: 'Denied' },
 ];
 
 const WRITE_ARGS = `{
@@ -83,8 +83,8 @@ export const AnsweredAsSetting: Story = {
     description: 'Always allow stops it asking again.',
     value: 'once',
     options: [
-      { value: 'once', label: 'Allow once', variant: 'primary', answeredLabel: 'Allowed once', answeredVariant: 'warning', answeredIcon: 'check' },
-      { value: 'always', label: 'Always allow', answeredLabel: 'Always allowed', answeredVariant: 'positive', answeredIcon: 'done_all' },
+      { value: 'once', label: 'Allow once', icon: 'check', variant: 'primary', answeredLabel: 'Allowed once', answeredVariant: 'warning', answeredIcon: 'check' },
+      { value: 'always', label: 'Always allow', icon: 'done_all', answeredLabel: 'Always allowed', answeredVariant: 'positive', answeredIcon: 'done_all' },
       { value: 'no', label: 'Keep blocked', answeredLabel: 'Kept blocked', answeredVariant: 'error', answeredIcon: 'block' },
     ],
   },

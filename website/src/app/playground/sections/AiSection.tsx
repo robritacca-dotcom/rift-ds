@@ -216,9 +216,9 @@ export default function AiSection() {
           value={decision}
           onValueChange={setDecision}
           options={[
-            { value: "always", label: "Always allow", variant: "primary" },
-            { value: "once", label: "Allow once" },
-            { value: "deny", label: "Deny", tone: "destructive" },
+            { value: "always", label: "Always allow", icon: "done_all", variant: "primary" },
+            { value: "once", label: "Allow once", icon: "check" },
+            { value: "deny", label: "Deny", icon: "block", tone: "destructive" },
           ]}
         >
           <ToolCall name="edit_file" summary="Button.css" status="pending" />

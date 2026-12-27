@@ -30,8 +30,8 @@ const DEMO_TASK_MS = 3200;
 const DEMO_ASK_MS = 1600;
 
 const APPROVAL_OPTIONS = [
-  { value: "allow-once", label: "Allow once", variant: "primary" as const },
-  { value: "deny", label: "Deny" },
+  { value: "allow-once", label: "Allow once", icon: "check", variant: "primary" as const },
+  { value: "deny", label: "Deny", icon: "block" },
 ];
 
 /* A real host's mark, as an app shows the agent connected to it (the demo's

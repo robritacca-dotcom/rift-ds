@@ -275,7 +275,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
               { label: "Payment", value: "Paid 1 → Refunded 1" },
               { label: "Refunded", value: "$92.00" },
             ]}
-            actions={<Compact label="Go to Orders" variant="primary" />}
+            actions={<Compact label="Go to Orders" iconLeft="arrow_forward" variant="primary" />}
             onUndo={noop}
           />
         ),
@@ -298,7 +298,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "ActionCard, blocked",
         chats: ["Shop"],
         source: "shop",
-        card: () => <ActionCard title="Cancel orders is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="block" status="blocked" actions={<Compact label="Open Permissions" />} />,
+        card: () => <ActionCard title="Cancel orders is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="block" status="blocked" actions={<Compact label="Open Permissions" iconLeft="shield_person" />} />,
       },
       {
         name: "The reply to a press on a Shop card",
@@ -392,7 +392,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "FeedbackDraftCard, on ActionCard (Send and Cancel)",
         chats: ["Site"],
         source: "site",
-        card: () => <ActionCard title="Send this feedback?" detail="“The tabs are great.” About: Tabs." icon="rate_review" confirmLabel="Send" dismissLabel="Cancel" onConfirm={noop} onDismiss={noop} />,
+        card: () => <ActionCard title="Send this feedback?" detail="“The tabs are great.” About: Tabs." icon="rate_review" confirmLabel="Send" confirmIcon="send" dismissLabel="Cancel" dismissIcon="close" onConfirm={noop} onDismiss={noop} />,
       },
     ],
   },
@@ -459,7 +459,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "InterruptCard",
         chats: [],
         source: "unsent",
-        card: (renderers) => renderers["chat-interrupt"]?.({ title: "Run the export?", description: "It writes a file to your downloads.", options: [{ value: "yes", label: "Allow once", variant: "primary" }, { value: "no", label: "Deny" }] }),
+        card: (renderers) => renderers["chat-interrupt"]?.({ title: "Run the export?", description: "It writes a file to your downloads.", options: [{ value: "yes", label: "Allow once", icon: "check", variant: "primary" }, { value: "no", label: "Deny", icon: "block" }] }),
       },
     ],
   },
@@ -552,7 +552,7 @@ export function ChatMap() {
         </div>
         <p>
           Every card a chat on this site can draw today, beside what a person says, the tool that runs and the chats that
-          have it. The engine&apos;s cards are the real ones, drawn by the chat&apos;s own renderers; a press on one is said into a
+          have it. Each card is as wide as the narrowest docked chat shows it. The engine&apos;s cards are the real ones, drawn by the chat&apos;s own renderers; a press on one is said into a
           chat with no model behind it, and a page is never opened from here.
         </p>
         <div className={styles.legend}>

@@ -444,6 +444,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
     open && confirmed && changes?.openPage ? (
       <CardAction
         variant="primary"
+        iconLeft="arrow_forward"
         label={`Go to ${open.title}`}
         says={`Take me to ${open.title}`}
         press={() => changes.goTo(open, () => (isOrderAction(action) ? changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids)))) : changes.showChange(ids)))}
@@ -616,7 +617,7 @@ function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCa
         actions={
           <>
           {open && confirmed && changes?.openPage ? (
-            <CardAction variant="primary" label={`Go to ${open.title}`} says={`Take me to ${open.title}`} press={() => changes.goTo(open, () => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all)))))} />
+            <CardAction variant="primary" iconLeft="arrow_forward" label={`Go to ${open.title}`} says={`Take me to ${open.title}`} press={() => changes.goTo(open, () => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all)))))} />
           ) : null}
           {confirmed ? <ActivityAction change={confirmed.changes[0]} /> : null}
           </>

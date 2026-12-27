@@ -42,7 +42,7 @@ export interface AppToolResult {
   control?: { id: string; value: string };
   /** Several controls to set together, in order, as one view. */
   controls?: { id: string; value: string }[];
-  /** What the chat draws for a page opened or a control set: where from and where to, or the control's name and what it read before. */
+  /** What the chat draws for a page opened (one row, with the way back) or a control set (one row, with Undo). */
   receipt?: AppReceipt;
   /** One of the chat's built-in cards (src/chat/ChatCards.tsx), by its kind, with that card's props. */
   card?: { [Kind in ChatCardKind]: { kind: Kind; data: ChatCardData[Kind] } }[ChatCardKind];

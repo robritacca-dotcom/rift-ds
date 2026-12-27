@@ -34,7 +34,7 @@ export default function PrivacyPage() {
             theme, the background, and a demo&apos;s
             shell, density, width and backdrop.
             They are kept in your browser&apos;s local storage, on this device.
-            They leave it only as described below: the site chat records the theme and colour mode with each exchange and sends your picks and its own panel's settings with a message, unrecorded, so it can change one when you ask, and the demos send their
+            They leave it only as described below: the site chat records the theme and colour mode with each exchange and sends your picks and its own panel&apos;s settings with a message, unrecorded, so it can change one when you ask, and the demos send their
             page&apos;s settings with your messages and to a connected
             agent&apos;s store.
           </p>

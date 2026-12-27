@@ -68,5 +68,7 @@ describe("a demo's assistant is the framework's", () => {
     const off = found.filter((route) => !/^\s*(app|screen): /m.test(readFileSync(resolve(root, route), "utf8"))).sort();
     expect(off).toEqual(listed.map(([route]) => route).sort());
     for (const [route, row] of listed) expect(row.why.length, route).toBeGreaterThan(10);
+    /* The ceiling: lower it in the change that puts a route on the engine. It never goes up. */
+    expect(listed.length).toBeLessThanOrEqual(2);
   });
 });

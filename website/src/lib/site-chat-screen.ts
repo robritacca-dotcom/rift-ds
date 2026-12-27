@@ -29,7 +29,8 @@ const fromPath = (path: string) => {
 /** A page of the site from what the model asked for: its path and the title a visitor reads, or null when the site has no such page. */
 export function findSitePage(asked: string): { path: string; title: string } | null {
   const path = sanitisePath(asked.trim().replace(/[?#].*$/, "").replace(/\/$/, "") || "/");
-  if (!path || !pageScreenLines(path)) return null;
+  /* A lab is a hidden bench, outside the nav, the sitemap and the corpus: the chat never takes a visitor to one. */
+  if (!path || path === "/labs" || path.startsWith("/labs/") || !pageScreenLines(path)) return null;
   return { path, title: getNavLabel(path) ?? getPageSummary(path)?.title ?? fromPath(path) };
 }
 

@@ -54,7 +54,12 @@ section of `persona.ts`, and the tool definitions in
 shared with `/api/mcp` through `website/src/lib/site-tools.ts`, plus open_link
 (`website/src/lib/site-open-link.ts`) and the scoped web search
 (`website/src/lib/site-sources.ts`, the package's `createWebSearch`), which the
-chat alone carries.
+chat alone carries. The chat also acts on the screen through the engine's
+`screen` tools (`website/src/lib/site-chat-screen.ts`): a request to go
+somewhere calls open_page, a question about a page is still answered in words
+with its link, and a request to change the site's theme, colour mode or
+background calls use_control. No golden case holds these yet; the assistant
+smoke and a by-hand check are their proof.
 
 | Id | Rule | Enforced by |
 |---|---|---|

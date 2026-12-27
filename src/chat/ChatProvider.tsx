@@ -109,12 +109,12 @@ export interface ChatProviderProps {
    */
   getContext?: () => string | null;
   /**
-   * Send the controls on the reader's screen with each message, so an app's
-   * assistant (`createChatHandler({ app })`) can set any of them: a table's
+   * Send the controls on the reader's screen with each message, so the
+   * assistant of a handler given an `app` or a `screen` can set any of them: a table's
    * filters, the look, a panel. They are the ones registered under an
    * `AppControlsProvider`; with none there is nothing to send. They go with
    * the default transport only: a host that passes its own `transport`
-   * sends what it chooses. A handler with no app ignores them. Defaults to
+   * sends what it chooses. A handler with neither ignores them. Defaults to
    * true; a host that sends them in its own `getContext` turns it off.
    */
   sendControls?: boolean;

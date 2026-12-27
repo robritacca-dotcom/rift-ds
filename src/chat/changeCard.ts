@@ -62,20 +62,23 @@ export interface AppChangeCardCopy {
   opened: (title: string) => string;
   /**
    * The label of the page receipt's from and to.
-   * @deprecated Not shown: the page receipt is one row, and its way back names the page they left.
+   * @deprecated Not shown: the page receipt is one row, with no from and to.
    */
   page: string;
   /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
-  /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
+  /**
+   * The title of a control's receipt when it named no value.
+   * @deprecated The receipt is one row that says the value: `controlSetTo`.
+   */
   controlSet: (label: string) => string;
   /** The receipt for one control the assistant set, on its one row: the control and what it reads now. */
   controlSetTo: (label: string, value: string) => string;
   /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
-  /** The receipt's title for several controls set together. */
+  /** What several controls set together are called as a group, for a screen reader: each is its own row. */
   controlsSet: (count: number) => string;
   /** The control receipt's Undo. */
   undo: string;
@@ -85,7 +88,10 @@ export interface AppChangeCardCopy {
   sayClearControl: (label: string) => string;
   /** How an empty value reads on a control's receipt. */
   empty: string;
-  /** What joins the settings Undo names when several go back in one message. */
+  /**
+   * What joined the settings one Undo named when several went back in one message.
+   * @deprecated Not used: each control set has its own row and its own Undo.
+   */
   sayJoin: string;
   /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
   undoneTitle: (title: string) => string;

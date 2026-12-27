@@ -136,14 +136,14 @@ export function controlTools({ records = false }: { records?: boolean } = {}): [
       /* The same rule the page holds it to, so a value that would not take is refused here, where the model hears why. */
       const unfit = found.values ? checkControlValue(found.values, args.value) : null;
       if (unfit) return failed(`${found.label} was not set. ${unfit} It reads ${JSON.stringify(found.value)} now and accepts ${found.accepts}.`);
-      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set. A card shows what it read before and now, with Undo.' }), control: { id: found.id, value: args.value }, receipt: { kind: 'control', control: found.id, label: found.label, before: found.value, value: args.value } };
+      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set. A row shows what it reads now, with Undo.' }), control: { id: found.id, value: args.value }, receipt: { kind: 'control', control: found.id, label: found.label, before: found.value, value: args.value } };
     },
   };
   /* A whole view in one call: a table's search, sort, filters and columns together, or any other controls that belong to one request, on one card with one way back. */
   const controlSeveral: ScreenTool = {
     name: 'use_controls',
     title: 'Set several controls on the page',
-    description: "Sets two or more controls on the person's screen together, in order, each by its id as this message's controls list them: a whole view of a table at once (its search, its sort, its filters, its columns), or any settings one request asks for. They go on one card. For one control, call use_control. It changes no record.",
+    description: "Sets two or more controls on the person's screen together, in order, each by its id as this message's controls list them: a whole view of a table at once (its search, its sort, its filters, its columns), or any settings one request asks for. Each gets its own row, with its own Undo. For one control, call use_control. It changes no record.",
     input: {
       type: 'object',
       additionalProperties: false,
@@ -162,7 +162,7 @@ export function controlTools({ records = false }: { records?: boolean } = {}): [
         const { control: id, label, before, value } = result.receipt;
         items.push({ control: id, label, before, value });
       }
-      return { text: asText({ requested: true, set: items.map((item) => ({ control: item.label, was: item.before, now: item.value })), next: 'The page applies them at once. Say in a sentence what you set. A card shows each, before and now.' }), controls: items.map((item) => ({ id: item.control, value: item.value })), receipt: { kind: 'controls', items } };
+      return { text: asText({ requested: true, set: items.map((item) => ({ control: item.label, was: item.before, now: item.value })), next: 'The page applies them at once. Say in a sentence what you set. A row shows each, as it reads now.' }), controls: items.map((item) => ({ id: item.control, value: item.value })), receipt: { kind: 'controls', items } };
     },
   };
   return [control, controlSeveral];

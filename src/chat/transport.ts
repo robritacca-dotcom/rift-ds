@@ -73,7 +73,7 @@ export interface FetchTransportOptions {
   getContext?: () => string | null;
   /** What the reader points at on the page (`readerFocusForRequest`), read at send time and sent beside the context, where the handler checks it for itself. */
   getFocus?: () => SentReaderFocusState | undefined;
-  /** The controls on the reader's screen (`rift-ds/behaviors/AppControls`), read at send time and sent as `controls`: a handler with an app lets its assistant set them, and any other ignores them. */
+  /** The controls on the reader's screen (`rift-ds/behaviors/AppControls`), read at send time and sent as `controls`: a handler with an `app` or a `screen` lets its assistant set them, and any other ignores them. */
   getControls?: () => unknown[] | undefined;
   /** Replacement copy for the failure messages. */
   copy?: Partial<FetchTransportCopy>;

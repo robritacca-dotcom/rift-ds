@@ -356,8 +356,8 @@ const heldReply: ChatTransport = async function* (messages) {
 };
 
 /**
- * The card `init chat --actions` writes, as a project gets it: its Confirm and
- * Dismiss leave focus on the card, and a press made while a reply is still
+ * The card `init chat --actions` writes, as a project gets it: its Allow once and
+ * Don’t allow leave focus on the card, and a press made while a reply is still
  * arriving is taken at once and said when that reply ends, with its own
  * confirmation and nobody else's.
  */
@@ -374,8 +374,8 @@ export const TheScaffoldedCardKeepsFocus: Story = {
     sent.length = 0;
     const canvas = within(canvasElement);
     for (const [card, name, status] of [
-      ['dismiss', 'Dismiss', 'dismissed'],
-      ['confirm', 'Confirm', 'confirmed'],
+      ['dismiss', 'Don’t allow', 'dismissed'],
+      ['confirm', 'Allow once', 'confirmed'],
     ]) {
       within(canvas.getByTestId(card)).getByRole('button', { name }).focus();
       await userEvent.keyboard('{Enter}');

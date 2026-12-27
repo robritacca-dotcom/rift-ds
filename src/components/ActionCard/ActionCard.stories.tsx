@@ -39,12 +39,12 @@ type Story = StoryObj<typeof meta>;
 /** Proposed: what the change does and what it leaves alone, waiting on the reader. */
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Confirm' }));
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Allow once' }));
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
   },
 };
 
-/** A change that takes something away draws Confirm in the destructive `tone`. */
+/** A change that takes something away draws Allow once in the destructive `tone`. */
 export const Destructive: Story = {
   args: { title: 'Delete drafts: 4 drafts', detail: undefined, icon: 'delete', tone: 'destructive' },
 };
@@ -57,7 +57,7 @@ export const Confirmed: Story = {
   },
 };
 
-/** With `facts`: the proposal lists what the change will do over Confirm, as a readout would, so the reader confirms with the numbers in front of them. */
+/** With `facts`: the proposal lists what the change will do over its answers, as a readout would, so the reader confirms with the numbers in front of them. */
 export const WithFacts: Story = {
   args: {
     detail: undefined,
@@ -158,7 +158,7 @@ export const Blocked: Story = {
   },
 };
 
-/** The host owns the status: Confirm makes the change, then Undo reverses it. */
+/** The host owns the status: Allow once makes the change, then Undo reverses it. */
 export const Lifecycle: Story = {
   render: function Render(args) {
     const [status, setStatus] = useState<ActionCardStatus>('proposed');
@@ -174,7 +174,7 @@ export const Lifecycle: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Confirm' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Allow once' }));
     await expect(canvas.getByRole('status')).toHaveTextContent('12 projects archived');
     await userEvent.click(canvas.getByRole('button', { name: 'Undo' }));
     await expect(canvas.getByRole('status')).toHaveTextContent('Undone');
@@ -218,11 +218,11 @@ const pressKey = async (canvasElement: HTMLElement, name: string) => {
 const onCard = (status: ActionCardStatus) => waitFor(() => expect(document.activeElement).toHaveClass(`ds-action-card--${status}`));
 const onUndo = (canvasElement: HTMLElement) => waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Undo' })).toHaveFocus());
 
-/** A press takes its own button away, and the card takes the focus on: Confirm hands it to Undo, and Undo to the record. */
+/** A press takes its own button away, and the card takes the focus on: Allow once hands it to Undo, and Undo to the record. */
 export const FocusFollowsThePress: Story = {
   render: () => <SettledByTheHost />,
   play: async ({ canvasElement }) => {
-    await pressKey(canvasElement, 'Confirm');
+    await pressKey(canvasElement, 'Allow once');
     await onUndo(canvasElement);
     await userEvent.keyboard('{Enter}');
     await onCard('undone');
@@ -239,9 +239,9 @@ export const FocusStaysOnTheRecord: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await pressKey(canvas.getByTestId('confirmed'), 'Confirm');
+    await pressKey(canvas.getByTestId('confirmed'), 'Allow once');
     await onCard('confirmed');
-    await pressKey(canvas.getByTestId('dismissed'), 'Dismiss');
+    await pressKey(canvas.getByTestId('dismissed'), 'Don’t allow');
     await onCard('dismissed');
   },
 };
@@ -267,12 +267,12 @@ export const FocusLeavesTheReaderAlone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const typing = canvas.getByTestId('typing');
-    await pressKey(typing, 'Confirm');
+    await pressKey(typing, 'Allow once');
     within(typing).getByRole('textbox').focus();
     await within(typing).findByRole('button', { name: 'Undo' });
     await expect(within(typing).getByRole('textbox')).toHaveFocus();
     const away = canvas.getByTestId('away');
-    await pressKey(away, 'Confirm');
+    await pressKey(away, 'Allow once');
     (document.activeElement as HTMLElement).blur();
     await within(away).findByRole('button', { name: 'Undo' });
     await expect(document.body).toHaveFocus();

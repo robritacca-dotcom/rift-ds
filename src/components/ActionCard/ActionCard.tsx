@@ -47,17 +47,17 @@ type ActionCardOwnProps = {
   children?: React.ReactNode;
   /** More actions for the foot, after Confirm and Dismiss, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none. */
   actions?: React.ReactNode;
-  /** The Confirm button's words. Defaults to "Confirm". */
+  /** The words of the button that makes the change. Defaults to "Allow once": the card's answers are worded as the permission they give, in every app, so a card and the Permissions page say the same thing. */
   confirmLabel?: string;
-  /** The Dismiss button's words. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Dismiss". */
+  /** The words of the button that turns the change down. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Don’t allow". */
   dismissLabel?: string;
   /** The Always allow button's words. Defaults to "Always allow". */
   alwaysAllowLabel?: string;
   /** The Undo button's words. Defaults to "Undo". */
   undoLabel?: string;
-  /** The read-out where Confirm stood, at the foot of a confirmed card beside Undo. Defaults to "Confirmed". */
+  /** The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to "Allowed once"; a change made with nothing asked says "Done". */
   confirmedLabel?: string;
-  /** What a dismissed card says after its title. Defaults to "Not changed". */
+  /** What a dismissed card says after its title. Defaults to "Not allowed". */
   dismissedLabel?: string;
   /** The read-out at the foot of a blocked card, where Confirm would stand, and the mark on each of its `steps` that is blocked. Defaults to "Blocked". */
   blockedLabel?: string;
@@ -106,12 +106,12 @@ export function ActionCard({
   onUndo,
   actions,
   children,
-  confirmLabel = 'Confirm',
-  dismissLabel = 'Dismiss',
+  confirmLabel = 'Allow once',
+  dismissLabel = 'Don’t allow',
   alwaysAllowLabel = 'Always allow',
   undoLabel = 'Undo',
-  confirmedLabel = 'Confirmed',
-  dismissedLabel = 'Not changed',
+  confirmedLabel = 'Allowed once',
+  dismissedLabel = 'Not allowed',
   undoneLabel = 'Undone',
   blockedLabel = 'Blocked',
   className = '',

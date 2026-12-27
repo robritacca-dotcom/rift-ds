@@ -52,7 +52,8 @@ export default function ActionCardPage() {
         <p className={styles.introBody}>
           Action card is how an assistant asks before it changes anything.
           It says what the change does and what it leaves alone, and
-          waits for Confirm. The card never makes the change: the host
+          waits for Allow once. Its answers are worded as the permission
+          they give, the same words the Permissions page uses. The card never makes the change: the host
           does, through the same action its own buttons use, then the
           card keeps the record of what happened, with Undo while it can
           be reversed.
@@ -62,12 +63,12 @@ export default function ActionCardPage() {
       <section className={styles.section}>
         <SectionTitle title="Propose, confirm, undo" />
         <p className={styles.demoText}>
-          Confirm and the card keeps its shape: it says what was done,
+          Allow it once and the card keeps its shape: it says what was done,
           announced to a screen reader as a status, keeps any facts under
-          it, and its foot reads Confirmed, with Undo beside it while the
+          it, and its foot reads Allowed once, with Undo beside it while the
           change can be reversed. The icon stays at the top end in every
-          state, and every action sits in the foot. Dismiss and it says
-          nothing changed, in one row. The host owns the status: onConfirm makes
+          state, and every action sits in the foot. Don’t allow it and the card says
+          so, in one row. The host owns the status: onConfirm makes
           the change and sets it to confirmed, onUndo reverses it.
         </p>
         <Lifecycle />
@@ -76,8 +77,8 @@ export default function ActionCardPage() {
       <section className={styles.section}>
         <SectionTitle title="A change that takes something away" />
         <p className={styles.demoText}>
-          Set tone to destructive and Confirm takes the destructive colour, for a
-          cancellation or a refund. The other button reads Dismiss, never
+          Set tone to destructive and Allow once takes the destructive colour, for a
+          cancellation or a refund. The other button reads Don’t allow, never
           Cancel, which beside a cancellation would read as the action
           itself.
         </p>
@@ -109,7 +110,7 @@ export default function ActionCardPage() {
         <p className={styles.demoText}>
           Give the card facts and the reader confirms with the numbers in
           front of them: a line each, label beside value. Confirmed, the
-          card keeps them under the receipt, over the foot where Confirm
+          card keeps them under the receipt, over the foot where Allow once
           was, so the proposal and its record share one shape. Write the facts for the state the card is in.
         </p>
         <div className={styles.cardStage}>
@@ -155,7 +156,7 @@ export default function ActionCardPage() {
         <SectionTitle title="More actions" />
         <p className={styles.demoText}>
           Give the card actions and your own buttons join its foot, after
-          Confirm and Dismiss or after the read-out, and always before Undo,
+          the answers or after the read-out, and always before Undo,
           which is last. The primary always comes first. Use it for a way
           to the page a change landed on, so the card never needs a second
           card beside it for one more button.

@@ -63,9 +63,9 @@
 }
 
 /* The views that scroll as a document end above the bar's fade too, which
-   stands twice the clearance tall, so their last row is never dimmed. */
+   stands one and a half times the clearance tall, so their last row is never dimmed. */
 .dsLayoutDocument {
-  padding-bottom: calc(var(--layout-stage-bottom-clearance) * 2);
+  padding-bottom: calc(var(--layout-stage-bottom-clearance) * 1.5);
 }
 
 .dsLayout[data-left-rail="collapsed"] {

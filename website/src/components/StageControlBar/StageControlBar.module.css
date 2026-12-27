@@ -32,8 +32,10 @@
 }
 
 /* The fade behind the bar: the page floor at the viewport edge, clear well
-   above it — a ramp twice the safe area's height, so content is already
-   dimmed and softened by the time it reaches the controls. It dims only
+   above it: a ramp one and a half times the safe area's height, so content
+   is dimmed and softened by the time it reaches the controls, and a control
+   a row above the bar is still sharp (at twice the height the fade blurred
+   the Playground's Choose file button on a laptop's first screen). It dims only
    the stage content: above the flow, below every floating panel (the
    playground's rails sit at 15).
 
@@ -49,7 +51,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(var(--layout-stage-bottom-clearance) * 2);
+  height: calc(var(--layout-stage-bottom-clearance) * 1.5);
   /* ds-allow(stacking): local order on the immersive stage, its own ladder: floating rails 15, control bar 25, toolbar 30, full-size panels above. */
   z-index: 10;
   pointer-events: none;

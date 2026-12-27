@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
 import { Breadcrumb } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import { Button } from "rift-ds/components/Button/Button";
+import { DropdownMenu } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { getBreadcrumbs } from "@/config/navigation";
@@ -73,15 +73,7 @@ export default function StageToolbar({
   const items = getBreadcrumbs(pathname);
   const trail = append ? [...items, { label: append }] : items;
 
-  /* On a phone the switch scrolls sideways; keep the current view's pill
-     in sight, without moving the page (the toolbar is fixed). */
-  const switchRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = switchRef.current;
-    const pill = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!row || !pill || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2;
-  }, [activeTab]);
+  const currentLabel = tabs?.find((tab) => tab.value === activeTab)?.label ?? "";
 
   const router = useRouter();
   /* The way back to wherever the visitor came from; opened cold
@@ -130,7 +122,7 @@ export default function StageToolbar({
           pills): the passive hover wash, and the action pair on the
           current view, design.md's action selection convention. */}
       {tabs && activeTab && (
-        <div ref={switchRef} className={styles.switch} role="group" aria-label={switchLabel}>
+        <div className={styles.switch} role="group" aria-label={switchLabel}>
           {tabs.map((tab) => {
             const active = tab.value === activeTab;
             return (
@@ -146,6 +138,33 @@ export default function StageToolbar({
             );
           })}
         </div>
+      )}
+      {/* A phone has no room for the pills between the logo and the X (a
+          row that scrolled cut its second pill mid-word and hid the rest),
+          so there the switch is one menu: a button naming the current view,
+          the views behind it. The sheet shows one or the other. */}
+      {tabs && activeTab && (
+        <DropdownMenu
+          className={styles.switchMenu}
+          size="compact"
+          align="start"
+          items={tabs.map((tab) => ({
+            label: tab.label,
+            selected: tab.value === activeTab,
+            onClick: () => onTabChange?.(tab.value),
+          }))}
+          trigger={
+            <Button
+              variant="secondary"
+              tone="neutral"
+              size="compact"
+              iconLeft="menu"
+              label={currentLabel}
+              /* The visible word stays in the name, after what the button is for. */
+              aria-label={switchLabel ? `${switchLabel}: ${currentLabel}` : undefined}
+            />
+          }
+        />
       )}
 
       <div className={styles.actions}>

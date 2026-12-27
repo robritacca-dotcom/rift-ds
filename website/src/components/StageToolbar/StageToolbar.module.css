@@ -66,8 +66,6 @@
    same as moving between the site's sections. Centred in the toolbar by
    the equal flanks above. */
 .switch {
-  /* The pills' offset parent, for the phone row's scroll-into-view. */
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--primitive-gap-100);
@@ -131,6 +129,12 @@
   min-width: 0;
 }
 
+/* The phone form of the switch (the views as one menu), shown by the
+   phone rule below in the pills' place. */
+.switchMenu {
+  display: none;
+}
+
 /* Phones: the bar keeps logo, switch, and X on one line — the breadcrumb
    trail gives way (the logo is the way up, and the switch names the page). */
 /* ds-allow(breakpoint): content-driven: the width where logo, switch, breadcrumb and close stop fitting on one line. */
@@ -140,43 +144,18 @@
   }
 
   /* More pills than a phone has room for between the logo and the X: the
-     switch takes what is left and scrolls sideways, the logo and the X
-     keep their seats. */
-  .trail,
-  .actions {
+     pills give way to the menu, which follows the logo, and the logo and
+     the X keep their seats. */
+  .trail {
     flex: 0 0 auto;
   }
 
-  /* A phone has no room to centre: the switch follows the logo, 40px
-     after it (the toolbar's gap plus the difference), and scrolls. */
   .switch {
-    margin-inline-start: calc(var(--gap-1000) - var(--gap-400));
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* Room for the focus ring, which the scroll box would otherwise clip. */
-    padding: 4px;
-    /* The row runs past the X on a phone, so its trailing edge fades: a pill
-       cut clean at the edge reads as the whole row, a fading one as more to
-       scroll to. */
-    /* ds-allow(color): mask alpha keywords (black/transparent), not palette colours */
-    mask-image: linear-gradient(to right, black calc(100% - var(--gap-500)), transparent);
-  }
-
-  .switch::-webkit-scrollbar {
     display: none;
   }
 
-  .switchButton {
-    flex-shrink: 0;
-    padding: 0 12px;
-  }
-
-  /* A flex scroll box drops its end padding from the scroll range, so the
-     last pill carries its own: the fade's width, so scrolled to the end
-     the last pill sits clear of the fade. */
-  .switchButton:last-child {
-    margin-right: var(--gap-500);
+  .switchMenu {
+    display: block;
+    margin-inline-end: auto;
   }
 }

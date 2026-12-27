@@ -73,6 +73,10 @@ export interface ActionCardProps
 
 const baseClass = 'ds-action-card';
 
+/* The card as a named group, where its words are plain text: the name a screen reader gives the card when focus lands on it, as it does when a pressed button leaves. */
+const groupNamed = (...parts: React.ReactNode[]) =>
+  parts.every((part) => typeof part === 'string') ? ({ role: 'group', 'aria-label': parts.join(', ') } as const) : {};
+
 /**
  * A change an assistant proposes and the reader confirms: what it does and what
  * it leaves alone, with Confirm and Dismiss, then the record of what happened,
@@ -81,7 +85,8 @@ const baseClass = 'ds-action-card';
  * allowing it is the confirm. The card never makes the change itself:
  * the host does, from `onConfirm`, through the same action its own buttons use.
  * The record is announced as a status, so a confirmation is heard as well as seen.
- * A button that leaves with the reader's press leaves its focus to Undo, or to the card.
+ * A button that leaves with the reader's press leaves its focus to Undo, or to the card,
+ * which is a group named by its title and where it stands whenever both are plain text.
  * Hook-free, so its records render from a Server Component; its root and
  * its buttons are client islands of their own.
  */
@@ -140,7 +145,7 @@ export function ActionCard({
      Undo back (until its reply has finished) adds a button without moving anything. */
   if (status === 'confirmed') {
     return (
-      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--confirmed`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...groupNamed(receipt ?? title, confirmedLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--confirmed`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__title`}>
           {mark}
           <span role="status">{receipt ?? title}</span>
@@ -166,7 +171,7 @@ export function ActionCard({
   /* Stopped by the reader's own settings: the proposal's shape, with the read-out where Confirm would be. */
   if (status === 'blocked') {
     return (
-      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...groupNamed(title, blockedLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--blocked`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__title`}>
           {mark}
           <span role="status">{title}</span>
@@ -190,7 +195,7 @@ export function ActionCard({
 
   if (status !== 'proposed') {
     return (
-      <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--${status}`, className].filter(Boolean).join(' ')}>
+      <ActionCardRoot tabIndex={-1} {...groupNamed(title, status === 'dismissed' ? dismissedLabel : undoneLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--${status}`, className].filter(Boolean).join(' ')}>
         <span className={`${baseClass}__record`} role="status">
           {mark}
           <span className={`${baseClass}__record-text`}>
@@ -203,7 +208,7 @@ export function ActionCard({
   }
 
   return (
-    <ActionCardRoot tabIndex={-1} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--proposed`, className].filter(Boolean).join(' ')}>
+    <ActionCardRoot tabIndex={-1} {...groupNamed(title)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--proposed`, className].filter(Boolean).join(' ')}>
       <span className={`${baseClass}__title`}>
         {mark}
         {title}

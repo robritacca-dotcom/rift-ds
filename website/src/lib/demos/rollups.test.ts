@@ -187,5 +187,6 @@ describe("what a page figure is, for an assistant asked about it", () => {
     expect(Object.keys(FIGURE_ABOUT).sort()).toEqual(figures.map((figure) => figure.label).sort());
     for (const { label, value } of figures) expect(pageFigure(label, rows)).toMatchObject({ label, value, workedOutAs: FIGURE_ABOUT[label] });
     expect(pageFigure("toString", rows)).toBeNull();
-  });
+    /* Each figure is worked out afresh from every order, some dozens of times here: a second locally, past the default five on a shared runner beside the story tests (it timed out there twice on 2026-12-26). */
+  }, 30_000);
 });

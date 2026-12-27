@@ -1,26 +1,150 @@
 {
-  "about": "What each demo's assistant has that rift-ds/app did not give it. A demo is a first-class consumer: its assistant's abilities come from the framework, and a tool written in a demo's own route is either owed to the framework (generic: any app would want it) or the demo's alone (it is about this business). This list only shrinks. website/src/lib/demos/assistant-parity.test.ts fails on a tool that is not listed here, on a listed one that is gone, on a demo chat route that is not listed, and on a Shop list longer than its ceiling.",
-  "family": { "route": "website/src/app/api/demos/family/chat/route.ts", "tools": {} },
+  "about": "What each chat on this site has that the shared engine did not give it. Every chat is a first-class consumer of the engine (rift-ds/chat with rift-ds/app, or `screen` where there are no records): its tools, its cards and its reach over the screen come from there, so an improvement to the engine reaches every chat at once. A tool written in a demo's own route, or a card drawn by a demo for something the engine draws, is either owed to the engine (generic: any app would want it) or that chat's alone (it is about this business). This list only shrinks. website/src/lib/demos/assistant-parity.test.ts fails on a tool or a card that is not listed here, on a listed one that is gone, on a chat route that takes neither `app` nor `screen` and is not listed, and on a Shop list longer than its ceiling.",
+  "family": {
+    "route": "website/src/app/api/demos/family/chat/route.ts",
+    "tools": {}
+  },
   "shop": {
     "route": "website/src/app/api/merchant-chat/route.ts",
     "tools": {
-      "find_orders": { "owed": true, "by": "find_records", "why": "Reads records. The framework's find_records does it for any kind." },
-      "list_records": { "owed": true, "by": "find_records", "why": "Reads records of the demo's other kinds." },
-      "propose_order_action": { "owed": true, "by": "propose_change", "why": "A change on a card. The framework's propose_change does it for any action." },
-      "propose_record_change": { "owed": true, "by": "propose_change", "why": "The same, for the demo's other kinds." },
-      "propose_order_sequence": { "owed": true, "by": "propose_changes", "why": "Several changes on one card. The framework has propose_changes since 2026-12-27: worked out in order, one answer, one log line, one undo." },
-      "undo_change": { "owed": true, "by": "undo_change", "why": "Undo in words. The framework's assistant has undo_change since 2026-12-27, with its card." },
-      "open_page": { "owed": true, "by": "open_page", "why": "The framework opens every declared page and record since 2026-12-26." },
-      "use_control": { "owed": true, "by": "use_control", "why": "The framework sets any registered control since 2026-12-26." },
-      "set_table": { "owed": true, "by": "use_control", "why": "A table's view. Every DataTable registers its search, sort, filters, hidden columns, page and pins as controls, so use_control reaches each; use_controls sets a whole view in one call since 2026-12-27; grouping is owed." },
-      "reset_table": { "owed": true, "by": "use_control", "why": "Puts a table's view back, the same way: one call for it is owed." },
-      "draw_chart": { "owed": true, "by": "draw_chart", "why": "A chart worked out from the records. The engine is the framework's since 2026-12-27 (rift-ds/app/chart), and its assistant draws one over any kind of record." },
-      "build_report": { "owed": true, "by": null, "why": "A saved report from a table's rows. Generic: owed. Family's create-report is an action, which is how the framework would carry it." },
-      "check_not_kept": { "owed": true, "by": null, "why": "Says what a demo store does not keep. Generic to an app with a store." },
-      "search_docs": { "owed": false, "by": null, "why": "Reads rift-ds.com's own docs: about this site, not about an app." },
-      "get_component": { "owed": false, "by": null, "why": "Reads a rift-ds component's contract: about this site, not about an app." },
-      "read_calendar": { "owed": false, "by": null, "why": "The Shop's calendar of plans, worked out from its ledger." },
-      "read_payments": { "owed": false, "by": null, "why": "The Shop's payouts, worked out from its ledger." }
+      "find_orders": {
+        "owed": true,
+        "by": "find_records",
+        "why": "Reads records. The framework's find_records does it for any kind."
+      },
+      "list_records": {
+        "owed": true,
+        "by": "find_records",
+        "why": "Reads records of the demo's other kinds."
+      },
+      "propose_order_action": {
+        "owed": true,
+        "by": "propose_change",
+        "why": "A change on a card. The framework's propose_change does it for any action."
+      },
+      "propose_record_change": {
+        "owed": true,
+        "by": "propose_change",
+        "why": "The same, for the demo's other kinds."
+      },
+      "propose_order_sequence": {
+        "owed": true,
+        "by": "propose_changes",
+        "why": "Several changes on one card. The framework has propose_changes since 2026-12-27: worked out in order, one answer, one log line, one undo."
+      },
+      "undo_change": {
+        "owed": true,
+        "by": "undo_change",
+        "why": "Undo in words. The framework's assistant has undo_change since 2026-12-27, with its card."
+      },
+      "open_page": {
+        "owed": true,
+        "by": "open_page",
+        "why": "The framework opens every declared page and record since 2026-12-26."
+      },
+      "use_control": {
+        "owed": true,
+        "by": "use_control",
+        "why": "The framework sets any registered control since 2026-12-26."
+      },
+      "set_table": {
+        "owed": true,
+        "by": "use_control",
+        "why": "A table's view. Every DataTable registers its search, sort, filters, hidden columns, page and pins as controls, so use_control reaches each; use_controls sets a whole view in one call since 2026-12-27; grouping is owed."
+      },
+      "reset_table": {
+        "owed": true,
+        "by": "use_control",
+        "why": "Puts a table's view back, the same way: one call for it is owed."
+      },
+      "draw_chart": {
+        "owed": true,
+        "by": "draw_chart",
+        "why": "A chart worked out from the records. The engine is the framework's since 2026-12-27 (rift-ds/app/chart), and its assistant draws one over any kind of record."
+      },
+      "build_report": {
+        "owed": true,
+        "by": null,
+        "why": "A saved report from a table's rows. Generic: owed. Family's create-report is an action, which is how the framework would carry it."
+      },
+      "check_not_kept": {
+        "owed": true,
+        "by": null,
+        "why": "Says what a demo store does not keep. Generic to an app with a store."
+      },
+      "search_docs": {
+        "owed": false,
+        "by": null,
+        "why": "Reads rift-ds.com's own docs: about this site, not about an app."
+      },
+      "get_component": {
+        "owed": false,
+        "by": null,
+        "why": "Reads a rift-ds component's contract: about this site, not about an app."
+      },
+      "read_calendar": {
+        "owed": false,
+        "by": null,
+        "why": "The Shop's calendar of plans, worked out from its ledger."
+      },
+      "read_payments": {
+        "owed": false,
+        "by": null,
+        "why": "The Shop's payouts, worked out from its ledger."
+      }
+    },
+    "cards": {
+      "open-page": {
+        "owed": true,
+        "by": "app-receipt (page)",
+        "why": "A page opened. Drawn by the engine's PageOpenedCard since 2026-12-27; the kind and its act-first way back stay until the Shop's open_page is the engine's."
+      },
+      "control": {
+        "owed": true,
+        "by": "app-receipt (control)",
+        "why": "A control set, with Undo. The engine's AppReceiptCard draws it for any app."
+      },
+      "table-view": {
+        "owed": true,
+        "by": "app-receipt (controls)",
+        "why": "A table's view changed. The engine draws several controls set together; the Shop's adds table facts and Show table."
+      },
+      "order-action": {
+        "owed": true,
+        "by": "app-change",
+        "why": "A change proposed and answered. The engine's AppChangeCard draws it for any action."
+      },
+      "order-sequence": {
+        "owed": true,
+        "by": "app-change (steps)",
+        "why": "Several changes under one answer. The engine's AppChangeCard draws steps."
+      },
+      "order-record": {
+        "owed": true,
+        "by": "app-change (lead)",
+        "why": "The record a confirmed change's reply opens with. The engine sends it from the server."
+      },
+      "action-readout": {
+        "owed": true,
+        "by": "chat-readout",
+        "why": "What a change did, read back. The engine's built-in chat-readout is the same card."
+      },
+      "chart": {
+        "owed": true,
+        "by": "app-chart",
+        "why": "A chart of the records. The engine draws it; the Shop's adds table rules and the way to a chart's rows."
+      }
+    }
+  },
+  "routes": {
+    "about": "Every route that answers a chat, and how it takes the engine's reach over the screen: `app` (records, actions and the screen), `screen` (pages and controls, no records), or listed here as owed or as its own.",
+    "website/src/app/api/merchant-chat/route.ts": {
+      "owed": true,
+      "why": "Built before the framework: its tools are its own (the `tools` list above). Owed: createChatHandler({ app }), master plan step 5."
+    },
+    "website/src/app/api/raceway-chat/route.ts": {
+      "owed": false,
+      "why": "A hidden lab's assistant with two tools about its own track; it has no pages to open and registers no controls."
     }
   }
 }

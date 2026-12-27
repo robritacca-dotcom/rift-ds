@@ -14,7 +14,8 @@
  * (get_component and get_design_tokens shared with /api/mcp through
  * @/lib/site-tools, and get_page), open_link (@/lib/site-open-link: a link
  * opened as a click would), the package's `screen` (open_page: the visitor
- * taken to a page of the site, as every app's assistant takes its person),
+ * taken to a page of the site, and use_control: the site's theme, colour
+ * mode and background set, as every app's assistant does for its person),
  * the package's web search scoped to Rift's own
  * sources (@/lib/site-sources: the repository as the site was built, the
  * npm package and the sites the site links to), the package's ask_user tool switched
@@ -300,9 +301,10 @@ const handler = createChatHandler({
   /* The engine's own reach over the screen, the same every app's assistant
      has (rift-ds/chat/server's `screen`): open_page takes the visitor to any
      page the site publishes, with the engine's card and its way back. The
-     site has no records, so nothing here asks permission. Pages only for
-     now: the site registers no controls yet (lib/site-chat-screen.ts). */
-  screen: { findPage: findSitePage, pathOf: sitePathOf, pageHint: "The page's site path, e.g. /components/button or /docs/get-started", pagesOnly: true },
+     site has no records, so nothing here asks permission. use_control sets
+     what the site registers where it draws it: the header's theme, colour
+     mode and background, and the chat's own controls. */
+  screen: { findPage: findSitePage, pathOf: sitePathOf, pageHint: "The page's site path, e.g. /components/button or /docs/get-started" },
   // Web search, scoped to Rift's own sources: the repository, the package and the
   // sites the site links out to (lib/site-sources.ts), never the open web.
   webSearch: siteWebSearch,

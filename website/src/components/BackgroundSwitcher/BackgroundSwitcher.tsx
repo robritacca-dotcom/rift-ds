@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useAppControl } from "rift-ds/behaviors/AppControls";
 import type { DropdownMenuEntry } from "rift-ds/components/DropdownMenu/DropdownMenu";
 import HeaderSwitcher from "../HeaderSwitcher/HeaderSwitcher";
 import { loadShaderScene } from "@/lib/shaders/lazy-scene";
@@ -50,6 +51,20 @@ export default function BackgroundSwitcher({
   const router = useRouter();
   const current = backgroundEntry(active) ?? SITE_BACKGROUNDS[0];
   const shown = useBackgroundsShown();
+  /* Registered for the site chat (rift-ds/behaviors/AppControls), through the same setter a press on a row calls. Only where it can be set: no background paints in light mode. */
+  useAppControl(
+    shown
+      ? {
+          id: "appearance.background",
+          label: "Background",
+          does: "Picks the animated background painted behind every page, in dark mode.",
+          values: SITE_BACKGROUNDS.map((entry) => entry.id),
+          value: current.id,
+          set: (next) => setSiteBackground(next as (typeof SITE_BACKGROUNDS)[number]["id"]),
+          valueLabel: (one) => backgroundEntry(one as (typeof SITE_BACKGROUNDS)[number]["id"])?.label ?? one,
+        }
+      : null,
+  );
 
   const items: DropdownMenuEntry[] = [
     ...SITE_BACKGROUNDS.map((entry) => ({

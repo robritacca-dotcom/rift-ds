@@ -15,6 +15,16 @@ Proved 2026-12-26 by a mock dogfood: a fresh Next app from the packed package, `
 
 Done 2026-12-26, in the framework: an outside agent opens a page and sets a control on the person's own screen (`open_page` and `use_control` over MCP, with `AppLive` reporting the screen while an agent is connected and doing what is asked, once, with a notice). Also: every declared page and record place opens (`defineApp` `pages`, `defineEntity` `page`), any registered control is set (`use_control`), the composer names the page (`useAppChatContext`), and firmer rules against claiming a change no tool made.
 
+Done 2026-12-27, one engine for every chat (owner: improvements cascade like a Button change, and the site is a consumer too): the page and control tools live once in `src/chat/screen.ts`, the app framework reads them, and `createChatHandler({ screen })` gives them to a chat with no records. The site chat is on it: it opens any published page and sets the header's theme, colour mode and background, with the engine's cards and no permissions. A page opened is one row in every chat (`PageOpenedCard`: Navigated to the page, linked, and Return). The parity file now also lists every chat route off the rails and every card the Shop still draws itself, and its test fails when either grows.
+
+Still off the rails, in the order to take them (each is additive: the old kind keeps drawing until its replacement is proven):
+
+- a. The Shop's `open_page` and `use_control` onto the engine's (`screen` first, then `app`). Blocked on the engine's Return and Undo acting first, as rule 5 asks and the Shop's do; today the engine's say it and let the model act.
+- b. The Shop's control, table, undo and chart cards onto the engine's, which first need a Show rows action, a link to Activity and table facts.
+- c. One focus layer: the Shop's own `chatFocus` and the site's own highlight wording folded into the engine's reader focus (`ReaderFocusProvider`), keeping what each does better, and both sending the engine's `focus` and `controls` fields.
+- d. One set of rules: the general lines of `RIFT_AI_RULES` (Shop) and `ASSISTANT_RULES` (framework) in one place, re-run through the evals.
+- e. The Shop's records, permissions and log onto `createChatHandler({ app })`: step 5 below.
+
 Owed, in this order (the tools among these are listed in `website/src/data/demos/assistant-parity.json`, which only shrinks; it also lists the Shop's saved report builder and its "what is not kept" answer):
 
 1. [x] Charts drawn from the records into the framework. Done 2026-12-27: the engine is `src/app/chart.ts` (`rift-ds/app/chart`), every app's assistant and agent has `draw_chart` over any kind of record (`src/app/chartSource.ts`), and the card is the engine's: a table of the figures by default, the drawn chart when the host passes `chartRenderers` from `rift-ds/chat/charts` (recharts is an optional peer, so the engine cannot load it unasked). The Shop's table rules (`ChartRules`) and its way from a chart to its rows are not in the framework yet.

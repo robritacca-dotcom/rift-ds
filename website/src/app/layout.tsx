@@ -25,6 +25,7 @@ import {
 import { colorModeScript } from "rift-ds/components/ThemeToggle/colorMode";
 import { SiteChatProvider } from "@/components/SiteChat/SiteChatProvider";
 import { SiteLinkProvider } from "@/components/SiteLinkProvider/SiteLinkProvider";
+import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
 import { SiteChatMount } from "@/components/SiteChat/SiteChatMount";
 import { SitePaletteMount } from "@/components/SitePalette/SitePaletteMount";
 import { SiteFrameMount } from "@/components/SiteFrame/SiteFrameMount";
@@ -279,6 +280,13 @@ export default async function RootLayout({
         {/* Next's Link for every library link on the site, the chat's
             answer links included (see SiteLinkProvider). */}
         <SiteLinkProvider>
+        {/* The site's own controls (the header's theme, colour mode and
+            background), registered by what draws them, so the site chat reads
+            and sets them through the engine's use_control as any app's
+            assistant does. The page gets a provider of its own inside the
+            frame: a component page's live demos draw the same controls, and
+            a demo's must never answer for the site's. */}
+        <AppControlsProvider>
         <SiteChatProvider>
           {/* Internal plain-anchor clicks become client-side navigations, so
               the providers above (and an open chat) survive card links. */}
@@ -288,7 +296,9 @@ export default async function RootLayout({
               here around every page with the site's chrome, so it never
               remounts on navigation; each page renders only its article.
               The chat panel stays after it, last in the tab order. */}
-          <SiteFrameMount>{children}</SiteFrameMount>
+          <SiteFrameMount>
+            <AppControlsProvider>{children}</AppControlsProvider>
+          </SiteFrameMount>
           <SiteChatMount />
           {/* The global command palette (an experiment): mounted once beside
               the chat, so Cmd+K and the header's search button work on every
@@ -297,6 +307,7 @@ export default async function RootLayout({
               a question (the ask row's send). */}
           <SitePaletteMount />
         </SiteChatProvider>
+        </AppControlsProvider>
         </SiteLinkProvider>
       </body>
     </html>

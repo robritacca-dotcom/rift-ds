@@ -7,11 +7,11 @@
  * publishes (the generated page screens), so a page that does not exist is
  * never opened.
  *
- * Pages only so far. Setting the site's own controls (theme, colour mode,
- * background) through the engine's use_control waits on the site
- * registering them where the header draws them: a component page's live
- * demos draw the same controls, and a demo's must never answer for the
- * site's.
+ * The site's controls need nothing here: the header's theme, colour mode
+ * and background register where they are drawn (the root layout's
+ * AppControlsProvider), and the page sits in a provider of its own, so a
+ * component page's live demos, which draw the same controls, never answer
+ * for the site's.
  */
 import { sanitisePath } from "rift-ds/chat/server";
 

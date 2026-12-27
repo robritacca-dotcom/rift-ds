@@ -15,7 +15,7 @@ const root = resolve(__dirname, "../../../..");
 const toolsIn = (route: string) => [...new Set([...readFileSync(resolve(root, route), "utf8").matchAll(/^\s*name: "([a-z_]+)",?$/gm)].map((match) => match[1]))].sort();
 
 describe("a demo's assistant is the framework's", () => {
-  const demos = Object.entries(parity).filter((entry): entry is [string, { route: string; tools: Record<string, { owed: boolean; why: string }> }] => typeof entry[1] === "object");
+  const demos = Object.entries(parity).filter((entry): entry is [string, { route: string; tools: Record<string, { owed: boolean; why: string }> }] => typeof entry[1] === "object" && "tools" in entry[1]);
 
   test("every demo's chat route is listed, so none goes unheld", () => {
     const api = resolve(root, "website/src/app/api");
@@ -38,5 +38,35 @@ describe("a demo's assistant is the framework's", () => {
     expect(readFileSync(resolve(root, parity.family.route), "utf8")).toMatch(/app: familyServer/);
     /* The ceiling: lower it in the change that moves a tool into the framework. It never goes up. */
     expect(Object.keys(parity.shop.tools).length).toBeLessThanOrEqual(17);
+  });
+
+  /* The same rule for what a chat draws: a card kind a demo renders itself is listed, owed to the engine's own card or that demo's alone. */
+  test("the Shop's hand-drawn cards are exactly the ones listed, and the list has not grown", () => {
+    const source = readFileSync(resolve(root, "website/src/components/demos/orders/MerchantChat.tsx"), "utf8");
+    const block = source.slice(source.indexOf("const RENDERERS: ChatRenderers = {"), source.indexOf("\n};", source.indexOf("const RENDERERS: ChatRenderers = {")));
+    const kinds = [...block.matchAll(/^  "?([a-z-]+)"?: \(data/gm)].map((match) => match[1]).sort();
+    expect(kinds).toEqual(Object.keys(parity.shop.cards).sort());
+    /* The ceiling: lower it in the change that hands a card to the engine. It never goes up. */
+    expect(kinds.length).toBeLessThanOrEqual(8);
+  });
+
+  /* Every chat is on the engine's rails: its reach over the screen comes from `app` or `screen`, so a tool or a card the engine gains reaches it with nothing to wire. */
+  test("every chat route takes the engine's app or screen, or is listed with its reason", () => {
+    const api = resolve(root, "website/src/app/api");
+    const found: string[] = [];
+    const walk = (folder: string) => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const path = resolve(folder, entry.name);
+        if (entry.isDirectory()) {
+          /* A gitignored local lab is nobody's consumer. */
+          if (entry.name !== "local") walk(path);
+        } else if (entry.name === "route.ts" && /\bcreateChatHandler\(/.test(readFileSync(path, "utf8"))) found.push(path.slice(root.length + 1));
+      }
+    };
+    walk(api);
+    const listed = Object.entries(parity.routes).filter((entry): entry is [string, { owed: boolean; why: string }] => typeof entry[1] === "object");
+    const off = found.filter((route) => !/^\s*(app|screen): /m.test(readFileSync(resolve(root, route), "utf8"))).sort();
+    expect(off).toEqual(listed.map(([route]) => route).sort());
+    for (const [route, row] of listed) expect(row.why.length, route).toBeGreaterThan(10);
   });
 });

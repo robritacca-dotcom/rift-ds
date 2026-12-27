@@ -13,6 +13,8 @@ metadata:
 
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
+**Its chat is on the engine's rails.** The route is `createChatHandler({ app })` and nothing else generic: no tool, card, card button or context of its own for something the engine does (`open_page`, `use_control`, a change's card, the page receipt, a chart, a question). If the demo needs the engine to do something new or better, change the engine (`src/chat/`, `src/app/`) and its test first, so the site chat and every other demo get it in the same change.
+
 **A demo is a first-class consumer, never a quick one-off.** Build it on `rift-ds/app` the way a project outside this repo would (the Family demo is the reference). The only code a demo owns is what is about its own business. If its assistant, its pages or its agents need something generic the framework does not give (a tool, a card, a chart, a control), stop and add it to the framework (`src/app/`, with a test in `src/app/app.test.ts`), its scaffold (`src/cli/templates/framework/` and `src/cli/templates/feature/`), `agent-ready.md` and `/docs/agents` (`website/src/app/docs/agents/page.tsx`) first, in one change; never write it in the demo's route. Dogfood the result as a consumer would have it: through the framework alone.
 
 ## The framework shape

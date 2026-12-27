@@ -1422,7 +1422,7 @@ const previews: Record<string, () => ReactNode> = {
           title="Allow file edit?"
           options={[
             { value: "allow", label: "Allow", variant: "primary" },
-            { value: "deny", label: "Deny" },
+            { value: "deny", label: "Deny", icon: "block" },
           ]}
         />
       </div>

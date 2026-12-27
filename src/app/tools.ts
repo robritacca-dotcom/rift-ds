@@ -24,7 +24,7 @@ import { permissionOf } from '../chat/permissions';
 import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
 import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceipt, type ScreenTool } from '../chat/screen';
 import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
-import type { ParamKind } from './params';
+import { isCleared, type ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
 import { sumDecimal } from '../format';
@@ -70,6 +70,10 @@ export interface AppQuestion {
   options: { value?: string; label: string }[];
   /** Takes an answer in the person's own words too. With no options, it is a field to write in. */
   other?: boolean;
+  /** The action can do without it: the person can skip it, and it is left blank. */
+  optional?: boolean;
+  /** The action's usual answer, by its value: shown picked and marked as suggested, never filled in unseen. */
+  defaultValue?: string;
 }
 
 export interface AppTool {
@@ -94,6 +98,8 @@ const RECENT_SHOWN = 5;
 const MOST_ANSWERS = 5;
 const ANSWER_CHARS = 30;
 const PROMPT_CHARS = 60;
+/* As many as one card asks (src/chat/questions.ts). */
+const MAX_QUESTIONS = 8;
 const ASK_WAIT_MS = 20_000;
 
 const paramText = (name: string, kind: ParamKind): string => {
@@ -179,12 +185,15 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
 };
 
 /**
- * What a change still needs, as questions with the answers the app takes: a
+ * What a change still needs, and the rest of what its form takes, as questions
+ * with the answers the app takes, all asked at once (agent-ready.md, rule 8):
+ * what it cannot do without first, then each input the person has not given,
+ * which they can skip. Each is a
  * choice's own options, the records a param or the action names, yes or no for
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean }): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean }, given: Record<string, unknown> = {}): Promise<AppQuestion[] | null> {
   const { app } = server;
   const named = async (kind: string, check?: (id: string) => string | null) => {
     const entity = app.entity(kind);
@@ -196,10 +205,15 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
     const entity = app.entity(action.entity)!;
     questions.push({ id: 'record', prompt: `Which ${entity.one}?`.slice(0, PROMPT_CHARS), ...answers(await named(action.entity), false) });
   }
-  for (const name of ask.params) {
+  /* The rest of the form, asked in the same set since they are being asked anyway. A choice the action has a usual answer for is shown with that answer picked and marked as suggested: a usual value is a visible suggestion, never a silent default. What the action can do without can be skipped. One a card cannot ask (a list of lines) is left to the form. */
+  const usual = action.defaults(undefined, server.today(person)) as Record<string, unknown>;
+  const unsaid = Object.entries(action.params ?? {}).filter(([name, kind]) => kind.kind !== 'lines' && !ask.params.includes(name) && isCleared(kind, given[name]));
+  const suggested = unsaid.filter(([name, kind]) => !kind.optional && kind.kind === 'choice' && !kind.multiple && typeof usual[name] === 'string' && kind.options.some((option) => option.value === usual[name])).map(([name]) => name);
+  const rest = unsaid.filter(([, kind]) => kind.optional).map(([name]) => name);
+  for (const name of [...ask.params, ...suggested, ...rest].slice(0, MAX_QUESTIONS - questions.length)) {
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
-    const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS) };
+    const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(suggested.includes(name) ? { defaultValue: String(usual[name]) } : {}) };
     if (kind.kind === 'choice') questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const } : {}), ...answers(kind.options, Boolean(kind.other)) });
     else if (kind.kind === 'record') questions.push({ ...base, ...answers(await named(kind.entity, kind.check), false) });
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
@@ -312,15 +326,16 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         .catch(async (error: unknown) => {
           /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
           const action = app.action(String(args.action));
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, (typeof args.params === 'object' && args.params !== null ? args.params : {}) as Record<string, unknown>) : null;
           if (!questions || !action) throw error;
           return { questions, action };
         });
       if ('questions' in shownFirst) {
-        const { questions, action } = shownFirst;
+        const { questions } = shownFirst;
         return {
-          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said.' }),
-          questions: { questions, intro: questions.length === 1 ? `One thing first, for ${action.label.toLowerCase()}. ${questions[0].prompt}${/[?.]$/.test(questions[0].prompt) ? '' : '?'}` : `A few things first, for ${action.label.toLowerCase()}.` },
+          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
+          /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
+          questions: { questions, ...(questions.length > 1 ? { intro: questions.some((question) => question.optional) ? "A few details first. Skip any you don't have." : 'A few details first.' } : {}) },
         };
       }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);

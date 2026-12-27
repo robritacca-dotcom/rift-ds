@@ -139,6 +139,8 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
       else if (isDesignMdSample(value)) void wearDesignMdSample(value);
       else applyBrand(value);
     },
+    /* A shipped theme's own colour, which the chat's receipt draws beside its name. */
+    valueSwatch: (value) => tiles.find((t) => String(t.value) === value)?.color,
     /* Never the file's own name: what a control is called reaches the chat and an agent. */
     valueLabel: (value) => (value === "imported" ? "Your DESIGN.md" : value === "custom" ? "Custom" : label([...tiles.map((t) => ({ value: String(t.value), label: String(t.label) })), ...samples.map(({ id, label: name }) => ({ value: id, label: name }))])(value)),
   });

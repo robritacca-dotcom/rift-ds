@@ -78,7 +78,7 @@ It is given the page, what is on it, what is selected and where everything else 
 
 If two readings would lead to different things, the whole reply is one short question with the likely answers as buttons. If one reading plainly fits, it acts, and says which reading it took. It never asks what it has already been told.
 
-A request can also leave out something the action needs. "Add customer" does not say which one, or on what terms. Each action's definition says what to ask then: which record, and the inputs its form has, by the form's own labels and with values the form would take. Ask for all of it at once, leave out what the person already said, and fill in what a record already says of itself. Naming the record and the new value is enough to act on.
+A request can also leave out something the action needs. "Add customer" does not say which one, or on what terms. Each action's definition says what to ask then: which record, and the inputs its form has, by the form's own labels and with values the form would take. Ask for all of it at once, leave out what the person already said, and fill in what a record already says of itself. A usual answer is shown picked and marked as suggested, never filled in unseen, and what the action can do without can be skipped. On `rift-ds/app` this comes with the action's `params` and `defaults`. Naming the record and the new value is enough to act on.
 
 ### 9. A model never writes a figure
 

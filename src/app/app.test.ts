@@ -196,6 +196,39 @@ describe('permission', () => {
     expect((await product('p-1'))?.price).toBe('18.00');
   });
 
+  it('asks for the whole form at once when something it needs is missing: what it needs first, then the rest, each of which can be skipped', async () => {
+    const notes = defineEntity<{ title: string; note: string | null; tag: string | null }>('notes', { one: 'note', many: 'notes', sample: [{ id: 'n', values: { title: 'A', note: null, tag: null } }] });
+    const adds = notes.action({
+      id: 'add-note',
+      label: 'Add note',
+      description: 'Adds a note.',
+      done: 'added',
+      icon: 'add',
+      params: {
+        title: { kind: 'text', label: 'Title', description: 'Its title.' },
+        note: { kind: 'text', label: 'Note', description: 'What it says.', optional: true },
+        tag: { kind: 'choice', label: 'Tag', description: 'Its tag.', options: [{ value: 'work', label: 'Work' }, { value: 'home', label: 'Home' }], optional: true },
+        shelf: { kind: 'choice', label: 'Shelf', description: 'Where it is kept.', options: [{ value: 'inbox', label: 'Inbox' }, { value: 'archive', label: 'Archive' }] },
+      },
+      defaults: () => ({ shelf: 'inbox' }),
+      create: (params) => ({ title: String(params.title), note: (params.note as string | undefined) ?? null, tag: (params.tag as string | undefined) ?? null }),
+    });
+    const { server } = start(defineApp({ name: 'Notes', features: [defineFeature({ id: 'notes', label: 'Notes', records: [notes], actions: [adds] })] }));
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    const asked = await propose.run({ action: 'add-note' }, { person: ADA });
+    expect(asked.questions?.questions.map(({ id, optional }) => [id, Boolean(optional)])).toEqual([['title', false], ['shelf', false], ['note', true], ['tag', true]]);
+    /* A usual answer is a suggestion they can see and change, never filled in unseen. */
+    expect(asked.questions?.questions.find(({ id }) => id === 'shelf')?.defaultValue).toBe('inbox');
+    expect(asked.questions?.intro).toBe("A few details first. Skip any you don't have.");
+    /* What was already said is never asked again. */
+    const some = await propose.run({ action: 'add-note', params: { tag: 'work' } }, { person: ADA });
+    expect(some.questions?.questions.map(({ id }) => id)).toEqual(['title', 'shelf', 'note']);
+    /* With all it needs, it acts: what it can do without is never a reason to ask. */
+    const enough = await propose.run({ action: 'add-note', params: { title: 'B' } }, { person: ADA });
+    expect(enough.questions).toBeUndefined();
+    expect(enough.preview).toBeDefined();
+  });
+
   it('asks on a card for what a change was not given, with the answers the app takes, and only when that is all that is wrong', async () => {
     const { server } = start();
     const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;

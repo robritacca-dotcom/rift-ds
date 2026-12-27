@@ -22,8 +22,11 @@ import {
   ChatProvider,
   DEFAULT_APP_CHANGE_COPY,
   DOCK_QUERY,
+  OPEN_PAGE_ACTION,
+  SET_CONTROL_ACTION,
+  controlReceipts,
+  isSitePath,
   PageOpenedCard,
-  ScreenReceipt,
   createFetchTransport,
   useChatWidget,
   useTurnAwaiting,
@@ -55,7 +58,7 @@ import { ChatReceipt } from "./ChatReceipt";
 import { ToActivityContext } from "./toActivity";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
-import { controlFact, isSetting, useControlChange } from "./controlChange";
+import { controlFact, useControlChange } from "./controlChange";
 import { createAgentMessageSlot, takeAgentMessage } from "@/lib/demos/agentMessage";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 
@@ -269,41 +272,6 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
         />
       )}
     </ChatReceipt>
-  );
-}
-
-/**
- * A control Rift AI set (use_control), whatever it is: its label, from → to,
- * and Undo while it stands, or what stopped it. Built from the control's own
- * registration, so a new control needs nothing here.
- */
-function ControlReceipt({ id, label, fact, before, control, undoable, problem }: { id: string; label: string; fact?: { label: string; value: string }; before?: string; control: string; undoable?: boolean; problem?: string }) {
-  const changes = useChanges();
-  const undone = Boolean(changes?.undone.has(id));
-  if (problem) return <ChatReceipt text={`${label || control} not changed`} detail={problem} icon="block" />;
-  /* The engine's screen receipt, one row: what it reads now, and Undo at its end while the change stands. */
-  const after = fact?.value.split(" → ").pop() ?? "";
-  const line = undone ? `${label} change undone` : after ? DEFAULT_APP_CHANGE_COPY.controlSetTo(label, after) : DEFAULT_APP_CHANGE_COPY.controlSet(label);
-  return (
-    <ScreenReceipt
-      label={line}
-      line={line}
-      action={
-        !undone && undoable && before !== undefined && changes ? (
-          <CardAction
-            variant="tertiary"
-            label="Undo"
-            iconLeft="undo"
-            says="Undo that change"
-            press={() => {
-              changes.undoControl(id, control, before);
-              const back = fact ? { label: fact.label, value: fact.value.split(" → ").reverse().join(" → ") } : null;
-              return { did: `The change to ${label} is undone, and it is back as it was${back ? `: ${back.value}` : ""}.`, ...(back ? { card: undoneCard(`${label} change undone`, [back]) } : {}) };
-            }}
-          />
-        ) : undefined
-      }
-    />
   );
 }
 
@@ -745,7 +713,6 @@ const RENDERERS: ChatRenderers = {
     const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
     return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
   },
-  control: (data: unknown) => <ControlReceipt {...(data as React.ComponentProps<typeof ControlReceipt>)} />,
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
   "order-action": (data: unknown) => inThread(data, <ProposedChange kind="order-action" data={data} />),
   "order-sequence": (data: unknown) => inThread(data, <ProposedChange kind="order-sequence" data={data} />),
@@ -851,6 +818,8 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
     /* The reader's messages in the request going now, for the host's part of its context. */
     const said: string[] = [];
     const inner = createFetchTransport("/api/merchant-chat", {
+      /* The controls on screen, in the engine's own field, for its use_control and use_controls. */
+      getControls: () => controlChange.list().map(({ id, label, does, accepts, value, settable, values }) => ({ id, label, does, accepts, value, settable, values })),
       getContext: () => {
         /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
            assistant is and the page) always, so a page without a table (the Rift demo's Dashboard) still has it. */
@@ -908,21 +877,6 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
               tableId,
             );
             yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, from, change: asked } } };
-          } else if (event.type === "card" && event.card.kind === "control") {
-            /* Set through the control's own registration: the receipt says from and to, and the toast matches the reader's own pick. */
-            const { control, value } = (event.card.data ?? {}) as { control: string; value: string };
-            const id = `control-${Date.now()}-${Math.random()}`;
-            const result = controlChange.apply(control, value, { key: id });
-            if (result.ok) controlLog.push({ key: id, label: result.control.label, change: controlFact(result).value });
-            yield {
-              type: "card",
-              card: {
-                kind: "control",
-                data: result.ok
-                  ? { id, control, label: result.control.label, fact: controlFact(result), before: result.before, undoable: !result.confirm && isSetting(result.control.values) && result.before !== value }
-                  : { id, control, label: "", problem: result.problem },
-              },
-            };
           } else if (event.type === "card" && (event.card.data as { sets?: unknown } | null)?.sets) {
             /* A demo's own card that also sets a control, such as a report it opens: set as any other, then drawn as its kind, which is the receipt. */
             const { control, value } = (event.card.data as { sets: { control: string; value: string } }).sets;
@@ -933,12 +887,6 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
           } else if (event.type === "card" && event.card.kind === "undo-change") {
             const readout = undoById((event.card.data as { change: string }).change);
             if (readout) yield { type: "card", card: { kind: "action-readout", data: readout } };
-          } else if (event.type === "card" && event.card.kind === "open-page" && openPage) {
-            const to = event.card.data as OpenTarget;
-            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
-            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== to.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
-            openPage(to.path);
-            yield { type: "card", card: { ...event.card, data: { ...to, from } } };
           } else if (event.type === "card" && event.card.kind === "table-view" && table) {
             const before = table.view;
             const id = `table-change-${Date.now()}-${Math.random()}`;
@@ -1039,9 +987,31 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
     [undone, undo, bridge, tableFor, openPage, showChange, undoControl, whereNow],
   );
 
+  /* What the engine's screen tools ask of the page (rift-ds/chat: open_page, use_control), done the demo's way: a page
+     through the host's own router, and a control through its registration with the toast a person's own pick gets.
+     The engine draws the receipt of each and its way back, whose press comes here again (`pressed`). */
+  const pageActions = React.useMemo<NonNullable<React.ComponentProps<typeof ChatProvider>["pageActions"]>>(
+    () => ({
+      [OPEN_PAGE_ACTION]: (input) => {
+        const path = (input as { path?: unknown } | null)?.path;
+        /* A page of this site and nothing else: the path came over the network. */
+        if (typeof path === "string" && isSitePath(path)) openPage?.(path);
+      },
+      [SET_CONTROL_ACTION]: (input, action) => {
+        const { control, value } = (input ?? {}) as { control?: unknown; value?: unknown };
+        if (typeof control !== "string" || typeof value !== "string") return;
+        /* A press on a receipt's Undo sets it back with no toast of its own: the reply says it. */
+        const result = action.pressed ? controlChange.undo(control, value) : controlChange.apply(control, value, { key: action.id });
+        if (result.ok) controlLog.push({ key: action.id, label: result.control.label, change: controlFact(result).value });
+        controlReceipts.set(action.id, result);
+      },
+    }),
+    [openPage, controlChange, controlLog],
+  );
+
   return (
     <ChangesContext.Provider value={changes}>
-      <ChatProvider transport={transport} renderers={allRenderers} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
+      <ChatProvider transport={transport} pageActions={pageActions} renderers={allRenderers} followups={false} feedback={false} placements={APP_SHELL_CHAT_PLACEMENTS}>
         <CardPresses stage={stagePress}>{children}</CardPresses>
       </ChatProvider>
     </ChangesContext.Provider>

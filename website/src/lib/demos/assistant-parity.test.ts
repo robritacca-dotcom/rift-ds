@@ -37,7 +37,7 @@ describe("a demo's assistant is the framework's", () => {
     expect(Object.keys(parity.family.tools)).toEqual([]);
     expect(readFileSync(resolve(root, parity.family.route), "utf8")).toMatch(/app: familyServer/);
     /* The ceiling: lower it in the change that moves a tool into the framework. It never goes up. */
-    expect(Object.keys(parity.shop.tools).length).toBeLessThanOrEqual(17);
+    expect(Object.keys(parity.shop.tools).length).toBeLessThanOrEqual(15);
   });
 
   /* The same rule for what a chat draws: a card kind a demo renders itself is listed, owed to the engine's own card or that demo's alone. */
@@ -47,7 +47,7 @@ describe("a demo's assistant is the framework's", () => {
     const kinds = [...block.matchAll(/^  "?([a-z-]+)"?: \(data/gm)].map((match) => match[1]).sort();
     expect(kinds).toEqual(Object.keys(parity.shop.cards).sort());
     /* The ceiling: lower it in the change that hands a card to the engine. It never goes up. */
-    expect(kinds.length).toBeLessThanOrEqual(8);
+    expect(kinds.length).toBeLessThanOrEqual(7);
   });
 
   /* Every chat is on the engine's rails: its reach over the screen comes from `app` or `screen`, so a tool or a card the engine gains reaches it with nothing to wire. */
@@ -69,6 +69,6 @@ describe("a demo's assistant is the framework's", () => {
     expect(off).toEqual(listed.map(([route]) => route).sort());
     for (const [route, row] of listed) expect(row.why.length, route).toBeGreaterThan(10);
     /* The ceiling: lower it in the change that puts a route on the engine. It never goes up. */
-    expect(listed.length).toBeLessThanOrEqual(2);
+    expect(listed.length).toBeLessThanOrEqual(1);
   });
 });

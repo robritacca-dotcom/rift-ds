@@ -652,7 +652,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
 
   const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null, pressed: boolean, did: ChatScreenPress | null): Promise<ChatToolResult> => {
     /* A press on a screen receipt already moved the screen: no tool moves it again. */
-    if (did && (SCREEN_TOOL_NAMES as readonly string[]).includes(name)) return { text: JSON.stringify({ done: true, next: 'Their page already did what they pressed. Say so in one short sentence, and call no tool.' }) };
+    if ((did || (screenToolByName.has(name) && screen?.pressed?.(toolContext.context))) && (SCREEN_TOOL_NAMES as readonly string[]).includes(name)) return { text: JSON.stringify({ done: true, next: 'Their page already did what they pressed. Say so in one short sentence, and call no tool.' }) };
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
@@ -788,7 +788,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       ...(trailing && (!appLines || options.contextBlock) ? [{ type: 'text' as const, text: trailing }] : []),
       ...(appLines ? [{ type: 'text' as const, text: appLines }] : []),
       /* A screen with no app: the controls on it now, after everything cached. */
-      ...(screen && !screen.pagesOnly && parsed.controls?.length ? [{ type: 'text' as const, text: `The controls on the person's screen now, each one use_control can set by its id:\n${controlLines(parsed.controls)}` }] : []),
+      ...(screen && !screen.pagesOnly && screen.listControls !== false && parsed.controls?.length ? [{ type: 'text' as const, text: `The controls on the person's screen now, each one use_control can set by its id:\n${controlLines(parsed.controls)}` }] : []),
       /* What the reader points at, as data: after everything that says where they are. */
       ...(parsed.focus ? [{ type: 'text' as const, text: readerFocusLines(parsed.focus).join('\n') }] : []),
     ];

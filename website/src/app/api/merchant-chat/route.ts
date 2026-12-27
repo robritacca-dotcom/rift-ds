@@ -31,7 +31,7 @@
 
 import type { ChatQuestionSet } from "rift-ds/chat";
 import { MERCHANT_BUDGET_MODEL, MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
-import { confirmationLine, createChatHandler, READER_FOCUS_RULE, type ChatTool, type ChatToolContext } from "rift-ds/chat/server";
+import { confirmationLine, createChatHandler, READER_FOCUS_RULE, type ChatScreen, type ChatTool, type ChatToolContext } from "rift-ds/chat/server";
 import { BRAND_NAME } from "@/config/brand.generated";
 import { COLUMN_KEYS, LEDGER_TODAY, ROW_COUNT, ledgerRows } from "@/data/order-ledger";
 import { MERCHANT_CHARTS, MERCHANT_KPIS, MERCHANT_SHOWN_COLUMNS, chartFacts } from "@/data/merchant-sales";
@@ -52,7 +52,7 @@ import { demoCatalogue } from "@/lib/demos/catalogues";
 import { demoApp } from "@/lib/demos/apps";
 import { manifestText, pagesShowing } from "@/lib/demos/engine/manifest";
 import { THEMES_TEXT } from "@/lib/demos/rift-reading";
-import { controlsText, isControlId, MAX_CONTROL_VALUE, type ControlReading } from "@/lib/demos/controls";
+import { controlsText, type ControlReading } from "@/lib/demos/controls";
 import { RESET_TABLE_SCHEMA, SET_TABLE_SCHEMA, TABLE_CAPABILITIES, TABLES_PROMPT, askedView, resetViewOf } from "@/lib/demos/table-capabilities";
 import { DRAWN_TABLE_IDS, type DrawnTableId } from "@/lib/demos/tables";
 import { modelTable } from "@/lib/model-tables";
@@ -496,22 +496,23 @@ const PROPOSE_ORDER_ACTION: ChatTool = {
 /* The design system's docs, for the Rift demo's assistant: the same deterministic
    lookups the public MCP serves (lib/site-tools.ts), over the consumer-only search
    index and the generated prop API, so they read published data alone. */
-/* A demo's pages, for its assistant to take the reader to: generated from the demo's manifest, so a new page is reachable the day it lands. */
+/* A demo's pages, for its assistant to take the reader to, and the controls on its screen: the engine's own
+   open_page, use_control and use_controls (rift-ds/chat/server's `screen`), the same every chat on the site has.
+   The pages come from the demo's manifest, so a new page is reachable the day it lands. The chat draws the
+   receipts and runs the page actions; the page's own handlers (MerchantChat.tsx) keep its router and its toast. */
 const REPORTS_PATH = "/demo/reports";
-const openPageTool = (demo: string): ChatTool => {
+const screenOf = (demo: string): ChatScreen => {
   const pages = demoManifest(demo).pages;
+  const pathOfTitle = new Map(pages.map((page) => [page.title, page.path]));
   return {
-    definition: {
-      name: "open_page",
-      description: `Takes the reader to a page of the app: ${pages.map((page) => `${page.id} (${page.title}, ${page.path})`).join(", ")}. It changes nothing but where they are. Use it when they ask to go somewhere, or the answer is on another page. Call it once, for the page they named: a page that sits under another opens by its own id, on its own.${pages.some((page) => page.path === REPORTS_PATH) ? " A report is opened with build_report, which reads its figures too." : ""}`,
-      input_schema: { type: "object", additionalProperties: false, properties: { page: { type: "string", enum: pages.map((page) => page.id) } }, required: ["page"] } as never,
-    },
-    execute: (args) => {
-      const page = pages.find((row) => row.id === (args as { page?: unknown }).page);
-      if (!page) return `No page by that id. The pages are ${pages.map((row) => row.id).join(", ")}.`;
-      return { text: JSON.stringify({ opened: page.title, next: `The reader is now on ${page.title}. Say so in a sentence.` }), card: { kind: "open-page", data: { title: page.title, path: page.path } } };
-    },
-    tracePoint: (args) => `Opened the ${pages.find((row) => row.id === (args as { page?: unknown }).page)?.title ?? "requested"} page`,
+    pages: pages.map((page) => ({ id: page.id, label: page.title, path: page.path, ...(page.description ? { about: page.description } : {}) })),
+    pageNote: `A page that sits under another opens by its own id, on its own.${pages.some((page) => page.path === REPORTS_PATH) ? " A report is opened with build_report, which reads its figures too." : ""}`,
+    /* The context says which page they are on by its title. */
+    pathOf: (context) => (context ? (pathOfTitle.get((JSON.parse(context) as { page?: string | null }).page ?? "") ?? null) : null),
+    /* The context block below lists the controls already, with the demo's own words on them. */
+    listControls: false,
+    /* A press on one of the demo's own cards that already moved the reader or set something. */
+    pressed: (context) => Boolean(context && (JSON.parse(context) as { pressed?: string | null }).pressed),
   };
 };
 
@@ -734,49 +735,6 @@ const ANY_RESET_TABLE: ChatTool = {
 
 /* One line of the page's change log, as the browser sends it (sanitiseChanges). */
 type LoggedChange = { id?: string; /** The card it was made on with others, which one undo takes back whole. */ group?: string; title?: string; action: RiftActionId; count: number; source: "bar" | "chat" | "mcp"; client?: string; undone: boolean };
-
-/*
- * Any control on the reader's screen, by the id its registration gave it
- * (rift-ds/behaviors/AppControls: the library's controls register themselves,
- * the demo's own the same way), as an agent's demo_show controls sets one.
- * Nothing here lists a control: the context carries what is on screen now, so
- * a new control, column or table needs no change here. The page checks the
- * value against the control's registration, applies it through the control's
- * own setter and answers it with a receipt, the same toast and Undo.
- */
-const USE_CONTROL: ChatTool = {
-  definition: {
-    name: "use_control",
-    description: "Sets one control on the reader's screen by its id, as the context's controls list them with their values now and what each accepts: the Appearance settings, a table's page, rows per page, groups, totals, pins, widths or ticked rows, the panels in the top bar, search, the chat's model, placement and view, the rail, an outside agent's connection, a page to open, and the rest. Use it whenever the reader asks for something a control does. For a table's search, filters, sorts, columns, grouping or density, use set_table.",
-    /* Not strict: Rift AI's strict tools are at the API's limit on compiled grammar, and one more tips it over (a real call fails). Its two
-       fields are plain text, so strict would hold nothing more: the page checks every value against the control's own registration. */
-    strict: false,
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["control", "value"],
-      properties: {
-        control: { type: "string", description: "The control's id, exactly as the context lists it" },
-        value: { type: "string", description: "The value to set, as the control accepts it" },
-      },
-    } as never,
-  },
-  execute: (args, tool) => {
-    const { control, value } = args as { control: string; value: string };
-    const controls = (contextOf(tool) as { controls?: ControlReading[] | null }).controls ?? [];
-    const found = isControlId(control) ? controls.find((entry) => entry.id === control) : undefined;
-    if (!found) return `No control ${control} is on the reader's screen. The controls are: ${controls.map((entry) => entry.id).join(", ") || "none"}.`;
-    if (!found.settable) return `${found.label} can only be read: it reads ${JSON.stringify(found.value)}.`;
-    /* Rift AI is the chat: a message from it to itself would be a loop. */
-    if (control === "chat.message") return "You are the chat: answer the reader yourself instead.";
-    if (typeof value !== "string" || value.length > MAX_CONTROL_VALUE) return `Give a text value of up to ${MAX_CONTROL_VALUE} characters.`;
-    return {
-      text: JSON.stringify({ requested: true, next: "The page checks the value against the control and applies it at once, with a card saying what moved and an Undo. Say in a sentence what changed." }),
-      card: { kind: "control", data: { control, value } },
-    };
-  },
-  tracePoint: (args) => `Set ${(args as { control?: string }).control ?? "a control"}`,
-};
 
 /* A change made on the page, taken back when the reader asks in words: the same undo as its card's button and an agent's demo_undo. */
 const UNDO_CHANGE: ChatTool = {
@@ -1401,7 +1359,7 @@ const DEMO_FIND_ORDERS: ChatTool = {
 };
 
 /* A demo's assistant's tools: the orders' own, its pages to open and the demo-wide ones. */
-const demoTools = (demo: string): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart", "find_orders"].includes(tool.definition.name)), DEMO_FIND_ORDERS, ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, USE_CONTROL, UNDO_CHANGE, DEMO_SEQUENCE, LIST_RECORDS, READ_CALENDAR, READ_PAYMENTS, CHECK_NOT_KEPT, BUILD_REPORT, proposeRecordChange(), openPageTool(demo), SEARCH_DOCS, GET_COMPONENT];
+const demoTools = (): ChatTool[] => [...TOOLS.filter((tool) => !["set_table", "reset_table", "draw_chart", "find_orders"].includes(tool.definition.name)), DEMO_FIND_ORDERS, ANY_SET_TABLE, ANY_RESET_TABLE, RIFT_DRAW_CHART, UNDO_CHANGE, DEMO_SEQUENCE, LIST_RECORDS, READ_CALENDAR, READ_PAYMENTS, CHECK_NOT_KEPT, BUILD_REPORT, proposeRecordChange(), SEARCH_DOCS, GET_COMPONENT];
 
 /*
  * The demos' easter egg: an agent connected over MCP can send the page's
@@ -1484,7 +1442,7 @@ const pressNote = (context: string): string | null => {
   return `The reader typed none of this message: they pressed a button on a card, and these are its words. ${made}`;
 };
 
-const handlerWith = (tools: ChatTool[]) => createChatHandler({
+const handlerWith = (tools: ChatTool[], demo: string) => createChatHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
   system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
@@ -1592,6 +1550,7 @@ const handlerWith = (tools: ChatTool[]) => createChatHandler({
   budgetModel: MERCHANT_BUDGET_MODEL,
   latestMessageNote: pressNote,
   tools: tools.map(onceForPress),
+  screen: screenOf(demo),
   /* The package's ask_user tool, with this page's own guidance: a question
      about which orders, period or reading is meant ends in answers to pick,
      and picking one is the reader's next message. It never stands in for a
@@ -1614,7 +1573,7 @@ const handlerWith = (tools: ChatTool[]) => createChatHandler({
 /* One handler per demo, made the first time its page asks. */
 const demoHandlers = new Map<string, ReturnType<typeof handlerWith>>();
 const demoHandler = (demo: string) => {
-  if (!demoHandlers.has(demo)) demoHandlers.set(demo, handlerWith(demoTools(demo)));
+  if (!demoHandlers.has(demo)) demoHandlers.set(demo, handlerWith(demoTools(), demo));
   return demoHandlers.get(demo)!;
 };
 

@@ -37,16 +37,6 @@
         "by": "undo_change",
         "why": "Undo in words. The framework's assistant has undo_change since 2026-12-27, with its card."
       },
-      "open_page": {
-        "owed": true,
-        "by": "open_page",
-        "why": "The framework opens every declared page and record since 2026-12-26."
-      },
-      "use_control": {
-        "owed": true,
-        "by": "use_control",
-        "why": "The framework sets any registered control since 2026-12-26."
-      },
       "set_table": {
         "owed": true,
         "by": "use_control",
@@ -97,12 +87,7 @@
       "open-page": {
         "owed": true,
         "by": "app-receipt (page)",
-        "why": "A page opened. Drawn by the engine's PageOpenedCard since 2026-12-27; the kind and its act-first way back stay until the Shop's open_page is the engine's."
-      },
-      "control": {
-        "owed": true,
-        "by": "app-receipt (control)",
-        "why": "A control set, with Undo. The engine's AppReceiptCard draws it for any app."
+        "why": "The receipt a press on another of the Shop's cards opens its reply with (Back from a table's card, Go to from a change's). A page the assistant opens is the engine's own since 2026-12-27; this goes when those cards' presses are the engine's."
       },
       "table-view": {
         "owed": true,
@@ -138,10 +123,6 @@
   },
   "routes": {
     "about": "Every route that answers a chat, and how it takes the engine's reach over the screen: `app` (records, actions and the screen), `screen` (pages and controls, no records), or listed here as owed or as its own.",
-    "website/src/app/api/merchant-chat/route.ts": {
-      "owed": true,
-      "why": "Built before the framework: its tools are its own (the `tools` list above). Owed: createChatHandler({ app }), master plan step 5."
-    },
     "website/src/app/api/raceway-chat/route.ts": {
       "owed": false,
       "why": "A hidden lab's assistant with two tools about its own track; it has no pages to open and registers no controls."

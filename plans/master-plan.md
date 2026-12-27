@@ -19,8 +19,8 @@ Done 2026-12-27, one engine for every chat (owner: improvements cascade like a B
 
 Still off the rails, in the order to take them (each is additive: the old kind keeps drawing until its replacement is proven):
 
-- a. The Shop's `open_page` and `use_control` onto the engine's (`screen` first, then `app`). Blocked on the engine's Return and Undo acting first, as rule 5 asks and the Shop's do; today the engine's say it and let the model act.
-- b. The Shop's control, table, undo and chart cards onto the engine's, which first need a Show rows action, a link to Activity and table facts.
+- a. [x] Done 2026-12-27. The engine's Return and Undo act first and then say so (`did` on the message: checked by the handler, told to the model, the reply opens with its receipt, and no screen tool runs twice), and the Shop's `open_page` and `use_control` are the engine's (`screen` on its handler; its router and its toast stay, through the engine's `pageActions`). Found on the way and folded into the framework: a change missing an answer now asks for the whole form as one set, as the Shop does, with a usual answer shown as the suggested pick and never filled in unseen.
+- b. The Shop's table, undo and chart cards onto the engine's, which first need a Show rows action, a link to Activity and table facts.
 - c. One focus layer: the Shop's own `chatFocus` and the site's own highlight wording folded into the engine's reader focus (`ReaderFocusProvider`), keeping what each does better, and both sending the engine's `focus` and `controls` fields.
 - d. One set of rules: the general lines of `RIFT_AI_RULES` (Shop) and `ASSISTANT_RULES` (framework) in one place, re-run through the evals.
 - e. The Shop's records, permissions and log onto `createChatHandler({ app })`: step 5 below.

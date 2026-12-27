@@ -85,6 +85,12 @@ export interface ChatScreen {
   pathOf?: (context: string | null) => string | null;
   /** Leave out the tools that set a control, for a site that registers none. Defaults to false. */
   pagesOnly?: boolean;
+  /** More for the model on opening a page, added to the tool's own words: what a page of yours is opened with instead, say. */
+  pageNote?: string;
+  /** List the controls on screen to the model with each message. Defaults to true; turn it off when your own `contextBlock` already lists them. */
+  listControls?: boolean;
+  /** Whether this message is a press on one of your own cards that already acted on the screen, read from the request's context: no screen tool then acts a second time. The chat's own receipts need none of it. */
+  pressed?: (context: string | null) => boolean;
 }
 
 /* A page for the app's own router to open: any path of this site, with the
@@ -232,7 +238,7 @@ const DEFAULT_PAGE_HINT = "The page's path on this site, e.g. /pricing";
 
 /** The tools of a chat with a screen and no app: open a page, and set what is on it. */
 export function screenTools(screen: ChatScreen): ScreenTool[] {
-  const { pages = [], findPage, pageHint = DEFAULT_PAGE_HINT, pagesOnly = false } = screen;
+  const { pages = [], findPage, pageHint = DEFAULT_PAGE_HINT, pagesOnly = false, pageNote } = screen;
   const listed = pages.length > 0;
   const tools: ScreenTool[] = [];
   if (listed || findPage) {
@@ -244,7 +250,7 @@ export function screenTools(screen: ChatScreen): ScreenTool[] {
     tools.push({
       name: 'open_page',
       title: 'Open a page',
-      description: `Takes the person to a page of this site, in their own browser: the page changes in front of them and the chat stays open. ${listed ? `The pages: ${pages.map((page) => `${page.id} (${page.label}${page.about ? `: ${page.about.slice(0, 90)}` : ''})`).join('; ')}. ` : ''}Use it whenever the person asks to go to, open, show or see a page, or to be taken somewhere. It changes nothing but where they are. Call it once, for the one page they mean.`,
+      description: `Takes the person to a page of this site, in their own browser: the page changes in front of them and the chat stays open. ${listed ? `The pages: ${pages.map((page) => `${page.id} (${page.label}${page.about ? `: ${page.about.slice(0, 90)}` : ''})`).join('; ')}. ` : ''}Use it whenever the person asks to go to, open, show or see a page, or to be taken somewhere. It changes nothing but where they are. Call it once, for the one page they mean.${pageNote ? ` ${pageNote}` : ''}`,
       input: {
         type: 'object',
         additionalProperties: false,

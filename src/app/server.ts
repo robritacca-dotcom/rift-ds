@@ -30,13 +30,13 @@ import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
 import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
-import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppTool } from './tools';
+import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
 import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 
 export { createMemoryData, createMemoryStore, type AppData, type AppPerson, type AppStore, type MemoryOptions, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
-export { ASSISTANT_RULES, appGuide, appTools, placeOf, requestLines, type AppTool, type AppToolResult } from './tools';
+export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppTool, type AppToolResult } from './tools';
 
 /** Whose permissions: the app's own assistant, or one connected agent by its id. Each has its own. */
 export type AppActor = 'assistant' | (string & {});
@@ -164,12 +164,39 @@ export interface AppAgent {
   lastUsed?: string;
 }
 
+/** Something an outside agent asked the person's page to show. */
+export interface AppShow {
+  /** Its own id, which the page hands back once it has done it. */
+  id: string;
+  /** The agent's name. */
+  agent: string;
+  /** A page to open: its path on this site, and what it is called. */
+  open?: { path: string; title: string };
+  /** A control to set: its id, the value, and what the control is called. */
+  control?: { id: string; value: string; label: string };
+  /** When it was asked, as an ISO time. The page is given a minute to do it. */
+  at: string;
+}
+
+/** What is on the person's screen, as their page last reported it. */
+export interface AppScreen {
+  /** The path they are on, or null when the page sent none. */
+  path: string | null;
+  /** The controls on screen, checked for shape as they arrived. */
+  controls: readonly AppControlReading[];
+  /** When the page said so, as an ISO time. It is believed for half a minute. */
+  at: string;
+}
+
 /** Everything a page needs: what the Permissions and Activity pages list, and what is waiting. */
+
 export interface AppState {
   name: string;
   assistant: string;
   person: { id: string; name: string };
   features: readonly { id: string; label: string; icon?: string; path?: string; about?: string }[];
+  /** Every page of the app, for a nav, a search and the chat composer's context. */
+  pages: readonly { id: string; label: string; path: string; icon?: string }[];
   /** Where the Permissions page is, when the app says. */
   permissionsPath?: string;
   /** Each actor's permissions: the assistant's under `assistant`, and each connected agent's under its id. */
@@ -177,6 +204,8 @@ export interface AppState {
   log: readonly AppLogEntry[];
   /** Changes outside agents are waiting to make. */
   asks: readonly AppPreview[];
+  /** What outside agents asked the person's page to show: a page to open, a control to set. The page does each once and says so (AppLive). */
+  shows: readonly AppShow[];
   /** The time zone this person's "today" is read in. */
   timeZone?: string;
   /** The agents connected, and the ones disconnected since. */
@@ -243,7 +272,7 @@ export interface AppServer {
   chat: {
     tools: readonly AppTool[];
     system: string;
-    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null; /** What the person points at, as the chat checked it: its ids are looked up here. */ focus?: SentReaderFocusState | null }) => Promise<string>;
+    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null; /** What the person points at, as the chat checked it: its ids are looked up here. */ focus?: SentReaderFocusState | null; /** The controls on their screen, as `sanitiseControls` returned them. */ controls?: readonly AppControlReading[] | null }) => Promise<string>;
   };
   locale: string;
   /** Who a request is from, by your own session alone: an agent's key never passes for the person, so an agent can never answer for them. */
@@ -277,6 +306,14 @@ export interface AppServer {
   ask: (person: AppPerson, preview: string) => Promise<AppPreview>;
   /** Takes back a change by its line's id, once. Again, it returns the first result. */
   undo: (person: AppPerson, entry: string, by?: { source: ChangeSource; agent?: AgentIdentity }) => Promise<AppLogEntry>;
+  /** What the person's page last said is on their screen, or null when no page of theirs is open now. An outside agent reads it to know where they are and what it can set. */
+  screen: (person: AppPerson) => Promise<AppScreen | null>;
+  /** The page's own report of its screen. From the browser, so checked for shape alone. */
+  reportScreen: (person: AppPerson, screen: { path: string | null; controls: readonly AppControlReading[] }) => Promise<void>;
+  /** Asks the person's page to open a page or set a control, for an outside agent. Their page does it within a few seconds. */
+  show: (person: AppPerson, agent: AgentIdentity, request: { open?: { path: string; title: string }; control?: { id: string; value: string; label: string } }) => Promise<AppShow>;
+  /** The page's word that it did what an agent asked it to show, so it is done once. */
+  shown: (person: AppPerson, show: string) => Promise<void>;
   /** A key for one outside agent, shown once. With `agent`, connects a disconnected one again, under the same name. */
   connect: (person: AppPerson, name: string, options?: { kind?: string; agent?: string }) => Promise<{ key: string; id: string }>;
   /** Ends an agent's access at once. It stays in the list, disconnected. */
@@ -286,6 +323,10 @@ export interface AppServer {
 }
 
 const DAY = 86_400;
+/* How long the page's report of its screen is believed, how long a page has to do what an agent asked it to show, and how many of those are kept. */
+const SCREEN_SECONDS = 30;
+const SHOW_SECONDS = 60;
+const SHOWS_MAX = 20;
 const PREVIEW_SECONDS = DAY;
 const RESULT_SECONDS = 7 * DAY;
 const CLAIM_SECONDS = 60;
@@ -316,6 +357,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
     preview: (id: string) => `preview:${id}`,
     log: (team: string) => `log:${team}`,
     asks: (person: AppPerson) => `asks:${person.id}`,
+    screen: (person: AppPerson) => `screen:${person.id}`,
+    shows: (person: AppPerson) => `shows:${person.id}`,
+    shown: (id: string) => `shown:${id}`,
     agents: (person: AppPerson) => `agents:${person.id}`,
     agent: (person: string, id: string) => `agent:${person}:${id}`,
     used: (id: string) => `used:${id}`,
@@ -747,11 +791,40 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return { person: person.timeZone || !before ? person : { ...person, timeZone: before }, agent: { id: found.id, name: found.agent } };
   };
 
+  /* The page's screen is believed for half a minute: a tab that closed stops reporting, and an agent is told nobody is there. */
+  const screen: AppServer['screen'] = async (person) => {
+    const [held] = (await store.get([keys.screen(person)])) as (AppScreen | null)[];
+    return held && now() - Date.parse(held.at) <= SCREEN_SECONDS * 1000 ? held : null;
+  };
+  const reportScreen: AppServer['reportScreen'] = async (person, { path, controls }) => {
+    await store.set(keys.screen(person), { path, controls, at: new Date(now()).toISOString() } satisfies AppScreen, { ttlSeconds: SCREEN_SECONDS });
+  };
+  const showOnPage: AppServer['show'] = async (person, agent, request) => {
+    const made: AppShow = { id: crypto.randomUUID(), agent: agent.name, ...request, at: new Date(now()).toISOString() };
+    /* One short-lived value, not a list: a list has no life of its own in a store, and nothing here is worth keeping past the minute a page has to act on it. */
+    const [held] = (await store.get([keys.shows(person)])) as (AppShow[] | null)[];
+    const fresh = (held ?? []).filter((row) => row?.id && now() - Date.parse(row.at) <= SHOW_SECONDS * 1000);
+    await store.set(keys.shows(person), [...fresh, made].slice(-SHOWS_MAX), { ttlSeconds: SHOW_SECONDS * 2 });
+    return made;
+  };
+  const shown: AppServer['shown'] = async (_person, id) => {
+    await store.set(keys.shown(id), true, { ttlSeconds: SHOW_SECONDS * 2 });
+  };
+  /* What the page has still to do: asked in the last minute, and not yet done. */
+  const showsFor = async (person: AppPerson): Promise<AppShow[]> => {
+    const [held] = (await store.get([keys.shows(person)])) as (AppShow[] | null)[];
+    const recent = (held ?? []).filter((row) => row?.id && now() - Date.parse(row.at) <= SHOW_SECONDS * 1000);
+    if (!recent.length) return [];
+    const done = await store.get(recent.map((row) => keys.shown(row.id)));
+    return recent.filter((_row, index) => !done[index]);
+  };
+
   const state: AppServer['state'] = async (person) => {
-    const [entries, askIds, agents] = await Promise.all([
+    const [entries, askIds, agents, shows] = await Promise.all([
       log(person),
       store.range(keys.asks(person), ASKS_MAX) as Promise<string[]>,
       agentsOf(person),
+      showsFor(person),
     ]);
     const actors: AppActor[] = [HOST, ...agents.filter((agent) => agent.status === 'connected').map((agent) => agent.id)];
     const settings = await Promise.all(actors.map((actor) => permissions(person, actor)));
@@ -768,9 +841,11 @@ export function createAppServer(options: AppServerOptions): AppServer {
       person: { id: person.id, name: person.name },
       ...(app.permissionsPath ? { permissionsPath: app.permissionsPath } : {}),
       features: app.features.map(({ id, label, icon, path, about }) => ({ id, label, ...(icon ? { icon } : {}), ...(path ? { path } : {}), ...(about ? { about } : {}) })),
+      pages: app.pages.map(({ id, label, path, icon }) => ({ id, label, path, ...(icon ? { icon } : {}) })),
       permissions: { assistant: [], ...Object.fromEntries(actors.map((actor, index) => [actor, rows(settings[index])])) },
       log: entries,
       asks: open.filter((row) => row.step.step === 'ask'),
+      shows,
       agents,
       timeZone: zoneOf(person),
     };
@@ -802,6 +877,10 @@ export function createAppServer(options: AppServerOptions): AppServer {
     settle,
     ask,
     undo,
+    screen,
+    reportScreen,
+    show: showOnPage,
+    shown,
     connect,
     disconnect,
     remove,

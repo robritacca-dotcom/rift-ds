@@ -48,6 +48,10 @@ export interface AppConnection {
   resetPermissions: (actor?: AppActor) => Promise<void>;
   /** Connects an outside agent and returns its key, shown once. With `agent`, connects a disconnected one again. */
   connectAgent: (name: string, options?: { kind?: string; agent?: string }) => Promise<{ key: string; id: string }>;
+  /** Tells the server where the person is and what is on their screen, for an outside agent to read. */
+  reportScreen: (path: string | null, controls: readonly unknown[]) => Promise<void>;
+  /** Tells the server the page did what an agent asked it to show. */
+  shown: (show: string) => Promise<void>;
   /** Ends its access at once, and keeps it on the list as disconnected. */
   disconnectAgent: (id: string) => Promise<void>;
   /** Takes it off the list, its access with it. */
@@ -194,6 +198,8 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
       await settle();
       return made;
     },
+    reportScreen: async (path, controls) => void (await post({ op: 'screen', path: path ?? '', controls })),
+    shown: async (show) => void (await post({ op: 'shown', show })),
     disconnectAgent: async (agent) => take((await post({ op: 'disconnect', agent })) as AppState),
     removeAgent: async (agent) => take((await post({ op: 'remove', agent })) as AppState),
   };

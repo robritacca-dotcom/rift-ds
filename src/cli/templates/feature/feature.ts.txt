@@ -11,6 +11,8 @@ const records = defineEntity<Values>('__ID__', {
   one: '__ONE__',
   many: '__MANY__',
   name: (values) => values.name,
+  /* Where one is shown, so the assistant can open it by name. */
+  page: (id) => `/__ID__/${id}`,
   fields: { name: 'Name', status: { label: 'Status', options: { active: 'Active', archived: 'Archived' } } },
   /* Where a test app starts. A real one reads its own database (server/app.ts) and drops this. */
   sample: [

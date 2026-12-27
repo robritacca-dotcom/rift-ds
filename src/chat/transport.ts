@@ -73,6 +73,8 @@ export interface FetchTransportOptions {
   getContext?: () => string | null;
   /** What the reader points at on the page (`readerFocusForRequest`), read at send time and sent beside the context, where the handler checks it for itself. */
   getFocus?: () => SentReaderFocusState | undefined;
+  /** The controls on the reader's screen (`rift-ds/behaviors/AppControls`), read at send time and sent as `controls`: a handler with an app lets its assistant set them, and any other ignores them. */
+  getControls?: () => unknown[] | undefined;
   /** Replacement copy for the failure messages. */
   copy?: Partial<FetchTransportCopy>;
 }
@@ -145,6 +147,7 @@ export function createFetchTransport(
               }),
             path,
             focus,
+            controls: options.getControls?.(),
             model,
             /* What a card's press was about: an id the server looks up, never a claim it believes. */
             change: latest?.role === 'user' ? latest.change : undefined,

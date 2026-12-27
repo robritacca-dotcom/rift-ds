@@ -24,7 +24,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
-import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION } from './changeCard';
+import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
+import { sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
 import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
 import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
@@ -418,11 +419,25 @@ export function sanitisePath(value: unknown): string | null {
   return /^\/[a-z0-9-]+(?:\/[a-z0-9-]+){0,3}$/.test(value) && value.length <= 64 ? value : null;
 }
 
+/**
+ * The path check a handler with an app uses when the host gives none: any
+ * path of this site in the letters, digits, hyphens and underscores a route
+ * is written in, to 200 characters. An app declares its own pages, some
+ * deeper than four parts and some with a record's id in capitals, and the
+ * assistant has to be told which one the person is on. The alphabet is still
+ * one no instruction can be written in.
+ */
+export function sanitiseAppPath(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  if (value === '/') return '/';
+  return /^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+){0,11}$/.test(value) && value.length <= 200 ? value : null;
+}
+
 /* The most an earlier message's context may run to before it is dropped unread. */
 const MAX_MESSAGE_CONTEXT_CHARS = 8000;
 
 type ParsedBody =
-  | { ok: true; messages: ChatTransportMessage[]; path: string | null; focus: SentReaderFocusState | null; model: ChatModelOption | null; change: string | null }
+  | { ok: true; messages: ChatTransportMessage[]; path: string | null; focus: SentReaderFocusState | null; controls: AppControlReading[] | null; model: ChatModelOption | null; change: string | null }
   | { ok: false; status: number; reason: string };
 
 function parseBody(
@@ -481,8 +496,8 @@ function parseBody(
   // value or nothing. An unrecognised one falls back to the tier default.
   const requested =
     typeof model === 'string' ? (models.find((option) => option.value === model) ?? null) : null;
-  const { change, focus } = payload as { change?: unknown; focus?: unknown };
-  return { ok: true, messages: trimmed, path, focus: sanitiseReaderFocus(focus), model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
+  const { change, focus, controls } = payload as { change?: unknown; focus?: unknown; controls?: unknown };
+  return { ok: true, messages: trimmed, path, focus: sanitiseReaderFocus(focus), controls: sanitiseControls(controls), model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
 }
 
 /* Summarised thinking arrives as prose. Each finished sentence becomes one
@@ -552,7 +567,7 @@ function isTransient(error: unknown): boolean {
 export function createChatHandler(options: ChatHandlerOptions): (request: Request) => Promise<Response> {
   const limits = { ...DEFAULT_CHAT_LIMITS, ...options.limits };
   const copy = { ...DEFAULT_CHAT_COPY, ...options.copy };
-  const sanitise = options.sanitiseContext ?? sanitisePath;
+  const sanitise = options.sanitiseContext ?? (options.app ? sanitiseAppPath : sanitisePath);
   const search: WebSearch | null =
     options.webSearch === true
       ? createWebSearch()
@@ -618,11 +633,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [] });
       return {
         text: result.text,
         ...(result.preview ? { card: changeCard(result.preview) } : {}),
         ...(result.open ? { actions: [{ name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
+        ...(result.control ? { actions: [{ name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
       };
     }
     const tool = toolByName.get(name);
@@ -716,9 +732,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
-    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: {} };
+    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: { controls: parsed.controls ?? [] } };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus }).catch((error: unknown) => {
+    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus, controls: parsed.controls }).catch((error: unknown) => {
       console.error('[chat] the app could not be read for this message, so the model was told nothing of the page or its records:', error);
       return null;
     }) : null;

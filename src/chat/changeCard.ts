@@ -1,6 +1,8 @@
 /** What the app's server sends the chat by name: the card a change is drawn on, and the page a reply opens. */
 export const APP_CHANGE_CARD_KIND = 'app-change';
 export const OPEN_PAGE_ACTION = 'app-open-page';
+/** The page action that sets a control on the reader's screen: the provider runs it through the control's own registration. */
+export const SET_CONTROL_ACTION = 'app-set-control';
 
 /** The words the cards use, each with an English default. */
 export interface AppChangeCardCopy {

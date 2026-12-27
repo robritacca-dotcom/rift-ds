@@ -1,5 +1,5 @@
 /**
- * The app: its features, and nothing else to wire. Everything listed here has
+ * The app: its features and its pages, and nothing else to wire. Everything listed here has
  * its permissions, its place in the chat and over MCP, its nav row and its lines
  * in the activity log.
  *
@@ -19,5 +19,11 @@ export const app = defineApp({
   features: [
     products,
     // rift:features
+  ],
+  /* Every page that is not a feature's own. The assistant can open any page listed here or above, and the chat names the one the person is on: a page left out is one it cannot take them to. */
+  pages: [
+    { id: 'home', label: 'Home', path: '/', about: 'Where the app opens.' },
+    { id: 'activity', label: 'Activity', path: '/activity', about: 'Every change made, by whom, with Undo.' },
+    { id: 'permissions', label: 'Permissions', path: '/permissions', about: 'What the assistant and each agent may do.' },
   ],
 });

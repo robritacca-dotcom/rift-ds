@@ -26,8 +26,9 @@
  *
  * What follows from that:
  *   permissions   a row for each action, starting where its `impact` puts it, under its feature
- *   the chat      can find each record, propose each action, and open each page
- *   MCP           the same records and actions, for an outside agent
+ *   the chat      can find each record, propose each action, open each page and record,
+ *                 and set each control on screen
+ *   MCP           the same, for an outside agent, on the person's own screen
  *   the cards     from → to, asking to be allowed on Ask first, then the record with Undo
  *   activity      a line for every change and every undo, whoever made it
  *
@@ -93,6 +94,8 @@ export interface EntityInput<Values> {
   sample?: readonly ActionRecord<Values>[];
   /** The id of a new record, given the ids there are. A random one when left out. */
   nextId?: (ids: readonly string[]) => string;
+  /** Where one record is shown: its own page, or its list with it open, as "/invoices/INV-1". With it the assistant can take the person to any record by name, and is told which one they are on when the address is the record's own page. */
+  page?: (id: string, values: Values) => string;
 }
 
 /** How a change is taken back: by undoing it, or not at all, for the reason given. */
@@ -214,6 +217,8 @@ export interface AppEntity {
   name: (values: RecordValues, id: string) => string;
   fields: Readonly<Record<string, EntityField>>;
   nextId?: (ids: readonly string[]) => string;
+  /** Where one record is shown, when it has a place of its own. */
+  page?: (id: string, values: RecordValues) => string;
   sample: readonly ActionRecord[];
 }
 
@@ -250,6 +255,20 @@ export interface AppFeature {
   prompts: readonly AppPrompt[];
 }
 
+/** A page of the app that is not a feature's own: a sub-page, a dashboard, a settings page. The assistant can open it, and the chat's composer names it while the person is on it. */
+export interface AppPage {
+  /** Lowercase, words joined by hyphens: "year-over-year". */
+  id: string;
+  /** Its name, as the nav writes it: "Year over year". */
+  label: string;
+  /** Where it is, as "/reports/year-over-year". */
+  path: string;
+  /** What it shows, in a line, so an assistant knows when to open it. */
+  about?: string;
+  /** A Material Symbol. */
+  icon?: string;
+}
+
 /** An app: its features, and everything worked out from them. */
 export interface AppDefinition {
   /** The app's name. */
@@ -259,6 +278,8 @@ export interface AppDefinition {
   /** Where its Permissions page is, as "/permissions": the card for something blocked leads there. */
   permissionsPath?: string;
   features: readonly AppFeature[];
+  /** Every page the assistant can open: each feature with a `path`, then the pages the app declared. */
+  pages: readonly AppPage[];
   entities: readonly AppEntity[];
   actions: readonly AppAction[];
   entity: (id: string) => AppEntity | undefined;
@@ -280,6 +301,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     name: (input.name as AppEntity['name'] | undefined) ?? ((_values, recordId) => recordId),
     fields,
     ...(input.nextId ? { nextId: input.nextId } : {}),
+    ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
     action: (given) => {
       const row = given as unknown as EntityActionInput<RecordValues>;
       const { effect } = row;
@@ -391,7 +413,8 @@ function unnamedReads(action: AppAction, entities: readonly AppEntity[]): { chan
 }
 
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
-export function defineApp({ name, assistant = 'Assistant', permissionsPath, features }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[] }): AppDefinition {
+export function defineApp({ name, assistant = 'Assistant', permissionsPath, features, pages: declared = [] }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[]; /** The pages beyond each feature's own: sub-pages, a dashboard, settings. Every page a person can reach belongs here, or the assistant cannot take them to it. */ pages?: readonly AppPage[] }): AppDefinition {
+  const pages: AppPage[] = [...features.flatMap((feature) => (feature.path ? [{ id: feature.id, label: feature.label, path: feature.path, ...(feature.about ? { about: feature.about } : {}), ...(feature.icon ? { icon: feature.icon } : {}) }] : [])), ...declared];
   const entities = features.flatMap((feature) => feature.records);
   const actions = features.flatMap((feature) => feature.actions);
   const byEntity = new Map(entities.map((entity) => [entity.id, entity]));
@@ -401,6 +424,11 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
   if (byAction.size !== actions.length) problems.push('two actions share an id');
   if (new Set(features.map((feature) => feature.id)).size !== features.length) problems.push('two features share an id');
   if (permissionsPath !== undefined && !SITE_PATH.test(permissionsPath)) problems.push('`permissionsPath` needs a path on this site, as "/permissions"');
+  if (new Set(pages.map((page) => page.id)).size !== pages.length) problems.push('two pages share an id, or a page shares one with a feature');
+  for (const page of declared) {
+    if (!ID.test(page.id)) problems.push(`the page "${page.id}" needs a lowercase id, words joined by hyphens`);
+    if (!SITE_PATH.test(page.path)) problems.push(`the page "${page.id}" needs a path on this site, as "/reports/yearly"`);
+  }
   for (const feature of features) {
     if (!ID.test(feature.id)) problems.push(`the feature "${feature.id}" needs a lowercase id, words joined by hyphens`);
     for (const prompt of feature.prompts) if (prompt.action && !byAction.has(prompt.action)) problems.push(`the prompt "${prompt.say}" asks for "${prompt.action}", which is not an action`);
@@ -434,7 +462,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
     }
   }
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
-  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
+  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, pages, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }
 
 /* ============================================

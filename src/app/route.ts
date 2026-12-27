@@ -5,7 +5,7 @@
  * request, checks it came from this site, and puts errors in words.
  */
 
-import { AppError, type AppServer } from './server';
+import { AppError, type AppServer, sanitiseControls } from './server';
 import type { ActionPermission } from '../chat/permissions';
 
 export interface AppHandlerOptions {
@@ -97,6 +97,15 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
         case 'reset-permissions':
           await server.resetPermissions(person, text('actor') || 'assistant');
           return reply(await server.state(person));
+        /* The page's own report of where the person is and what is on screen, for an outside agent to read. */
+        case 'screen': {
+          const path = text('path');
+          await server.reportScreen(person, { path: path && path.length <= 300 && /^\/[^\s]*$/.test(path) ? path : null, controls: sanitiseControls(body.controls) ?? [] });
+          return reply({ ok: true });
+        }
+        case 'shown':
+          await server.shown(person, text('show'));
+          return reply({ ok: true });
         case 'connect':
           return reply(await server.connect(person, text('name'), { ...(text('kind') ? { kind: text('kind') } : {}), ...(text('agent') ? { agent: text('agent') } : {}) }));
         case 'disconnect':

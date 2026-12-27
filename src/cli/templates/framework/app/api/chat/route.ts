@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 /**
  * The chat. `app` is all it takes to let it read every feature's records,
- * propose every action and open every page. These words are only for what the
+ * propose every action, open every page and record, and set any control on screen. These words are only for what the
  * features cannot say: the product's voice, and what it is for.
  */
 const SYSTEM = `You are the assistant in this app. Be plain, warm and brief.`;

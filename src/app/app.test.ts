@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defineApp, defineEntity, defineFeature, planChange, writeValue } from './index';
 import { paramsSchema, validateParams } from './params';
 import { biggerShop, shop, type Product } from '../stories/app-fixture';
-import { AppError, createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
+import { AppError, MAX_CONTROL_VALUE, appTools, createAppHandler, createAppMcpHandler, createAppServer, createMemoryData, createMemoryStore, sanitiseControls, type AppPreview, type AppServerOptions, type NothingToChange } from './server';
 import type { AppDefinition } from './index';
 
 const ADA = { id: 'ada', name: 'Ada' };
@@ -475,7 +475,7 @@ describe('an outside agent over MCP', () => {
   it('lists the same features, and nobody without a key gets in', async () => {
     const { rpc, call } = await agent();
     expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'Corner Shop' } });
-    expect(((await rpc('tools/list')).body.result as { tools: { name: string }[] }).tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change']);
+    expect(((await rpc('tools/list')).body.result as { tools: { name: string }[] }).tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control']);
     expect(String((await call('app_overview')).app)).toContain('create-product');
     expect((await rpc('tools/list', undefined, 'Bearer rift_' + '0'.repeat(48))).status).toBe(401);
   });
@@ -840,5 +840,133 @@ describe('a page\'s records', () => {
     const server = createAppServer({ app: defineApp({ name: 'Bills', features: [defineFeature({ id: 'things', label: 'Things', records: [things] })] }), data: createMemoryData(defineApp({ name: 'Bills', features: [defineFeature({ id: 'things', label: 'Things', records: [things] })] })), store: createMemoryStore(), person: () => ADA });
     const reply = await createAppHandler(server)(new Request('https://app.test/api/app?records=things'));
     expect(((await reply.json()) as { records: unknown[] }).records).toEqual([{ id: 'gas', values: { payee: 'Enbridge Gas' }, name: 'Enbridge Gas' }]);
+  });
+});
+
+describe('what any app\'s assistant can do with nothing written for it', () => {
+  const notes = defineEntity<{ title: string }>('notes', {
+    one: 'note',
+    many: 'notes',
+    name: (note) => note.title,
+    page: (id) => `/notes/${id}`,
+    sample: [{ id: 'n-1', values: { title: 'Rent due' } }, { id: 'n-2', values: { title: 'Rent paid' } }, { id: 'n-3', values: { title: 'Call the bank' } }],
+  });
+  const app = defineApp({
+    name: 'Notes',
+    features: [defineFeature({ id: 'notes', label: 'Notes', path: '/notes', records: [notes] })],
+    pages: [{ id: 'archive', label: 'Archive', path: '/notes/archive', about: 'Notes put away.' }, { id: 'settings', label: 'Settings', path: '/settings' }],
+  });
+  const begin = () => {
+    const server = createAppServer({ app, data: createMemoryData(app), store: createMemoryStore(), person: () => ADA, now: () => NOW });
+    const use = async (name: string, args: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+      const result = await server.chat.tools.find((tool) => tool.name === name)!.run(args, { person: ADA, ...more });
+      return { ...result, json: JSON.parse(result.text) as Record<string, unknown> };
+    };
+    return { server, use };
+  };
+
+  it('opens every declared page, a feature\'s own and the rest, and says which exist when asked for one that does not', async () => {
+    const { server, use } = begin();
+    expect(app.pages.map((page) => page.id)).toEqual(['notes', 'archive', 'settings']);
+    expect((await use('open_page', { page: 'archive' })).open).toEqual({ path: '/notes/archive', title: 'Archive' });
+    expect((await use('open_page', { page: 'settings' })).open?.path).toBe('/settings');
+    expect((await use('open_page', { page: 'billing' })).json.error).toMatch(/notes, archive, settings/);
+    expect(server.chat.system).toContain('`archive` (Archive, /notes/archive): Notes put away.');
+    expect((await server.state(ADA)).pages).toEqual([{ id: 'notes', label: 'Notes', path: '/notes' }, { id: 'archive', label: 'Archive', path: '/notes/archive' }, { id: 'settings', label: 'Settings', path: '/settings' }]);
+  });
+
+  it('opens one record by its name or its id, and asks which when a name fits several', async () => {
+    const { use } = begin();
+    expect((await use('open_page', { kind: 'notes', record: 'call the bank' })).open).toEqual({ path: '/notes/n-3', title: 'Call the bank' });
+    expect((await use('open_page', { kind: 'notes', record: 'n-1' })).open?.path).toBe('/notes/n-1');
+    expect((await use('open_page', { kind: 'notes', record: 'rent' })).json.error).toMatch(/Rent due, Rent paid/);
+    expect((await use('open_page', { kind: 'notes', record: 'taxes' })).json.error).toMatch(/No note is called/);
+  });
+
+  it('knows the page and the record the person is on from the path alone', async () => {
+    const { server } = begin();
+    expect(await server.chat.lines(ADA, { path: '/notes/archive' })).toContain('on the Archive page (/notes/archive), which shows: Notes put away.');
+    expect(await server.chat.lines(ADA, { path: '/notes/n-3' })).toContain('looking at the note Call the bank (id n-3)');
+  });
+
+  it('sets a control the page reported, and never one it did not, a reading, or the chat itself', async () => {
+    const { server, use } = begin();
+    const controls = sanitiseControls([
+      { id: 'notes.search', label: 'Notes: search', accepts: 'any text', value: '', settable: true },
+      { id: 'notes.count', label: 'Notes: count', accepts: '', value: '3', settable: false },
+      { id: 'chat.message', label: 'Chat', accepts: 'any text', value: '', settable: true },
+      { id: 'NOT AN ID', label: 'x', value: '', settable: true },
+      'junk',
+    ])!;
+    expect(controls.map((control) => control.id)).toEqual(['notes.search', 'notes.count', 'chat.message']);
+    expect((await use('use_control', { control: 'notes.search', value: 'rent' }, { controls })).control).toEqual({ id: 'notes.search', value: 'rent' });
+    expect((await use('use_control', { control: 'notes.sort', value: 'title' }, { controls })).json.error).toMatch(/No control notes.sort/);
+    expect((await use('use_control', { control: 'notes.count', value: '9' }, { controls })).json.error).toMatch(/only be read/);
+    expect((await use('use_control', { control: 'chat.message', value: 'hi' }, { controls })).json.error).toMatch(/You are the chat/);
+    expect((await use('use_control', { control: 'notes.search', value: 'x'.repeat(MAX_CONTROL_VALUE + 1) }, { controls })).control).toBeUndefined();
+    expect(await server.chat.lines(ADA, { path: '/notes', controls })).toContain('- notes.search (Notes: search): nothing; set to any text');
+    /* A value the control would refuse is refused here, with what it takes, so the assistant never says it was set. */
+    const strict = sanitiseControls([{ id: 'notes.view', label: 'Notes: view', accepts: 'list | grid', value: 'list', settable: true, values: ['list', 'grid'] }, { id: 'notes.page', label: 'Notes: page', accepts: 'a whole number from 1 to 3', value: '1', settable: true, values: { kind: 'number', min: 1, max: 3 } }, { id: 'notes.odd', label: 'Odd', accepts: '', value: '', settable: true, values: { kind: 'nonsense' } }])!;
+    expect(strict[2].values).toBeUndefined();
+    expect((await use('use_control', { control: 'notes.view', value: 'tiles' }, { controls: strict })).json.error).toMatch(/was not set. Choose one of: list, grid/);
+    expect((await use('use_control', { control: 'notes.page', value: '9' }, { controls: strict })).control).toBeUndefined();
+    expect((await use('use_control', { control: 'notes.view', value: 'grid' }, { controls: strict })).control).toEqual({ id: 'notes.view', value: 'grid' });
+  });
+
+  it('refuses two pages with one id, and a page off this site', () => {
+    const feature = defineFeature({ id: 'notes', label: 'Notes', path: '/notes', records: [notes] });
+    expect(() => defineApp({ name: 'N', features: [feature], pages: [{ id: 'notes', label: 'Again', path: '/again' }] })).toThrow(/share an id/);
+    expect(() => defineApp({ name: 'N', features: [feature], pages: [{ id: 'out', label: 'Out', path: 'https://elsewhere.test' }] })).toThrow(/path on this site/);
+  });
+});
+
+describe('an outside agent and the person\'s page', () => {
+  const notes = defineEntity<{ title: string }>('notes', { one: 'note', many: 'notes', name: (note) => note.title, page: (id) => `/notes/${id}`, sample: [{ id: 'n-1', values: { title: 'Rent due' } }] });
+  const app = defineApp({ name: 'Notes', features: [defineFeature({ id: 'notes', label: 'Notes', path: '/notes', records: [notes] })], pages: [{ id: 'archive', label: 'Archive', path: '/notes/archive' }] });
+  const begin = async () => {
+    let at = NOW;
+    const server = createAppServer({ app, data: createMemoryData(app), store: createMemoryStore(), person: () => ADA, now: () => at });
+    const { id } = await server.connect(ADA, 'Claude');
+    const agent = { id, name: 'Claude' };
+    const tools = appTools(server, 'agent');
+    const use = async (name: string, args: Record<string, unknown> = {}) => {
+      const result = await tools.find((tool) => tool.name === name)!.run(args, { person: ADA, agent });
+      return { ...result, json: JSON.parse(result.text) as Record<string, unknown> };
+    };
+    return { server, use, later: (seconds: number) => (at += seconds * 1000), tools };
+  };
+  const SEARCH = { id: 'notes.search', label: 'Notes: search', accepts: 'any text', value: '', settable: true };
+
+  it('has the same two ways to the page the assistant has, by name', async () => {
+    const { tools } = await begin();
+    expect(tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control']);
+  });
+
+  it('is told nobody is there until the person\'s page reports its screen, and again once it stops', async () => {
+    const { server, use, later } = await begin();
+    expect((await use('app_overview')).json.screen).toMatch(/does not have the app open/);
+    expect((await use('open_page', { page: 'archive' })).json.error).toMatch(/does not have the app open/);
+    await server.reportScreen(ADA, { path: '/notes', controls: [SEARCH] });
+    const seen = (await use('app_overview')).json.screen as { page: string; controls: { id: string }[] };
+    expect(seen.page).toContain('Notes page');
+    expect(seen.controls.map((control) => control.id)).toEqual(['notes.search']);
+    later(31);
+    expect((await use('use_control', { control: 'notes.search', value: 'rent' })).json.error).toMatch(/does not have the app open/);
+  });
+
+  it('asks the page to open a page, a record, and to set a control, and the page does each once', async () => {
+    const { server, use, later } = await begin();
+    await server.reportScreen(ADA, { path: '/notes', controls: [SEARCH] });
+    expect((await use('open_page', { page: 'archive' })).json.asked).toBe(true);
+    expect((await use('open_page', { kind: 'notes', record: 'rent due' })).json.opening).toBe('Rent due');
+    expect((await use('use_control', { control: 'notes.search', value: 'rent' })).json.asked).toBe(true);
+    expect((await use('use_control', { control: 'notes.sort', value: 'title' })).json.error).toMatch(/No control notes.sort/);
+    const { shows } = await server.state(ADA);
+    expect(shows.map((show) => [show.agent, show.open?.path ?? `${show.control!.id}=${show.control!.value}`])).toEqual([['Claude', '/notes/archive'], ['Claude', '/notes/n-1'], ['Claude', 'notes.search=rent']]);
+    await server.shown(ADA, shows[0].id);
+    expect((await server.state(ADA)).shows).toHaveLength(2);
+    /* One the page never did is dropped after a minute, so a page opened later is not moved by an old request. */
+    later(61);
+    expect((await server.state(ADA)).shows).toHaveLength(0);
   });
 });

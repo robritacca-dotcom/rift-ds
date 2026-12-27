@@ -12,6 +12,8 @@ const records = defineEntity<Product>('products', {
   one: 'product',
   many: 'products',
   name: (product) => product.name,
+  /* Where one product is shown, so the assistant can open it by name. */
+  page: (id) => `/products/${id}`,
   fields: {
     name: 'Name',
     price: { label: 'Price', format: 'money', currency: 'USD' },

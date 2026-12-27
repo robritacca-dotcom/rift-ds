@@ -7,13 +7,16 @@
  *   find_records     search, filter, count and total any kind of record
  *   propose_change   work a change out and put it in front of the person
  *   recent_changes   what was done, by whom, and whether it still stands
- *   open_page        take the person to a feature's page (the chat alone)
+ *   open_page        take the person to any declared page, or to a record by its name
+ *   use_control      set any control registered on the person's screen
  *   apply_change,    an agent's half of the path: its own app shows the preview,
  *   undo_change      and the server holds it to what the person allows
  */
 
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { permissionOf } from '../chat/permissions';
+import { MAX_CONTROL_VALUE, controlLines, type AppControlReading } from '../behaviors/appControlReadings';
+import { checkControlValue } from '../behaviors/appControlValues';
 import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
 import type { ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
@@ -27,6 +30,8 @@ export interface AppToolResult {
   preview?: AppPreview;
   /** A page to open. */
   open?: { path: string; title: string };
+  /** A control on the person's screen to set, which their page checks and applies. */
+  control?: { id: string; value: string };
   error?: boolean;
 }
 
@@ -41,7 +46,7 @@ export interface AppTool {
   destructive?: boolean;
   /** A few words on what it did, for the reasoning trace. */
   trace: (args: Record<string, unknown>) => string;
-  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean }) => Promise<AppToolResult>;
+  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[] }) => Promise<AppToolResult>;
 }
 
 const OPERATORS = ['is', 'is_not', 'contains', 'above', 'below', 'at_least', 'at_most', 'empty', 'not_empty'] as const;
@@ -79,7 +84,10 @@ export function appGuide(app: AppDefinition): string {
     );
     return [`- ${feature.label}${feature.path ? ` (page ${feature.path})` : ''}${feature.about ? `: ${feature.about}` : ''}`, ...records, ...actions].join('\n');
   });
-  return `${app.name} has these features.\n${features.join('\n')}`;
+  const own = new Set(app.features.map((feature) => feature.id));
+  const more = app.pages.filter((page) => !own.has(page.id));
+  const pages = more.length ? `\n\nIts other pages, each one open_page can open by its id:\n${more.map((page) => `- \`${page.id}\` (${page.label}, ${page.path})${page.about ? `: ${page.about}` : ''}`).join('\n')}` : '';
+  return `${app.name} has these features.\n${features.join('\n')}${pages}`;
 }
 
 const asText = (value: unknown) => JSON.stringify(value);
@@ -121,7 +129,8 @@ function nextLine(server: AppServer, preview: AppPreview): string {
 export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppTool[] {
   const { app } = server;
   const kinds = app.entities.map((entity) => entity.id);
-  const pages = app.features.filter((feature) => feature.path);
+  const { pages } = app;
+  const placed = app.entities.filter((entity) => entity.page);
   const agent = side === 'agent';
 
   const guarded =
@@ -253,28 +262,97 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const open: AppTool = {
     name: 'open_page',
     title: 'Open a page',
-    description: `Takes the person to a page of the app. The pages: ${pages.map((feature) => `${feature.id} (${feature.label})`).join(', ')}. Name a record to open its own page only when asked for it.`,
+    description: `Takes the person to a page of the app, or to one record. The pages: ${pages.map((page) => `${page.id} (${page.label}${page.about ? `: ${page.about.slice(0, 90)}` : ''})`).join('; ')}.${placed.length ? ` A record of these kinds has a place of its own, opened by \`kind\` and \`record\` (its name or id): ${placed.map((entity) => entity.id).join(', ')}.` : ''} Use it whenever the person asks to go to, open, show or see a page or a record. Give \`page\`, or \`kind\` with \`record\`, never both.`,
     readOnly: true,
-    input: { type: 'object', additionalProperties: false, required: ['page'], properties: { page: { type: 'string', enum: pages.map((feature) => feature.id) } } },
-    trace: (args) => `Opened ${pages.find((feature) => feature.id === args.page)?.label ?? 'a page'}`,
-    run: guarded(async (args) => {
-      const feature = pages.find((row) => row.id === args.page);
-      if (!feature) return failed(`There is no page called "${String(args.page)}".`);
-      return { text: asText({ opened: feature.label, next: 'Say in a few words that they are there.' }), open: { path: feature.path!, title: feature.label } };
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        page: { type: 'string', enum: pages.map((page) => page.id) },
+        ...(placed.length ? { kind: { type: 'string', enum: placed.map((entity) => entity.id) }, record: { type: 'string', description: "The record's name or id" } } : {}),
+      },
+    },
+    trace: (args) => (args.record ? `Opened ${String(args.record)}` : `Opened ${pages.find((page) => page.id === args.page)?.label ?? 'a page'}`),
+    run: guarded(async (args, { person }) => {
+      if (args.record !== undefined || args.kind !== undefined) {
+        const entity = placed.find((row) => row.id === args.kind);
+        if (!entity) return failed(`Name the kind of record to open: ${placed.map((row) => row.id).join(', ') || 'none has a page of its own'}.`);
+        const said = plainWords(args.record);
+        const all = await server.read(person, entity.id);
+        const exact = all.filter((row) => row.id.toLowerCase() === String(args.record).toLowerCase() || plainWords(nameOf(entity, row)) === said);
+        const found = exact.length ? exact : all.filter((row) => said && plainWords(nameOf(entity, row)).includes(said));
+        if (!found.length) return failed(`No ${entity.one} is called "${String(args.record)}". Look it up with find_records first.`);
+        if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
+        const name = nameOf(entity, found[0]);
+        return { text: asText({ opened: name, next: 'Say in a few words that it is open.' }), open: { path: entity.page!(found[0].id, found[0].values), title: name } };
+      }
+      const page = pages.find((row) => row.id === args.page);
+      if (!page) return failed(`There is no page called "${String(args.page)}". The pages: ${pages.map((row) => row.id).join(', ')}.`);
+      return { text: asText({ opened: page.label, next: 'Say in a few words that they are there.' }), open: { path: page.path, title: page.label } };
     }),
   };
-  if (!agent) return [find, propose, recent, ...(pages.length ? [open] : [])];
+
+  /* Any control on the person's screen, by the id its registration gave it (rift-ds/behaviors/AppControls: the library's controls register themselves). Nothing here lists a control: the page reports what is on screen with each message, so a new control needs no change here. */
+  const control: AppTool = {
+    name: 'use_control',
+    title: 'Set a control on the page',
+    description: "Sets one control on the person's screen by its id, as this message's controls list them with their values now and what each accepts: a table's search, filters, sort, columns, page and ticked rows, the app's look, a panel, the chat itself, and the rest. Use it whenever the person asks to filter, sort, show, hide, switch or set something on the page. It changes no record: a change to a record is propose_change.",
+    readOnly: true,
+    input: { type: 'object', additionalProperties: false, required: ['control', 'value'], properties: { control: { type: 'string', description: "The control's id, exactly as listed" }, value: { type: 'string', description: 'The value to set, as the control accepts it' } } },
+    trace: (args) => `Set ${String(args.control ?? 'a control')}`,
+    run: guarded(async (args, { controls = [] }) => {
+      const found = controls.find((entry) => entry.id === args.control);
+      if (!found) return failed(`No control ${String(args.control)} is on the person's screen. The controls: ${controls.map((entry) => entry.id).join(', ') || 'none'}.`);
+      if (!found.settable) return failed(`${found.label} can only be read: it reads ${JSON.stringify(found.value)}.`);
+      if (found.id === 'chat.message') return failed('You are the chat: answer the person yourself.');
+      if (typeof args.value !== 'string' || args.value.length > MAX_CONTROL_VALUE) return failed(`Give a text value of up to ${MAX_CONTROL_VALUE} characters.`);
+      /* The same rule the page holds it to, so a value that would not take is refused here, where the model hears why. */
+      const unfit = found.values ? checkControlValue(found.values, args.value) : null;
+      if (unfit) return failed(`${found.label} was not set. ${unfit} It reads ${JSON.stringify(found.value)} now and accepts ${found.accepts}.`);
+      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set.' }), control: { id: found.id, value: args.value } };
+    }),
+  };
+  if (!agent) return [find, propose, recent, ...(pages.length || placed.length ? [open] : []), control];
+
+  /* The same two for an outside agent. It has no page of its own, so each is done on the person's: their page does it within a few seconds, and says which agent asked. */
+  const AWAY = 'The person does not have the app open right now, so there is no page to show it on. Their records and changes are all still yours to read and make.';
+  const openForAgent: AppTool = {
+    ...open,
+    description: `${open.description} It opens on the person's own screen, if they have the app open: call app_overview to see where they are.`,
+    run: guarded(async (args, at) => {
+      if (!(await server.screen(at.person))) return failed(AWAY);
+      const result = await open.run(args, at);
+      if (!result.open) return result;
+      await server.show(at.person, at.agent!, { open: result.open });
+      return { text: asText({ asked: true, opening: result.open.title, next: 'Their page opens it within a few seconds and tells them you asked.' }) };
+    }),
+  };
+  const controlForAgent: AppTool = {
+    ...control,
+    description: "Sets one control on the person's own screen by its id, as app_overview lists them under `screen` with their values now and what each accepts: a table's search, filters, sort and columns, the app's look, a panel. It changes no record. It works only while the person has the app open.",
+    run: guarded(async (args, at) => {
+      const seen = await server.screen(at.person);
+      if (!seen) return failed(AWAY);
+      const result = await control.run(args, { ...at, controls: seen.controls });
+      if (!result.control) return result;
+      const label = seen.controls.find((entry) => entry.id === result.control!.id)?.label ?? result.control.id;
+      await server.show(at.person, at.agent!, { control: { ...result.control, label } });
+      return { text: asText({ asked: true, control: label, value: result.control.value, next: 'Their page sets it within a few seconds and tells them you asked.' }) };
+    }),
+  };
 
   const overview: AppTool = {
     name: 'app_overview',
     title: 'What this app holds',
-    description: `Describes ${app.name}: its features, their records and fields, and every action with its params and what the person lets you do. Call it first.`,
+    description: `Describes ${app.name}: its features, their records and fields, its pages, and every action with its params and what the person lets you do. Also says where the person is now and which controls are on their screen, when they have the app open. Call it first.`,
     readOnly: true,
     input: { type: 'object', additionalProperties: false, properties: {} },
     trace: () => 'Read the app',
     run: guarded(async (_args, { person, agent: client }) => {
       const allowed = await server.permissions(person, client!.id);
-      return { text: asText({ app: appGuide(app), today: server.today(person), person: person.name, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
+      const seen = await server.screen(person);
+      const screen = seen ? { page: placeOf(app, seen.path, () => []) ?? seen.path, controls: seen.controls.map(({ id, label, does, value, accepts, settable }) => ({ id, label, ...(does ? { does } : {}), value, ...(settable ? { accepts } : { reading: true }) })) } : 'The person does not have the app open right now.';
+      return { text: asText({ app: appGuide(app), today: server.today(person), person: person.name, screen, always_allowed: app.actions.filter((action) => permissionOf(allowed, action) === 'always').map((action) => action.id), blocked: allowed.blocked, next: 'Find records, preview a change, then apply it. One always allowed is made as you apply it, so do not ask first. Any other is shown to the person on their page to confirm, and the call waits for them.' }) };
     }),
   };
   const apply: AppTool = {
@@ -318,20 +396,28 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       return { text: asText({ undone: true, what: entry.title }) };
     }),
   };
-  return [overview, find, propose, apply, recent, undo];
+  return [overview, find, propose, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent];
 }
 
 /** The feature and the record a path shows, so a chat knows what "this one" is with nothing told to it. */
 export function placeOf(app: AppDefinition, path: string | null, records: (kind: string) => readonly ActionRecord[]): string | null {
   if (!path) return null;
-  const at = [...app.features].filter((feature) => feature.path && (path === feature.path || path.startsWith(`${feature.path === '/' ? '' : feature.path}/`))).sort((a, b) => b.path!.length - a.path!.length)[0];
+  const [bare] = path.split('?');
+  /* A record's own place first: it says the most. */
+  for (const entity of app.entities) {
+    if (!entity.page) continue;
+    const record = records(entity.id).find((row) => entity.page!(row.id, row.values) === bare);
+    if (record) return `The person is looking at the ${entity.one} ${nameOf(entity, record)} (id ${record.id}), at ${path}. "This" means that ${entity.one}. Its fields: ${JSON.stringify(readable(app, entity.id, record))}`;
+  }
+  const at = [...app.pages].filter((page) => bare === page.path || bare.startsWith(`${page.path === '/' ? '' : page.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
   if (!at) return `The person is on ${path}.`;
-  const last = decodeURIComponent(path.slice(at.path!.length).split('/').filter(Boolean)[0] ?? '');
-  for (const entity of last ? at.records : []) {
+  const feature = app.features.find((row) => row.id === at.id);
+  const last = decodeURIComponent(bare.slice(at.path.length).split('/').filter(Boolean)[0] ?? '');
+  for (const entity of last && feature ? feature.records : []) {
     const record = records(entity.id).find((row) => row.id.toLowerCase() === last.toLowerCase());
     if (record) return `The person is on ${at.label}, looking at the ${entity.one} ${nameOf(entity, record)} (id ${record.id}). "This" means that ${entity.one}. Its fields: ${JSON.stringify(readable(app, entity.id, record))}`;
   }
-  return `The person is on the ${at.label} page (${path}).`;
+  return `The person is on the ${at.label} page (${path})${at.about ? `, which shows: ${at.about}` : ''}. "This page" and "here" mean it.`;
 }
 
 /* How many of the records pointed at are written out; past it the ids say which, for find_records. */
@@ -348,7 +434,7 @@ export function pointedAt(app: AppDefinition, state: SentReaderFocusState | null
 }
 
 /** What a request's model is told, from the store and never from the browser: where the person is, what the card they just pressed did, and the latest changes. */
-export async function requestLines(server: AppServer, person: AppPerson, { path, preview, focus }: { path: string | null; preview?: AppPreview | null; focus?: SentReaderFocusState | null }): Promise<string> {
+export async function requestLines(server: AppServer, person: AppPerson, { path, preview, focus, controls }: { path: string | null; preview?: AppPreview | null; focus?: SentReaderFocusState | null; controls?: readonly AppControlReading[] | null }): Promise<string> {
   const { app } = server;
   const tables = new Map(await Promise.all(app.entities.map(async (entity) => [entity.id, path || focus ? await server.read(person, entity.id) : []] as const)));
   const log = await server.log(person, 5);
@@ -371,6 +457,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
     `Today is ${server.today(person)}. You are helping ${person.name}.`,
     placeOf(app, path, (kind) => tables.get(kind) ?? []),
     pointedAt(app, focus, (kind) => tables.get(kind) ?? []),
+    controls?.length ? `The controls on the person's screen now, each one use_control can set by its id:\n${controlLines(controls)}` : null,
     said,
     log.length ? `The latest changes, newest first: ${log.map((entry) => `${entry.title} (${entry.client ?? entry.person}${entry.undone ? ', since undone' : ''})`).join('; ')}.` : 'No changes have been made yet.',
   ]
@@ -379,11 +466,15 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 }
 
 /** How the app's own assistant behaves, ahead of any words of the host's. */
-export const ASSISTANT_RULES = `You can read the app's records and propose changes to them. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
-- Look records up with find_records before you name, count or total anything. Never invent an id or a figure.
+export const ASSISTANT_RULES = `You can read the app's records, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
+- Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
 - When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply.
+- Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
+- When asked to go to, open or show a page or a record, call open_page. When asked to filter, sort, search, show, hide or set something on the page, call use_control with a control this message lists.
 - Propose an action the person has blocked all the same when they ask for it: its card says it is blocked and leads to the Permissions page, the only place they can allow it.
 - If something needed is missing and has no default, ask for that one thing.
-- Never say a change is made, sent or undone unless the tool says it is made or you are told this message confirmed it.
-- If no action covers what is asked, say so in a sentence and offer what you can do.
+- Never say a change is made, sent, connected, created, opened or undone unless a tool in this reply says so or you are told this message confirmed it. Saying it without the tool is the worst mistake you can make.
+- If no action covers what is asked, say so in a sentence and offer the nearest things you can do, by name.
 - Keep replies short, and do not repeat what a card shows.`;
+
+export { MAX_CONTROL_VALUE, controlLines, sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';

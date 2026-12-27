@@ -11,10 +11,11 @@ import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
 import { Breadcrumb } from 'rift-ds/components/Breadcrumb/Breadcrumb';
 import { useApp } from 'rift-ds/app/client';
+import { AppControlsProvider } from 'rift-ds/behaviors/AppControls';
 import { ReaderFocusProvider } from 'rift-ds/chat';
 import { app } from '../../features';
 import { InPageLink } from '../blocks/inPage';
-import { ChatMount } from '../chat/ChatMount';
+import { ChatMount, ChatRoot } from '../chat/ChatMount';
 import { CrumbProvider, useOpenCrumb } from './crumb';
 
 const SECTIONS = [
@@ -32,11 +33,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   /* The chat follows what a person ticks, highlights or opens anywhere in here, on every page, with nothing to wire per page. */
   return (
-    <ReaderFocusProvider page={pathname}>
-      <CrumbProvider>
-        <Frame>{children}</Frame>
-      </CrumbProvider>
-    </ReaderFocusProvider>
+    /* Every control on screen registers here (the library's own do it themselves), so the assistant can set any of them. */
+    <AppControlsProvider>
+      <ReaderFocusProvider page={pathname}>
+        <CrumbProvider>
+          {/* Around the shell, so the chat keeps its place when the shell's mode changes. */}
+          <ChatRoot>
+            <Frame>{children}</Frame>
+          </ChatRoot>
+        </CrumbProvider>
+      </ReaderFocusProvider>
+    </AppControlsProvider>
   );
 }
 

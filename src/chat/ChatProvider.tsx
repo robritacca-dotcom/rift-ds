@@ -30,9 +30,9 @@ import type { ChatArtifact, ChatFeedbackVerdict, ChatPageAction, ChatTransport }
 import { warnOnce } from '../behaviors/devWarning';
 import { DEFAULT_PLACEHOLDER_COPY, useChat, type ChatPlaceholderCopy } from './useChat';
 import { useLinkComponent } from '../behaviors/LinkProvider';
-import { OPEN_PAGE_ACTION, type AppChangeCardCopy } from './changeCard';
+import { OPEN_PAGE_ACTION, SET_CONTROL_ACTION, type AppChangeCardCopy } from './changeCard';
 import { appRenderers } from './deferredAppChange';
-import { useAppControl } from '../behaviors/AppControls';
+import { useAppControl, useAppControls } from '../behaviors/AppControls';
 
 /* The default answer link renders through the app's router when a
    LinkProvider sets one, the same link the library's own components use,
@@ -107,6 +107,16 @@ export interface ChatProviderProps {
    */
   getContext?: () => string | null;
   /**
+   * Send the controls on the reader's screen with each message, so an app's
+   * assistant (`createChatHandler({ app })`) can set any of them: a table's
+   * filters, the look, a panel. They are the ones registered under an
+   * `AppControlsProvider`; with none there is nothing to send. They go with
+   * the default transport only: a host that passes its own `transport`
+   * sends what it chooses. A handler with no app ignores them. Defaults to
+   * true; a host that sends them in its own `getContext` turns it off.
+   */
+  sendControls?: boolean;
+  /**
    * Under a ReaderFocusProvider, send what the reader points at (ticked rows, a
    * highlight, the open record) with each request and name it on the composer.
    * On by default; turn it off for a host that words and sends the focus
@@ -167,6 +177,7 @@ export function ChatProvider({
   pageActions,
   endpoint = '/api/chat',
   getContext,
+  sendControls = true,
   followReader = true,
   defaultPlacement = 'right',
   placements: placementsProp,
@@ -193,9 +204,17 @@ export function ChatProvider({
 
   const readerFocus = useContext(ReaderFocusContext);
   const follows = followReader && !transport ? readerFocus : null;
+  /* The controls on screen, read when a message goes and set when the assistant asks. */
+  const appControls = useAppControls();
   const fallbackTransport = useMemo(
-    () => createFetchTransport(endpoint, { getModel: () => chosenModel, getContext, getFocus: follows ? () => readerFocusForRequest(follows.read()) : undefined }),
-    [endpoint, chosenModel, getContext, follows]
+    () =>
+      createFetchTransport(endpoint, {
+        getModel: () => chosenModel,
+        getContext,
+        getFocus: follows ? () => readerFocusForRequest(follows.read()) : undefined,
+        getControls: sendControls && appControls ? () => appControls.list().map(({ id, label, does, accepts, value, settable, values }) => ({ id, label, does, accepts, value, settable, values })) : undefined,
+      }),
+    [endpoint, chosenModel, getContext, follows, sendControls, appControls]
   );
   const placeholderCopy = useMemo(
     () => ({ ...DEFAULT_PLACEHOLDER_COPY, ...placeholders }),
@@ -215,13 +234,19 @@ export function ChatProvider({
         if (typeof path === 'string' && isInternalPath(path)) setOpening({ id: action.id, path });
         return;
       }
+      if (!handler && action.name === SET_CONTROL_ACTION) {
+        /* The control's own registration checks the value and applies it, as a press on it would. */
+        const { control, value } = (action.input ?? {}) as { control?: unknown; value?: unknown };
+        if (typeof control === 'string' && typeof value === 'string') appControls?.set(control, value);
+        return;
+      }
       if (!handler) {
         warnOnce(`ChatProvider: no pageActions handler named "${action.name}", so the action was ignored.`);
         return;
       }
       handler(action.input, action);
     },
-    [pageActions]
+    [pageActions, appControls]
   );
   const chat = useChat(transport ?? wrappedTransport, placeholderCopy, runPageAction);
   const threads = useThreads(chat, threadsOptions);

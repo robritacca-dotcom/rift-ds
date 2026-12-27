@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A report Rift AI built (build_report), on its card: its name, what it covers,
+ * A report Rift AI built (build_report), on its card: that it was built, its name and what it covers as facts,
  * and the two things to do with it. Nothing here moves the reader until they
  * press Go to report, before it is saved or after; Save is
  * the reader's own yes, so it saves through the same path a card's Confirm
@@ -51,12 +51,12 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
   return (
     <>
     <MessageCard
-      title={name ?? reportName(settings)}
+      /* What happened in the header, as every card says it, and the report by its name under the rule, with what it covers. */
+      title={saved ? "Report saved" : "Report built"}
       icon="description"
-      meta={covers}
       actions={
         <>
-          {here ? null : <CardAction label="Go to report" says="Take me to that report" press={async () => (await chat?.goTo(to, go)) ?? { did: "" }} />}
+          {here ? null : <CardAction iconLeft="arrow_forward" label="Go to report" says="Take me to that report" press={async () => (await chat?.goTo(to, go)) ?? { did: "" }} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (
@@ -64,7 +64,14 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
           )}
         </>
       }
-    />
+    >
+      <dl className="ds-chat-card-facts">
+        <dt>Name</dt>
+        <dd>{name ?? reportName(settings)}</dd>
+        <dt>Covers</dt>
+        <dd>{covers}</dd>
+      </dl>
+    </MessageCard>
     {naming ? (
       <ReportNameForm
         title="Save report"

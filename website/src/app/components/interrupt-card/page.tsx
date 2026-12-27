@@ -75,9 +75,12 @@ export default function InterruptCardPage() {
       <section className={styles.section}>
         <SectionTitle title="The question" />
         <p className={styles.demoText}>
-          A title that asks, one line of context, and the choices left to
-          right. Mark the recommended option primary so there is a
-          default to reach for.
+          A title that asks, in the header every chat card shares, one
+          line of context under its rule, and the choices left to right.
+          Mark the recommended option primary so there is a default to
+          reach for, and give each option its icon: an approval&apos;s
+          take the Permissions page&apos;s own, a check for this once, a
+          double check for always and a block sign for a refusal.
         </p>
         <div className={styles.stack}>
           <InterruptCard

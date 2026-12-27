@@ -6,7 +6,8 @@
  * or are still one chat's own, so what is left to move onto the engine is in
  * plain sight. The engine's cards are the real ones, drawn by the chat's own
  * renderers over a sample app that runs in the browser; a chat's own are shown
- * through the card they draw. The chat cards lab beside it
+ * through the card they draw. Its charts are one of every kind the engine
+ * draws, planned over the demo's orders (charts.ts). The chat cards lab beside it
  * (/labs/chat-cards) shows each card component in every state.
  *
  * This route is noindex, chromeless, and excluded from the chat corpus
@@ -14,7 +15,9 @@
  */
 
 import { ChatMap } from "./ChatMap";
+import { mapCharts } from "./charts";
 
 export default function LabsChatMapPage() {
-  return <ChatMap />;
+  /* Planned here, on the server, by the engine itself: the client draws what it is handed. */
+  return <ChatMap charts={mapCharts()} />;
 }

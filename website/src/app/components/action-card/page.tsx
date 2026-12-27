@@ -101,7 +101,7 @@ export default function ActionCardPage() {
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="dismissed" />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="undone" />
           <ActionCard title="Allow the assistant to close 3 bookings?" detail="Always allow stops it asking for Close bookings." icon="event_busy" onAlwaysAllow={() => {}} />
-          <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
+          <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Open Permissions" />} />
         </div>
       </section>
 
@@ -148,7 +148,7 @@ export default function ActionCardPage() {
         </p>
         <div className={styles.cardStage}>
           <ActionCard title="Allow the assistant to make these 2 changes?" detail="Always allow stops it asking for Close bookings and Email walkers." icon="playlist_play" steps={WALK_STEPS} onAlwaysAllow={() => {}} />
-          <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
+          <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Open Permissions" />} />
         </div>
       </section>
 
@@ -169,7 +169,50 @@ export default function ActionCardPage() {
             status="confirmed"
             onUndo={() => {}}
             facts={[{ label: "Status", value: "Open 6 · Nearly full 2 → Closed 8" }]}
-            actions={<Button variant="primary" size="compact" label="Go to Walks" />}
+            actions={<Button variant="primary" size="compact" iconLeft="arrow_forward" label="Go to Walks" />}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="Icons on the answers" />
+        <p className={styles.demoText}>
+          The three answers wear the icons the Permissions page gives its
+          settings, with nothing to pass: a check on Allow once, a double
+          check on Always allow and a block sign on Don’t allow. A card
+          whose answers are other words names its own with confirmIcon and
+          dismissIcon, or passes null for a button with no icon. The
+          read-out a decision leaves takes confirmedIcon the same way.
+        </p>
+        <div className={styles.cardStage}>
+          <ActionCard title="Allow the assistant to close 3 bookings?" icon="event_busy" onAlwaysAllow={() => {}} />
+          <ActionCard title="Send this note to the walk leaders?" detail="“Saturday’s walk starts at nine.”" icon="mail" confirmLabel="Send" confirmIcon="send" dismissLabel="Don’t send" dismissIcon="close" />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle title="As a row" />
+        <p className={styles.demoText}>
+          Set layout to row and a confirmed card is one row, the height of
+          a card&apos;s header: a check, what was done, and its actions at
+          the row&apos;s end. It is for something done that moved no record
+          and needs no reading, such as a page the assistant opened or a
+          setting it changed. Its words take a second line on a narrow
+          screen, never an ellipsis, and several rows from one request
+          stack.
+        </p>
+        <div className={styles.cardStage}>
+          <ActionCard
+            layout="row"
+            status="confirmed"
+            title="Navigated to Walks"
+            actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />}
+          />
+          <ActionCard
+            layout="row"
+            status="confirmed"
+            title="Density changed to Compact"
+            actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="undo" label="Undo" />}
           />
         </div>
       </section>

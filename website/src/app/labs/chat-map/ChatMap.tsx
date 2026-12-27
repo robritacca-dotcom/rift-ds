@@ -5,6 +5,8 @@ import { AppProvider, type AppConnection } from "rift-ds/app/client";
 import type { AppPreview } from "rift-ds/app/server";
 import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
 import { ChatProvider, OPEN_PAGE_ACTION, controlReceipts, useChatWidget, type ChatTransport } from "rift-ds/chat";
+import { chartRenderers } from "rift-ds/chat/charts";
+import type { MapChart } from "./charts";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { Badge } from "rift-ds/components/Badge/Badge";
@@ -371,11 +373,29 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         said: "“Build a report of sales by storefront”",
         tool: "build_report",
         kind: "report",
-        draws: "ReportCard (the Shop's own)",
+        draws: "ReportCard (the Shop's own), on MessageCard: the report by name, Go to report and Save",
         chats: ["Shop"],
         source: "shop",
         note: "Family makes a report as an ordinary action (create-report), on the engine's change card, with Open the report.",
-        card: () => <MessageCard title="Sales by storefront" description="The report's settings and its figures, with the way to open it." icon="analytics" />,
+        card: () => (
+          <MessageCard
+            title="Report built"
+            icon="description"
+            actions={
+              <>
+                <Compact label="Go to report" iconLeft="arrow_forward" />
+                <Compact label="Save report" iconLeft="bookmark_add" variant="primary" />
+              </>
+            }
+          >
+            <dl className="ds-chat-card-facts">
+              <dt>Name</dt>
+              <dd>Sales by storefront</dd>
+              <dt>Covers</dt>
+              <dd>Net sales by storefront, this month</dd>
+            </dl>
+          </MessageCard>
+        ),
       },
     ],
   },
@@ -492,7 +512,7 @@ async function makeLive(connection: AppConnection): Promise<Live> {
   return { asks, made, blocked, refused };
 }
 
-function Rows() {
+function Rows({ charts }: { charts: MapChart[] }) {
   const { renderers } = useChatWidget();
   const [connection] = useState(() => startSampleApp().connection);
   const [live, setLive] = useState<Live>({});
@@ -559,11 +579,46 @@ function Rows() {
           </div>
         </section>
       ))}
+      <section id="charts" className={styles.section} aria-label="Charts, drawn">
+        <h2>Charts, drawn</h2>
+        <p className={styles.line}>
+          Every kind of chart draw_chart can make, drawn as a chat draws it once the host passes chartRenderers (the Shop and the Family demo both do). Each is planned by the
+          engine over the Shop&apos;s orders for the words beside it: the model asks for a measure and a grouping, and no figure is written by hand.
+        </p>
+        <div className={styles.rows}>
+          {charts.map((chart) => (
+            <div key={chart.kind} className={styles.row}>
+              <div className={styles.meta}>
+                <h3>{chart.spec.title}</h3>
+                <p className={styles.said}>{chart.said}</p>
+                <dl className={styles.facts}>
+                  <dt>Tool</dt>
+                  <dd>
+                    <code>draw_chart</code>
+                  </dd>
+                  <dt>Kind</dt>
+                  <dd>
+                    <code>{chart.kind}</code>
+                  </dd>
+                  <dt>For</dt>
+                  <dd>{chart.use}</dd>
+                  <dt>Chats</dt>
+                  <dd>Shop, Family</dd>
+                </dl>
+                <div className={styles.chats}>
+                  <Badge label={SOURCES.framework.label} variant={SOURCES.framework.variant} />
+                </div>
+              </div>
+              <div className={styles.card}>{chartRenderers["app-chart"]?.({ spec: chart.spec })}</div>
+            </div>
+          ))}
+        </div>
+      </section>
     </AppProvider>
   );
 }
 
-export function ChatMap() {
+export function ChatMap({ charts }: { charts: MapChart[] }) {
   return (
     <main className={styles.page}>
       <HiddenBackground />
@@ -589,11 +644,12 @@ export function ChatMap() {
               {section.name}
             </a>
           ))}
+          <a href="#charts">Charts, drawn</a>
         </nav>
       </header>
       <AppControlsProvider>
         <ChatProvider transport={silent} pageActions={PAGE_ACTIONS} followups={false} feedback={false}>
-          <Rows />
+          <Rows charts={charts} />
         </ChatProvider>
       </AppControlsProvider>
     </main>

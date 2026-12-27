@@ -578,12 +578,18 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
     }, [foldable, folded, buttonSources.length, size]);
     /* An icon drawn before its font arrives is as wide as its name, so a row measured then asks for far more than it needs: once the fonts are in, it is drawn whole and measured again. */
     useEffect(() => {
+      const fonts = document.fonts;
+      if (!fonts) return;
       let live = true;
-      void document.fonts?.ready.then(() => {
+      const again = () => {
         if (live) setFolded(false);
-      });
+      };
+      /* `ready` covers the fonts already asked for; `loadingdone` the icon font, which is only asked for once a glyph is drawn. */
+      void fonts.ready.then(again);
+      fonts.addEventListener('loadingdone', again);
       return () => {
         live = false;
+        fonts.removeEventListener('loadingdone', again);
       };
     }, []);
     const toolsShown = folded && foldable && toolsOpen && !disabled;

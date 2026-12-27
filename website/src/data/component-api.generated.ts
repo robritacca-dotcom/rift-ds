@@ -1532,6 +1532,30 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "defaultLayout",
+            "type": "AppSidebarLayout",
+            "required": false,
+            "description": "The mode the layout opens in when `layout` is left to it. An app's assistant can then change it (see `appearanceControls`). Defaults to `inset`.",
+            "values": [
+              "floating",
+              "flush",
+              "inset"
+            ],
+            "defaultValue": "'inset'",
+            "typeRefs": [
+              "AppSidebarLayout"
+            ]
+          },
+          {
+            "name": "onLayoutChange",
+            "type": "((layout: AppSidebarLayout) => void)",
+            "required": false,
+            "description": "Fires when the mode is changed through its control, by an assistant or an agent. With `layout` set, hold the new value here, or the mode can only be read.",
+            "typeRefs": [
+              "AppSidebarLayout"
+            ]
+          },
+          {
             "name": "width",
             "type": "\"contained\" | \"full\"",
             "required": false,
@@ -1541,6 +1565,23 @@ export const componentApi: readonly ComponentApiEntry[] = [
               "full"
             ],
             "defaultValue": "'contained'"
+          },
+          {
+            "name": "defaultWidth",
+            "type": "\"contained\" | \"full\"",
+            "required": false,
+            "description": "The content width the layout opens at when `width` is left to it. Defaults to `contained`.",
+            "values": [
+              "contained",
+              "full"
+            ],
+            "defaultValue": "'contained'"
+          },
+          {
+            "name": "onWidthChange",
+            "type": "((width: \"contained\" | \"full\") => void)",
+            "required": false,
+            "description": "Fires when the content width is changed through its control. With `width` set, hold the new value here, or it can only be read."
           },
           {
             "name": "height",
@@ -1566,6 +1607,36 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "typeRefs": [
               "AppShellSize"
             ]
+          },
+          {
+            "name": "defaultSize",
+            "type": "AppShellSize",
+            "required": false,
+            "description": "The density the layout opens at when `size` is left to it. Defaults to `default`.",
+            "values": [
+              "compact",
+              "default"
+            ],
+            "defaultValue": "'default'",
+            "typeRefs": [
+              "AppShellSize"
+            ]
+          },
+          {
+            "name": "onSizeChange",
+            "type": "((size: AppShellSize) => void)",
+            "required": false,
+            "description": "Fires when the density is changed through its control. With `size` set, hold the new value here, or it can only be read.",
+            "typeRefs": [
+              "AppShellSize"
+            ]
+          },
+          {
+            "name": "appearanceControls",
+            "type": "boolean",
+            "required": false,
+            "description": "Registers the shell's own settings as app controls (`rift-ds/behaviors/AppControls`), so an app's assistant and a connected agent can set them as a person would: the mode (`appearance.shell`), the density (`appearance.density`), the content width (`appearance.content`) and, with `theme=\"inherit\"`, the colour mode (`appearance.mode`). Each is settable when its prop is left to the layout or has its `on…Change`. A choice made this way lasts until the page reloads unless you store it from the callback. Under no `AppControlsProvider` nothing is registered.",
+            "defaultValue": "true"
           },
           {
             "name": "theme",
@@ -28347,6 +28418,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "(() => string | null)",
             "required": false,
             "description": "What the default transport sends as the request's context, read at each\nsend: the page by default (`window.location.pathname`). A host whose chat\nfollows more than the page (a highlight, a selection) returns its own\nstring, which its handler's `sanitiseContext` checks. Pass a stable\nfunction (one that reads the latest state itself), since a new one makes\na new transport. A `transport` carries its own; the follow-ups still\nread this one. While the widget's `context` is set, each message keeps\nthe value read at its send, for the handler's `messageContext`."
+          },
+          {
+            "name": "sendControls",
+            "type": "boolean",
+            "required": false,
+            "description": "Send the controls on the reader's screen with each message, so an app's\nassistant (`createChatHandler({ app })`) can set any of them: a table's\nfilters, the look, a panel. They are the ones registered under an\n`AppControlsProvider`; with none there is nothing to send. They go with\nthe default transport only: a host that passes its own `transport`\nsends what it chooses. A handler with no app ignores them. Defaults to\ntrue; a host that sends them in its own `getContext` turns it off.",
+            "defaultValue": "true"
           },
           {
             "name": "followReader",

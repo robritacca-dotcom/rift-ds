@@ -8,6 +8,8 @@ The rules for building an app that a person, the app's own assistant and an outs
 
 If it is on screen, an agent can reach it.
 
+The golden rule, in one line: **our agents can reach every piece of data and carry out every action available on the page.** Every kind of record the page shows can be read, every record a person can create, change or remove the agent can too, and every button, menu and setting has its way in. A record kind with a create button and no create action, a figure with no reading, or a press with no way in is a bug, however small.
+
 Whatever a person can press, set, open or read, the app's assistant and a connected agent can too: the same choices, the same result, the same way back. A part is not finished until that is true of it. It is never added afterwards.
 
 **The agent uses the same app the person does.** For each feature it has the same screens, the same information, the same words, the same inputs and the same goals. It never has a choice the form does not offer, or a name for a field that the form does not use.
@@ -69,6 +71,8 @@ It is given the page, what is on it, what is selected and where everything else 
 - What changes on screen is spoken of as in front of the person.
 - What changes elsewhere is named with its page, with a link to it.
 - Asking to see something on another page takes the person there. Changing data on another page never moves them.
+- Every page a person can reach is one the assistant can open, and so is every record that has a place of its own. A page the nav lists and the assistant cannot open is a page nobody declared.
+- The chat's composer says what the next message is about: the page, or what the person points at. They can see it before they send.
 
 ### 8. When it is unsure, it asks with choices
 
@@ -119,7 +123,15 @@ useAppControl({
 });
 ```
 
-**Give the assistant one way to use them.** Send what `useAppControls` lists with each message as data, and give the model one tool that takes an id and a value. The page applies it with `set`, which checks the value and returns the one before, so Undo is setting it back.
+**The shell and the tables come with theirs.** `AppLayout` registers its mode, density, content width and, when it follows the page's colour mode, the colour mode (`appearance.shell`, `appearance.density`, `appearance.content`, `appearance.mode`). `ThemeToggle` and `ThemePicker` register the colour mode and the theme. A `DataTable` registers its search, sort, filters, hidden columns, page, rows per page, groups, totals, pins, widths and ticked rows. So an app that draws the library's shell and tables gives its assistant and its agents the screen with nothing written.
+
+**The assistant uses them with nothing more to write.** Under `AppControlsProvider`, the chat's `ChatProvider` sends what is on screen with each message, and a chat handler given your app (`createChatHandler({ app })`) offers the model one tool, `use_control`, that takes an id and a value. The page applies it through the control's own `set`, which checks the value. A chat with no app sends them all the same on the default transport (turn that off with `sendControls={false}`); its handler ignores them unless a tool of yours reads them.
+
+**An outside agent gets the same reach.** `AppLive`, mounted once beside the chat, tells the server where the person is and what is on their screen while an agent is connected, and does what the agent asks to be shown: a page opened, a control set, once, with a notice naming the agent. The agent's `app_overview` says where the person is, and its `open_page` and `use_control` are the assistant's own. With no page of the person's open, the agent is told so.
+
+**Declare every page.** A feature's `path` is its page. Every other page a person can reach (a dashboard, a sub-page, a settings page) is a row of `defineApp`'s `pages`: an id, a label, a path and a line on what it shows. A kind of record with a place of its own says where in `defineEntity`'s `page`. The assistant's `open_page` then opens any of them, by id or by a record's name, and it is told which page the person is on from the address. A record shown beside its list, in a panel, names itself with `useReaderRecord`. The declared pages are in `useApp().state?.pages` for a nav or a search to read, and a test that every route is a declared page holds the two together.
+
+**Name the page in the composer.** Hand `useAppChatContext(pathname)` from `rift-ds/app/client` to the chat as `context`. The composer then says which page the next message is about, from the pages you declared.
 
 **Tell it what the person points at.** Ticked rows in a DataTable follow by themselves inside the chat's provider. A panel beside the page (a Drawer with `layout="docked"`) names itself by its title. A page or a panel that shows one record names it with `useReaderRecord` from `rift-ds/chat`, so the assistant has its id as well.
 
@@ -147,7 +159,13 @@ Before you call a part done, answer these:
 
 ## In this repository
 
-How Rift DS holds its own demo (`/demo`) to these rules. This part is not in the copy projects are given.
+How Rift DS holds its own demos (`/demo` and `/demo/family`) to these rules. This part is not in the copy projects are given.
+
+**A demo is a first-class consumer, never a one-off.** A demo is built the way a project outside this repo would build it: on `rift-ds/app`, with the scaffolds' shape, and nothing generic written by hand. The only code a demo owns is what is about its own business: its records, its actions, its pages' layout, its words. Anything else its assistant, its pages or its agents can do (opening a page, setting a control, the composer's context, a card, a chart, a report, a search) comes from the framework. When a demo needs something generic the framework lacks, the work is to add it to the framework, its scaffold, this file and `/docs/agents` in the same change, and then use it in the demo. That is how each demo makes the next one better, and how a project outside gets what the demos have.
+
+`website/src/data/demos/assistant-parity.json` is the account of where that is not yet true. The Shop was built before the framework, and its assistant still runs on tools written in its own route; each is listed there as owed to the framework or the Shop's alone. The list only shrinks: `website/src/lib/demos/assistant-parity.test.ts` fails on a tool written in a demo's route that is not listed, on a demo's chat route that is not listed, and on a Shop list longer than its ceiling, and the Family demo's route may hold none. Moving an owed tool into the framework removes its row.
+
+**Test the framework's path, not only the demo's.** A check that passes on the Shop's own route says nothing about what a consumer gets. Every ability is proved where the framework holds it (`src/app/app.test.ts`), and the Family demo, which has only the framework, is the one to dogfood for what a consumer has.
 
 **Start here, every time.** Read this file, then `plans/master-plan.md` for the order of work and `plans/ai-layer.md` for the design. What our own assistant must do and never do, and what its evals expect, is `spec.md`. When the work changes a plan, update it in the same change. Build with the recipe for the job: `new-demo-page`, `new-demo-action`, `new-demo-chart`, `new-demo-workflow` or `new-demo`.
 

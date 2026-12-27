@@ -138,6 +138,32 @@
           ]
         },
         {
+          "name": "defaultLayout",
+          "type": "AppSidebarLayout",
+          "typeKind": "enum",
+          "values": [
+            "floating",
+            "flush",
+            "inset"
+          ],
+          "required": false,
+          "description": "The mode the layout opens in when `layout` is left to it. An app's assistant can then change it (see `appearanceControls`). Defaults to `inset`.",
+          "default": "inset",
+          "typeRefs": [
+            "AppSidebarLayout"
+          ]
+        },
+        {
+          "name": "onLayoutChange",
+          "type": "((layout: AppSidebarLayout) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Fires when the mode is changed through its control, by an assistant or an agent. With `layout` set, hold the new value here, or the mode can only be read.",
+          "typeRefs": [
+            "AppSidebarLayout"
+          ]
+        },
+        {
           "name": "width",
           "type": "\"contained\" | \"full\"",
           "typeKind": "enum",
@@ -148,6 +174,25 @@
           "required": false,
           "description": "How wide the content runs, in any `layout`: `contained` centres it at\nthe contained width (1120px here, or `--ds-shell-contained-width` set\non the layout); `full` runs it the whole width the mode leaves it. An\napp's working column, so it takes none of SiteLayout's site-scale\n`containedWidth` steps. `inset` no longer forces full width, as it did\nup to 1.32: pass `width=\"full\"` for that edge-to-edge inset.",
           "default": "contained"
+        },
+        {
+          "name": "defaultWidth",
+          "type": "\"contained\" | \"full\"",
+          "typeKind": "enum",
+          "values": [
+            "contained",
+            "full"
+          ],
+          "required": false,
+          "description": "The content width the layout opens at when `width` is left to it. Defaults to `contained`.",
+          "default": "contained"
+        },
+        {
+          "name": "onWidthChange",
+          "type": "((width: \"contained\" | \"full\") => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Fires when the content width is changed through its control. With `width` set, hold the new value here, or it can only be read."
         },
         {
           "name": "height",
@@ -175,6 +220,39 @@
           "typeRefs": [
             "AppShellSize"
           ]
+        },
+        {
+          "name": "defaultSize",
+          "type": "AppShellSize",
+          "typeKind": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "The density the layout opens at when `size` is left to it. Defaults to `default`.",
+          "default": "default",
+          "typeRefs": [
+            "AppShellSize"
+          ]
+        },
+        {
+          "name": "onSizeChange",
+          "type": "((size: AppShellSize) => void)",
+          "typeKind": "function",
+          "required": false,
+          "description": "Fires when the density is changed through its control. With `size` set, hold the new value here, or it can only be read.",
+          "typeRefs": [
+            "AppShellSize"
+          ]
+        },
+        {
+          "name": "appearanceControls",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Registers the shell's own settings as app controls (`rift-ds/behaviors/AppControls`), so an app's assistant and a connected agent can set them as a person would: the mode (`appearance.shell`), the density (`appearance.density`), the content width (`appearance.content`) and, with `theme=\"inherit\"`, the colour mode (`appearance.mode`). Each is settable when its prop is left to the layout or has its `on…Change`. A choice made this way lasts until the page reloads unless you store it from the callback. Under no `AppControlsProvider` nothing is registered.",
+          "default": true
         },
         {
           "name": "theme",
@@ -320,7 +398,7 @@
     "note": "The rail is AppSidebar, which carries the layout’s keys. The layout adds only its skip link, a native link."
   },
   "size": {
-    "gzip": 31616
+    "gzip": 32337
   },
   "alternatives": [
     {

@@ -935,6 +935,14 @@
           "description": "What the default transport sends as the request's context, read at each\nsend: the page by default (`window.location.pathname`). A host whose chat\nfollows more than the page (a highlight, a selection) returns its own\nstring, which its handler's `sanitiseContext` checks. Pass a stable\nfunction (one that reads the latest state itself), since a new one makes\na new transport. A `transport` carries its own; the follow-ups still\nread this one. While the widget's `context` is set, each message keeps\nthe value read at its send, for the handler's `messageContext`."
         },
         {
+          "name": "sendControls",
+          "type": "boolean",
+          "typeKind": "primitive",
+          "required": false,
+          "description": "Send the controls on the reader's screen with each message, so an app's\nassistant (`createChatHandler({ app })`) can set any of them: a table's\nfilters, the look, a panel. They are the ones registered under an\n`AppControlsProvider`; with none there is nothing to send. They go with\nthe default transport only: a host that passes its own `transport`\nsends what it chooses. A handler with no app ignores them. Defaults to\ntrue; a host that sends them in its own `getContext` turns it off.",
+          "default": true
+        },
+        {
           "name": "followReader",
           "type": "boolean",
           "typeKind": "primitive",

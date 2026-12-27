@@ -748,6 +748,13 @@ html[data-embedded] *::after {
   outline-offset: 2px;
 }
 
+/* A page that is an app shell (a demo, a block's preview) brings AppLayout's
+   own skip link, aimed at its own main. The site's would be a second one
+   ahead of it, aimed at an id the page does not have. */
+body:has(.ds-app-layout > .ds-link--skip) > .skip-link {
+  display: none;
+}
+
 /* The footer is components/SiteFooter, mounted once from the root
    layout; its styles live in its own CSS module. */
 

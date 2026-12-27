@@ -26,7 +26,7 @@ import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
 import { controlLines, sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
-import { screenRules, screenTools, type ChatScreen } from './screen';
+import { SCREEN_TOOL_NAMES, sanitiseScreenPress, screenPageAt, screenPressed, screenRules, screenTitleAt, screenTools, type ChatScreen, type ChatScreenPress } from './screen';
 import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
 import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
@@ -449,7 +449,7 @@ export function sanitiseAppPath(value: unknown): string | null {
 const MAX_MESSAGE_CONTEXT_CHARS = 8000;
 
 type ParsedBody =
-  | { ok: true; messages: ChatTransportMessage[]; path: string | null; focus: SentReaderFocusState | null; controls: AppControlReading[] | null; model: ChatModelOption | null; change: string | null }
+  | { ok: true; messages: ChatTransportMessage[]; path: string | null; focus: SentReaderFocusState | null; controls: AppControlReading[] | null; model: ChatModelOption | null; change: string | null; did: ChatScreenPress | null }
   | { ok: false; status: number; reason: string };
 
 function parseBody(
@@ -508,8 +508,8 @@ function parseBody(
   // value or nothing. An unrecognised one falls back to the tier default.
   const requested =
     typeof model === 'string' ? (models.find((option) => option.value === model) ?? null) : null;
-  const { change, focus, controls } = payload as { change?: unknown; focus?: unknown; controls?: unknown };
-  return { ok: true, messages: trimmed, path, focus: sanitiseReaderFocus(focus), controls: sanitiseControls(controls), model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null };
+  const { change, focus, controls, did } = payload as { change?: unknown; focus?: unknown; controls?: unknown; did?: unknown };
+  return { ok: true, messages: trimmed, path, focus: sanitiseReaderFocus(focus), controls: sanitiseControls(controls), model: requested, change: typeof change === 'string' && /^[0-9a-f-]{36}$/i.test(change) ? change : null, did: sanitiseScreenPress(did) };
 }
 
 /* Summarised thinking arrives as prose. Each finished sentence becomes one
@@ -650,7 +650,9 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     ...toolDefinitions,
   ];
 
-  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null, pressed: boolean): Promise<ChatToolResult> => {
+  const runTool = async (name: string, input: unknown, toolContext: ChatToolContext, person: AppPerson | null, pressed: boolean, did: ChatScreenPress | null): Promise<ChatToolResult> => {
+    /* A press on a screen receipt already moved the screen: no tool moves it again. */
+    if (did && (SCREEN_TOOL_NAMES as readonly string[]).includes(name)) return { text: JSON.stringify({ done: true, next: 'Their page already did what they pressed. Say so in one short sentence, and call no tool.' }) };
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
@@ -771,7 +773,10 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* One per request: every tool call in the reply shares its scratch object. */
     const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: { controls: parsed.controls ?? [] } };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus, controls: parsed.controls }).catch((error: unknown) => {
+    /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
+    const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;
+    const didPress = parsed.did && titleAt ? screenPressed(parsed.did, titleAt, parsed.controls ?? []) : null;
+    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus, controls: parsed.controls, screenPress: Boolean(didPress) }).catch((error: unknown) => {
       console.error('[chat] the app could not be read for this message, so the model was told nothing of the page or its records:', error);
       return null;
     }) : null;
@@ -815,6 +820,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           /* A press on the app's card: the reply opens with what it led to, the change to confirm or the record of it. */
           if (pressed && (pressed.status === 'confirmed' || (pressed.status === 'open' && pressed.step.step === 'confirm'))) send({ type: 'card', card: { ...changeCard(pressed), lead: true } });
           for (const card of leads) send({ type: 'card', card: { ...card, lead: true } });
+          /* A press on a screen receipt: the reply opens with the receipt of what it did, whose own button is the way back again. */
+          if (didPress) send({ type: 'card', card: { kind: APP_RECEIPT_CARD_KIND, data: { id: parsed.did?.id ?? crypto.randomUUID(), ...didPress.receipt }, lead: true } });
 
           const reasoning = createReasoningBuffer(limits.maxTracePoints, (point) =>
             send({ type: 'status', label: copy.thinking, point })
@@ -826,7 +833,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           // must answer in text.
           const working: Anthropic.Messages.MessageParam[] = parsed.messages.map(({ role, content, context, focus }, index) => {
             const latestNote = role === 'user' && index === parsed.messages.length - 1 && parsed.path ? options.latestMessageNote?.(parsed.path) : null;
-            const note = [role === 'user' && context && options.messageContext ? options.messageContext(context) : null, latestNote, focus ? readerFocusNote(focus) : null].filter(Boolean).join('\n');
+            const pressNote = role === 'user' && index === parsed.messages.length - 1 ? (didPress?.note ?? null) : null;
+            const note = [role === 'user' && context && options.messageContext ? options.messageContext(context) : null, latestNote, pressNote, focus ? readerFocusNote(focus) : null].filter(Boolean).join('\n');
             return note
               ? { role, content: [{ type: 'text' as const, text: note }, { type: 'text' as const, text: content }] }
               : { role, content };
@@ -999,7 +1007,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                 label: copy.lookingUp,
                 point: appToolByName.get(block.name)?.trace(args) ?? screenToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
               });
-              const result = await runTool(block.name, block.input, toolContext, person, pressed !== null);
+              const result = await runTool(block.name, block.input, toolContext, person, pressed !== null, parsed.did);
               if (result.card) send({ type: 'card', card: result.card });
               for (const action of result.actions ?? []) {
                 send({ type: 'action', action: { ...action, id: action.id ?? crypto.randomUUID() } });

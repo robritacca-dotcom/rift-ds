@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ChatPlacement, ChatSide } from './placement';
 import type { ThreadsState } from './threads';
-import type { ChatArtifact, ChatFeedbackVerdict } from './types';
+import type { ChatArtifact, ChatFeedbackVerdict, ChatPageAction } from './types';
 import type { ChatState } from './useChat';
 
 /** Panel is the docked rail; full is the viewport takeover. */
@@ -44,6 +44,8 @@ export interface ChatWidgetContextValue extends ChatState {
   chosenModel: string | null;
   /** Records an explicit pick; it rides on every send until changed or cleared by a lock. */
   setChosenModel: (value: string | null) => void;
+  /** Runs a page action now, as a reply's would run: for a card whose button acts first and then says so (Return, Undo). Returns the id it ran under, which a receipt of it shares. */
+  act: (action: Omit<ChatPageAction, 'id'> & { id?: string }) => string;
   open: boolean;
   setOpen: (open: boolean) => void;
   toggleOpen: () => void;
@@ -110,13 +112,7 @@ export function useChatWidget(): ChatWidgetContextValue {
 const INTERNAL_PATH = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+){0,3})?$/;
 export const isInternalPath = (href: string) => INTERNAL_PATH.test(href);
 
-/* A page for the app's own router to open (the open-page action): any path of
-   this site, with the query and capitals a record's place can carry
-   (/accounts/transactions?beside=transactions%3AT-12), which an answer's link
-   never needs. One leading slash and no backslash, so it can name no other
-   host, and nothing a path is not written in. */
-const SITE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%!$&'()*+,;=:@/?#[\]]*$/;
-export const isSitePath = (path: string) => path.length <= 400 && SITE_PATH.test(path);
+export { isSitePath } from './screen';
 
 /** A sink that posts a verdict to an endpoint speaking the feedback protocol (`createFeedbackHandler`). */
 export function createFeedbackPoster(endpoint = '/api/chat/feedback'): FeedbackSink {

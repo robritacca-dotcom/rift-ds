@@ -151,6 +151,8 @@ export function createFetchTransport(
             model,
             /* What a card's press was about: an id the server looks up, never a claim it believes. */
             change: latest?.role === 'user' ? latest.change : undefined,
+            /* What a screen receipt's press already did, which the server checks field by field. */
+            did: latest?.role === 'user' ? latest.did : undefined,
           }),
           signal: controller.signal,
         });

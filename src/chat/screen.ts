@@ -87,6 +87,66 @@ export interface ChatScreen {
   pagesOnly?: boolean;
 }
 
+/* A page for the app's own router to open: any path of this site, with the
+   query and capitals a record's place can carry
+   (/accounts/transactions?beside=transactions%3AT-12), which an answer's link
+   never needs. One leading slash and no backslash, so it can name no other
+   host, and nothing a path is not written in. */
+const SITE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%!$&'()*+,;=:@/?#[\]]*$/;
+/** Whether a path is one of this site's own, for a page action or a press that opens it. */
+export const isSitePath = (path: string) => path.length <= 400 && SITE_PATH.test(path);
+
+/**
+ * What a press on a screen receipt already did, sent with the message the
+ * press says: Return took the person to a page, Undo set a control back.
+ * The page does it first, so the reply never does it twice; the server
+ * checks every field, tells the model it is done, and opens the reply with
+ * the receipt of it.
+ */
+export type ChatScreenPress =
+  | { /** The id the page ran it under, which its receipt shares. */ id?: string; /** The path the page opened. */ open: string; /** The path they were on. */ from?: string }
+  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string };
+
+const PRESS_ID = /^[0-9a-f-]{36}$/i;
+const CONTROL_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
+
+/** A press as the browser sent it, checked for shape alone: null for anything else. */
+export function sanitiseScreenPress(value: unknown): ChatScreenPress | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { id, open, from, control, value: set, before } = value as Record<string, unknown>;
+  const kept = typeof id === 'string' && PRESS_ID.test(id) ? { id } : {};
+  if (typeof open === 'string' && isSitePath(open)) return { ...kept, open, ...(typeof from === 'string' && isSitePath(from) ? { from } : {}) };
+  if (typeof control === 'string' && CONTROL_ID.test(control) && typeof set === 'string' && set.length <= MAX_CONTROL_VALUE)
+    return { ...kept, control, value: set, ...(typeof before === 'string' && before.length <= MAX_CONTROL_VALUE ? { before } : {}) };
+  return null;
+}
+
+/** What the model is told of a press that already moved the screen, and the receipt the reply opens with. `titleAt` names a page from its path; `controls` are the ones on screen with this message. */
+export function screenPressed(press: ChatScreenPress, titleAt: (path: string) => string | undefined, controls: readonly AppControlReading[]): { note: string; receipt: ScreenReceipt } {
+  const opening = "The reader typed none of this message: it is their press on a button of a card in this chat, and their page has already done it:";
+  const closing = 'Say so in one short sentence, and call no tool for it. It confirmed and allowed nothing else.';
+  if ('open' in press) {
+    const path = bareOf(press.open) ?? press.open;
+    const title = titleAt(path) ?? 'the page';
+    const was = press.from && bareOf(press.from) !== path ? titleAt(bareOf(press.from) ?? press.from) : undefined;
+    return {
+      note: `${opening} it took them ${was ? `from ${was} ` : ''}to ${title}, which is in front of them now. ${closing}`,
+      receipt: { kind: 'page', title, path: press.open, ...(was && press.from ? { from: { title: was, path: press.from } } : {}) },
+    };
+  }
+  const label = controls.find((entry) => entry.id === press.control)?.label ?? press.control;
+  return {
+    note: `${opening} it set ${label} to ${JSON.stringify(press.value)}${press.before !== undefined ? `, from ${JSON.stringify(press.before)}` : ''}. ${closing}`,
+    receipt: { kind: 'control', control: press.control, label, before: press.before ?? '', value: press.value },
+  };
+}
+
+/** The names of the tools that act on the screen: a press that already did so runs none of them again. */
+export const SCREEN_TOOL_NAMES = ['open_page', 'use_control', 'use_controls'] as const;
+
+/** A page's title from its path, for a chat with a screen and no app. */
+export const screenTitleAt = (screen: ChatScreen) => (path: string) => screenPageAt(screen.pages ?? [], path)?.label ?? screen.findPage?.(path)?.title;
+
 const asText = (value: unknown) => JSON.stringify(value);
 const failed = (message: string): ScreenToolResult => ({ text: asText({ error: message }), error: true });
 const bareOf = (path: string | null | undefined) => path?.split(/[?#]/)[0] || undefined;

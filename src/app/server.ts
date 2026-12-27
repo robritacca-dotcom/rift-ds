@@ -302,7 +302,7 @@ export interface AppServer {
   chat: {
     tools: readonly AppTool[];
     system: string;
-    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null; /** What the person points at, as the chat checked it: its ids are looked up here. */ focus?: SentReaderFocusState | null; /** The controls on their screen, as `sanitiseControls` returned them. */ controls?: readonly AppControlReading[] | null }) => Promise<string>;
+    lines: (person: AppPerson, at: { path: string | null; preview?: AppPreview | null; /** What the person points at, as the chat checked it: its ids are looked up here. */ focus?: SentReaderFocusState | null; /** The controls on their screen, as `sanitiseControls` returned them. */ controls?: readonly AppControlReading[] | null; /** The message is a press on a screen receipt (Return, Undo), which moved the screen and changed no record. */ screenPress?: boolean }) => Promise<string>;
   };
   locale: string;
   /** Who a request is from, by your own session alone: an agent's key never passes for the person, so an agent can never answer for them. */

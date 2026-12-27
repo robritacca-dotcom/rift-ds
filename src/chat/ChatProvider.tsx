@@ -251,6 +251,14 @@ export function ChatProvider({
     [pageActions, appControls]
   );
   const chat = useChat(transport ?? wrappedTransport, placeholderCopy, runPageAction);
+  const act = useCallback<ChatWidgetContextValue['act']>(
+    (action) => {
+      const id = action.id ?? crypto.randomUUID();
+      runPageAction({ ...action, id, pressed: true });
+      return id;
+    },
+    [runPageAction]
+  );
   const threads = useThreads(chat, threadsOptions);
 
   /* Follow-up chips for the answer that just landed. Fired here rather than
@@ -463,6 +471,7 @@ export function ChatProvider({
   const value = useMemo<ChatWidgetContextValue>(
     () => ({
       ...chat,
+      act,
       reset,
       chosenModel,
       setChosenModel,
@@ -502,6 +511,7 @@ export function ChatProvider({
       reset,
       chosenModel,
       open,
+      act,
       setOpen,
       toggleOpen,
       panelPhase,

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChatScreenPress } from './screen';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { revokeAttachmentUrls } from '../components/Attachment/useAttachments';
 import type { AttachmentItem } from '../components/Attachment/fileTypes';
@@ -71,6 +72,8 @@ export interface ChatSendOptions {
   keepContext?: boolean;
   /** The change a card's press is about, by its preview's id, so the reply knows what was pressed. The app's own cards set it (rift-ds/app). */
   change?: string;
+  /** What a press on a screen receipt already did on the page, so the reply says it and never does it twice: where Return took them, what Undo set back. The chat's own receipts set it. */
+  did?: ChatScreenPress;
 }
 
 export interface ChatState {
@@ -252,6 +255,7 @@ export function useChat(
           attachments: attachments?.map(({ name, kind, size }) => ({ name, kind, size })),
           ...(options?.keepContext ? { keepContext: true } : {}),
           ...(options?.change ? { change: options.change } : {}),
+          ...(options?.did ? { did: options.did } : {}),
         },
       ];
       historyRef.current = history;

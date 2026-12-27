@@ -1,4 +1,5 @@
 import type { SentReaderFocusState } from './readerFocusContext';
+import type { ChatScreenPress } from './screen';
 import type { ReactNode } from 'react';
 import type { AttachmentItem } from '../components/Attachment/fileTypes';
 import type { QuestionCardAnswer, QuestionCardQuestion } from '../components/QuestionCard/QuestionCard';
@@ -109,6 +110,8 @@ export interface ChatPageAction {
   name: string;
   /** What the handler is handed. Must survive JSON. */
   input?: unknown;
+  /** The reader's own press on a card made it (Return, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
+  pressed?: boolean;
 }
 
 export type ChatEvent =
@@ -186,6 +189,8 @@ export interface ChatTransportMessage {
   attachments?: { name: string; kind: AttachmentItem['kind']; size?: number }[];
   /** The change a card's press was about (`send`'s `change`): the preview's id and nothing more, which the server looks up for itself. */
   change?: string;
+  /** What a press on a screen receipt already did on the page (`send`'s `did`): where Return took them, what Undo set back. The server checks it and tells the model it is done. */
+  did?: ChatScreenPress;
   /** Record the request's context on this message (`send`'s `keepContext`). */
   keepContext?: boolean;
   /** The context a `keepContext` message was sent with, as `getContext` read it then; sent with it on every later request and sanitised like `path`. */

@@ -15,7 +15,7 @@ import type { ReactNode } from 'react';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 
 export interface ScreenReceiptProps {
-  /** What was done, on one line: "Navigated to Accounts", "Theme changed to Signal". It ends in an ellipsis before it wraps. */
+  /** What was done, on one line: "Navigated to Accounts", "Theme changed to Signal". It takes a second line when the row is short of room, so the name it ends on is never cut. */
   line: ReactNode;
   /** The same in plain words, the row's name for a screen reader. */
   label: string;

@@ -147,8 +147,9 @@
   gap: var(--gap-200);
 }
 
-/* The confirmed row never wraps: what was done yields to its actions and ends
-   in an ellipsis. Its sides follow the icon side rule (design.md, Button):
+/* The confirmed row keeps its actions on the line: what was done yields to
+   them and takes a second line when the row is short of room, as on a small
+   phone, so the name it ends on is never cut. Its sides follow the icon side rule (design.md, Button):
    the check's side steps in one from the inset, and the side that holds a
    button takes the row's own pad, so the button sits as far from the end as
    from the top and bottom. */
@@ -171,9 +172,7 @@
 
 .ds-action-card__record-line {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ds-action-card__row-actions {

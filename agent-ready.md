@@ -54,6 +54,8 @@ A change on Ask first is shown before it is made, from what it was to what it wi
 
 Every button on a card is the person speaking, whether it makes a change, takes one back or only goes to a page. The press is sent as their own message and gets a real reply, which opens with what moved. The app does it first and says so with the message, so the assistant never does it twice.
 
+A change that makes a record, or changes one, offers the way to it on its card once made, wherever that kind of record has a place of its own. The receipt of a new record lists what the person asked for, never what the app worked out for itself (its place in a list, a limit that follows from its kind).
+
 Whoever makes a change, it lands the same way: the same notice, the same way to see it, the same Undo. Only the words may differ. A notice is for someone looking elsewhere: a change the person is already watching, in the open chat or on its own line of the log, shows none.
 
 What waits for the person and what is over are two lists, never one. A request waits under Needs you, counted in red wherever the list is reached, until they answer; everything else is Closed. A request an agent makes is there from the moment it asks, even while the agent's own app is asking too, so a person who walks away finds it; either answer settles both. One nobody answers ends as Expired, with what it would have done. An app may say an action is approved only inside it, whatever the agent's app can ask, as a payroll app might for money that moves. Which actions, if any, is the app's builder's to decide.

@@ -79,6 +79,8 @@ export interface EntityField {
   options?: Readonly<Record<string, string>>;
   /** Left out of the change's facts, and of what the assistant reads. */
   hidden?: boolean;
+  /** Worked out by the app, never given by the person (a place in a list, a limit that follows from the kind): left out of the receipt of a record just made, which lists what was asked for. A later change to it still shows, and the assistant still reads it. */
+  derived?: boolean;
 }
 
 export interface EntityInput<Values> {
@@ -562,7 +564,7 @@ export function changeFacts(app: AppDefinition, action: AppAction, changes: read
     } else if (edits.length === 1) facts.push(...editFacts(entity, edits, locale).map((fact) => ({ label: `${capital(entity.one)} ${fact.label.toLowerCase()}`, value: fact.value })));
     else if (edits.length > 1) facts.push({ label: capital(entity.many), value: `${edits.length.toLocaleString(locale)} changed` });
     if (made.length === 1 && (own && action.standalone))
-      facts.push(...Object.entries(made[0].values).filter(([key, value]) => key in entity.fields && !entity.fields[key].hidden && value !== null && value !== undefined).map(([key, value]) => ({ label: fieldOf(entity, key).label, value: writeValue(fieldOf(entity, key), value, locale) })));
+      facts.push(...Object.entries(made[0].values).filter(([key, value]) => key in entity.fields && !entity.fields[key].hidden && !entity.fields[key].derived && value !== null && value !== undefined).map(([key, value]) => ({ label: fieldOf(entity, key).label, value: writeValue(fieldOf(entity, key), value, locale) })));
     else if (made.length === 1) facts.push({ label: `New ${entity.one}`, value: nameOf(entity, made[0]) });
     else if (made.length > 1) facts.push({ label: capital(entity.many), value: `${made.length.toLocaleString(locale)} added` });
     const gone = changes.filter((change): change is Extract<RecordChange, { kind: 'remove' }> => change.kind === 'remove' && change.entity === kind);

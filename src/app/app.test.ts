@@ -229,6 +229,27 @@ describe('permission', () => {
     expect(enough.preview).toBeDefined();
   });
 
+  it('lists what was asked for on the receipt of a record just made, and gives the way to it', async () => {
+    const notes = defineEntity<{ title: string; rank: number }>('notes', {
+      one: 'note',
+      many: 'notes',
+      name: (note) => note.title,
+      page: (id) => `/notes/${id}`,
+      fields: { title: 'Title', rank: { label: 'Place in the list', format: 'number', derived: true } },
+      sample: [{ id: 'n', values: { title: 'A', rank: 1 } }],
+    });
+    const adds = notes.action({ id: 'add-note', label: 'Add note', description: 'Adds a note.', done: 'added', icon: 'add', impact: 'low', params: { title: { kind: 'text', label: 'Title', description: 'Its title.' } }, create: (params, { all }) => ({ title: String(params.title), rank: all('notes').length + 1 }) });
+    const { server } = start(defineApp({ name: 'Notes', features: [defineFeature({ id: 'notes', label: 'Notes', records: [notes], actions: [adds] })] }));
+    const made = (await server.chat.tools.find((tool) => tool.name === 'propose_change')!.run({ action: 'add-note', params: { title: 'B' } }, { person: ADA })).preview!;
+    expect(made.status).toBe('confirmed');
+    /* Its place in the list was worked out, never asked: it is not on the receipt. */
+    expect(made.facts).toEqual([{ label: 'Title', value: 'B' }]);
+    expect(made.opens).toMatchObject({ title: 'B', path: expect.stringMatching(/^\/notes\/.+/) });
+    /* Undone, there is nothing to go to. */
+    await server.undo(ADA, made.id);
+    expect((await server.look(ADA, made.id)).opens).toBeUndefined();
+  });
+
   it('asks on a card for what a change was not given, with the answers the app takes, and only when that is all that is wrong', async () => {
     const { server } = start();
     const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;

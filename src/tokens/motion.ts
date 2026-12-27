@@ -117,3 +117,8 @@ export const MOTION_DEADLINE_TICK_MS = 30000;
 
 /** How long a finger rests on a schedule's event or empty time before it lifts to drag, past a tap and short of the platform's own long-press menu. A schedule timing. */
 export const MOTION_HOLD_DELAY_MS = 450;
+
+/** How long a card's press waits for the page it opened to be the one in front, before its message goes anyway. */
+export const MOTION_PAGE_ARRIVAL_WAIT_MS = 1500;
+/** How often that wait looks again. */
+export const MOTION_PAGE_ARRIVAL_POLL_MS = 40;

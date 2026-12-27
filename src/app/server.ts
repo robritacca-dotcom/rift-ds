@@ -152,6 +152,8 @@ export interface AppPreview {
   steps?: readonly { action: string; label: string; title: string; facts: readonly ChangeFact[]; blocked?: boolean }[];
   /** Its line in the log, once made. */
   entry?: AppLogEntry;
+  /** Where what it made or changed can be seen, once made: the one record it made, or the one it changed, when that kind has a place of its own. The card offers the way there. */
+  opens?: { path: string; title: string };
 }
 
 /** One action on the Permissions page. */
@@ -581,7 +583,21 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ids,
       ...(typeof never === 'object' ? { irreversible: never.irreversible } : {}),
       ...(made ? { entry: publicEntry(made, undone) } : {}),
+      ...(made && !undone.has(id) ? await placeMade(person, preview) : {}),
     };
+  };
+
+  /* The one record a change made, or failing that the one it changed, where its kind has a place of its own: where the card's way there leads. A removed record has none, and one since removed has none either. */
+  const placeMade = async (person: AppPerson, preview: HeldPreview): Promise<{ opens?: { path: string; title: string } }> => {
+    const all = preview.steps ? preview.steps.flatMap((step) => step.changes) : preview.changes;
+    const placed = all.filter((change) => change.kind !== 'remove' && app.entity(change.entity)?.page);
+    const made = placed.filter((change) => change.kind === 'create');
+    const one = made.length === 1 ? made[0] : !made.length && placed.length === 1 ? placed[0] : undefined;
+    if (!one) return {};
+    const entity = app.entity(one.entity)!;
+    /* As it stands now: an edit holds only the fields it moved. */
+    const record = (await read(person, one.entity)).find((row) => row.id === one.id);
+    return record ? { opens: { path: entity.page!(record.id, record.values as never), title: nameOf(entity, record) } } : {};
   };
 
   const read: AppServer['read'] = async (person, entity) => (app.entity(entity) ? data.read(entity, person) : []);

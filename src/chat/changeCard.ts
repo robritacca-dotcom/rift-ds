@@ -97,6 +97,10 @@ export interface AppChangeCardCopy {
   undoneTitle: (title: string) => string;
   /** The read-out at the foot of that receipt. */
   undone: string;
+  /** The way from a change's card to the record it made or changed, as its button reads. */
+  open: (title: string) => string;
+  /** What that press says, as the person's message. */
+  sayOpen: (title: string) => string;
 }
 
 export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
@@ -141,4 +145,6 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',
+  open: (title) => `Open ${title}`,
+  sayOpen: (title) => `Take me to ${title}`,
 };

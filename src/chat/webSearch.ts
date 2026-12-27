@@ -64,6 +64,8 @@ export interface WebSearchOptions {
   maxResults?: number;
   /** For sources: how much of a document web_fetch returns, in characters. Default 12,000. */
   maxFetchChars?: number;
+  /** Show each page the assistant reads as a card in the reply (the chat's built-in `chat-sources` kind, a SourceTrail). Off by default: the reasoning trace already names what was read. */
+  showSources?: boolean;
   /** For sources: the trace points the reader sees while the tools run, in your words. */
   labels?: Partial<WebSearchLabels>;
 }
@@ -191,7 +193,8 @@ function sourceTools(sources: WebSource[], options: WebSearchOptions): ChatTool[
       const range = anchor?.match(/^L(\d+)(?:-L?(\d+))?$/);
       const text = range ? numbered(doc.text, Number(range[1]), Number(range[2] ?? range[1])) : doc.text;
       const cut = text.length > maxFetch;
-      return [`${doc.title} (${source.id}), ${doc.url}${cut ? `; the first ${maxFetch} of ${text.length} characters` : ''}:`, cut ? text.slice(0, maxFetch) : text].join('\n');
+      const read = [`${doc.title} (${source.id}), ${doc.url}${cut ? `; the first ${maxFetch} of ${text.length} characters` : ''}:`, cut ? text.slice(0, maxFetch) : text].join('\n');
+      return options.showSources ? { text: read, card: { kind: 'chat-sources', data: { items: [{ title: doc.title, href: doc.url, detail: source.id }] } } } : read;
     },
     tracePoint: (args) => (typeof args.url === 'string' && args.url.trim() ? labels.read(args.url.trim()) : labels.readPage),
   };

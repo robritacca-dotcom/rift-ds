@@ -18,33 +18,14 @@
  * these by itself: an app has nothing to register.
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/Button/Button';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 import { useApp, useAppConnection } from '../app/AppProvider';
 import type { AppPreview } from '../app/server';
 import { useTurnAwaiting } from './awaiting';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
-import { useChatWidget } from './context';
-
-/* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid.
-   A press is said once the app has kept it, by when the reply may have ended, so it reads whether one is arriving
-   from the ref and never from the render it was pressed in. */
-function useSay(id: string) {
-  const { send, streaming } = useChatWidget();
-  const arriving = useRef(streaming);
-  const queued = useRef<string | null>(null);
-  useEffect(() => {
-    arriving.current = streaming;
-    if (streaming || queued.current === null) return;
-    const text = queued.current;
-    queued.current = null;
-    send(text, { change: id });
-  }, [streaming, send, id]);
-  return (text: string) => {
-    if (arriving.current || !send(text, { change: id })) queued.current = text;
-  };
-}
+import { useSay } from './useSay';
 
 export interface AppChangeCardProps {
   /** The change, as it stood when the card was sent. */
@@ -65,9 +46,14 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const [busy, setBusy] = useState(false);
 
   const permissions = app.state?.permissions.assistant;
-  const permission = permissions?.find((row) => row.id === sent.action)?.permission;
+  /* Several changes on one card go by every action among them: one blocked blocks them all, and one that asks asks for all. */
+  const actions = sent.steps ? [...new Set(sent.steps.map((step) => step.action))] : [sent.action];
+  const held = actions.map((id) => permissions?.find((row) => row.id === id)?.permission);
+  const permission = held.includes('blocked') ? 'blocked' : held.includes('ask') ? 'ask' : held[0];
+  const stopped = (id: string) => permissions?.find((row) => row.id === id)?.permission === 'blocked';
   /* Read from the settings as they are now, so unblocked, the card becomes the change. */
   const blocked = sent.source === 'assistant' && change.status === 'open' && (permission ? permission === 'blocked' : sent.step.step === 'refuse');
+  const steps = sent.steps?.map((step) => ({ title: step.title, facts: [...step.facts], ...((permissions ? stopped(step.action) : step.blocked) ? { blocked: true } : {}) }));
   const role = sent.status === 'confirmed' ? 'record' : blocked ? 'blocked' : 'confirmation';
   const waiting = role === 'confirmation' && change.status === 'open' && !problem;
   useTurnAwaiting(waiting, `${role}:${sent.id}`);
@@ -97,10 +83,12 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
     const by = sent.step.step === 'refuse' ? sent.step.by : sent.action;
     const other = by !== sent.action ? (permissions?.find((row) => row.id === by)?.label ?? by) : null;
     const path = app.state?.permissionsPath;
+    const count = steps?.filter((step) => step.blocked).length ?? 0;
     return (
       <ActionCard
-        title={words.blockedTitle(sent.label)}
-        detail={other ? words.blockedByDetail(other) : words.blockedDetail}
+        title={steps ? words.blockedSteps(count || 1, steps.length) : words.blockedTitle(sent.label)}
+        detail={steps ? words.blockedDetail : other ? words.blockedByDetail(other) : words.blockedDetail}
+        steps={steps}
         icon={change.icon}
         status="blocked"
         blockedLabel={words.blocked}
@@ -116,10 +104,11 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const detail = [change.effect, change.irreversible ? words.irreversible(change.irreversible) : null, always ? words.askChangeDetail(sent.label) : null, skipped.length ? `Left as they are: ${skipped.join(', ')}.` : null].filter(Boolean).join(' ');
   return (
     <ActionCard
-      title={status === 'proposed' && sent.source === 'assistant' ? words.askChange(change.title) : change.title}
+      title={status === 'proposed' && sent.source === 'assistant' ? (steps ? words.askChanges(steps.length) : words.askChange(change.title)) : change.title}
       receipt={role === 'record' ? change.done : change.title}
       detail={problem ?? (status === 'proposed' ? detail || undefined : undefined)}
-      facts={status === 'proposed' || status === 'confirmed' ? [...change.facts] : undefined}
+      facts={!steps && (status === 'proposed' || status === 'confirmed') ? [...change.facts] : undefined}
+      steps={status === 'proposed' || status === 'confirmed' ? steps : undefined}
       icon={change.icon}
       tone={change.destructive ? 'destructive' : 'default'}
       status={status}
@@ -135,7 +124,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
               void press(
                 async () => {
                   /* Kept first, so the change is logged as made under it. */
-                  await app.setPermission(sent.action, 'always');
+                  for (const id of actions) if (!sent.steps || permissions?.find((row) => row.id === id)?.permission === 'ask') await app.setPermission(id, 'always');
                   await app.confirm(sent.id);
                 },
                 () => say(words.say.always(sent.label))

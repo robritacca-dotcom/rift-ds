@@ -550,6 +550,39 @@ function AgentStateReadout() {
   return <output data-testid="agent-state">{useChatAgentState()}</output>;
 }
 
+const builtInCardsTransport: ChatTransport = async function* () {
+  yield { type: 'status', label: 'Thinking' };
+  yield { type: 'card', card: { kind: 'chat-readout', data: { title: 'The latest 2 changes', icon: 'history', steps: [{ title: 'Mug updated', facts: [{ label: 'Price', value: '$15.00 → $18.00' }] }, { title: 'Poster updated', facts: [{ label: 'Stock', value: '12 → 3' }] }] } } };
+  yield { type: 'card', card: { kind: 'chat-plan', data: { title: 'Restock plan', steps: [{ label: 'Count the shelf', status: 'completed' }, { label: 'Order what is short', status: 'active' }, { label: 'Tell the team', status: 'pending' }] } } };
+  yield { type: 'card', card: { kind: 'chat-sources', data: { items: [{ title: 'Returns policy', href: '/policies/returns', detail: 'Read in full' }] } } };
+  yield { type: 'card', card: { kind: 'chat-tool-call', data: { name: 'find_records', summary: 'Looked through products', detail: '3 products matched.' } } };
+  yield { type: 'card', card: { kind: 'chat-usage', data: { title: 'Usage', items: [{ label: 'Messages today', value: 42, max: 60, valueText: '42 of 60' }] } } };
+  yield { type: 'card', card: { kind: 'chat-message', data: { title: 'Shipping update', description: 'Two parcels leave on Monday.', meta: 'Fulfilment' } } };
+  yield { type: 'card', card: { kind: 'chat-interrupt', data: { title: 'Send the reminder now?', options: [{ value: 'send', label: 'Send it', variant: 'primary' }, { value: 'wait', label: 'Wait' }] } } };
+  yield { type: 'delta', text: 'Each of these is drawn by the chat itself.' };
+  yield { type: 'done' };
+};
+
+/** The chat draws each of the library's AI cards by a kind of its own, with no renderer registered: a tool returns the card's props and the reply shows it. */
+export const BuiltInCards: Story = {
+  render: (args) => (
+    <ChatProvider transport={builtInCardsTransport} followups={false} feedback={false}>
+      <OpenOnMount>
+        <Stage>
+          <ChatWidget {...args} />
+        </Stage>
+      </OpenOnMount>
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Message' }), 'Show me every card{Enter}');
+    for (const words of ['The latest 2 changes', 'Restock plan', 'Returns policy', 'find_records', 'Messages today', 'Shipping update', 'Send the reminder now?']) {
+      await waitFor(() => expect(canvas.getAllByText(words).length).toBeGreaterThan(0), { timeout: 4000 });
+    }
+  },
+};
+
 /** A card that calls `useTurnAwaiting` holds its reply's status line on "Waiting for approval", and `useChatAgentState` reports `waiting` from the same record, so the line and the chat's opener always agree; pressing Confirm settles both. */
 export const AwaitingApproval: Story = {
   render: (args) => (

@@ -1,28 +1,29 @@
-"use client";
+'use client';
 
 /**
- * A chart Rift AI drew, as the library's own charts draw it: the spec
- * (lib/demos/engine/chart.ts) holds every number, label and format, and this
- * hands them to the chart of its kind, in the system's series colours. DRAWN
- * has a drawing for every kind and the type requires it, so a kind added to
+ * A chart the assistant drew, as the library's own charts draw it: the spec
+ * (src/app/chart.ts) holds every number, label and format, and this hands them
+ * to the chart of its kind, in the system's series colours. DRAWN has a
+ * drawing for every kind and the type requires it, so a kind added to
  * CHART_KINDS does not compile until it is drawn here. Loaded when a reply
- * first carries a chart (MerchantChat.tsx), since it brings every chart.
+ * first carries a chart, since it brings every chart; published through
+ * rift-ds/chat/charts, which needs the optional recharts peer.
  */
 import { memo, useMemo, type ReactElement } from "react";
-import { AreaChart } from "rift-ds/components/Chart/AreaChart";
-import { BarChart } from "rift-ds/components/Chart/BarChart";
-import { ComboChart } from "rift-ds/components/Chart/ComboChart";
-import { LineChart } from "rift-ds/components/Chart/LineChart";
-import { PieChart } from "rift-ds/components/Chart/PieChart";
-import { RadarChart } from "rift-ds/components/Chart/RadarChart";
-import { RadialChart } from "rift-ds/components/Chart/RadialChart";
-import { ScatterChart } from "rift-ds/components/Chart/ScatterChart";
-import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
-import { Treemap } from "rift-ds/components/Chart/Treemap";
-import { ContributionGraph, type ContributionDay } from "rift-ds/components/ContributionGraph/ContributionGraph";
-import { FunnelChart } from "rift-ds/components/FunnelChart/FunnelChart";
-import { Gauge } from "rift-ds/components/Gauge/Gauge";
-import { chartValue, type ChartFormat, type ChartKind, type ChartSpec } from "@/lib/demos/engine/chart";
+import { AreaChart } from '../components/Chart/AreaChart';
+import { BarChart } from '../components/Chart/BarChart';
+import { ComboChart } from '../components/Chart/ComboChart';
+import { LineChart } from '../components/Chart/LineChart';
+import { PieChart } from '../components/Chart/PieChart';
+import { RadarChart } from '../components/Chart/RadarChart';
+import { RadialChart } from '../components/Chart/RadialChart';
+import { ScatterChart } from '../components/Chart/ScatterChart';
+import { StackedBarChart } from '../components/Chart/StackedBarChart';
+import { Treemap } from '../components/Chart/Treemap';
+import { ContributionGraph, type ContributionDay } from '../components/ContributionGraph/ContributionGraph';
+import { FunnelChart } from '../components/FunnelChart/FunnelChart';
+import { Gauge } from '../components/Gauge/Gauge';
+import { chartValue, type ChartFormat, type ChartKind, type ChartSpec } from '../app/chart';
 
 /** The height the playground draws its charts at. */
 export const CHART_HEIGHT = 240;
@@ -80,8 +81,10 @@ const DRAWN: Record<ChartKind, Drawing> = {
 };
 
 /** The drawing of a spec. Memoised on the spec, so words arriving under it never draw it again. */
-function ChatChart({ spec }: { spec: ChartSpec }) {
+function Drawing({ spec }: { spec: ChartSpec }) {
   return useMemo(() => DRAWN[spec.kind](spec), [spec]);
 }
 
-export default memo(ChatChart);
+/** A chart spec, drawn. */
+export const AppChartDrawing = memo(Drawing);
+export default AppChartDrawing;

@@ -22,6 +22,8 @@ import type { ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
 import { sumDecimal } from '../format';
+import { CHART_TOOL_DESCRIPTION, chartFacts, planChart, type ChartAsk, type ChartSpec } from './chart';
+import { appChartSchema, entityChartColumns, entityChartSource } from './chartSource';
 
 export interface AppToolResult {
   /** What the model reads, as JSON. */
@@ -32,7 +34,34 @@ export interface AppToolResult {
   open?: { path: string; title: string };
   /** A control on the person's screen to set, which their page checks and applies. */
   control?: { id: string; value: string };
+  /** Several controls to set together, in order, as one view. */
+  controls?: { id: string; value: string }[];
+  /** What the chat draws for a page opened or a control set: where from and where to, or the control's name and what it read before. */
+  receipt?: AppReceipt;
+  /** One of the chat's built-in cards (src/chat/ChatCards.tsx), by its kind, with that card's props. */
+  card?: { kind: string; data: unknown };
+  /** A chart to draw in the reply, every figure worked out from the records. */
+  chart?: ChartSpec;
+  /** What the change still needs, as questions the chat puts on a card with the answers the app takes, under `intro`. */
+  questions?: { questions: AppQuestion[]; intro?: string };
   error?: boolean;
+}
+
+/** A page opened or a control set, as the chat's card says it. */
+export type AppReceipt =
+  | { kind: 'page'; title: string; path: string; /** The page the person was on, when it is another. */ from?: { title: string; path: string } }
+  | { kind: 'control'; control: string; label: string; /** What it read before, and what was asked for, as the control holds them. */ before: string; value: string }
+  | { kind: 'controls'; /** Several controls set together, as one view: each as a control's own receipt has it. */ items: { control: string; label: string; before: string; value: string }[] }
+  | { kind: 'undone'; /** The change taken back, as its log line names it. */ title: string; /** What it had moved, each fact now going back. */ facts: { label: string; value: string }[] };
+
+/** One question about a change, in the shape the chat's question card takes. */
+export interface AppQuestion {
+  id: string;
+  prompt: string;
+  mode?: 'multi';
+  options: { value?: string; label: string }[];
+  /** Takes an answer in the person's own words too. With no options, it is a field to write in. */
+  other?: boolean;
 }
 
 export interface AppTool {
@@ -46,11 +75,17 @@ export interface AppTool {
   destructive?: boolean;
   /** A few words on what it did, for the reasoning trace. */
   trace: (args: Record<string, unknown>) => string;
-  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[] }) => Promise<AppToolResult>;
+  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[]; /** The path the person is on, as their page sent it with this message. */ path?: string | null }) => Promise<AppToolResult>;
 }
 
 const OPERATORS = ['is', 'is_not', 'contains', 'above', 'below', 'at_least', 'at_most', 'empty', 'not_empty'] as const;
 const MOST_ROWS = 25;
+/* The latest changes a reply's card lists. */
+const RECENT_SHOWN = 5;
+/* As the chat's question card holds them (src/chat/questions.ts): a few answers, each one line on a phone. */
+const MOST_ANSWERS = 5;
+const ANSWER_CHARS = 30;
+const PROMPT_CHARS = 60;
 const ASK_WAIT_MS = 20_000;
 
 const paramText = (name: string, kind: ParamKind): string => {
@@ -123,6 +158,51 @@ function nextLine(server: AppServer, preview: AppPreview): string {
     return `Nothing has changed. The person blocked ${step.by === preview.action ? label : `${server.app.action(step.by)?.label ?? step.by}, which this includes`}, and the card says so, with the way to the Permissions page, the only place it can be allowed. Say in one short sentence that it is blocked and they can allow it on the Permissions page. Never offer to allow it yourself, and say nothing about the change's details.`;
   if (preview.status === 'confirmed') return 'It is made: the person always allows this action, so there is nothing to confirm. The card shows what changed, with Undo when it can be taken back. Say in one short sentence that it is done, and do not repeat the card or call this again for it.';
   return 'Nothing has changed yet. The card shows the change and asks the person to allow it. Say in one short sentence what it would do and that it waits for them to allow it, and do not repeat the card.';
+}
+
+/* The page a path is on, by the longest declared path it sits under. */
+const pageAt = (app: AppDefinition, path: string | null | undefined) => {
+  const bare = path?.split(/[?#]/)[0];
+  if (!bare) return undefined;
+  return [...app.pages].filter((page) => bare === page.path || bare.startsWith(`${page.path === '/' ? '' : page.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
+};
+
+/* Answers that fit the card, and whether the person may write their own: always when some were left off. */
+const answers = (all: readonly { value: string; label: string }[], open: boolean): Pick<AppQuestion, 'options' | 'other'> => {
+  const fits = all.filter((option) => option.label.trim() && option.label.trim().length <= ANSWER_CHARS).slice(0, MOST_ANSWERS);
+  const other = open || fits.length < all.length || fits.length < 2;
+  return { options: fits, ...(other ? { other: true } : {}) };
+};
+
+/**
+ * What a change still needs, as questions with the answers the app takes: a
+ * choice's own options, the records a param or the action names, yes or no for
+ * a flag, and a field to write in for the rest. Null when a part of it cannot
+ * be asked on a card (a list of lines), so it is asked in words.
+ */
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean }): Promise<AppQuestion[] | null> {
+  const { app } = server;
+  const named = async (kind: string, check?: (id: string) => string | null) => {
+    const entity = app.entity(kind);
+    if (!entity) return [];
+    return (await server.read(person, kind)).filter((row) => !check?.(row.id)).map((row) => ({ value: row.id, label: nameOf(entity, row) }));
+  };
+  const questions: AppQuestion[] = [];
+  if (ask.record) {
+    const entity = app.entity(action.entity)!;
+    questions.push({ id: 'record', prompt: `Which ${entity.one}?`.slice(0, PROMPT_CHARS), ...answers(await named(action.entity), false) });
+  }
+  for (const name of ask.params) {
+    const kind = action.params[name];
+    if (!kind || kind.kind === 'lines') return null;
+    const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS) };
+    if (kind.kind === 'choice') questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const } : {}), ...answers(kind.options, Boolean(kind.other)) });
+    else if (kind.kind === 'record') questions.push({ ...base, ...answers(await named(kind.entity, kind.check), false) });
+    else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
+    else questions.push({ ...base, options: [], other: true });
+  }
+  /* A choice of several cannot also take a written answer on the card. */
+  return questions.some((question) => question.mode === 'multi' && question.other) ? null : questions.length ? questions : null;
 }
 
 /** The tools for an app, for its own assistant or for an outside agent. */
@@ -201,7 +281,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const propose: AppTool = {
     name: agent ? 'preview_change' : 'propose_change',
     title: 'Preview a change',
-    description: `Works out one change and ${agent ? 'holds it for apply_change' : 'puts it in front of the person on a card'}. ${agent ? 'It changes nothing: it says' : 'An action on Ask first waits there for the person to allow it; one they always allow is made at once and says so. It says'} which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param the person did not give, to take its default or be told it is needed. The actions are listed with the app's features.`,
+    description: `Works out one change and ${agent ? 'holds it for apply_change' : 'puts it in front of the person on a card'}. ${agent ? 'It changes nothing: it says' : 'An action on Ask first waits there for the person to allow it; one they always allow is made at once and says so. It says'} which records the change applies to, which it leaves alone and why, and what moves from what to what. Leave out a param or a record the person did not give: it takes its default, or the person is asked for it on a card. The actions are listed with the app's features.`,
     readOnly: agent,
     input: {
       type: 'object',
@@ -217,13 +297,28 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     run: guarded(async (args, { person, agent: client, pressed }) => {
       /* A press already did what it does, so proposing again would make the change twice where its action is always allowed. */
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
-      const shownFirst = await server.preview(person, {
-        action: String(args.action),
-        ids: Array.isArray(args.records) ? args.records.map(String) : [],
-        params: args.params,
-        source: agent ? 'agent' : 'assistant',
-        ...(client ? { agent: client } : {}),
-      });
+      const shownFirst = await server
+        .preview(person, {
+          action: String(args.action),
+          ids: Array.isArray(args.records) ? args.records.map(String) : [],
+          params: args.params,
+          source: agent ? 'agent' : 'assistant',
+          ...(client ? { agent: client } : {}),
+        })
+        .catch(async (error: unknown) => {
+          /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
+          const action = app.action(String(args.action));
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask) : null;
+          if (!questions || !action) throw error;
+          return { questions, action };
+        });
+      if ('questions' in shownFirst) {
+        const { questions, action } = shownFirst;
+        return {
+          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said.' }),
+          questions: { questions, intro: questions.length === 1 ? `One thing first, for ${action.label.toLowerCase()}. ${questions[0].prompt}${/[?.]$/.test(questions[0].prompt) ? '' : '?'}` : `A few things first, for ${action.label.toLowerCase()}.` },
+        };
+      }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
       if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
       const done = made.status === 'confirmed';
@@ -246,16 +341,78 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     }),
   };
 
+  /* Several changes in one request, on one card: worked out in order, each over the records as the ones before it leave them, and answered once. */
+  const proposeSeveral: AppTool = {
+    name: agent ? 'preview_changes' : 'propose_changes',
+    title: 'Preview several changes',
+    description: `Works out two or more changes asked for together, in the order given, and ${agent ? 'holds them as one change for apply_change' : 'puts them on one card with one answer'}: each is worked out over the records as the ones before it leave them, so a later one may act on what an earlier one made. Use it whenever one request asks for more than one change. One of them blocked blocks them all, and one that needs asking asks for all. Each change is an action with its records and params, as ${agent ? 'preview_change' : 'propose_change'} takes them.`,
+    readOnly: agent,
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['changes'],
+      properties: {
+        changes: {
+          type: 'array',
+          minItems: 2,
+          maxItems: 8,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['action'],
+            properties: {
+              action: { type: 'string', enum: app.actions.map((action) => action.id) },
+              records: { type: 'array', items: { type: 'string' }, maxItems: 500, description: 'The ids (or exact names) of the records it acts on.' },
+              params: { type: 'object', description: "The action's params by name." },
+            },
+          },
+        },
+      },
+    },
+    trace: (args) => `Worked out ${Array.isArray(args.changes) ? args.changes.length : 'the'} changes in order`,
+    run: guarded(async (args, { person, agent: client, pressed }) => {
+      if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
+      const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown }[];
+      const shownFirst = await server.previewSequence(person, {
+        steps: asked.map((change) => ({ action: String(change.action), ids: Array.isArray(change.records) ? change.records.map(String) : [], params: change.params })),
+        source: agent ? 'agent' : 'assistant',
+        ...(client ? { agent: client } : {}),
+      });
+      const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
+      if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
+      const done = made.status === 'confirmed';
+      const steps = made.steps ?? [{ title: made.title, facts: made.facts }];
+      return {
+        preview: made,
+        text: asText({
+          ...(done ? { made: true } : { proposed: true }),
+          ...(agent ? { change_id: made.id } : {}),
+          changes: steps.map((step) => ({ what: step.title, [done ? 'moved' : 'will']: Object.fromEntries(step.facts.map((fact) => [fact.label, fact.value])), ...('blocked' in step && step.blocked ? { blocked: true } : {}) })),
+          ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
+          ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
+          next: agent
+            ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the changes to confirm, and the call waits for their answer.' : 'The person always allows these actions, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
+            : nextLine(server, made),
+        }),
+      };
+    }),
+  };
+
   const recent: AppTool = {
     name: 'recent_changes',
     title: 'Recent changes',
     description: 'Lists the changes made in the app, newest first: what, when, by whom, through what (the page, the assistant or an agent), and whether it was undone. Use it for "what just changed" and "who did that".',
     readOnly: true,
-    input: { type: 'object', additionalProperties: false, properties: { limit: { type: 'integer', minimum: 1, maximum: MOST_ROWS } } },
+    input: { type: 'object', additionalProperties: false, properties: { limit: { type: 'integer', minimum: 1, maximum: MOST_ROWS }, ...(agent ? {} : { show: { type: 'boolean', description: 'True when the person asked what changed, so the latest are listed on a card in the reply. Leave it out when you only need an id, to undo a change for instance.' } }) } },
     trace: () => 'Read the activity log',
     run: guarded(async (args, { person }) => {
       const entries = await server.log(person, Math.max(1, Math.min(MOST_ROWS, Number(args.limit ?? 10) || 10)));
-      return { text: asText({ changes: entries.map(({ id, title, at, person: by, source, client, undone, facts }) => ({ id, what: title, at, for: by, through: client ?? source, ...(undone ? { undone: true } : {}), moved: facts?.map((fact) => `${fact.label}: ${fact.value}`) })) }) };
+      /* The latest few as a readout in the reply, so "what just changed?" is shown as well as said. An agent has no reply to draw in. */
+      const shown = args.show === true ? entries.slice(0, RECENT_SHOWN) : [];
+      return {
+        text: asText({ changes: entries.map(({ id, title, at, person: by, source, client, undone, facts }) => ({ id, what: title, at, for: by, through: client ?? source, ...(undone ? { undone: true } : {}), moved: facts?.map((fact) => `${fact.label}: ${fact.value}`) })), ...(!agent && shown.length ? { next: `A card lists the latest ${shown.length === 1 ? 'one' : shown.length}. Say what changed in a sentence or two, and do not repeat the card.` } : {}) }),
+        ...(!agent && shown.length ? { card: { kind: 'chat-readout', data: { title: shown.length === 1 ? 'The latest change' : `The latest ${shown.length} changes`, icon: 'history', steps: shown.map((entry) => ({ title: `${entry.title}${entry.undone ? ' (undone)' : ''}`, facts: [...(entry.facts ?? [])] })) } } } : {}),
+      };
     }),
   };
 
@@ -273,7 +430,13 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       },
     },
     trace: (args) => (args.record ? `Opened ${String(args.record)}` : `Opened ${pages.find((page) => page.id === args.page)?.label ?? 'a page'}`),
-    run: guarded(async (args, { person }) => {
+    run: guarded(async (args, { person, path }) => {
+      /* Where they were, for the card's from and to, and its way back. */
+      const receipt = (to: { path: string; title: string }): AppReceipt => {
+        const was = pageAt(app, path);
+        const bare = path?.split(/[?#]/)[0];
+        return { kind: 'page', ...to, ...(was && bare && bare !== to.path ? { from: { title: was.label, path: bare === was.path ? was.path : bare } } : {}) };
+      };
       if (args.record !== undefined || args.kind !== undefined) {
         const entity = placed.find((row) => row.id === args.kind);
         if (!entity) return failed(`Name the kind of record to open: ${placed.map((row) => row.id).join(', ') || 'none has a page of its own'}.`);
@@ -284,11 +447,13 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (!found.length) return failed(`No ${entity.one} is called "${String(args.record)}". Look it up with find_records first.`);
         if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
         const name = nameOf(entity, found[0]);
-        return { text: asText({ opened: name, next: 'Say in a few words that it is open.' }), open: { path: entity.page!(found[0].id, found[0].values), title: name } };
+        const to = { path: entity.page!(found[0].id, found[0].values), title: name };
+        return { text: asText({ opened: name, next: 'Say in a few words that it is open. A card shows where from and where to, with the way back.' }), open: to, receipt: receipt(to) };
       }
       const page = pages.find((row) => row.id === args.page);
       if (!page) return failed(`There is no page called "${String(args.page)}". The pages: ${pages.map((row) => row.id).join(', ')}.`);
-      return { text: asText({ opened: page.label, next: 'Say in a few words that they are there.' }), open: { path: page.path, title: page.label } };
+      const to = { path: page.path, title: page.label };
+      return { text: asText({ opened: page.label, next: 'Say in a few words that they are there. A card shows where from and where to, with the way back. If they also asked to set something on that page (a search, a sort, a filter), its controls are listed with their next message: say the page is open and that you can set it once they ask again there, and never say it cannot be set.' }), open: to, receipt: receipt(to) };
     }),
   };
 
@@ -309,10 +474,80 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* The same rule the page holds it to, so a value that would not take is refused here, where the model hears why. */
       const unfit = found.values ? checkControlValue(found.values, args.value) : null;
       if (unfit) return failed(`${found.label} was not set. ${unfit} It reads ${JSON.stringify(found.value)} now and accepts ${found.accepts}.`);
-      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set.' }), control: { id: found.id, value: args.value } };
+      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set. A card shows what it read before and now, with Undo.' }), control: { id: found.id, value: args.value }, receipt: { kind: 'control', control: found.id, label: found.label, before: found.value, value: args.value } };
     }),
   };
-  if (!agent) return [find, propose, recent, ...(pages.length || placed.length ? [open] : []), control];
+  /* A chart of any kind of record, planned by the engine (chart.ts) from the records themselves: the model asks for measures and groups, and never writes a point. */
+  const chart: AppTool = {
+    name: 'draw_chart',
+    title: 'Draw a chart',
+    description: `${CHART_TOOL_DESCRIPTION} ${agent ? 'It returns the planned chart, every point included, for you to draw or describe.' : 'The chart is drawn in the reply, above your words.'} \`records\` names the kind; its columns are the fields listed for it with the app's features, and \`name\`. Money columns take sum, avg, min and max; group by a date column for a trend.`,
+    readOnly: true,
+    input: appChartSchema(kinds),
+    trace: (args) => `Drew a chart of the ${app.entity(String(args.records))?.many ?? 'records'}`,
+    run: guarded(async (args, { person }) => {
+      const { records: kind, ...ask } = args as unknown as ChartAsk & { records: string };
+      const entity = app.entity(String(kind));
+      if (!entity) return failed(`There are no records called "${String(kind)}". The kinds are ${kinds.join(', ')}.`);
+      const records = await server.read(person, entity.id);
+      const source = entityChartSource(entity, records, { today: server.today(person), locale: server.locale });
+      const plan = planChart(source, { ...ask, measures: Array.isArray(ask.measures) ? ask.measures : [] });
+      if ('error' in plan) return failed(`That can't be drawn: ${plan.error} The columns of ${entity.many}: ${entityChartColumns(entity, records).map((column) => `${column.key}${column.type ? ` (${column.type})` : column.options ? ' (a choice)' : ''}`).join(', ')}.`);
+      return agent
+        ? { text: asText({ chart: plan.spec, ...chartFacts(plan) }) }
+        : { chart: plan.spec, text: asText({ ...chartFacts(plan), next: 'The chart is drawn above your reply. Say in one or two sentences what it shows, with one or two figures copied from this result, and never list its points.' }) };
+    }),
+  };
+  /* Undo in words, for the assistant: the latest change that still stands, or one named from recent_changes. The same undo the card and the Activity page press. */
+  const undoSaid: AppTool = {
+    name: 'undo_change',
+    title: 'Undo a change',
+    description: 'Takes back one change that was made: the latest that can still be undone when no `change` is given, or the one recent_changes lists under that id. Use it when the person asks to undo, reverse or take back a change, in whatever words. It never undoes a second one, and a change that was only proposed has nothing to undo: its card dismisses it.',
+    readOnly: false,
+    input: { type: 'object', additionalProperties: false, properties: { change: { type: 'string', description: 'The id of the change, from recent_changes. Leave it out for the latest one.' } } },
+    trace: () => 'Undid a change',
+    run: guarded(async (args, { person, pressed }) => {
+      /* A press on Undo already took it back: undoing again would take back the change before it. */
+      if (pressed) return { text: asText({ undone: false, next: 'This message is a press on a card, and what it did is said above. Say that in one short sentence, and undo nothing more.' }) };
+      const entries = await server.log(person, MOST_ROWS);
+      const entry = typeof args.change === 'string' && args.change ? entries.find((row) => row.id === args.change) : entries.find((row) => row.undoable && !row.undone && !row.undoes);
+      if (!entry) return failed(typeof args.change === 'string' && args.change ? 'No change has that id. Read recent_changes for the ids.' : 'There is no change left that can be undone.');
+      if (entry.undone) return failed(`${entry.title} was already undone.`);
+      if (!entry.undoable) return failed(`${entry.title} can no longer be undone.`);
+      await server.undo(person, entry.id, { source: 'assistant' });
+      /* Each fact, going back: what it moved to, then what it was. */
+      const facts = (entry.facts ?? []).map((fact) => ({ label: fact.label, value: fact.value.includes(' → ') ? fact.value.split(' → ').reverse().join(' → ') : fact.value }));
+      return { receipt: { kind: 'undone', title: entry.title, facts }, text: asText({ undone: true, what: entry.title, next: 'It is undone, and a card says so with what went back. Say so in one short sentence.' }) };
+    }),
+  };
+  /* A whole view in one call: a table's search, sort, filters and columns together, or any other controls that belong to one request, on one card with one way back. */
+  const controlSeveral: AppTool = {
+    name: 'use_controls',
+    title: 'Set several controls on the page',
+    description: "Sets two or more controls on the person's screen together, in order, each by its id as this message's controls list them: a whole view of a table at once (its search, its sort, its filters, its columns), or any settings one request asks for. They go on one card. For one control, call use_control. It changes no record.",
+    readOnly: true,
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['controls'],
+      properties: { controls: { type: 'array', minItems: 2, maxItems: 8, items: { type: 'object', additionalProperties: false, required: ['control', 'value'], properties: { control: { type: 'string', description: "The control's id, exactly as listed" }, value: { type: 'string', description: 'The value to set, as the control accepts it' } } } } },
+    },
+    trace: (args) => `Set ${Array.isArray(args.controls) ? args.controls.length : 'several'} controls`,
+    run: guarded(async (args, at) => {
+      const asked = (Array.isArray(args.controls) ? args.controls : []) as Record<string, unknown>[];
+      if (asked.length < 2) return failed('Name at least two controls, or call use_control for one.');
+      const items: { control: string; label: string; before: string; value: string }[] = [];
+      for (const each of asked) {
+        const result = await control.run(each, at);
+        /* One that would not take stops them all, so the card never shows half a view. */
+        if (result.receipt?.kind !== 'control') return { ...result, text: asText({ ...(JSON.parse(result.text) as object), none_set: true }) };
+        const { control: id, label, before, value } = result.receipt;
+        items.push({ control: id, label, before, value });
+      }
+      return { text: asText({ requested: true, set: items.map((item) => ({ control: item.label, was: item.before, now: item.value })), next: 'The page applies them at once. Say in a sentence what you set. A card shows each, before and now.' }), controls: items.map((item) => ({ id: item.control, value: item.value })), receipt: { kind: 'controls', items } };
+    }),
+  };
+  if (!agent) return [find, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart];
 
   /* The same two for an outside agent. It has no page of its own, so each is done on the person's: their page does it within a few seconds, and says which agent asked. */
   const AWAY = 'The person does not have the app open right now, so there is no page to show it on. Their records and changes are all still yours to read and make.';
@@ -396,7 +631,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       return { text: asText({ undone: true, what: entry.title }) };
     }),
   };
-  return [overview, find, propose, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent];
+  return [overview, find, propose, proposeSeveral, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent, chart];
 }
 
 /** The feature and the record a path shows, so a chat knows what "this one" is with nothing told to it. */
@@ -466,13 +701,16 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 }
 
 /** How the app's own assistant behaves, ahead of any words of the host's. */
-export const ASSISTANT_RULES = `You can read the app's records, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
+export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
-- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply.
+- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
-- When asked to go to, open or show a page or a record, call open_page. When asked to filter, sort, search, show, hide or set something on the page, call use_control with a control this message lists.
+- When asked what changed, or who changed something, call recent_changes with show true.
+- When asked to undo, reverse or take back a change that was made, call undo_change, with no id for the latest one. Never say a change is undone without it.
+- When asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown, call draw_chart. A plain question for a figure is answered in words. To change a chart you just drew, call it again with the whole ask and the change.
+- When asked to go to, open or show a page or a record, call open_page. When asked to filter, sort, search, show, hide or set something on the page, call use_control with a control this message lists, or use_controls when the request sets two or more together (a table searched and sorted, say).
 - Propose an action the person has blocked all the same when they ask for it: its card says it is blocked and leads to the Permissions page, the only place they can allow it.
-- If something needed is missing and has no default, ask for that one thing.
+- When a change is asked for and something it needs was not said (which record, an amount, a choice), call propose_change with what you do have and leave the rest out. It asks the person for the rest on a card, with the answers the app takes. Never ask for a change's details in words yourself, and never guess one.
 - Never say a change is made, sent, connected, created, opened or undone unless a tool in this reply says so or you are told this message confirmed it. Saying it without the tool is the worst mistake you can make.
 - If no action covers what is asked, say so in a sentence and offer the nearest things you can do, by name.
 - Keep replies short, and do not repeat what a card shows.`;

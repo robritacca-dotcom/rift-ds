@@ -18,6 +18,7 @@ import { trailCrumbs } from "rift-ds/behaviors/useTrail";
 import { AppLive, AppProvider, connectApp, useApp, useAppRecords, useAppChatContext } from "rift-ds/app/client";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
+import { chartRenderers } from "rift-ds/chat/charts";
 import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
@@ -151,7 +152,7 @@ export function FamilyFrame({ children }: { children: ReactNode }) {
     <AppProvider connection={connection}>
       <AppControlsProvider>
         <ReaderFocusProvider page={pathname}>
-          <ChatProvider endpoint={`${FAMILY_API}/chat`} followups={false} feedback={false}>
+          <ChatProvider endpoint={`${FAMILY_API}/chat`} followups={false} feedback={false} renderers={chartRenderers}>
             <Shell>{children}</Shell>
             <AppLive />
           </ChatProvider>

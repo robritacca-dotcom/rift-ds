@@ -24,7 +24,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
-import { APP_CHANGE_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
+import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
 import { sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
 import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
@@ -633,12 +633,16 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [] });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context });
+      /* The action and its card share an id, so the card can say what the page did with it. */
+      const id = crypto.randomUUID();
       return {
         text: result.text,
-        ...(result.preview ? { card: changeCard(result.preview) } : {}),
-        ...(result.open ? { actions: [{ name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
-        ...(result.control ? { actions: [{ name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
+        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.card ? { card: result.card } : {}),
+        ...(result.questions ? { questions: result.questions } : {}),
+        ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
+        ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
+        ...(result.controls ? { actions: result.controls.map((each, index) => ({ id: `${id}:${index}`, name: SET_CONTROL_ACTION, input: { control: each.id, value: each.value } })) } : {}),
       };
     }
     const tool = toolByName.get(name);

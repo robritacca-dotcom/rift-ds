@@ -26,6 +26,7 @@
   "subpaths": {
     ".": 428900,
     "./app": 8300,
+    "./app/chart": 12000,
     "./app/client": 37900,
     "./app/server": 22600,
     "./app/upstash": 500,
@@ -42,6 +43,7 @@
     "./charts": 14500,
     "./chat": 111100,
     "./chat/actions": 2200,
+    "./chat/charts": 42100,
     "./chat/demo": 42100,
     "./chat/server": 18700,
     "./chat/upstash": 2000,

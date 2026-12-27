@@ -196,6 +196,77 @@ describe('permission', () => {
     expect((await product('p-1'))?.price).toBe('18.00');
   });
 
+  it('asks on a card for what a change was not given, with the answers the app takes, and only when that is all that is wrong', async () => {
+    const { server } = start();
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    const unnamed = await propose.run({ action: 'edit-product', params: { price: '18.00' } }, { person: ADA });
+    expect(unnamed.preview).toBeUndefined();
+    expect(unnamed.questions?.questions).toMatchObject([{ id: 'record', prompt: 'Which product?' }]);
+    expect(unnamed.questions?.questions[0].options.map((option) => option.label)).toContain('Mug');
+    expect(JSON.parse(unnamed.text)).toMatchObject({ proposed: false });
+    /* A value given wrongly is put right in words, never asked for on a card. */
+    const wrong = await propose.run({ action: 'edit-product', records: ['Mug'], params: { price: 'lots' } }, { person: ADA });
+    expect(wrong.questions).toBeUndefined();
+    expect(wrong.error).toBe(true);
+    /* An agent asks in its own app. */
+    const agent = appTools(server, 'agent').find((tool) => tool.name === 'preview_change')!;
+    expect((await agent.run({ action: 'edit-product', params: { price: '18.00' } }, { person: ADA, agent: { id: 'a', name: 'Agent' } })).questions).toBeUndefined();
+  });
+
+  it('holds several changes as one: worked out in order, asked once, made together, and undone together', async () => {
+    const { server, product } = start();
+    const several = server.chat.tools.find((tool) => tool.name === 'propose_changes')!;
+    const args = { changes: [{ action: 'edit-product', records: ['Mug'], params: { price: '18.00' } }, { action: 'edit-product', records: ['Mug'], params: { price: '20.00' } }, { action: 'edit-product', records: ['Poster'], params: { stock: 3 } }] };
+    const shown = (await several.run(args, { person: ADA })).preview!;
+    expect(shown.steps).toHaveLength(3);
+    expect(shown.step.step).toBe('confirm');
+    /* The second is worked out over what the first leaves. */
+    expect(shown.steps![1].facts.map((fact) => fact.value).join(' ')).toContain('18');
+    expect((await product('p-1'))?.price).toBe('15.00');
+    const made = await server.confirm(ADA, shown.id);
+    expect(made.status).toBe('confirmed');
+    expect((await product('p-1'))?.price).toBe('20.00');
+    expect((await product('p-2'))?.stock).toBe(3);
+    const [line] = await server.log(ADA, 1);
+    expect(line.undoable).toBe(true);
+    await server.undo(ADA, line.id);
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect((await product('p-2'))?.stock).not.toBe(3);
+    /* One of them blocked blocks them all. */
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
+    const stopped = (await several.run(args, { person: ADA })).preview!;
+    expect(stopped.step.step).toBe('refuse');
+    expect(stopped.steps!.every((step) => step.blocked)).toBe(true);
+    await expect(server.confirm(ADA, stopped.id)).rejects.toThrow(/blocked/);
+  });
+
+  it('undoes the latest change when asked in words, once, and never in answer to a press', async () => {
+    const { server, product } = start();
+    await server.setPermission(ADA, 'assistant', 'edit-product', 'always');
+    const tools = server.chat.tools;
+    await tools.find((tool) => tool.name === 'propose_change')!.run({ action: 'edit-product', records: ['Mug'], params: { price: '18.00' } }, { person: ADA });
+    expect((await product('p-1'))?.price).toBe('18.00');
+    const undo = tools.find((tool) => tool.name === 'undo_change')!;
+    expect((await undo.run({}, { person: ADA, pressed: true })).receipt).toBeUndefined();
+    expect((await product('p-1'))?.price).toBe('18.00');
+    expect((await undo.run({}, { person: ADA })).receipt).toMatchObject({ kind: 'undone' });
+    expect((await product('p-1'))?.price).toBe('15.00');
+    expect((await undo.run({}, { person: ADA })).error).toBe(true);
+  });
+
+  it('draws a chart of any kind of record from its declared fields, with every figure worked out from the records', async () => {
+    const { server } = start();
+    const draw = server.chat.tools.find((tool) => tool.name === 'draw_chart')!;
+    const drawn = await draw.run({ records: 'products', measures: [{ metric: 'sum', column: 'price' }], group_by: 'name' }, { person: ADA });
+    expect(drawn.chart?.rows).toMatchObject({ table: 'products', noun: 'products' });
+    expect(drawn.chart?.series[0].format.style).toBe('currency');
+    expect(drawn.chart?.data.find((row) => row.label === 'Mug')?.s0).toBe(15);
+    /* What cannot be drawn says why, and which columns there are. */
+    const wrong = await draw.run({ records: 'products', measures: [{ metric: 'sum', column: 'colour' }], group_by: 'name' }, { person: ADA });
+    expect(wrong.chart).toBeUndefined();
+    expect(wrong.text).toMatch(/price \(currency\)/);
+  });
+
   it('tells the model a press on a blocked card opened the Permissions page, and lifted nothing', async () => {
     const { server } = start();
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');
@@ -475,7 +546,7 @@ describe('an outside agent over MCP', () => {
   it('lists the same features, and nobody without a key gets in', async () => {
     const { rpc, call } = await agent();
     expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).body.result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'Corner Shop' } });
-    expect(((await rpc('tools/list')).body.result as { tools: { name: string }[] }).tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control']);
+    expect(((await rpc('tools/list')).body.result as { tools: { name: string }[] }).tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'preview_changes', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control', 'draw_chart']);
     expect(String((await call('app_overview')).app)).toContain('create-product');
     expect((await rpc('tools/list', undefined, 'Bearer rift_' + '0'.repeat(48))).status).toBe(401);
   });
@@ -870,6 +941,9 @@ describe('what any app\'s assistant can do with nothing written for it', () => {
     expect(app.pages.map((page) => page.id)).toEqual(['notes', 'archive', 'settings']);
     expect((await use('open_page', { page: 'archive' })).open).toEqual({ path: '/notes/archive', title: 'Archive' });
     expect((await use('open_page', { page: 'settings' })).open?.path).toBe('/settings');
+    /* The card's from and to: where their page said they were, and nothing when they are there already. */
+    expect((await use('open_page', { page: 'settings' }, { path: '/notes' })).receipt).toEqual({ kind: 'page', path: '/settings', title: 'Settings', from: { title: 'Notes', path: '/notes' } });
+    expect((await use('open_page', { page: 'settings' }, { path: '/settings' })).receipt).toEqual({ kind: 'page', path: '/settings', title: 'Settings' });
     expect((await use('open_page', { page: 'billing' })).json.error).toMatch(/notes, archive, settings/);
     expect(server.chat.system).toContain('`archive` (Archive, /notes/archive): Notes put away.');
     expect((await server.state(ADA)).pages).toEqual([{ id: 'notes', label: 'Notes', path: '/notes' }, { id: 'archive', label: 'Archive', path: '/notes/archive' }, { id: 'settings', label: 'Settings', path: '/settings' }]);
@@ -900,6 +974,7 @@ describe('what any app\'s assistant can do with nothing written for it', () => {
     ])!;
     expect(controls.map((control) => control.id)).toEqual(['notes.search', 'notes.count', 'chat.message']);
     expect((await use('use_control', { control: 'notes.search', value: 'rent' }, { controls })).control).toEqual({ id: 'notes.search', value: 'rent' });
+    expect((await use('use_control', { control: 'notes.search', value: 'rent' }, { controls })).receipt).toMatchObject({ kind: 'control', control: 'notes.search', value: 'rent' });
     expect((await use('use_control', { control: 'notes.sort', value: 'title' }, { controls })).json.error).toMatch(/No control notes.sort/);
     expect((await use('use_control', { control: 'notes.count', value: '9' }, { controls })).json.error).toMatch(/only be read/);
     expect((await use('use_control', { control: 'chat.message', value: 'hi' }, { controls })).json.error).toMatch(/You are the chat/);
@@ -939,7 +1014,7 @@ describe('an outside agent and the person\'s page', () => {
 
   it('has the same two ways to the page the assistant has, by name', async () => {
     const { tools } = await begin();
-    expect(tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control']);
+    expect(tools.map((tool) => tool.name)).toEqual(['app_overview', 'find_records', 'preview_change', 'preview_changes', 'apply_change', 'recent_changes', 'undo_change', 'open_page', 'use_control', 'draw_chart']);
   });
 
   it('is told nobody is there until the person\'s page reports its screen, and again once it stops', async () => {

@@ -682,7 +682,7 @@ export function useChatChanges() {
 }
 
 /* The charts load with the first one drawn: a chat that draws none never pays for them. */
-const deferredChart = deferComponent<{ spec: ChartSpec }>(() => import("@/components/demos/ChatChart").then((module) => module.default));
+const deferredChart = deferComponent<{ spec: ChartSpec }>(() => import("rift-ds/chat/charts").then((module) => module.AppChartDrawing));
 
 /**
  * A chart the assistant drew (draw_chart): the chart itself, in the chat's own

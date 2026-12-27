@@ -28,7 +28,7 @@
 import { TIME_ZONE_HEADER, dayIn, knownTimeZone } from '../behaviors/timeZone';
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
-import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeFact, type RecordChange } from './define';
+import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeAsk, type ChangeFact, type RecordChange } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
 import type { AppData, AppPerson, AppStore, WriteContext } from './store';
@@ -52,8 +52,11 @@ export type ChangeSource = ActionLogEntry['source'];
 /** A change that could not be made, in words for a person or a model. */
 export class AppError extends Error {
   readonly code: 'not-found' | 'invalid' | 'blocked' | 'permission' | 'stale' | 'busy' | 'closed' | 'irreversible' | 'signed-out';
-  constructor(code: AppError['code'], message: string) {
+  /** What is left to ask the person for, when that is all that stopped a change. */
+  readonly ask?: ChangeAsk;
+  constructor(code: AppError['code'], message: string, ask?: ChangeAsk) {
     super(message);
+    if (ask) this.ask = ask;
     this.name = 'AppError';
     this.code = code;
   }
@@ -79,14 +82,29 @@ interface HeldPreview {
   at: string;
   answer?: 'once' | 'always' | 'no';
   dismissed?: boolean;
+  /** Several changes made together, in order, under one answer: each worked out over the records as the ones before it leave them. `action`, `ids` and `params` are then the first one's, and `changes` what they come to together. */
+  steps?: HeldStep[];
   /** Writing has begun, so a retry after a crash looks for what it left. */
   started?: boolean;
   /** An agent asked to make it and is waiting on the person. */
   asked?: boolean;
 }
 
+/** One change of several held together. */
+interface HeldStep {
+  action: string;
+  ids: string[];
+  params: ParamValues;
+  title: string;
+  done: string;
+  facts: ChangeFact[];
+  changes: RecordChange[];
+}
+
 /** A log line as the store keeps it: what a reader sees, and what an undo needs. */
 interface HeldEntry extends ActionLogEntry {
+  /** Every action a line of several changes made, in order. */
+  actions?: string[];
   team: string;
   changes: RecordChange[];
   params: ParamValues;
@@ -130,6 +148,8 @@ export interface AppPreview {
   ids: readonly string[];
   /** Why it can never be undone, when it cannot. */
   irreversible?: string;
+  /** Several changes made together, in order, under this one answer: each with its own facts, and marked where the person's settings block it. `facts` is then empty. */
+  steps?: readonly { action: string; label: string; title: string; facts: readonly ChangeFact[]; blocked?: boolean }[];
   /** Its line in the log, once made. */
   entry?: AppLogEntry;
 }
@@ -234,6 +254,14 @@ export interface AppActionForm {
 }
 
 /** A preview that would change nothing: who was left alone, and why. */
+/** Several changes to work out together, in order. */
+export interface SequenceInput {
+  steps: readonly { action: string; ids?: readonly string[]; params?: unknown }[];
+  source: ChangeSource;
+  /** The outside agent asking, for the source `agent`. */
+  agent?: AgentIdentity;
+}
+
 export interface NothingToChange {
   nothing: true;
   skipped: Readonly<Record<string, number>>;
@@ -293,6 +321,8 @@ export interface AppServer {
   /** An action's inputs as a form asks for them, filled from the record it acts on. */
   form: (person: AppPerson, action: string, ids: readonly string[]) => Promise<AppActionForm>;
   preview: (person: AppPerson, input: PreviewInput) => Promise<AppPreview | NothingToChange>;
+  /** Several changes worked out together, in order, each over the records as the ones before it leave them, held as one change: one card, one answer, one line in the log and one undo. One of them blocked blocks them all, and one on Ask first asks for all. */
+  previewSequence: (person: AppPerson, input: SequenceInput) => Promise<AppPreview | NothingToChange>;
   /** A held preview, as its card draws it now. */
   look: (person: AppPerson, preview: string) => Promise<AppPreview>;
   /** The person's answer where they are asked first. Never an agent's to give. A yes to an agent's request makes that change, whether or not the agent is still waiting. */
@@ -332,6 +362,8 @@ const RESULT_SECONDS = 7 * DAY;
 const CLAIM_SECONDS = 60;
 const LOG_MAX = 2000;
 const ASKS_MAX = 20;
+/** The most changes one card holds: more than a person reads before answering belongs in separate requests. */
+const SEQUENCE_MAX = 8;
 const AGENTS_MAX = 100;
 const KEY_SECONDS = 90 * DAY;
 
@@ -451,7 +483,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ...(undone.has(id) ? { undone: true } : {}),
       ...(undoes ? { undoes } : {}),
       category: action?.category ?? '',
-      undoable: !undoes && !undone.has(id) && action?.undo === 'revert' && young(at),
+      undoable: !undoes && !undone.has(id) && (entry.actions ?? [entry.action]).every((each) => app.action(each)?.undo === 'revert') && young(at),
     };
   };
   const undoneIn = (entries: readonly HeldEntry[]) => new Set(entries.flatMap((entry) => (entry.undoes ? [entry.undoes] : [])));
@@ -504,11 +536,17 @@ export function createAppServer(options: AppServerOptions): AppServer {
     /* A person's own press on the page is theirs to make: nobody is asked whether they may. */
     if (preview.source === 'page') return { step: 'confirm' };
     const agent = preview.source === 'agent';
-    return nextActionStep(settings, app.action(preview.action)!, {
-      from: agent ? 'agent' : 'person',
-      allowedOnce: preview.answer === 'once' || preview.answer === 'always',
-    });
+    const each = actionsOf(preview).map((id) =>
+      nextActionStep(settings, app.action(id)!, {
+        from: agent ? 'agent' : 'person',
+        allowedOnce: preview.answer === 'once' || preview.answer === 'always',
+      })
+    );
+    /* Of several, the one that holds back the most decides: blocked, then asked, then confirmed. */
+    return each.find((step) => step.step === 'refuse') ?? each.find((step) => step.step === 'ask') ?? each.find((step) => step.step === 'confirm') ?? each[0];
   };
+  /* Every action a held change makes: its own, or each step's. */
+  const actionsOf = (preview: Pick<HeldPreview, 'action' | 'steps'>) => (preview.steps ? [...new Set(preview.steps.map((step) => step.action))] : [preview.action]);
 
   const show = async (person: AppPerson, preview: HeldPreview): Promise<AppPreview> => {
     const action = app.action(preview.action)!;
@@ -518,12 +556,15 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const settings = await permissions(person, actorOf(preview));
     const step = stepOf(settings, preview);
     const { id, source, client, agent, answer, title, done, effect, facts, skipped, ids } = preview;
+    const several = preview.steps?.map((step) => app.action(step.action)!);
+    const never = (several ?? [action]).map((row) => row.undo).find((undo) => typeof undo === 'object');
     return {
       id,
       action: action.id,
-      label: action.label,
-      icon: action.icon,
-      destructive: action.destructive,
+      label: several ? `these ${preview.steps!.length} changes` : action.label,
+      icon: several ? 'checklist' : action.icon,
+      destructive: several ? several.some((row) => row.destructive) : action.destructive,
+      ...(preview.steps ? { steps: preview.steps.map((step) => ({ action: step.action, label: app.action(step.action)!.label, title: step.title, facts: step.facts, ...(actionBlockedBy(settings, app.action(step.action)!) ? { blocked: true } : {}) })) } : {}),
       source,
       ...(client ? { client } : {}),
       ...(agent ? { agent } : {}),
@@ -536,7 +577,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       facts,
       skipped,
       ids,
-      ...(typeof action.undo === 'object' ? { irreversible: action.undo.irreversible } : {}),
+      ...(typeof never === 'object' ? { irreversible: never.irreversible } : {}),
       ...(made ? { entry: publicEntry(made, undone) } : {}),
     };
   };
@@ -553,7 +594,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     }
     const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await read(person, kind)] as const)));
     const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(person), locale });
-    if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '));
+    if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '), planned.ask);
     const { plan } = planned;
     if (!plan.changes.length) return { nothing: true, skipped: plan.skipped };
     const made: HeldPreview = {
@@ -576,6 +617,86 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return show(person, made);
   };
 
+  /* The records as some changes leave them, for the next change of a sequence to be worked out over. */
+  const after = (tables: Record<string, ActionRecord[]>, changes: readonly RecordChange[]) => {
+    for (const change of changes) {
+      const list = (tables[change.entity] ??= []);
+      const at = list.findIndex((record) => record.id === change.id);
+      if (change.kind === 'create') list.push({ id: change.id, values: structuredClone(change.values) });
+      else if (change.kind === 'remove') {
+        if (at >= 0) list.splice(at, 1);
+      } else if (at >= 0) list[at] = { id: change.id, values: { ...list[at].values, ...structuredClone(change.after) } };
+    }
+  };
+  /* What several changes come to: one change for each record, from how it stood before the first to how the last leaves it. */
+  const together = (changes: readonly RecordChange[]): RecordChange[] => {
+    const net = new Map<string, RecordChange>();
+    for (const change of changes) {
+      const key = `${change.entity}\u0000${change.id}`;
+      const was = net.get(key);
+      if (!was) net.set(key, structuredClone(change));
+      else if (was.kind === 'create' && change.kind === 'edit') net.set(key, { ...was, values: { ...was.values, ...change.after } });
+      else if (was.kind === 'create' && change.kind === 'remove') net.delete(key);
+      else if (was.kind === 'edit' && change.kind === 'edit') net.set(key, { ...was, before: { ...change.before, ...was.before }, after: { ...was.after, ...change.after } });
+      else if (was.kind === 'edit' && change.kind === 'remove') net.set(key, { ...change, values: { ...change.values, ...was.before } });
+      else net.set(key, structuredClone(change));
+    }
+    return [...net.values()];
+  };
+
+  const previewSequence: AppServer['previewSequence'] = async (person, input) => {
+    if (!input.steps.length) throw new AppError('invalid', 'Name at least one change.');
+    if (input.steps.length === 1) return preview(person, { ...input.steps[0], source: input.source, ...(input.agent ? { agent: input.agent } : {}) });
+    if (input.steps.length > SEQUENCE_MAX) throw new AppError('invalid', `At most ${SEQUENCE_MAX} changes can be made together.`);
+    const actions = input.steps.map((step, index) => {
+      const action = app.action(step.action);
+      if (!action) throw new AppError('not-found', `Change ${index + 1}: there is no action "${step.action}". The actions are ${app.actions.map((row) => row.id).join(', ')}.`);
+      return action;
+    });
+    if (input.source === 'agent') {
+      if (!input.agent) throw new AppError('invalid', 'An agent has to say which connection it came through.');
+      const settings = await permissions(person, input.agent.id);
+      for (const action of actions) {
+        const by = actionBlockedBy(settings, action);
+        if (by) throw new AppError('blocked', by === action.id ? `${action.label} is blocked for ${input.agent.name}.` : `${action.label} includes ${app.action(by)!.label}, which is blocked for ${input.agent.name}.`);
+      }
+    }
+    const kinds = [...new Set(actions.flatMap((action) => planReads(action)))];
+    const tables: Record<string, ActionRecord[]> = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, structuredClone(await read(person, kind)) as ActionRecord[]] as const)));
+    const steps: HeldStep[] = [];
+    const skipped: Record<string, number> = {};
+    for (const [index, step] of input.steps.entries()) {
+      const planned = planChange(app, { action: step.action, ids: step.ids, params: step.params, records: tables, today: today(person), locale });
+      if (!planned.ok) throw new AppError('invalid', `Change ${index + 1} (${actions[index].label}): ${planned.problems.join(' ')}`, input.steps.length === 1 ? planned.ask : undefined);
+      const { plan } = planned;
+      for (const [reason, count] of Object.entries(plan.skipped)) skipped[reason] = (skipped[reason] ?? 0) + count;
+      /* One that changes nothing is left out, and the rest still stand. */
+      if (!plan.changes.length) continue;
+      steps.push({ action: plan.action, ids: plan.ids, params: plan.params, title: plan.title, done: plan.done, facts: plan.facts, changes: plan.changes });
+      after(tables, plan.changes);
+    }
+    if (!steps.length) return { nothing: true, skipped };
+    if (steps.length === 1) return preview(person, { action: steps[0].action, ids: steps[0].ids, params: steps[0].params, source: input.source, ...(input.agent ? { agent: input.agent } : {}) });
+    const made: HeldPreview = {
+      id: globalThis.crypto.randomUUID(),
+      person: person.id,
+      source: input.source,
+      ...(input.agent ? { client: input.agent.name, agent: input.agent.id } : {}),
+      action: steps[0].action,
+      ids: steps[0].ids,
+      params: steps[0].params,
+      skipped,
+      title: `${steps.length} changes`,
+      done: steps.map((step) => step.done).join(', '),
+      facts: [],
+      changes: together(steps.flatMap((step) => step.changes)),
+      steps,
+      at: new Date(now()).toISOString(),
+    };
+    await save(made);
+    return show(person, made);
+  };
+
   /* A spec without its functions, which cannot cross to a browser. */
   const sendable = (spec: ParamSpec): ParamSpec => JSON.parse(JSON.stringify(spec, (_key, value: unknown) => (typeof value === 'function' ? undefined : value))) as Record<string, ParamKind>;
   const form: AppServer['form'] = async (person, id, ids) => {
@@ -592,9 +713,13 @@ export function createAppServer(options: AppServerOptions): AppServer {
     /* One answer a question: pressed again, or from another tab, the first stands. */
     if (!current.answer && !current.dismissed) {
       const step = said === 'no' ? null : stepOf(await permissions(person, actorOf(current)), current);
-      if (step?.step === 'refuse') throw new AppError('blocked', `${app.action(current.action)!.label} is blocked. It can be allowed on the Permissions page.`);
+      if (step?.step === 'refuse') throw new AppError('blocked', `${app.action(step.by)?.label ?? app.action(current.action)!.label} is blocked. It can be allowed on the Permissions page.`);
       const next = { ...current, answer: said, asked: false };
-      if (said === 'always') await setPermission(person, actorOf(current), current.action, 'always');
+      /* Of several, every one that was asking: the rest are already allowed. */
+      if (said === 'always') {
+        const settings = await permissions(person, actorOf(current));
+        for (const id of actionsOf(current)) if (!current.steps || permissionOf(settings, app.action(id)!) === 'ask') await setPermission(person, actorOf(current), id, 'always');
+      }
       await save(next);
       /* Always allowed now, so the assistant's is made with this same press. */
       return settle(person, await carryOut(person, said, await show(person, next)));
@@ -656,13 +781,13 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (current.dismissed || current.answer === 'no') throw new AppError('closed', 'That change was turned down. Ask for it again.');
       const settings = await permissions(person, actorOf(current));
       const step = stepOf(settings, current);
-      if (step.step === 'refuse') throw new AppError('blocked', `${action.label} is blocked.`);
-      if (step.step === 'ask') throw new AppError('permission', `${action.label} needs the person's permission first.`);
+      if (step.step === 'refuse') throw new AppError('blocked', `${app.action(step.by)?.label ?? action.label} is blocked.`);
+      if (step.step === 'ask') throw new AppError('permission', `${current.steps ? 'These changes need' : `${action.label} needs`} the person's permission first.`);
 
       const now_ = await standing(person, current.changes);
       const written = Boolean(current.started) && now_ === 'after';
       if (!written) {
-        const records = now_ === 'before' && !action.standalone ? await read(person, action.entity) : [];
+        const records = now_ === 'before' && !action.standalone && !current.steps ? await read(person, action.entity) : [];
         /* A record can move past an action without touching what it writes: a paid invoice is not reminded. */
         const passed = records.some((record) => {
           if (!current.ids.includes(record.id)) return false;
@@ -671,9 +796,11 @@ export function createAppServer(options: AppServerOptions): AppServer {
         });
         if (now_ !== 'before' || passed) throw new AppError('stale', 'This has changed since it was shown, so nothing was written. Ask for it again to see it as it is now.');
         await save({ ...current, started: true, asked: false });
-        await write(action, current.changes, { person, action: action.id, params: current.params, key: id, undo: false });
+        /* Several are written in their order, each through its own action's handler, as it was worked out. */
+        if (current.steps) for (const [index, each] of current.steps.entries()) await write(app.action(each.action)!, each.changes, { person, action: each.action, params: each.params, key: `${id}:${index}`, undo: false });
+        else await write(action, current.changes, { person, action: action.id, params: current.params, key: id, undo: false });
       }
-      const standingPermission = permissionOf(settings, action) === 'always' ? 'always' : 'once';
+      const standingPermission = actionsOf(current).every((each) => permissionOf(settings, app.action(each)!) === 'always') ? 'always' : 'once';
       await store.push(
         keys.log(teamOf(person)),
         {
@@ -685,9 +812,10 @@ export function createAppServer(options: AppServerOptions): AppServer {
           person: person.name,
           source: current.source,
           ...(current.source === 'page' ? {} : { client: current.client ?? app.assistant, permission: standingPermission }),
-          facts: current.facts,
+          facts: current.steps ? current.steps.flatMap((each) => each.facts) : current.facts,
           changes: current.changes,
           params: current.params,
+          ...(current.steps ? { actions: actionsOf(current) } : {}),
         } satisfies HeldEntry,
         LOG_MAX
       );
@@ -707,11 +835,14 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (!entry || !action || entry.undoes) throw new AppError('not-found', 'There is no change by that id to undo.');
       const mine = `undo-${id}`;
       if (entries.some((row) => row.id === mine)) return mine;
-      if (typeof action.undo === 'object') throw new AppError('irreversible', `This cannot be undone: ${action.undo.irreversible}`);
+      const all = (entry.actions ?? [entry.action]).map((each) => app.action(each)).filter((each): each is AppAction => Boolean(each));
+      const never = all.map((each) => each.undo).find((each) => typeof each === 'object');
+      if (typeof never === 'object') throw new AppError('irreversible', `This cannot be undone: ${never.irreversible}`);
       if (!young(entry.at)) throw new AppError('closed', 'This change was made too long ago to undo.');
       if (by.agent) {
-        const blocked = actionBlockedBy(await permissions(person, by.agent.id), action);
-        if (blocked) throw new AppError('blocked', `${action.label} is blocked for ${by.agent.name}, so its undo is too.`);
+        const settings = await permissions(person, by.agent.id);
+        const stopped = all.find((each) => actionBlockedBy(settings, each));
+        if (stopped) throw new AppError('blocked', `${stopped.label} is blocked for ${by.agent.name}, so its undo is too.`);
       }
       const back = reverseChanges(entry.changes);
       const now_ = await standing(person, back);
@@ -870,6 +1001,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     resetPermissions,
     permissions,
     preview,
+    previewSequence,
     look,
     answer,
     dismiss,

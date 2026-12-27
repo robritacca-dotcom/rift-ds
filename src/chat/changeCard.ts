@@ -1,5 +1,9 @@
 /** What the app's server sends the chat by name: the card a change is drawn on, and the page a reply opens. */
 export const APP_CHANGE_CARD_KIND = 'app-change';
+/** The card for what the assistant did on the person's screen and changed no record by: a page opened, a control set. */
+export const APP_RECEIPT_CARD_KIND = 'app-receipt';
+/** The card for a chart of the app's records. ChatProvider draws its figures as a table; `chartRenderers` (rift-ds/chat/charts, which needs recharts) draws the chart itself. */
+export const APP_CHART_CARD_KIND = 'app-chart';
 export const OPEN_PAGE_ACTION = 'app-open-page';
 /** The page action that sets a control on the reader's screen: the provider runs it through the control's own registration. */
 export const SET_CONTROL_ACTION = 'app-set-control';
@@ -49,6 +53,27 @@ export interface AppChangeCardCopy {
   say: { once: (action: string) => string; always: (action: string) => string; refuse: (action: string) => string; confirm: (title: string) => string; dismiss: string; undo: string; };
   /** A change that can never be undone says so before it is allowed. */
   irreversible: (reason: string) => string;
+  /** The question on several changes that wait on one answer. */
+  askChanges: (count: number) => string;
+  /** The title of the card for several changes of which some are blocked. */
+  blockedSteps: (blocked: number, count: number) => string;
+  /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
+  opened: (title: string) => string;
+  page: string;
+  back: (title: string) => string;
+  sayBack: (title: string) => string;
+  /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
+  controlSet: (label: string) => string;
+  controlNotSet: (label: string) => string;
+  /** The receipt's title for several controls set together. */
+  controlsSet: (count: number) => string;
+  undo: string;
+  sayUndoControl: (label: string, before: string) => string;
+  sayClearControl: (label: string) => string;
+  empty: string;
+  /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
+  undoneTitle: (title: string) => string;
+  undone: string;
 }
 
 export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
@@ -76,4 +101,19 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
     undo: 'Undo that change',
   },
   irreversible: (reason) => `This cannot be undone: ${reason}`,
+  askChanges: (count) => `Allow these ${count} changes?`,
+  blockedSteps: (blocked, count) => `${blocked} of these ${count} changes ${blocked === 1 ? 'is' : 'are'} blocked`,
+  opened: (title) => `Opened ${title}`,
+  page: 'Page',
+  back: (title) => `Back to ${title}`,
+  sayBack: (title) => `Take me back to ${title}`,
+  controlSet: (label) => `${label} changed`,
+  controlNotSet: (label) => `${label} not changed`,
+  controlsSet: (count) => `${count} settings changed`,
+  undo: 'Undo',
+  sayUndoControl: (label, before) => `Set ${label} back to ${before}`,
+  sayClearControl: (label) => `Clear ${label}`,
+  empty: 'None',
+  undoneTitle: (title) => `Undone: ${title}`,
+  undone: 'Undone',
 };

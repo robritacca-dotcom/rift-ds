@@ -141,6 +141,7 @@ const SUBPATHS = [
   { key: './chat/actions', srcJs: './src/chat/actions.ts', dist: './chat/actions' },
   { key: './chat/upstash', srcJs: './src/chat/upstash.ts', dist: './chat/upstash' },
   { key: './chat/demo', srcJs: './src/chat/demo.ts', dist: './chat/demo' },
+  { key: './chat/charts', srcJs: './src/chat/charts.tsx', dist: './chat/charts' },
   { key: './chat/chat.css', asset: './src/chat/ChatWidget.css', dist: './chat/ChatWidget.css' },
   // The app: features declared once (their records and what can be done to
   // them), from which the chat, MCP, permissions and the activity log all
@@ -152,6 +153,10 @@ const SUBPATHS = [
   { key: './app/server', srcJs: './src/app/server.ts', dist: './app/server' },
   { key: './app/client', srcJs: './src/app/client.ts', dist: './app/client' },
   { key: './app/upstash', srcJs: './src/app/upstash.ts', dist: './app/upstash' },
+  // Charts on the fly: the plan that turns an ask (measures, groups, rows)
+  // into a chart spec from the records, pure, so a server plans one and a
+  // page draws it. The drawing is `./chat/charts`, which needs recharts.
+  { key: './app/chart', srcJs: './src/app/chart.ts', dist: './app/chart' },
   // The pure formatting helpers: money as a decimal string (parsed,
   // formatted and added on integers, never a float) and dates read against
   // now or in a named zone. No React, so a server or a route handler can

@@ -43,7 +43,7 @@
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
 import { isDevelopment, warnOnce } from '../behaviors/devWarning';
 import type { ActionImpact } from '../chat/permissions';
-import { checkParamSpec, isCleared, validateParams, type ParamKind, type ParamSpec, type ParamsOf, type ParamValues } from './params';
+import { checkParamSpec, isCleared, missingParams, validateParams, type ParamKind, type ParamSpec, type ParamsOf, type ParamValues } from './params';
 
 /** A record's fields. */
 export type RecordValues = Record<string, unknown>;
@@ -622,9 +622,19 @@ export function startingParams(action: AppAction, records: readonly ActionRecord
 
 /** One record's params, checked: what it starts from, under what was given. A value left out keeps the record's own; one given empty is cleared, as null, or refused when it is required. */
 export function paramsFor(action: AppAction, record: ActionRecord | undefined, given: ParamValues, today: string) {
-  const checked = validateParams(action.params, { ...startingParams(action, record ? [record] : [], today), ...given }, record?.values ?? {});
-  if (checked.ok) for (const [name, kind] of Object.entries(action.params)) if (kind.optional && name in given && given[name] !== undefined && isCleared(kind, given[name])) checked.params[name] = null;
+  const from = { ...startingParams(action, record ? [record] : [], today), ...given };
+  const checked = validateParams(action.params, from, record?.values ?? {});
+  if (!checked.ok) return { ...checked, missing: missingParams(action.params, from) };
+  for (const [name, kind] of Object.entries(action.params)) if (kind.optional && name in given && given[name] !== undefined && isCleared(kind, given[name])) checked.params[name] = null;
   return checked;
+}
+
+/** What a change still needs before it can be worked out, when nothing given was wrong. */
+export interface ChangeAsk {
+  /** The required params nothing was given for, by name. */
+  params: string[];
+  /** No record was named, and the action acts on one. */
+  record?: boolean;
 }
 
 /**
@@ -632,7 +642,7 @@ export function paramsFor(action: AppAction, record: ActionRecord | undefined, g
  * why, every record it would change, and how that reads. A plan with no changes
  * is an answer ("already paid"); a problem is something the caller must fix.
  */
-export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: true; plan: ChangePlan } | { ok: false; problems: string[] } {
+export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: true; plan: ChangePlan } | { ok: false; problems: string[]; /** What is left to ask for, when that is all that stands in the way: the required params nothing was given for, and whether no record was named. */ ask?: ChangeAsk } {
   const { records, today, locale = 'en-US' } = input;
   const fail = (...problems: string[]) => ({ ok: false as const, problems });
   const action = app.action(input.action);
@@ -663,21 +673,23 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.`);
     given[name] = named.id;
   }
+  const unnamed = !targets.length && !action.find && !action.standalone;
   const checked = paramsFor(action, targets[0], given, today);
-  if (!checked.ok) return fail(...checked.problems);
+  /* Only what was left out is asked for: a value given wrongly is a problem to put right in words. With no record named, the record comes first, since its own fields may answer the rest. */
+  if (!checked.ok) return { ...fail(...checked.problems, ...(unnamed ? [`Name the ${entity.one} to change.`] : [])), ...(checked.missing?.length === checked.problems.length ? { ask: unnamed ? { params: [], record: true } : { params: checked.missing } } : {}) };
   const params = checked.params;
 
   if (!targets.length && action.find) {
     const found = new Set(action.find(own, params, today));
     targets = own.filter((record) => found.has(record.id));
-  } else if (!targets.length && !action.standalone) return fail(`Name the ${entity.one} to change.`);
+  } else if (!targets.length && !action.standalone) return { ...fail(`Name the ${entity.one} to change.`), ask: { params: [], record: true } };
   if (action.single && targets.length > 1) return fail(`${action.label} takes one ${entity.one} at a time.`);
 
   /* Each record is changed by its own params: what was left out is that record's own, and a bound is its own too. */
   const its = new Map<string, ParamValues>();
   for (const target of targets) {
     const own = paramsFor(action, target, given, today);
-    if (!own.ok) return fail(...own.problems.map((problem) => (targets.length > 1 ? `${nameOf(entity, target)}: ${problem}` : problem)));
+    if (!own.ok) return { ...fail(...own.problems.map((problem) => (targets.length > 1 ? `${nameOf(entity, target)}: ${problem}` : problem))), ...(targets.length === 1 && own.missing?.length === own.problems.length ? { ask: { params: own.missing } } : {}) };
     its.set(target.id, own.params);
   }
 

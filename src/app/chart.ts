@@ -8,18 +8,19 @@
  *
  * `CHART_KINDS` is the one list of the charts on offer, a row each: what it is
  * for, what it needs, and which library chart draws it (the card's renderer,
- * components/demos/ChatChart.tsx, is typed to have one for every row). The
+ * src/chat/AppChartDrawing.tsx, is typed to have one for every row). The
  * tool's description and schema, an agent's guide and the tests are all built
  * from it, so a kind added here reaches every one of them.
  *
- * It names no table and imports nothing from the website: a table hands in its
- * columns, its rows and how it calculates (`ChartSource`, built in
- * lib/order-ledger-tools.ts for every table there is), so it moves to the
- * package (the plan's `rift-ds/app`) as a move, not a rewrite. No React.
+ * It names no table: a table hands in its columns, its rows and how it
+ * calculates (`ChartSource`). An app's records are handed in by
+ * `entityChartSource` (chartSource.ts), so every app on rift-ds/app has
+ * draw_chart with nothing written; a host with tables of its own builds a
+ * source for each. Published as `rift-ds/app/chart`. No React.
  */
 
-import type { DataTableFilter, DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { isValuelessOperator } from "rift-ds/components/DataTable/filters";
+import type { DataTableFilter, DataTableRow } from '../components/DataTable/DataTable';
+import { isValuelessOperator } from '../components/DataTable/filters';
 
 type Filter = Omit<DataTableFilter, "id">;
 

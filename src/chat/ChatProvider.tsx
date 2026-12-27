@@ -32,6 +32,7 @@ import { DEFAULT_PLACEHOLDER_COPY, useChat, type ChatPlaceholderCopy } from './u
 import { useLinkComponent } from '../behaviors/LinkProvider';
 import { OPEN_PAGE_ACTION, SET_CONTROL_ACTION, type AppChangeCardCopy } from './changeCard';
 import { appRenderers } from './deferredAppChange';
+import { controlReceipts } from './controlReceipts';
 import { useAppControl, useAppControls } from '../behaviors/AppControls';
 
 /* The default answer link renders through the app's router when a
@@ -237,7 +238,7 @@ export function ChatProvider({
       if (!handler && action.name === SET_CONTROL_ACTION) {
         /* The control's own registration checks the value and applies it, as a press on it would. */
         const { control, value } = (action.input ?? {}) as { control?: unknown; value?: unknown };
-        if (typeof control === 'string' && typeof value === 'string') appControls?.set(control, value);
+        if (typeof control === 'string' && typeof value === 'string') controlReceipts.set(action.id, appControls ? appControls.set(control, value) : { ok: false, problem: 'This page has no controls to set.' });
         return;
       }
       if (!handler) {

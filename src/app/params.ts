@@ -204,6 +204,12 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
 /** Whether a value says nothing was given: none, an empty box, or no option left picked in a choice that takes several. */
 export const isCleared = (kind: ParamSpec[string], value: unknown): boolean => value === undefined || value === null || value === '' || (kind.kind === 'choice' && Boolean(kind.multiple) && Array.isArray(value) && value.length === 0);
 
+/** The required params nothing was given for, by name: what a caller can ask a person for. */
+export const missingParams = (spec: ParamSpec | undefined, raw: Record<string, unknown>): string[] =>
+  Object.entries(spec ?? {})
+    .filter(([name, kind]) => !kind.optional && isCleared(kind, raw[name]))
+    .map(([name]) => name);
+
 /**
  * Checks what a caller sent against an action's params, for the record it is
  * about to change (whose values set any bound written as a function): the

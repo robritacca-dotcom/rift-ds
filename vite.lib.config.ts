@@ -94,12 +94,14 @@ export default defineConfig({
         'chat/actions': 'src/chat/actions.ts',
         'chat/upstash': 'src/chat/upstash.ts',
         'chat/demo': 'src/chat/demo.ts',
+        'chat/charts': 'src/chat/charts.tsx',
         // An app declared as its features: the definition, its server, what a
         // page uses of it, and its store over Redis.
         'app/index': 'src/app/index.ts',
         'app/server': 'src/app/server.ts',
         'app/client': 'src/app/client.ts',
         'app/upstash': 'src/app/upstash.ts',
+        'app/chart': 'src/app/chart.ts',
         'format/index': 'src/format/index.ts',
         'schedule/index': 'src/schedule/index.ts',
         'code/index': 'src/code/index.ts',

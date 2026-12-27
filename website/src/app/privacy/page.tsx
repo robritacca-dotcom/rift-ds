@@ -177,8 +177,8 @@ export default function PrivacyPage() {
             short ones a change takes: a nickname for an account, a
             recipient&apos;s name, what they are to the family and the email
             address or phone number money would go to, a memo on a
-            transfer, the name of a scheduled transfer and who a wire is
-            for. Nothing is ever sent to anyone, so please make these up
+            transfer, the name of a scheduled transfer, the name you give a
+            report and who a wire is for. Nothing is ever sent to anyone, so please make these up
             rather than enter a real person&apos;s details. A household is
             deleted a day after it was last used; the cookie lasts thirty
             days and by then points at nothing. Reset demo, in its
@@ -188,8 +188,13 @@ export default function PrivacyPage() {
             Your messages to its assistant, and the sentence you give its
             tables&apos; Describe, go to Anthropic and are not stored. With a
             message the site sends the page you are on, the record you have
-            open, the rows you tick, the text you highlight and the latest
-            changes in your household. An agent you connect joins by a short
+            open, the rows you tick, the text you highlight, the controls on
+            your screen with their settings (a table&apos;s search and
+            filters among them) and the latest changes in your household.
+            While an agent is connected, the same page and controls are kept
+            for half a minute at a time, and the agent can read them, so it
+            can open a page or set a control for you. What it asked your page
+            to show is kept for about two minutes. An agent you connect joins by a short
             code your page shows, or by a key shown once, and acts in your
             household alone, within what you allow it; anyone you give the
             code or the key to can do the same. A picture

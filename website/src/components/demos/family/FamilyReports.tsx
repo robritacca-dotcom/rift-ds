@@ -14,6 +14,7 @@ import Link from "next/link";
 import { AppActionButton, useAppRecords } from "rift-ds/app/client";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { Banner } from "rift-ds/components/Banner/Banner";
+import { BarChart } from "rift-ds/components/Chart/BarChart";
 import { LineChart } from "rift-ds/components/Chart/LineChart";
 import { PieChart } from "rift-ds/components/Chart/PieChart";
 import { StackedBarChart } from "rift-ds/components/Chart/StackedBarChart";
@@ -33,7 +34,7 @@ import { CardHead } from "@/components/demos/visuals";
 import { Under } from "@/components/demos/Under";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { CAR_LOAN, FAMILY_TODAY, SPEND_CATEGORIES } from "@/data/family-ledger";
-import { INVEST_ACCOUNT, type AccountValues, type HoldingValues, type MonthSpendingValues, type MonthValues, type MortgagePaymentValues } from "@/lib/demos/family/features";
+import { INVEST_ACCOUNT, REPORT_PERIODS, REPORT_SHOWS, monthsIn, type SavedReportValues, type AccountValues, type HoldingValues, type MonthSpendingValues, type MonthValues, type MortgagePaymentValues } from "@/lib/demos/family/features";
 import { MORTGAGE_PATH } from "./FamilyDebts";
 import { AccountMarked } from "./AccountMark";
 import { cad, cadRound, sum, toCents } from "./money";
@@ -43,7 +44,8 @@ import { FAMILY_REPORTS, REPORTS_PATH } from "./reports";
 import { Amount } from "./Amount";
 import styles from "./family.module.css";
 
-const short = (value: number) => `$${Math.round(value / 1000)}K`;
+/* Thousands as "$4K"; anything under two thousand in dollars, so a small report's axis is not all "$0K". */
+const short = (value: number) => (Math.abs(value) >= 2000 ? `$${Math.round(value / 1000)}K` : `$${Math.round(value)}`);
 const dollars = (value: number) => cad(value.toFixed(2));
 const shortDay = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 const monthName = (month: string, year = false) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-CA", { month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
@@ -61,6 +63,8 @@ export function FamilyReports() {
   const { records: holdings } = useAppRecords<HoldingValues>("holdings");
   const { records: mortgage } = useAppRecords<MortgagePaymentValues>("mortgage-payments");
   const { records: car } = useAppRecords<MortgagePaymentValues>("car-loan-payments");
+  const { records: saved } = useAppRecords<SavedReportValues>("saved-reports");
+  const density = useTemplateDensity();
   const loading = !months || !holdings || !mortgage || !car;
   const rows = [...(months ?? [])].map((row) => row.values).sort((a, b) => a.month.localeCompare(b.month));
   const year = (which: number, key: "income" | "spending" | "kept") => sum(rows.filter((row) => row.year === which).map((row) => toCents(row[key])));
@@ -76,7 +80,9 @@ export function FamilyReports() {
     mortgage: { figure: cad((interest(mortgage) / 100).toFixed(2)), of: "Interest paid so far" },
     "car-loan": { figure: cad((interest(car) / 100).toFixed(2)), of: "Interest paid so far" },
   };
-  const table: DataTableRow[] = FAMILY_REPORTS.map((report) => ({ id: report.id, values: { name: report.title, icon: report.icon, shows: report.description, covers: report.covers, figure: headline[report.id].figure, of: headline[report.id].of } }));
+  /* The app's own five, then the ones the family made, newest first. */
+  const made: DataTableRow[] = [...(saved ?? [])].reverse().map(({ id, values }) => ({ id, values: { name: values.name, icon: "add_chart", shows: `${labelOf(REPORT_SHOWS, values.shows)}${values.category ? `, ${values.category} alone` : ""}. Made by the family.`, covers: labelOf(REPORT_PERIODS, values.period), figure: "", of: `Made ${shortDay(values.made)}` } }));
+  const table: DataTableRow[] = [...FAMILY_REPORTS.map((report) => ({ id: report.id, values: { name: report.title, icon: report.icon, shows: report.description, covers: report.covers, figure: headline[report.id].figure, of: headline[report.id].of } })), ...made];
   const columns: DataTableColumn[] = [
     {
       key: "name",
@@ -98,10 +104,10 @@ export function FamilyReports() {
   ];
   return (
     <>
-      <PageHeader title="Reports" breadcrumbFromBar />
+      <PageHeader title="Reports" breadcrumbFromBar actions={<AppActionButton action="create-report" label="New report" iconLeft="add_chart" size={density} variant="primary" />} />
       {/* About the reports themselves, not the money in them: how many there are and what they are worked out from. */}
       <FigureRow label="Key figures">
-        <FigureCard label="Reports" caption="Each opens from the table below" value={String(FAMILY_REPORTS.length)} loading={loading} />
+        <FigureCard label="Reports" caption="Each opens from the table below" value={String(FAMILY_REPORTS.length + (saved?.length ?? 0))} loading={loading} />
         <FigureCard label="Months covered" caption={rows.length ? `${monthName(rows[0].month, true)} to ${monthName(rows.at(-1)!.month, true)}` : ""} value={String(rows.length)} loading={loading} />
         <FigureCard label="Records read" caption="Months, holdings and loan payments" value={(rows.length + (holdings?.length ?? 0) + (mortgage?.length ?? 0) + (car?.length ?? 0)).toLocaleString("en-CA")} loading={loading} />
         <FigureCard label="Up to date as of" caption="When the accounts were last read" value={latest ? shortDay(FAMILY_TODAY) : ""} loading={loading} />
@@ -112,8 +118,8 @@ export function FamilyReports() {
         rows={table}
         loading={loading}
         caption="Reports"
-        /* A row opens its report. */
-        rowHref={(row) => besidePath("reports", row.id)}
+        /* A row opens its report: one of the app's beside the list, one the family made on its own page. */
+        rowHref={(row) => (FAMILY_REPORTS.some((report) => report.id === row.id) ? besidePath("reports", row.id) : `${REPORTS_PATH}/${row.id}`)}
         columnMenu
         resizableColumns
         phoneLayout="stack"
@@ -131,7 +137,7 @@ export function FamilyReport({ id }: { id: string }) {
   const { records: months, error } = useAppRecords<MonthValues>("months");
   const { records: spending } = useAppRecords<MonthSpendingValues>("month-spending");
   const { records: holdings } = useAppRecords<HoldingValues>("holdings");
-  if (!report) return <EmptyState size={size} icon="analytics" title="That report is not here" description="Pick one from Reports." />;
+  if (!report) return <SavedReport id={id} />;
   const rows = [...(months ?? [])].map((row) => row.values).sort((a, b) => a.month.localeCompare(b.month));
   return (
     <>
@@ -142,6 +148,74 @@ export function FamilyReport({ id }: { id: string }) {
       {id === "mortgage" ? <LoanReport kind="mortgage-payments" name="mortgage" more={{ href: MORTGAGE_PATH, label: "The house and every payment" }} /> : null}
       {id === "car-loan" ? <LoanReport kind="car-loan-payments" name={`loan on the ${CAR_LOAN.car}`} /> : null}
       {id === "investments" ? <Investments months={rows} holdings={(holdings ?? []).map((row) => ({ ...row.values, id: row.id }))} loading={!months || !holdings} /> : null}
+    </>
+  );
+}
+
+const labelOf = (rows: readonly { value: string; label: string }[], value: string) => rows.find((row) => row.value === value)?.label ?? value;
+
+/* A report the family made (create-report): its settings are the record, and every figure is worked out here from the months on file. */
+function SavedReport({ id }: { id: string }) {
+  const size = useTemplateDensity();
+  const { records: saved, error } = useAppRecords<SavedReportValues>("saved-reports");
+  const { records: months } = useAppRecords<MonthValues>("months");
+  const { records: spending } = useAppRecords<MonthSpendingValues>("month-spending");
+  const found = saved?.find((row) => row.id === id);
+  if (saved && !found) return <EmptyState size={size} icon="analytics" title="That report is not here" description="Pick one from Reports, or make a new one there." />;
+  const loading = !found || !months || !spending;
+  const report = found?.values;
+  const all = (months ?? []).map((row) => row.values).sort((a, b) => a.month.localeCompare(b.month));
+  const covered = report ? monthsIn(report.period, all.map((row) => row.month)) : [];
+  const inPeriod = new Set(covered);
+  const spent = (spending ?? []).map((row) => row.values).filter((row) => inPeriod.has(row.month) && (!report?.category || row.category === report.category));
+  const byCategory = report?.shows === "spending-by-category" && !report.category;
+  /* One row a bar or a point: a category's total over the period, or a month's figure. */
+  const rows: { label: string; cents: number }[] = !report
+    ? []
+    : byCategory
+      ? SPEND_CATEGORIES.map((category) => ({ label: category as string, cents: sum(spent.filter((row) => row.category === category).map((row) => toCents(row.amount))) })).filter((row) => row.cents !== 0).sort((a, b) => b.cents - a.cents)
+      : covered.map((month) => {
+          const of = all.find((row) => row.month === month)!;
+          const cents = report.shows.startsWith("spending") ? (report.category ? sum(spent.filter((row) => row.month === month).map((row) => toCents(row.amount))) : toCents(of.spending)) : report.shows === "income" ? toCents(of.income) : report.shows === "kept" ? toCents(of.kept) : toCents(of.netWorth);
+          return { label: monthName(month, covered.length > 12 || report.period === "all"), cents };
+        });
+  const total = sum(rows.map((row) => row.cents));
+  const top = [...rows].sort((a, b) => b.cents - a.cents)[0];
+  const what = report ? `${report.category ? `${report.category}: ` : ""}${labelOf(REPORT_SHOWS, report.shows)}` : "";
+  const span = covered.length ? `${monthName(covered[0], true)}${covered.length > 1 ? ` to ${monthName(covered.at(-1)!, true)}` : ""}` : "";
+  const worth = report?.shows === "net-worth";
+  const chart = rows.map((row) => ({ label: row.label, value: row.cents / 100 }));
+  return (
+    <>
+      <PageHeader
+        title={report?.name ?? "Report"}
+        breadcrumbFromBar
+        actions={found ? <AppActionButton action="delete-report" records={[id]} label="Delete report" iconLeft="delete" size={size} variant="secondary" tone="neutral" /> : undefined}
+      />
+      {error ? <Banner variant="error" title={error} /> : null}
+      <FigureRow label="Key figures">
+        <FigureCard label={worth ? "Latest" : "Total"} caption={worth ? `Net worth at the end of ${rows.at(-1)?.label ?? ""}` : what} value={cadRound(worth ? (rows.at(-1)?.cents ?? 0) : total)} loading={loading} />
+        <FigureCard label={byCategory ? "Largest category" : "Highest month"} caption={top ? cadRound(top.cents) : ""} value={top?.label ?? ""} loading={loading} />
+        <FigureCard label={byCategory ? "Categories" : "Months"} caption={span} value={String(rows.length)} loading={loading} />
+        <FigureCard label={worth ? "Change" : "Average"} caption={worth ? "First month to last" : byCategory ? "A category" : "A month"} value={cadRound(worth ? (rows.at(-1)?.cents ?? 0) - (rows[0]?.cents ?? 0) : rows.length ? Math.round(total / rows.length) : 0)} loading={loading} />
+      </FigureRow>
+      <Panel bordered role="region" aria-label={what}>
+        <CardHead title={what} note={report ? labelOf(REPORT_PERIODS, report.period) : ""} />
+        {byCategory || rows.length < 3 ? (
+          <BarChart bare height={300} loading={loading} data={chart} xKey="label" yKey="value" drawingLabel={`${what}, ${span}`} valueFormatter={dollars} yAxisFormatter={short} />
+        ) : (
+          <LineChart bare height={300} loading={loading} data={chart} series={[{ dataKey: "value", label: what }]} drawingLabel={`${what}, ${span}`} valueFormatter={dollars} yAxisFormatter={short} />
+        )}
+      </Panel>
+      <Table
+        caption={what}
+        captionHidden
+        frameless
+        size={size}
+        loading={loading}
+        columns={[{ key: "label", header: byCategory ? "Category" : "Month", rowHeader: true }, { key: "amount", header: "Amount", align: "end" }, ...(worth ? [] : [{ key: "share", header: "Share of the total", align: "end" as const }])]}
+        rows={rows.map((row) => ({ id: row.label, cells: { label: row.label, amount: cadRound(row.cents), share: total ? `${Math.round((row.cents / total) * 100)}%` : "" } }))}
+      />
     </>
   );
 }

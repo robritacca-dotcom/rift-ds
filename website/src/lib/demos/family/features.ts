@@ -214,7 +214,9 @@ export type MonthSpendingValues = { month: string; year: number; category: strin
 export type HoldingValues = { account: string; accountName: string; fund: string; symbol: string; units: number; price: string; value: string; cost: string; gain: string };
 
 /** The reports' records, as the app's data starts: the months, what each spent by category, and what the investment accounts hold. */
-export const REPORT_SEED: { months: ActionRecord<MonthValues>[]; "month-spending": ActionRecord<MonthSpendingValues>[]; holdings: ActionRecord<HoldingValues>[] } = {
+export const REPORT_SEED: { months: ActionRecord<MonthValues>[]; "month-spending": ActionRecord<MonthSpendingValues>[]; holdings: ActionRecord<HoldingValues>[]; "saved-reports": ActionRecord<{ name: string; shows: string; period: string; category: string | null; made: string }>[] } = {
+  /* One the family made already, so the page shows what a made report is. */
+  "saved-reports": [{ id: "report-1", values: { name: "Groceries this year", shows: "spending", period: "this-year", category: "Groceries", made: "2026-11-02" } }],
   months: MONTHS.map((row) => ({
     id: row.month,
     values: {
@@ -297,6 +299,7 @@ const holdings = defineEntity<HoldingValues>("holdings", {
 const MEMBER_NAMES: Record<string, string> = Object.fromEntries(MEMBERS.map((member) => [member.id, member.name.split(" ")[0]]));
 
 const accounts = defineEntity<AccountValues>("accounts", {
+  page: (id) => `${FAMILY_PATH}/accounts/${id}`,
   one: "account",
   many: "accounts",
   name: (account) => account.name,
@@ -327,6 +330,7 @@ const accounts = defineEntity<AccountValues>("accounts", {
 });
 
 const documents = defineEntity<DocumentValues>("documents", {
+  page: (id) => `${FAMILY_PATH}/documents?beside=${encodeURIComponent(`documents:${id}`)}`,
   one: "document",
   many: "documents",
   name: (row) => (row.accountName ? `${row.name}, ${row.accountName}` : `${row.name}, ${row.issuer}`),
@@ -334,6 +338,7 @@ const documents = defineEntity<DocumentValues>("documents", {
 });
 
 const recipients = defineEntity<RecipientValues>("recipients", {
+  page: (id) => `${FAMILY_PATH}/move/recipients?beside=${encodeURIComponent(`recipients:${id}`)}`,
   one: "recipient",
   many: "recipients",
   name: (row) => row.name,
@@ -341,6 +346,7 @@ const recipients = defineEntity<RecipientValues>("recipients", {
 });
 
 const schedules = defineEntity<ScheduleValues>("schedules", {
+  page: (id) => `${FAMILY_PATH}/move/scheduled?beside=${encodeURIComponent(`schedules:${id}`)}`,
   one: "scheduled transfer",
   many: "scheduled transfers",
   name: (row) => row.name,
@@ -350,6 +356,7 @@ const CADENCES = [{ value: "Weekly", label: "Weekly" }, { value: "Every two week
 const notRunning = (schedule: ScheduleValues) => (schedule.status === "cancelled" ? "cancelled" : null);
 
 const transactions = defineEntity<TransactionValues>("transactions", {
+  page: (id) => `${FAMILY_PATH}/accounts/transactions?beside=${encodeURIComponent(`transactions:${id}`)}`,
   one: "transaction",
   many: "transactions",
   name: (row) => `${row.payee}, ${new Date(`${row.date}T00:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" })}`,
@@ -927,6 +934,7 @@ const homeSales = defineEntity<HomeSaleValues>("home-sales", {
   fields: { address: "Address", sold: { label: "Sold", format: "date" }, price: { label: "Sold for", ...CAD }, area: { label: "Floor area (sq ft)", format: "number" }, perSquareFoot: { label: "A square foot", ...CAD }, bedrooms: "Bedrooms", bathrooms: "Bathrooms", distance: "Distance (km)" },
 });
 const bills = defineEntity<BillValues>("bills", {
+  page: (id) => `${FAMILY_PATH}/move/bills?beside=${encodeURIComponent(`bills:${id}`)}`,
   one: "bill",
   many: "bills",
   name: (row) => row.payee,
@@ -1000,6 +1008,7 @@ export const expenses = defineFeature({
 });
 
 const members = defineEntity<MemberValues>("members", {
+  page: (id) => `${FAMILY_PATH}/people/${id}`,
   one: "family member",
   many: "family members",
   name: (row) => row.name,
@@ -1028,14 +1037,89 @@ export const people = defineFeature({
   ],
 });
 
+/** What a report the family made shows, how it is cut, and over which months. */
+export const REPORT_SHOWS = [
+  { value: "spending-by-category", label: "Spending by category" },
+  { value: "spending", label: "Money out, by month" },
+  { value: "income", label: "Money in, by month" },
+  { value: "kept", label: "Kept, by month" },
+  { value: "net-worth", label: "Net worth, by month" },
+] as const;
+export const REPORT_PERIODS = [
+  { value: "this-month", label: "This month" },
+  { value: "last-3-months", label: "Last 3 months" },
+  { value: "last-12-months", label: "Last 12 months" },
+  { value: "this-year", label: "This year" },
+  { value: "last-year", label: "Last year" },
+  { value: "all", label: "Everything on file" },
+] as const;
+export type SavedReportValues = { name: string; shows: (typeof REPORT_SHOWS)[number]["value"]; period: (typeof REPORT_PERIODS)[number]["value"]; category: string | null; made: string };
+
+/** The months a period covers, of those on file, oldest first, read from the ledger's own day. */
+export function monthsIn(period: SavedReportValues["period"], all: readonly string[], today: string = FAMILY_TODAY): string[] {
+  const sorted = [...all].sort();
+  const now = today.slice(0, 7);
+  const year = today.slice(0, 4);
+  const upTo = sorted.filter((month) => month <= now);
+  if (period === "this-month") return upTo.slice(-1);
+  if (period === "last-3-months") return upTo.slice(-3);
+  if (period === "last-12-months") return upTo.slice(-12);
+  if (period === "this-year") return upTo.filter((month) => month.startsWith(year));
+  if (period === "last-year") return upTo.filter((month) => month.startsWith(String(Number(year) - 1)));
+  return upTo;
+}
+
+const savedReports = defineEntity<SavedReportValues>("saved-reports", {
+  page: (id) => `${FAMILY_PATH}/reports/${id}`,
+  one: "saved report",
+  many: "saved reports",
+  name: (row) => row.name,
+  nextId: (ids) => `report-${ids.filter((id) => /^report-\d+$/.test(id)).reduce((most, id) => Math.max(most, Number(id.slice(7))), 0) + 1}`,
+  fields: {
+    name: "Name",
+    shows: { label: "Shows", options: Object.fromEntries(REPORT_SHOWS.map((row) => [row.value, row.label])) },
+    period: { label: "Period", options: Object.fromEntries(REPORT_PERIODS.map((row) => [row.value, row.label])) },
+    category: "Category",
+    made: { label: "Made on", format: "date" },
+  },
+});
+
 export const reports = defineFeature({
   id: "reports",
   label: "Reports",
   icon: "analytics",
   path: `${FAMILY_PATH}/reports`,
   about: "The family's money over time: every month of 2025 and 2026 (money in, money out, what was kept, and cash, investments, debts and net worth at each month's end), what each month spent by category, and what the investment accounts hold. Compare years and months from these records; sum them with the find tool rather than by hand.",
-  records: [months, monthSpending, holdings],
+  records: [months, monthSpending, holdings, savedReports],
   actions: [
+    savedReports.action({
+      id: "create-report",
+      label: "Create a report",
+      description: "Makes a report of the family's own and keeps it on the Reports page: what it shows (spending by category, or money out, money in, what was kept or net worth month by month), over which months, and for spending, one category alone when asked. Its figures are worked out from the months on file, never typed. Use it whenever the person asks to create, make, build or save a report.",
+      done: "created",
+      icon: "add_chart",
+      impact: "low",
+      category: "Reports",
+      params: {
+        name: { kind: "text", label: "Name", description: "What to call it, in a few words: Groceries this year.", maxLength: 40, singleLine: true },
+        shows: { kind: "choice", label: "Shows", description: "What the report is of.", options: [...REPORT_SHOWS] },
+        period: { kind: "choice", label: "Period", description: "The months it covers.", options: [...REPORT_PERIODS] },
+        category: { kind: "choice", label: "Category", description: "One spending category alone. Leave out for all of them. Only for a spending report.", options: SPEND_CATEGORIES.map((category) => ({ value: category, label: category })), optional: true },
+      },
+      check: ({ params }) => (params.category && !String(params.shows).startsWith("spending") ? "A category only narrows a spending report. Leave it out, or make it a spending report." : null),
+      create: ({ name, shows, period, category }, { today }) => ({ name, shows, period, category: category ?? null, made: today }),
+    }),
+    savedReports.action({
+      id: "delete-report",
+      label: "Delete a report",
+      description: "Removes a report the family made from the Reports page. The five reports the app comes with cannot be deleted. Nothing it was worked out from changes.",
+      done: "deleted",
+      icon: "delete",
+      destructive: true,
+      impact: "low",
+      category: "Reports",
+      remove: true,
+    }),
     holdings.action({
       id: "sell-investment",
       label: "Sell an investment",
@@ -1069,11 +1153,42 @@ export const reports = defineFeature({
   ],
 });
 
+/**
+ * Every page of the app beyond each feature's own, so Rift AI can take the
+ * person to any of them and the composer names the one they are on. A page
+ * added to the rail is a row here too (family-ai.test.ts holds the two
+ * together through the pages on disk).
+ */
+export const FAMILY_PAGES = [
+  { id: "dashboard", label: "Dashboard", icon: "home", path: FAMILY_PATH, about: "The family's totals, accounts, latest transactions and growth over time." },
+  { id: "transactions", label: "Transactions", icon: "receipt_long", path: `${FAMILY_PATH}/accounts/transactions`, about: "Every transaction across every account, with search and filters." },
+  { id: "calendar", label: "Calendar", icon: "calendar_month", path: `${FAMILY_PATH}/calendar`, about: "Every date money moves on: paydays, bills, loan and card payments, scheduled transfers." },
+  { id: "move-money", label: "Move money", icon: "swap_horiz", path: `${FAMILY_PATH}/move`, about: "Send money, transfer between accounts, pay a bill, send a wire." },
+  { id: "scheduled", label: "Scheduled", icon: "event_repeat", path: `${FAMILY_PATH}/move/scheduled`, about: "The transfers and payments that repeat." },
+  { id: "bills", label: "Bills", icon: "receipt", path: `${FAMILY_PATH}/move/bills`, about: "The bills and subscriptions that come back each month or year." },
+  { id: "recipients", label: "Recipients", icon: "contacts", path: `${FAMILY_PATH}/move/recipients`, about: "The people and companies the family pays." },
+  { id: "cards", label: "Cards", icon: "credit_card", path: `${FAMILY_PATH}/cards`, about: "Every debit and credit card, its limits and its lock." },
+  { id: "mortgage", label: "Mortgage", icon: "home_work", path: `${FAMILY_PATH}/accounts/debts/mortgage`, about: "The mortgage, its payments and the home's value." },
+  { id: "documents", label: "Documents", icon: "description", path: `${FAMILY_PATH}/documents`, about: "Every statement, tax slip and receipt." },
+  { id: "activity", label: "Activity", icon: "history", path: `${FAMILY_PATH}/activity`, about: "Every change made, by whom, with Undo." },
+  { id: "report-year-over-year", label: "Year over year", icon: "calendar_month", path: `${FAMILY_PATH}/reports/year-over-year`, about: "2026 against 2025: money in, money out, what was kept, by category." },
+  { id: "report-month-to-month", label: "Month to month", icon: "bar_chart", path: `${FAMILY_PATH}/reports/month-to-month`, about: "The last twelve months side by side, and net worth at each month's end." },
+  { id: "report-investments", label: "Investments report", icon: "trending_up", path: `${FAMILY_PATH}/reports/investments`, about: "What the RRSPs, TFSAs and RESPs hold, what it cost, how it has grown." },
+  { id: "report-mortgage", label: "Mortgage report", icon: "home_work", path: `${FAMILY_PATH}/reports/mortgage`, about: "The mortgage year by year: paid, interest, still owed." },
+  { id: "report-car-loan", label: "Car loan report", icon: "directions_car", path: `${FAMILY_PATH}/reports/car-loan`, about: "The car loan year by year, to its last payment." },
+  { id: "settings-theme", label: "Theme", icon: "palette", path: `${FAMILY_PATH}/settings`, about: "The app's theme." },
+  { id: "settings-background", label: "Background", icon: "wallpaper", path: `${FAMILY_PATH}/settings/background`, about: "The app's background." },
+  { id: "settings-mode", label: "Mode", icon: "contrast", path: `${FAMILY_PATH}/settings/mode`, about: "Light or dark." },
+  { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${FAMILY_PATH}/settings/layout`, about: "Density, shell and page width." },
+  { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${FAMILY_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
+] as const;
+
 export const familyApp = defineApp({
   name: "Rift",
   assistant: "Rift AI",
   permissionsPath: `${FAMILY_PATH}/permissions`,
   features: [money_, people, debts, expenses, reports],
+  pages: FAMILY_PAGES,
 });
 
 /** Who is signed in. One person for now: a parent, so both kinds of access show. */

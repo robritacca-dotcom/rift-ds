@@ -1,0 +1,26 @@
+{
+  "about": "What each demo's assistant has that rift-ds/app did not give it. A demo is a first-class consumer: its assistant's abilities come from the framework, and a tool written in a demo's own route is either owed to the framework (generic: any app would want it) or the demo's alone (it is about this business). This list only shrinks. website/src/lib/demos/assistant-parity.test.ts fails on a tool that is not listed here, on a listed one that is gone, on a demo chat route that is not listed, and on a Shop list longer than its ceiling.",
+  "family": { "route": "website/src/app/api/demos/family/chat/route.ts", "tools": {} },
+  "shop": {
+    "route": "website/src/app/api/merchant-chat/route.ts",
+    "tools": {
+      "find_orders": { "owed": true, "by": "find_records", "why": "Reads records. The framework's find_records does it for any kind." },
+      "list_records": { "owed": true, "by": "find_records", "why": "Reads records of the demo's other kinds." },
+      "propose_order_action": { "owed": true, "by": "propose_change", "why": "A change on a card. The framework's propose_change does it for any action." },
+      "propose_record_change": { "owed": true, "by": "propose_change", "why": "The same, for the demo's other kinds." },
+      "propose_order_sequence": { "owed": true, "by": null, "why": "Several changes on one card. The framework proposes one at a time: a sequence is owed." },
+      "undo_change": { "owed": true, "by": null, "why": "Undo in words. The framework undoes from the card and the log, and gives agents undo_change; the assistant's own is owed." },
+      "open_page": { "owed": true, "by": "open_page", "why": "The framework opens every declared page and record since 2026-12-26." },
+      "use_control": { "owed": true, "by": "use_control", "why": "The framework sets any registered control since 2026-12-26." },
+      "set_table": { "owed": true, "by": "use_control", "why": "A table's view. Every DataTable registers its search, sort, filters, hidden columns, page and pins as controls, so use_control reaches each; one call for a whole view, and grouping, are owed." },
+      "reset_table": { "owed": true, "by": "use_control", "why": "Puts a table's view back, the same way: one call for it is owed." },
+      "draw_chart": { "owed": true, "by": null, "why": "A chart worked out from the records (website/src/lib/demos/engine/chart.ts). Generic: owed, with its engine." },
+      "build_report": { "owed": true, "by": null, "why": "A saved report from a table's rows. Generic: owed. Family's create-report is an action, which is how the framework would carry it." },
+      "check_not_kept": { "owed": true, "by": null, "why": "Says what a demo store does not keep. Generic to an app with a store." },
+      "search_docs": { "owed": false, "by": null, "why": "Reads rift-ds.com's own docs: about this site, not about an app." },
+      "get_component": { "owed": false, "by": null, "why": "Reads a rift-ds component's contract: about this site, not about an app." },
+      "read_calendar": { "owed": false, "by": null, "why": "The Shop's calendar of plans, worked out from its ledger." },
+      "read_payments": { "owed": false, "by": null, "why": "The Shop's payouts, worked out from its ledger." }
+    }
+  }
+}

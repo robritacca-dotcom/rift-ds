@@ -292,7 +292,7 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
 
 export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; columns?: string[]; pinned_columns?: string[]; density?: TableChange["density"]; reset?: boolean; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) throw new DemoStoreError("The Family demo does not take table views or settings from an agent yet. Read it with demo_query and change it with demo_preview and demo_apply.");
+    if (isFamilyCode(input.store)) return familyTools.show(input as never);
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const table = input.table ?? app.tables.ids[0];

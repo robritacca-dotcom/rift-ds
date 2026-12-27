@@ -126,7 +126,7 @@ export function FamilyHome() {
                 <Heading level={2} tier="title-body" id="home-accounts">
                   Accounts
                 </Heading>
-                <Button /* person only: a way to a page */ size={size} variant="secondary" tone="neutral" label={`All ${accounts?.length ?? ""} accounts`.replace("  ", " ")} iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts`} linkComponent={Link} />
+                <Button /* reach: tool open_page */ size={size} variant="secondary" tone="neutral" label={`All ${accounts?.length ?? ""} accounts`.replace("  ", " ")} iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts`} linkComponent={Link} />
               </Stack>
               <div className={styles.homeCardBody}>
                 <Table
@@ -160,7 +160,7 @@ export function FamilyHome() {
                 <Heading level={2} tier="title-body" id="home-growth">
                   Growth over time
                 </Heading>
-                <Button /* person only: a way to a page */ size={size} variant="secondary" tone="neutral" label="Reports" iconRight="arrow_forward" href={`${FAMILY_PATH}/reports`} linkComponent={Link} />
+                <Button /* reach: tool open_page */ size={size} variant="secondary" tone="neutral" label="Reports" iconRight="arrow_forward" href={`${FAMILY_PATH}/reports`} linkComponent={Link} />
               </Stack>
               <AreaChart bare height={320} loading={loading} data={growth} xKey="label" series={MEMBERS.map((member) => ({ dataKey: member.id, label: member.name.split(" ")[0] }))} drawingLabel="Each person's cash and investments, by month" valueFormatter={(value) => cad(value.toFixed(2))} yAxisFormatter={(value) => `$${Math.round(value / 1000)}K`} />
             </Stack>
@@ -174,7 +174,7 @@ export function FamilyHome() {
                 <Heading level={2} tier="title-body" id="home-recent">
                   Recent transactions
                 </Heading>
-                <Button /* person only: a way to a page */ size={size} variant="secondary" tone="neutral" label="All transactions" iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts/transactions`} linkComponent={Link} />
+                <Button /* reach: tool open_page */ size={size} variant="secondary" tone="neutral" label="All transactions" iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts/transactions`} linkComponent={Link} />
               </Stack>
               <div className={styles.homeCardBody}>
                 <TransactionsTable rows={recent} size={size} loading={loading} short scroll />
@@ -187,7 +187,7 @@ export function FamilyHome() {
                 <Heading level={2} tier="title-body" id="home-expenses">
                   Expenses
                 </Heading>
-                <Button /* person only: a way to a page */ size={size} variant="secondary" tone="neutral" label="All expenses" iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts/expenses`} linkComponent={Link} />
+                <Button /* reach: tool open_page */ size={size} variant="secondary" tone="neutral" label="All expenses" iconRight="arrow_forward" href={`${FAMILY_PATH}/accounts/expenses`} linkComponent={Link} />
               </Stack>
               <div className={styles.homeCardBody}>
                 <Table

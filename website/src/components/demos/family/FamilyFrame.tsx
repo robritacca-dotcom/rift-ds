@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { trailCrumbs } from "rift-ds/behaviors/useTrail";
-import { AppLive, AppProvider, connectApp, useApp, useAppRecords } from "rift-ds/app/client";
+import { AppLive, AppProvider, connectApp, useApp, useAppRecords, useAppChatContext } from "rift-ds/app/client";
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
 import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord } from "rift-ds/chat";
@@ -168,11 +168,13 @@ function Shell({ children }: { children: ReactNode }) {
   const { open, setOpen, returnFocusRef, reset: resetChat } = useChatWidget();
   /* The family's records behind an @ in the composer. */
   const mentions = useFamilyMentions();
+  /* The composer names the page the person is on, from the pages the app declared: nothing here lists one. */
+  const context = useAppChatContext(pathname);
   /* The starters follow the page: three written for where the person is, revealed afresh when they move. */
   const widget = useMemo(() => {
     const { key, starters } = startersFor(pathname);
-    return { ...WIDGET, starters, startersKey: key, mentions };
-  }, [pathname, mentions]);
+    return { ...WIDGET, starters, startersKey: key, mentions, context, contextClearLabel: "Back to the whole page" };
+  }, [pathname, mentions, context]);
   const agentState = useChatAgentState();
   const layout = useTemplateLayout();
   const switcher = useDemoSwitcher("family");

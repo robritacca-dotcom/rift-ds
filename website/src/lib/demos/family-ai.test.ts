@@ -26,6 +26,7 @@ import { ACCOUNTS, CAR_LOAN_SCHEDULE, FAMILY_TODAY, HOLDINGS, LEDGER, MEMBERS, M
 import { SUGGESTION_MAX_CHARS } from "rift-ds/chat";
 import { STARTER_PATHS, startersFor } from "@/components/demos/family/starters";
 import { createFamilyServer } from "./family/server";
+import { FAMILY_PATH, familyApp, monthsIn } from "./family/features";
 
 const VANESSA = { id: "vanessa", name: "Vanessa Bennett", team: "bennett" };
 const MIA = { id: "mia", name: "Mia Bennett", team: "bennett" };
@@ -502,6 +503,16 @@ const ACTIONS: Record<string, Ask> = {
     records: ["allowance"],
     first: (h) => h.make("pause-schedule", ["allowance"]),
     then: async (h) => expect((await h.one("schedules", "allowance")).status).toBe("active"),
+  },
+  "create-report": {
+    says: "Make me a report of what we spent eating out over the last 12 months, call it Eating out",
+    params: { name: "Eating out", shows: "spending", period: "last-12-months", category: "Eating out" },
+    then: async (h) => expect((await h.find("saved-reports", { search: "eating out" })).records[0]).toMatchObject({ name: "Eating out", shows: "spending", period: "last-12-months", category: "Eating out", made: FAMILY_TODAY }),
+  },
+  "delete-report": {
+    says: "Delete the groceries report",
+    records: ["Groceries this year"],
+    then: async (h) => expect((await h.find("saved-reports")).records).toHaveLength(0),
   },
   "cancel-schedule": {
     says: "Stop the monthly move into Mia's savings for good",
@@ -1043,5 +1054,92 @@ describe("by code: an agent joins a household through the site's shared demo too
     await expect(familyTools.query({ store: code, table: "accounts", group_by: "kind" })).rejects.toThrow(/grouped figure/);
     await expect(familyTools.preview({ store: code, steps: [{ action: "lock-card" }, { action: "unlock-card" }] })).rejects.toThrow(/one change at a time/);
     await expect(familyTools.preview({ store: code, action: "move-money", record_ids: ["kurt-chequing"], params: { to: "family", amount: "50.00" } })).resolves.toMatchObject({ plan_id: null });
+  });
+
+  test("the person's page: nobody there is said so, then a page is opened and a control set through the same code", async () => {
+    const { familyCodeFor, familyTools } = await import("./family/bridge");
+    const { familyServer } = await import("./family/server");
+    const visitor = "dddddddddddddddddddddddd";
+    const code = await familyCodeFor(visitor);
+    await familyTools.start(code, "Claude", "https://rift.test");
+    const shown = await familyTools.overview(code, "Claude", "https://rift.test");
+    expect((shown.pages as { id: string }[]).map((page) => page.id)).toEqual(familyApp.pages.map((page) => page.id));
+    expect(String(shown.page)).toMatch(/does not have the app open/);
+    await expect(familyTools.show({ store: code, agent_name: "Claude", table: "cards" })).rejects.toThrow(/does not have the app open/);
+    /* Their page reports its screen, as AppLive does while an agent is connected. */
+    const person = { id: `vanessa~${visitor}`, name: "Vanessa Bennett", team: `bennett~${visitor}` };
+    await familyServer.reportScreen(person, { path: `${FAMILY_PATH}/accounts/transactions`, controls: [{ id: "transactions.search", label: "Transactions table: search", accepts: "a text", value: "", settable: true }] });
+    const now = await familyTools.overview(code, "Claude", "https://rift.test");
+    expect(JSON.stringify(now.page)).toMatch(/Transactions page/);
+    expect(JSON.stringify(now.page)).toContain("transactions.search");
+    const asked = await familyTools.show({ store: code, agent_name: "Claude", table: "cards", controls: [{ control: "transactions.search", value: "costco" }] });
+    expect(asked.asked).toHaveLength(2);
+    const { shows } = await familyServer.state(person);
+    expect(shows.map((show) => show.open?.path ?? `${show.control!.id}=${show.control!.value}`)).toEqual([`${FAMILY_PATH}/cards`, "transactions.search=costco"]);
+    await expect(familyTools.show({ store: code, agent_name: "Claude", search: "costco" })).rejects.toThrow(/sets a table through its controls/);
+    await expect(familyTools.show({ store: code, agent_name: "Claude", controls: [{ control: "nothing.here", value: "x" }] })).rejects.toThrow(/No control nothing.here/);
+  });
+});
+
+/* ---------------------------------------------------------------- places */
+
+describe("places: Rift AI can take the person to every page and every record with a place", () => {
+  test("every page on disk is one the app declared, or a record's own place", async () => {
+    const { readdirSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const dir = resolve(__dirname, "../../app/demo/family");
+    const walk = (at: string, path: string): string[] => readdirSync(at, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(resolve(at, entry.name), `${path}/${entry.name}`) : entry.name === "page.tsx" ? [path] : []));
+    const onDisk = walk(dir, FAMILY_PATH);
+    const declared = new Set(familyApp.pages.map((page) => page.path));
+    /* A folder in brackets is one record's page: its kind says where each record lives. */
+    const ofRecords: Record<string, string> = { [`${FAMILY_PATH}/accounts/[id]`]: "accounts", [`${FAMILY_PATH}/people/[member]`]: "members", [`${FAMILY_PATH}/reports/[report]`]: "saved-reports" };
+    for (const path of onDisk) {
+      if (path.includes("[")) expect(familyApp.entity(ofRecords[path] ?? "")?.page, `${path} is no record's place`).toBeTypeOf("function");
+      else expect(declared.has(path), `${path} is not a declared page, so Rift AI cannot open it`).toBe(true);
+    }
+    for (const page of familyApp.pages) expect(onDisk, `${page.id} points at ${page.path}, which is no page`).toContain(page.path.replace(/\/reports\/(year-over-year|month-to-month|investments|mortgage|car-loan)$/, "/reports/[report]"));
+  });
+
+  test("a page by its id, an account, a person and a transaction by name", async () => {
+    const { run, mine } = household();
+    const open = async (args: Row) => (await run(mine, "open_page", args, { person: VANESSA })).open?.path;
+    expect(await open({ page: "cards" })).toBe(`${FAMILY_PATH}/cards`);
+    expect(await open({ page: "report-year-over-year" })).toBe(`${FAMILY_PATH}/reports/year-over-year`);
+    expect(await open({ page: "settings-mode" })).toBe(`${FAMILY_PATH}/settings/mode`);
+    expect(await open({ kind: "accounts", record: "Mia's Youth Savings" })).toBe(`${FAMILY_PATH}/accounts/mia-savings`);
+    expect(await open({ kind: "members", record: "Kurt Bennett" })).toBe(`${FAMILY_PATH}/people/kurt`);
+    expect(await open({ kind: "bills", record: "Enbridge Gas" })).toMatch(/\/move\/bills\?beside=bills%3A/);
+  });
+});
+
+/* ---------------------------------------------------------------- reports */
+
+describe("reports: one the family makes is a record, made and deleted like any change", () => {
+  test("created with what it shows and its months, kept on the page, opened by name, and deleted with undo", async () => {
+    const { propose, press, find, run, mine, server } = household();
+    const { preview } = await propose("create-report", [], { name: "Groceries 2026", shows: "spending", period: "this-year", category: "Groceries" });
+    const made = preview!.status === "confirmed" ? preview! : await press(preview!);
+    expect(made.status).toBe("confirmed");
+    const saved = (await find("saved-reports", { search: "Groceries 2026" })).records;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ name: "Groceries 2026", shows: "spending", period: "this-year", category: "Groceries", made: FAMILY_TODAY });
+    expect((await run(mine, "open_page", { kind: "saved-reports", record: "groceries 2026" }, { person: VANESSA })).open?.path).toBe(`${FAMILY_PATH}/reports/${String(saved[0].id)}`);
+    const gone = await propose("delete-report", ["Groceries 2026"]);
+    if (gone.preview!.status !== "confirmed") await press(gone.preview!);
+    expect((await find("saved-reports")).records).toHaveLength(1);
+    const [last] = await server.log(VANESSA, 1);
+    await server.undo(VANESSA, last.id);
+    expect((await find("saved-reports")).records).toHaveLength(2);
+  });
+
+  test("a category only narrows a spending report, and a period covers the months the ledger's day says", async () => {
+    const { propose } = household();
+    const refused = await propose("create-report", [], { name: "Worth", shows: "net-worth", period: "this-year", category: "Groceries" });
+    expect(JSON.stringify(refused.said)).toMatch(/only narrows a spending report/);
+    const all = ["2025-11", "2025-12", "2026-01", "2026-10", "2026-11", "2026-12", "2027-01"];
+    expect(monthsIn("this-month", all)).toEqual(["2026-12"]);
+    expect(monthsIn("last-3-months", all)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(monthsIn("this-year", all)).toEqual(["2026-01", "2026-10", "2026-11", "2026-12"]);
+    expect(monthsIn("last-year", all)).toEqual(["2025-11", "2025-12"]);
   });
 });

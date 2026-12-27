@@ -111,7 +111,7 @@ function conditions(filters: unknown): Json[] {
 }
 
 const HOW =
-  "How the demo tools read this demo. demo_query: table is a kind of record from `about` (accounts, transactions, bills and the rest; accounts when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between), search for words in any field, sort_by with order, and metric sum with metric_column for a total over every match; it has no group_by, chart, report, calendar or payments here. demo_preview: action, record_ids (ids or exact names) and params, as `about` lists each action; one change at a time, no steps. demo_apply: the plan_id. demo_undo: a change_id. demo_show is not available in this demo.";
+  "How the demo tools read this demo. demo_query: table is a kind of record from `about` (accounts, transactions, bills and the rest; accounts when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between), search for words in any field, sort_by with order, and metric sum with metric_column for a total over every match; it has no group_by, chart, report, calendar or payments here. demo_preview: action, record_ids (ids or exact names) and params, as `about` lists each action; one change at a time, no steps. demo_apply: the plan_id. demo_undo: a change_id. demo_show: table is a page's id from `pages` and opens it on the person's screen, and controls sets any control `page.controls` lists, by its id; both need the person to have the demo open, and a table's search, sort, filters and hidden columns are controls here (as transactions.search), so its search, filters, sorts, grouping and columns fields are not read.";
 
 const NOT_HERE = (what: string) => new DemoStoreError(`The Family demo does not answer ${what} through the demo tools. demo_overview's \`how\` says what it does: filter, search, sort, count and total its records by kind.`);
 
@@ -132,12 +132,27 @@ export const familyTools = {
       person: seen.person,
       always_allowed: seen.always_allowed,
       blocked_actions: seen.blocked,
-      pages: familyServer.app.features.filter((feature) => feature.path).map((feature) => ({ id: feature.id, title: feature.label, url: `${origin}${feature.path}` })),
+      pages: familyServer.app.pages.map((page) => ({ id: page.id, title: page.label, url: `${origin}${page.path}` })),
+      /* Where the person is and what is on their screen, as their own page reported it; a sentence when they have the demo closed. */
+      page: seen.screen,
       tables: Object.fromEntries(familyServer.app.entities.map((entity) => [entity.id, { rows: entity.many, columns: Object.entries(entity.fields).filter(([, field]) => !field.hidden).map(([key, field]) => ({ key, label: field.label })) }])),
       recent_changes: recent.changes,
       how: HOW,
       next: "Read with demo_query, preview a change with demo_preview, then demo_apply its plan_id. One the person always allows is made as you apply it; any other is shown to them on their page to confirm, and the call waits for them.",
     };
+  },
+  /** The person's own screen: a page opened, and any control on it set, through the app's own agent tools. */
+  async show(input: Json) {
+    const code = String(input.store);
+    const name = input.agent_name as string | undefined;
+    for (const key of ["search", "filters", "sorts", "grouping", "columns", "pinned_columns", "density", "reset"] as const)
+      if (input[key] !== undefined) throw new DemoStoreError(`The Family demo sets a table through its controls. Give controls: [{ control, value }] with an id from demo_overview's page.controls, such as transactions.search or transactions.sort, in place of ${key}.`);
+    const asked = Array.isArray(input.controls) ? (input.controls as { control?: unknown; value?: unknown }[]).slice(0, 10) : [];
+    if (!input.table && !asked.length) throw new DemoStoreError("Give table, a page's id from demo_overview's pages, to open it, or controls to set.");
+    const done: Json[] = [];
+    if (input.table) done.push(await call(code, name, "open_page", { page: String(input.table) }));
+    for (const one of asked) done.push(await call(code, name, "use_control", { control: String(one.control ?? ""), value: String(one.value ?? "") }));
+    return { store: normaliseCode(code), asked: done.map(({ next: _next, ...rest }) => rest), next: "Their page does each within a few seconds and tells them you asked. demo_overview's page shows the result." };
   },
   async query(input: Json) {
     for (const [key, what] of [["group_by", "a grouped figure"], ["chart", "a chart"], ["report", "a report"], ["calendar", "the calendar"], ["payments", "payments"]] as const) if (input[key]) throw NOT_HERE(what);

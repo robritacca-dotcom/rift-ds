@@ -78,7 +78,7 @@ export default async function cases() {
     tests.push(ask(`page: ${page.title}`, `What is the ${page.title} page for?`, 'Dashboard', { card: false, asks: false, says: [titled(page.title)], never: [REFUSAL], about: page.about }));
   }
   const [thisMonth, lastThree, lastMonthOnly, thisYear] = await Promise.all([figuresSince(call, store, '2026-10-01'), figuresSince(call, store, '2026-08-01'), figuresSince(call, store, '2026-09-01', '2026-09-30'), figuresSince(call, store, '2026-01-01')]);
-  /* Charts on the fly (lib/demos/engine/chart.ts): the kind that suits, a named kind that cannot show it, and a plain figure that needs none. */
+  /* Charts on the fly (src/app/chart.ts): the kind that suits, a named kind that cannot show it, and a plain figure that needs none. */
   tests.push(ask('chart: a trend against last year', 'Chart net revenue by month against last year', 'Dashboard', { card: false, asks: false, chart: 'line', charted: 'orders', never: [REFUSAL] }));
   tests.push(ask('chart: a ranking', 'Chart our biggest customers', 'Dashboard', { card: false, asks: false, chart: 'bar', never: [REFUSAL] }));
   tests.push(ask('chart: a kind that cannot show it is swapped', 'Show me a donut of margin % by segment', 'Dashboard', { card: false, asks: false, chart: 'bar|radial', never: [REFUSAL] }));

@@ -11,11 +11,11 @@ metadata:
 
 # new-demo-chart
 
-**This is the Shop's shape.** A kind added here is added to code owed to the framework (`website/src/data/demos/assistant-parity.json`, `draw_chart`), so check the master plan before growing it.
+**The engine is the framework's** (`src/app/chart.ts`, published as `rift-ds/app/chart`), so a kind added here reaches every app on `rift-ds/app`; the Shop's table rules and its agent's `demo_query` copy are the Shop's own.
 
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
-A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`website/src/lib/demos/engine/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
+A chart in chat is planned, never typed: the assistant asks for measures, a group and rows, and `planChart` (`src/app/chart.ts`) works out every figure from the table the reader sees. The model cannot supply a value, so a chart cannot show one the records do not hold. Keep it that way: a kind that needs the model to write data does not belong here.
 
 ## A new table
 
@@ -30,20 +30,20 @@ Nothing to do. A row of `website/src/lib/demos/tables.ts` is chartable by its ow
 
 1. **The library has the chart.** Draw it with a component from `rift-ds`. If none fits, extend or add one in the library first (`new-component`), with a story: the chat never draws a chart of its own.
 2. **The row.** In `CHART_KINDS`, add the kind: `use` (what it shows best, written for a model), `group`, `measures`, `split` and `whole` if they apply, `most` and, if it needs one, `least`. If it groups or refuses in a way no other kind does, add that to `planChart`, with an error that says what to ask instead.
-3. **The drawing.** In `website/src/components/demos/ChatChart.tsx`, add its entry to `DRAWN`; the type fails the build until you do. Pass the spec's title, subtitle and formats, and no colours: the system's series colours are the defaults.
+3. **The drawing.** In `src/chat/AppChartDrawing.tsx`, add its entry to `DRAWN`; the type fails the build until you do. Pass the spec's title, subtitle and formats, and no colours: the system's series colours are the defaults.
 4. **The example.** In `chart.test.ts`, add its ask to `EXAMPLES`; the type asks for that too.
 
 ## A new option on the ask
 
 A way of counting or grouping that every kind may use, as `running`, `over` and the `weekday` interval are.
 
-1. **The engine.** In `website/src/lib/demos/engine/chart.ts`: the field on `ChartAsk` or `ChartMeasure`, its property in the tool's schema, its key in `CHART_ASK_KEYS` when it is a top-level one, and its rule in `planChart`, with an error that says what to ask instead. Add a line to the prompt only if the model must be told when to use it.
+1. **The engine.** In `src/app/chart.ts`: the field on `ChartAsk` or `ChartMeasure`, its property in the tool's schema, its key in `CHART_ASK_KEYS` when it is a top-level one, and its rule in `planChart`, with an error that says what to ask instead. Add a line to the prompt only if the model must be told when to use it.
 2. **The agent's copy.** The same field in the `chart` object of `demo_query` in `website/src/app/api/mcp/route.ts`. It is written by hand, so an option added only to the engine reaches Rift AI and not an agent.
 3. **The checks.** A case in `website/src/lib/demos/chart.test.ts` and one in `evals/demos/cases.mjs`.
 
 ## What follows with no edit
 
-Rift AI's `draw_chart` in the Shop (the Family demo and any app on `rift-ds/app` have no chart tool until charts move into the framework: `plans/master-plan.md`, owed item 1), with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said.
+Rift AI's `draw_chart` in the Shop (and the framework's own `draw_chart`, which every app on `rift-ds/app` gets over any kind of record, from the same engine), with its description, schema and prompt; an agent's `demo_query` `chart`, over the same plan; the card with its way to the rows it counts; the subtitle, which the plan writes so the period and the rows left out are always said.
 
 If a new kind needs an edit to a route, a tool or the prompt, stop: that is a gap in the plumbing, fixed in the engine first.
 

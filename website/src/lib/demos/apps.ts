@@ -39,7 +39,7 @@ export interface DemoAppReads {
   list(edits: unknown, input: { filters: QueryInput["filters"]; search: string; sortBy?: string; order: "asc" | "desc"; limit: number }, table?: string): { matching: number; rows: Record<string, unknown>[] };
   /** A count, sum or average, grouped or not, as the chat's query tool answers it, over the named table (the main one when none). */
   query(edits: unknown, input: QueryInput, table?: string): unknown;
-  /** The chart an ask makes of a table: the plan Rift AI's draw_chart runs (engine/chart.ts), over the store's own rows. */
+  /** The chart an ask makes of a table: the plan Rift AI's draw_chart runs (src/app/chart.ts), over the store's own rows. */
   chart(edits: unknown, ask: ChartAsk, table?: string): ChartPlan;
   /** What some dates of the demo's calendar hold, in words; none where it has no calendar. */
   calendar?(edits: unknown, given: { from?: string; to?: string }): { calendar: string } | { problem: string };

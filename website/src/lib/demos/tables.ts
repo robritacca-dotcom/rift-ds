@@ -48,7 +48,7 @@ export interface DemoTable {
     /** A totals row under the table. */
     totals?: boolean;
   };
-  /** The rules its charts keep (engine/chart.ts); none when its money counts every row. */
+  /** The rules its charts keep (src/app/chart.ts); none when its money counts every row. */
   chart?: ChartRules;
 }
 

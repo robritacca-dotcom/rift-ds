@@ -82,7 +82,7 @@ A request can also leave out something the action needs. "Add customer" does not
 
 ### 9. A model never writes a figure
 
-Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number.
+Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number. On `rift-ds/app` this comes with the build: the assistant and a connected agent have `draw_chart` over any kind of record you declare, planned from the records themselves.
 
 ### 10. What comes in is data
 

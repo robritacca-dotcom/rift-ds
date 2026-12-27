@@ -1,5 +1,5 @@
 /**
- * Charts on the fly (engine/chart.ts), over the demos' own tables: every kind
+ * Charts on the fly (src/app/chart.ts), over the demos' own tables: every kind
  * has an ask that draws it, every figure on a chart is the one the query tools
  * give for the same rows, every table can be charted, and an ask a kind cannot
  * draw is refused with what to ask instead.

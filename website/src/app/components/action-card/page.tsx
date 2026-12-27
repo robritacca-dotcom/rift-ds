@@ -100,7 +100,7 @@ export default function ActionCardPage() {
           <ActionCard title="Close bookings: 8 walks" receipt="8 walks closed to bookings" icon="event_busy" status="confirmed" onUndo={() => {}} />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="dismissed" />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="undone" />
-          <ActionCard title="Allow the assistant to close 3 bookings?" detail="Always allow stops it asking for Close bookings." icon="event_busy" confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={() => {}} />
+          <ActionCard title="Allow the assistant to close 3 bookings?" detail="Always allow stops it asking for Close bookings." icon="event_busy" onAlwaysAllow={() => {}} />
           <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
         </div>
       </section>
@@ -147,7 +147,7 @@ export default function ActionCardPage() {
           Where one of them is blocked, mark that step and none is made.
         </p>
         <div className={styles.cardStage}>
-          <ActionCard title="Allow the assistant to make these 2 changes?" detail="Always allow stops it asking for Close bookings and Email walkers." icon="playlist_play" steps={WALK_STEPS} confirmLabel="Allow once" dismissLabel="Don't allow" onAlwaysAllow={() => {}} />
+          <ActionCard title="Allow the assistant to make these 2 changes?" detail="Always allow stops it asking for Close bookings and Email walkers." icon="playlist_play" steps={WALK_STEPS} onAlwaysAllow={() => {}} />
           <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />} />
         </div>
       </section>

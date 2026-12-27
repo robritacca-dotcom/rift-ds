@@ -5,7 +5,7 @@
  * shows, and nothing else: no site corpus, no web. It changes the table
  * (set_table, reset_table), handing the browser the change as a card the page
  * applies, draws charts over the same rows (draw_chart, planned in
- * lib/demos/engine/chart.ts and drawn in the reply as a card), and proposes order changes (propose_order_action) and, on the Rift demo, changes to every other record (propose_record_change), handing it a card
+ * src/app/chart.ts and drawn in the reply as a card), and proposes order changes (propose_order_action) and, on the Rift demo, changes to every other record (propose_record_change), handing it a card
  * the reader must confirm. When a request has more than one reading on this
  * page it asks which through the package's ask_user tool, so the reply ends in
  * a question card whose answers the reader picks, never a question left in
@@ -603,7 +603,7 @@ const PROPOSE_ORDER_SEQUENCE: ChatTool = {
 
 /*
  * A chart drawn in the reply, over any of an app's tables: the model asks for
- * measures and groups, and the plan (lib/demos/engine/chart.ts) works out every
+ * measures and groups, and the plan (src/app/chart.ts) works out every
  * figure from the same rows the query tools read. One tool for every app, given
  * its tables: `ids` are those it may name, `part` is where a table is drawn
  * (null when no page draws it, so the card offers no way to it), and `hold`

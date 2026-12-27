@@ -230,7 +230,7 @@ export const LEDGER_COLUMNS = [
  * The rules a chart of the ledger keeps, the page's own: its money leaves out
  * cancelled orders, as the figures on the page do, and a funnel of its status
  * runs through these stages, a delayed order having shipped and a returned one
- * having been delivered. (lib/demos/engine/chart.ts reads them.)
+ * having been delivered. (src/app/chart.ts reads them.)
  */
 export const LEDGER_CHART = {
   leaveOut: { measures: ['netRevenue', 'grossRevenue', 'margin', 'marginPct', 'margin_rate', 'cost', 'refund'], column: 'status', values: ['Cancelled'], note: 'Cancelled orders left out', included: 'Cancelled orders are counted too' },

@@ -126,7 +126,7 @@ createAppMcpHandler(server);                         // /api/mcp   outside agent
 const FOLLOWS = [
   { id: "page", gets: "A page", how: "A table of its records and a button for each action, with its form already filled in. Replace it with your own design when you are ready." },
   { id: "context", gets: "The chat’s context", how: "It knows the page you are on and the record you have open, so “raise this to $20” needs nothing more." },
-  { id: "chat", gets: "The chat’s actions", how: "It finds the records and proposes the actions on cards." },
+  { id: "chat", gets: "The chat’s actions", how: "It finds the records, proposes one change or several on a card, undoes one when asked, and draws a chart from the records." },
   { id: "mcp", gets: "MCP", how: "An outside agent, such as Claude, finds the same records and makes the same changes." },
   { id: "permissions", gets: "Permissions", how: "A row for each action, set to Blocked, Ask first or Always allow. It starts on Always allow unless it can do real harm." },
   { id: "activity", gets: "Activity", how: "A line for every change and every undo, with who made it." },
@@ -243,7 +243,7 @@ createChatHandler({
 const CONFIRM_PARTS = [
   { id: "define", name: "defineAction", what: "One change, written once for the page’s buttons and the chat’s tool." },
   { id: "plan", name: "planAction", what: "Its dry run: the tool returns this as a card and writes nothing. planSequence does the same for several steps in order." },
-  { id: "mark", name: "createConfirmationMark", what: "Marks the one request a card’s Confirm sends. A typed “yes” has no mark, so it never makes a change." },
+  { id: "mark", name: "createConfirmationMark", what: "Marks the one request a card’s allow button sends. A typed “yes” has no mark, so it never makes a change." },
   { id: "check", name: "sanitiseConfirmation", what: "Rebuilds that mark on the server, from a body it does not trust." },
   { id: "tell", name: "confirmationLine", what: "Tells the model what was confirmed." },
 ];
@@ -549,6 +549,26 @@ export default function AgentsPage() {
           reports where they are and what is on screen, and it opens the page or sets the control
           the agent asks for, once, with a notice naming the agent. An agent that asks while the
           person has the app closed is told nobody is there.
+        </p>
+
+        <h3 className={s.propsHeading}>Cards, charts and undo</h3>
+        <p className={s.sectionNote}>
+          The chat draws every card itself, so there is nothing to register. A change is a card
+          that asks to be allowed, and a request for several changes puts them on one card with
+          one answer. A page opened and a control set each leave a card with what moved and the
+          way back. A change that is asked for without its record or a required answer ends the
+          reply on a question, offering only the answers your action takes. Asked in words, the
+          assistant undoes the latest change, and asked what changed, it lists the latest ones.
+        </p>
+        <p className={s.sectionNote}>
+          It also draws a chart from any kind of record you declare. It asks for measures and
+          groups, and the figures are worked out from the records, so it never writes a number.
+          The chart&apos;s figures show as a table until you pass <code>chartRenderers</code> from{" "}
+          <code>{PACKAGE_NAME}/chat/charts</code> to <code>ChatProvider</code>&apos;s{" "}
+          <code>renderers</code>, which draws the chart and needs the optional{" "}
+          <code>recharts</code> package. A tool of your own can return any of the library&apos;s
+          other AI cards by its built-in kind, such as <code>chat-sources</code> or{" "}
+          <code>chat-plan</code>, with that card&apos;s props as its data.
         </p>
 
         <h3 className={s.propsHeading}>Use it in a page of your own</h3>

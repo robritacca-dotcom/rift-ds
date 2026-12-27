@@ -38,10 +38,10 @@ export const chatPlacement = (id: ChatPlacement) =>
    --ds-chat-width default in ChatWidget.css (the resting width), and is set
    by what a reply's widest foot must hold on one row: a card's three answers
    (Allow once, Always allow, Don't allow), each behind its icon, inside the
-   chat's inset and the card's own. Narrower than this they wrap, which only a
+   chat's inset and the card's own, with nothing to spare. Narrower than this they wrap, which only a
    phone's full-screen chat is left to do. The maximum is about a third wider. One pair for every host with a dock,
    so a docked panel and a docked stage card stop at the same two walls. */
-export const DOCK_MIN_WIDTH = 500;
+export const DOCK_MIN_WIDTH = 480;
 export const DOCK_MAX_WIDTH = 655;
 
 /** The page room the dock threshold promises: the narrowest viewport that

@@ -101,7 +101,7 @@
   flex-direction: column;
   gap: var(--gap-200);
   align-self: start;
-  width: calc(500px - 2 * var(--padding-500)); /* ds-allow(mockup): the docked chat's minimum width, less its inset */
+  width: calc(480px - 2 * var(--padding-500)); /* ds-allow(mockup): the docked chat's minimum width, less its inset */
   max-width: 100%;
 }
 

@@ -53,7 +53,7 @@ const gateRows = [
     id: "presets",
     cells: {
       gate: "Theme contrast",
-      runs: "Every action fill in every shipped theme, at rest, on hover and when pressed, is resolved through the var() chain and held against the label or icon drawn on it: 4.5:1 for text, 3:1 for icons, in light and dark.",
+      runs: "Every action fill, at rest, on hover and when pressed, is resolved through the var() chain and held against the label or icon drawn on it: 4.5:1 for text, 3:1 for icons, in light and dark. The check fails the build for the core themes, the base theme and Smoke, and prints what an example theme misses.",
       when: "The validate-registry chain",
     },
   },
@@ -299,7 +299,7 @@ export default function AccessibilityPage() {
             value={STORY_COUNT.toLocaleString("en-US")}
             label="Stories rendered and checked on every change"
           />
-          <Stat value="4.5:1" label="Contrast every action holds, in every theme" />
+          <Stat value="4.5:1" label="Contrast every action label holds, in the core themes" />
           <Stat
             value={layerComponents.length}
             label="Overlays that close one layer at a time"
@@ -327,12 +327,13 @@ export default function AccessibilityPage() {
       <section className={styles.section}>
         <SectionTitle title="Themes start from an AA baseline" divider />
         <p className={styles.sectionNote}>
-          The shipped themes are examples, and the expectation is that you build your
-          own. What travels is the baseline they are built to: every action fill, at
-          rest, on hover and when pressed, is resolved through the var() chain and
-          held against the label or icon drawn on it, AA for text and 3:1 for icons,
-          in light and dark. Every shipped theme clears it, so whichever one
-          you start from is a passing starting point.
+          The expectation is that you build your own theme. What travels is the
+          baseline the shipped ones are built to: every action fill, at rest, on
+          hover and when pressed, is resolved through the var() chain and held
+          against the label or icon drawn on it, AA for text and 3:1 for icons, in
+          light and dark. The base theme and Smoke are core, and the build fails
+          when either misses it. The others are example themes: the same checks
+          run and what one misses is printed, so their contrast is not guaranteed.
         </p>
       </section>
 

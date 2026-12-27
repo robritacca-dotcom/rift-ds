@@ -766,6 +766,11 @@
   gap: var(--gap-100);
 }
 
+/* A row that can fold is kept at its own width, so the bar can tell when it no longer fits. One thing alone never folds, and shrinks as it always has. */
+.ds-composer__footer[data-foldable] .ds-composer__actions {
+  flex-shrink: 0;
+}
+
 /* What leads the bar starts on the text's rail, by its ink rather than by its
    box: an icon button is moved in by whatever its own even padding and its
    mark's side bearing (the plus and the at-sign ink from about a quarter of

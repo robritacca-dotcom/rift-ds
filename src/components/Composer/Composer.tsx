@@ -563,12 +563,14 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       if (!footer || !foldable || typeof ResizeObserver === 'undefined') return;
       const measure = () => {
         if (!footer.dataset.folded) {
-          /* What the whole row asks for, read while it is drawn whole. */
-          if (footer.scrollWidth > footer.clientWidth + 1) {
-            neededWidth.current = footer.scrollWidth;
+          /* What the whole row asks for, read while it is drawn whole: the boxes of its two halves, never the bar's scroll width, which an icon drawn before its font arrives (its name, as text, spilling from its box) would inflate. */
+          const style = getComputedStyle(footer);
+          const needs = [...footer.children].reduce((sum, child) => sum + (child as HTMLElement).offsetWidth, 0) + (parseFloat(style.columnGap) || 0) * Math.max(0, footer.children.length - 1) + (parseFloat(style.paddingInlineStart) || 0) + (parseFloat(style.paddingInlineEnd) || 0);
+          if (needs > footer.offsetWidth + 1) {
+            neededWidth.current = needs;
             setFolded(true);
           }
-        } else if (footer.clientWidth >= neededWidth.current) setFolded(false);
+        } else if (footer.offsetWidth >= neededWidth.current) setFolded(false);
       };
       measure();
       const observer = new ResizeObserver(measure);
@@ -1141,7 +1143,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
           </div>
         )}
 
-        <div ref={footerRef} className={`${baseClass}__footer`} data-folded={folded && foldable ? '' : undefined}>
+        <div ref={footerRef} className={`${baseClass}__footer`} data-foldable={foldable ? '' : undefined} data-folded={folded && foldable ? '' : undefined}>
           {(actions || (armed && attachButton) || buttonSources.length > 0) && (
             <div
               className={[

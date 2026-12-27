@@ -64,6 +64,8 @@ interface InterruptCardOption {
   value: string;
   /** Button text, e.g. "Allow once". */
   label: string;
+  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. */
+  icon?: string;
   /**
    * Visual weight: `primary` for the recommended choice, `secondary` (the
    * default) for the rest. `danger` is the legacy value from before colour

@@ -39,6 +39,10 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 | confirmLabel | `string` | no | `'Allow once'` | The words of the button that makes the change. Defaults to "Allow once": the card's answers are worded as the permission they give, in every app, so a card and the Permissions page say the same thing. |
 | dismissLabel | `string` | no | `'Don’t allow'` | The words of the button that turns the change down. Not "Cancel", which beside a cancellation reads as the action itself. Defaults to "Don’t allow". |
 | alwaysAllowLabel | `string` | no | `'Always allow'` | The Always allow button's words. Defaults to "Always allow". |
+| confirmIcon | `string \| null` | no | `'check'` | The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`. |
+| alwaysAllowIcon | `string \| null` | no | `'done_all'` | The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none. |
+| dismissIcon | `string \| null` | no | `'block'` | The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none. |
+| confirmedIcon | `string` | no | `'check'` | The icon in the read-out at a confirmed card's foot: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`. |
 | undoLabel | `string` | no | `'Undo'` | The Undo button's words. Defaults to "Undo". |
 | confirmedLabel | `string` | no | `'Allowed once'` | The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to "Allowed once"; a change made with nothing asked says "Done". In `layout="row"` it is not shown: it is only part of the card's accessible name. |
 | dismissedLabel | `string` | no | `'Not allowed'` | What a dismissed card says after its title. Defaults to "Not allowed". |

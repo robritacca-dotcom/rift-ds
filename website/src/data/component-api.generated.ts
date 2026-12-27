@@ -319,6 +319,34 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "'Always allow'"
           },
           {
+            "name": "confirmIcon",
+            "type": "string | null",
+            "required": false,
+            "description": "The icon on the button that makes the change, a Material Symbol name: the single check of a yes for this once. A card whose answers are other words (Send) names its own, and `null` shows none. Defaults to `check`.",
+            "defaultValue": "'check'"
+          },
+          {
+            "name": "alwaysAllowIcon",
+            "type": "string | null",
+            "required": false,
+            "description": "The icon on Always allow: the Permissions page's own for that setting. Defaults to `done_all`; `null` shows none.",
+            "defaultValue": "'done_all'"
+          },
+          {
+            "name": "dismissIcon",
+            "type": "string | null",
+            "required": false,
+            "description": "The icon on the button that turns the change down: the Permissions page's own for Blocked. Defaults to `block`; `null` shows none.",
+            "defaultValue": "'block'"
+          },
+          {
+            "name": "confirmedIcon",
+            "type": "string",
+            "required": false,
+            "description": "The icon in the read-out at a confirmed card's foot: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`.",
+            "defaultValue": "'check'"
+          },
+          {
             "name": "undoLabel",
             "type": "string",
             "required": false,

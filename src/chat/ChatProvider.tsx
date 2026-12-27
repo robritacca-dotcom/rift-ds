@@ -8,6 +8,7 @@ import {
   ChatWidgetContext,
   createFeedbackPoster,
   isInternalPath,
+  isSitePath,
   type ChatArtifactRenderers,
   type ChatCardRenderers,
   type ChatLinkRenderer,
@@ -232,7 +233,7 @@ export function ChatProvider({
       if (!handler && action.name === OPEN_PAGE_ACTION) {
         const path = (action.input as { path?: unknown } | null)?.path;
         /* A page of this site and nothing else: the path came over the network. */
-        if (typeof path === 'string' && isInternalPath(path)) setOpening({ id: action.id, path });
+        if (typeof path === 'string' && isSitePath(path)) setOpening({ id: action.id, path });
         return;
       }
       if (!handler && action.name === SET_CONTROL_ACTION) {

@@ -1091,6 +1091,10 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/line-chart"
     },
     {
+      "label": "Link",
+      "path": "/components/link"
+    },
+    {
       "label": "Mention",
       "path": "/components/mention"
     },

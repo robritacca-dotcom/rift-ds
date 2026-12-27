@@ -104,7 +104,7 @@
         },
         {
           "name": "variant",
-          "type": "\"plain\" | \"card\"",
+          "type": "\"card\" | \"plain\"",
           "typeKind": "enum",
           "values": [
             "card",

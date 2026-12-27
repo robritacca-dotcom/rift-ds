@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ActionCard } from "rift-ds/components/ActionCard/ActionCard";
+import { PageOpenedCard } from "rift-ds/chat";
 import { ActionReadout } from "rift-ds/components/ActionReadout/ActionReadout";
 import { AgentPlan } from "rift-ds/components/AgentPlan/AgentPlan";
 import { ArtifactCard } from "rift-ds/components/ArtifactCard/ArtifactCard";
@@ -219,9 +220,7 @@ const FAMILIES: Family[] = [
       {
         name: "A page opened (open-page)",
         card: (
-          <ChatReceipt text="Opened Customers" icon="open_in_new" facts={[{ label: "Page", value: "Orders → Customers" }]}>
-            <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_back" label="Back to Orders" />
-          </ChatReceipt>
+          <PageOpenedCard title="Customers" path="/demo/customers" back={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />} />
         ),
       },
       {
@@ -576,7 +575,8 @@ const SITE_KINDS = [
   { chat: "Rift AI", kind: "order-sequence", card: "ActionCard, one step per action" },
   { chat: "Rift AI", kind: "order-record", card: "ActionCard, as a record" },
   { chat: "Rift AI", kind: "action-readout", card: "ActionReadout" },
-  { chat: "Rift AI", kind: "table-view, open-page", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
+  { chat: "Rift AI", kind: "table-view", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
+  { chat: "Every chat (site, Rift AI, Family)", kind: "open-page, app-receipt (page)", card: "PageOpenedCard (ActionCard, layout row): one row, a check, Navigated to the page, and Return at its end" },
   { chat: "Rift AI", kind: "a confirmed change on another page", card: "ActionCard, then a ChatReceipt to that page" },
   { chat: "Chat demo (rift-ds/chat/demo)", kind: "product-card, sources, diff, plan, tool-call, interrupt, chart, stack", card: "MessageCard, SourceChip rows, CodeDiff, AgentPlan, ToolCall, InterruptCard, a chart in a MessageCard, several cards in a column" },
 ];

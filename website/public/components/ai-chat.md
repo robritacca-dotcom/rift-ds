@@ -14,7 +14,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 - Subpath `rift-ds/chat/charts`: The drawing of the charts an app's assistant makes, as renderers for the provider. Optional peers: recharts.
 - Subpath `rift-ds/chat/chat.css`: The widget's stylesheet.
 - Scaffold: `npx rift-ds init chat`
-- Composes: ActionCard, ActionReadout, AgentPlan, AgentRail, AgentStatus, AiButton, AppSidebar, AreaChart, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, BarChart, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, ComboChart, Composer, ContributionGraph, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, FunnelChart, Gauge, IconButton, InterruptCard, LineChart, Mention, MessageCard, ModelPicker, PieChart, PixelAvatar, PromptSuggestions, Prose, QuestionCard, RadarChart, RadialChart, Reasoning, ScatterChart, Skeleton, SourceTrail, Spinner, StackedBarChart, Table, ThreadHistory, ThreadPanel, ThreadTabs, ToolCall, Treemap, UsageCard
+- Composes: ActionCard, ActionReadout, AgentPlan, AgentRail, AgentStatus, AiButton, AppSidebar, AreaChart, ArtifactCard, ArtifactPanel, AttachmentDropZone, AttachmentGroup, BarChart, Button, ChatHeader, ChatMessage, ChatThread, CodeBlock, ComboChart, Composer, ContributionGraph, DocumentChip, DrillMenu, DropdownMenu, EmptyState, EntitySwitcher, FunnelChart, Gauge, IconButton, InterruptCard, LineChart, Link, Mention, MessageCard, ModelPicker, PieChart, PixelAvatar, PromptSuggestions, Prose, QuestionCard, RadarChart, RadialChart, Reasoning, ScatterChart, Skeleton, SourceTrail, Spinner, StackedBarChart, Table, ThreadHistory, ThreadPanel, ThreadTabs, ToolCall, Treemap, UsageCard
 - Rendering: client component (declares 'use client')
 - Live docs: https://rift-ds.com/components/ai-chat
 - Schema: https://rift-ds.com/schema/components/ai-chat.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
@@ -369,9 +369,12 @@ interface AppChangeCardCopy {
   blockedSteps: (blocked: number, count: number) => string;
   /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
   opened: (title: string) => string;
-  /** The label of the page receipt's from and to. */
+  /**
+   * The label of the page receipt's from and to.
+   * @deprecated Not shown: the page receipt is one row, and its way back names the page they left.
+   */
   page: string;
-  /** The page receipt's way back, as its button reads. */
+  /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;

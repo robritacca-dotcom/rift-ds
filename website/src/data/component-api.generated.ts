@@ -234,6 +234,17 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "layout",
+            "type": "\"row\" | \"card\"",
+            "required": false,
+            "description": "The shape of a confirmed card. `row` draws it as one row, the height of a closed ToolCall: a check, what was done, and its `actions` and Undo at the row's end, with no facts, steps or body. For something done that moved no record and needs no reading: a page opened. The other statuses draw as they do in `card`, the default.",
+            "values": [
+              "card",
+              "row"
+            ],
+            "defaultValue": "'card'"
+          },
+          {
             "name": "receipt",
             "type": "ReactNode",
             "required": false,
@@ -17685,7 +17696,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "variant",
-            "type": "\"plain\" | \"card\"",
+            "type": "\"card\" | \"plain\"",
             "required": false,
             "description": "`card` draws the summary in its own hairline frame, as a set's record\nunder the reply that asked it. `plain` drops the frame, for a surface\nthat brings its own, such as the message bubble that sent the answers.",
             "values": [

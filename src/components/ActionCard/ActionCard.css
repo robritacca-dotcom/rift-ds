@@ -37,9 +37,11 @@
   outline-offset: 2px;
 }
 
-/* A dismissed or undone record is one row: what happened, and nothing left to do. */
+/* A dismissed or undone record is one row: what happened, and nothing left to do.
+   A confirmed card laid out as a row is the same, with its way back at the end. */
 .ds-action-card--dismissed,
-.ds-action-card--undone {
+.ds-action-card--undone,
+.ds-action-card--row {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -142,6 +144,42 @@
   margin-block-start: var(--ds-chat-card-gap-block);
   display: inline-flex;
   flex-wrap: wrap;
+  gap: var(--gap-200);
+}
+
+/* The confirmed row never wraps: what was done yields to its actions and ends
+   in an ellipsis. Its sides follow the icon side rule (design.md, Button):
+   the check's side steps in one from the inset, and the side that holds a
+   button takes the row's own pad, so the button sits as far from the end as
+   from the top and bottom. */
+.ds-action-card--row {
+  flex-wrap: nowrap;
+  padding-inline-start: calc(var(--ds-chat-card-inset) - var(--padding-100));
+}
+
+.ds-action-card--row:has(.ds-action-card__row-actions) {
+  padding-inline-end: var(--ds-chat-card-row-pad);
+}
+
+/* The check that stands for the read-out: the positive status, as a settled ToolCall wears it. */
+.ds-action-card__done {
+  --icon-size: var(--ds-chat-card-icon);
+
+  flex: none;
+  color: var(--color-status-positive-icon);
+}
+
+.ds-action-card__record-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-action-card__row-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   gap: var(--gap-200);
 }
 

@@ -2,7 +2,7 @@
 
 /**
  * What the assistant did on the person's screen that changed no record, as the
- * chat draws it: a page it opened (where from and where to, with the way back),
+ * chat draws it: a page it opened (one row: where to, with the way back at its end),
  * a control it set (what it read before and now, with Undo), or a change it
  * took back when asked in words (what went back). One card for
  * both, in ActionCard's record shape, so every app on rift-ds/app gets it with
@@ -14,6 +14,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { ActionCard } from '../components/ActionCard/ActionCard';
 import { Button } from '../components/Button/Button';
 import type { AppReceipt } from '../app/tools';
+import { PageOpenedCard } from './PageOpenedCard';
 import { useSay } from './useSay';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 import { controlReceipts } from './controlReceipts';
@@ -38,16 +39,8 @@ export function AppReceiptCard({ receipt, copy }: AppReceiptCardProps) {
 
   if (receipt.kind === 'page') {
     const { title, from } = receipt;
-    return (
-      <ActionCard
-        title={words.opened(title)}
-        icon="open_in_new"
-        status="confirmed"
-        confirmedLabel={words.made}
-        facts={from ? [{ label: words.page, value: `${from.title} → ${title}` }] : undefined}
-        actions={from ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_back" label={words.back(from.title)} onClick={() => say(words.sayBack(from.title))} /> : undefined}
-      />
-    );
+    /* One row, as a settled tool call is: the check, where they were taken, and the way back at its end. */
+    return <PageOpenedCard title={title} path={receipt.path} copy={copy} back={from ? <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label={words.back(from.title)} onClick={() => say(words.sayBack(from.title))} /> : undefined} />;
   }
 
   if (receipt.kind === 'controls') return <Several receipt={receipt} words={words} say={say} />;

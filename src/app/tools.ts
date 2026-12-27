@@ -21,8 +21,8 @@
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import type { ChatCardData, ChatCardKind } from '../chat/ChatCards';
 import { permissionOf } from '../chat/permissions';
-import { MAX_CONTROL_VALUE, controlLines, type AppControlReading } from '../behaviors/appControlReadings';
-import { checkControlValue } from '../behaviors/appControlValues';
+import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
+import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceipt, type ScreenTool } from '../chat/screen';
 import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
 import type { ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
@@ -55,9 +55,7 @@ export interface AppToolResult {
 
 /** A page opened or a control set, as the chat's card says it. */
 export type AppReceipt =
-  | { kind: 'page'; title: string; path: string; /** The page the person was on, when it is another. */ from?: { title: string; path: string } }
-  | { kind: 'control'; control: string; label: string; /** What it read before, and what was asked for, as the control holds them. */ before: string; value: string }
-  | { kind: 'controls'; /** Several controls set together, as one view: each as a control's own receipt has it. */ items: { control: string; label: string; before: string; value: string }[] }
+  | ScreenReceipt
   | { kind: 'undone'; /** The change taken back, as its log line names it. */ title: string; /** What it had moved, each fact now going back. */ facts: { label: string; value: string }[] };
 
 /** One question about a change, in the shape the chat's question card takes. */
@@ -171,11 +169,7 @@ function nextLine(server: AppServer, preview: AppPreview): string {
 }
 
 /* The page a path is on, by the longest declared path it sits under. */
-const pageAt = (app: AppDefinition, path: string | null | undefined) => {
-  const bare = path?.split(/[?#]/)[0];
-  if (!bare) return undefined;
-  return [...app.pages].filter((page) => bare === page.path || bare.startsWith(`${page.path === '/' ? '' : page.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
-};
+const pageAt = (app: AppDefinition, path: string | null | undefined) => screenPageAt(app.pages, path);
 
 /* Answers that fit the card, and whether the person may write their own: always when some were left off. */
 const answers = (all: readonly { value: string; label: string }[], open: boolean): Pick<AppQuestion, 'options' | 'other'> => {
@@ -441,12 +435,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     },
     trace: (args) => (args.record ? `Opened ${String(args.record)}` : `Opened ${pages.find((page) => page.id === args.page)?.label ?? 'a page'}`),
     run: guarded(async (args, { person, path }) => {
-      /* Where they were, for the card's from and to, and its way back. */
-      const receipt = (to: { path: string; title: string }): AppReceipt => {
-        const was = pageAt(app, path);
-        const bare = path?.split(/[?#]/)[0];
-        return { kind: 'page', ...to, ...(was && bare && bare !== to.path ? { from: { title: was.label, path: bare === was.path ? was.path : bare } } : {}) };
-      };
+      /* Where they were, for the card's way back. */
+      const receipt = (to: { path: string; title: string }): AppReceipt => pageReceipt(to, path, (at) => pageAt(app, at)?.label);
       if (args.record !== undefined || args.kind !== undefined) {
         const entity = placed.find((row) => row.id === args.kind);
         if (!entity) return failed(`Name the kind of record to open: ${placed.map((row) => row.id).join(', ') || 'none has a page of its own'}.`);
@@ -458,35 +448,18 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
         const name = nameOf(entity, found[0]);
         const to = { path: entity.page!(found[0].id, found[0].values), title: name };
-        return { text: asText({ opened: name, next: 'Say in a few words that it is open. A card shows where from and where to, with the way back.' }), open: to, receipt: receipt(to) };
+        return { text: asText({ opened: name, next: 'Say in a few words that it is open. A card says so, with the way back.' }), open: to, receipt: receipt(to) };
       }
       const page = pages.find((row) => row.id === args.page);
       if (!page) return failed(`There is no page called "${String(args.page)}". The pages: ${pages.map((row) => row.id).join(', ')}.`);
       const to = { path: page.path, title: page.label };
-      return { text: asText({ opened: page.label, next: 'Say in a few words that they are there. A card shows where from and where to, with the way back. If they also asked to set something on that page (a search, a sort, a filter), its controls are listed with their next message: say the page is open and that you can set it once they ask again there, and never say it cannot be set.' }), open: to, receipt: receipt(to) };
+      return { text: pageOpenedText(page.label, true), open: to, receipt: receipt(to) };
     }),
   };
 
-  /* Any control on the person's screen, by the id its registration gave it (rift-ds/behaviors/AppControls: the library's controls register themselves). Nothing here lists a control: the page reports what is on screen with each message, so a new control needs no change here. */
-  const control: AppTool = {
-    name: 'use_control',
-    title: 'Set a control on the page',
-    description: "Sets one control on the person's screen by its id, as this message's controls list them with their values now and what each accepts: a table's search, filters, sort, columns, page and ticked rows, the app's look, a panel, the chat itself, and the rest. Use it whenever the person asks to filter, sort, show, hide, switch or set something on the page. It changes no record: a change to a record is propose_change.",
-    readOnly: true,
-    input: { type: 'object', additionalProperties: false, required: ['control', 'value'], properties: { control: { type: 'string', description: "The control's id, exactly as listed" }, value: { type: 'string', description: 'The value to set, as the control accepts it' } } },
-    trace: (args) => `Set ${String(args.control ?? 'a control')}`,
-    run: guarded(async (args, { controls = [] }) => {
-      const found = controls.find((entry) => entry.id === args.control);
-      if (!found) return failed(`No control ${String(args.control)} is on the person's screen. The controls: ${controls.map((entry) => entry.id).join(', ') || 'none'}.`);
-      if (!found.settable) return failed(`${found.label} can only be read: it reads ${JSON.stringify(found.value)}.`);
-      if (found.id === 'chat.message') return failed('You are the chat: answer the person yourself.');
-      if (typeof args.value !== 'string' || args.value.length > MAX_CONTROL_VALUE) return failed(`Give a text value of up to ${MAX_CONTROL_VALUE} characters.`);
-      /* The same rule the page holds it to, so a value that would not take is refused here, where the model hears why. */
-      const unfit = found.values ? checkControlValue(found.values, args.value) : null;
-      if (unfit) return failed(`${found.label} was not set. ${unfit} It reads ${JSON.stringify(found.value)} now and accepts ${found.accepts}.`);
-      return { text: asText({ requested: true, control: found.label, was: found.value, next: 'The page checks the value against the control and applies it at once. Say in a sentence what you set. A card shows what it read before and now, with Undo.' }), control: { id: found.id, value: args.value }, receipt: { kind: 'control', control: found.id, label: found.label, before: found.value, value: args.value } };
-    }),
-  };
+  /* Any control on the person's screen, and several together: the screen's own tools (src/chat/screen.ts), the same a chat with no app has. */
+  const ofScreen = (tool: ScreenTool): AppTool => ({ ...tool, readOnly: true, run: guarded(async (args, at) => tool.run(args, at)) });
+  const [control, controlSeveral] = controlTools({ records: true }).map(ofScreen);
   /* A chart of any kind of record, planned by the engine (chart.ts) from the records themselves: the model asks for measures and groups, and never writes a point. */
   const chart: AppTool = {
     name: 'draw_chart',
@@ -528,33 +501,6 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* Each fact, going back: what it moved to, then what it was. */
       const facts = (entry.facts ?? []).map((fact) => ({ label: fact.label, value: fact.value.includes(' → ') ? fact.value.split(' → ').reverse().join(' → ') : fact.value }));
       return { receipt: { kind: 'undone', title: entry.title, facts }, text: asText({ undone: true, what: entry.title, next: 'It is undone, and a card says so with what went back. Say so in one short sentence.' }) };
-    }),
-  };
-  /* A whole view in one call: a table's search, sort, filters and columns together, or any other controls that belong to one request, on one card with one way back. */
-  const controlSeveral: AppTool = {
-    name: 'use_controls',
-    title: 'Set several controls on the page',
-    description: "Sets two or more controls on the person's screen together, in order, each by its id as this message's controls list them: a whole view of a table at once (its search, its sort, its filters, its columns), or any settings one request asks for. They go on one card. For one control, call use_control. It changes no record.",
-    readOnly: true,
-    input: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['controls'],
-      properties: { controls: { type: 'array', minItems: 2, maxItems: 8, items: { type: 'object', additionalProperties: false, required: ['control', 'value'], properties: { control: { type: 'string', description: "The control's id, exactly as listed" }, value: { type: 'string', description: 'The value to set, as the control accepts it' } } } } },
-    },
-    trace: (args) => `Set ${Array.isArray(args.controls) ? args.controls.length : 'several'} controls`,
-    run: guarded(async (args, at) => {
-      const asked = (Array.isArray(args.controls) ? args.controls : []) as Record<string, unknown>[];
-      if (asked.length < 2) return failed('Name at least two controls, or call use_control for one.');
-      const items: { control: string; label: string; before: string; value: string }[] = [];
-      for (const each of asked) {
-        const result = await control.run(each, at);
-        /* One that would not take stops them all, so the card never shows half a view. */
-        if (result.receipt?.kind !== 'control') return { ...result, text: asText({ ...(JSON.parse(result.text) as object), none_set: true }) };
-        const { control: id, label, before, value } = result.receipt;
-        items.push({ control: id, label, before, value });
-      }
-      return { text: asText({ requested: true, set: items.map((item) => ({ control: item.label, was: item.before, now: item.value })), next: 'The page applies them at once. Say in a sentence what you set. A card shows each, before and now.' }), controls: items.map((item) => ({ id: item.control, value: item.value })), receipt: { kind: 'controls', items } };
     }),
   };
   if (!agent) return [find, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart];

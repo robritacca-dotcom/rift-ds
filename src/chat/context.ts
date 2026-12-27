@@ -110,6 +110,14 @@ export function useChatWidget(): ChatWidgetContextValue {
 const INTERNAL_PATH = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+){0,3})?$/;
 export const isInternalPath = (href: string) => INTERNAL_PATH.test(href);
 
+/* A page for the app's own router to open (the open-page action): any path of
+   this site, with the query and capitals a record's place can carry
+   (/accounts/transactions?beside=transactions%3AT-12), which an answer's link
+   never needs. One leading slash and no backslash, so it can name no other
+   host, and nothing a path is not written in. */
+const SITE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%!$&'()*+,;=:@/?#[\]]*$/;
+export const isSitePath = (path: string) => path.length <= 400 && SITE_PATH.test(path);
+
 /** A sink that posts a verdict to an endpoint speaking the feedback protocol (`createFeedbackHandler`). */
 export function createFeedbackPoster(endpoint = '/api/chat/feedback'): FeedbackSink {
   return async (id, verdict) => {

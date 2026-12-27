@@ -136,6 +136,8 @@ useAppControl({
 
 **Declare every page.** A feature's `path` is its page. Every other page a person can reach (a dashboard, a sub-page, a settings page) is a row of `defineApp`'s `pages`: an id, a label, a path and a line on what it shows. A kind of record with a place of its own says where in `defineEntity`'s `page`. The assistant's `open_page` then opens any of them, by id or by a record's name, and it is told which page the person is on from the address. A record shown beside its list, in a panel, names itself with `useReaderRecord`. The declared pages are in `useApp().state?.pages` for a nav or a search to read, and a test that every route is a declared page holds the two together.
 
+**A chat with no records still gets the screen.** A docs site or a marketing page has nothing to change and so nothing to permit, and its assistant should still take a person to a page and set what is on it. Pass `screen` to `createChatHandler` in place of `app`: `{ pages }` to list them, or `{ findPage }` where the model already knows them from your content. It gets the same `open_page`, `use_control` and `use_controls`, the same cards and the same way back, from the same code.
+
 **Name the page in the composer.** Hand `useAppChatContext(pathname)` from `rift-ds/app/client` to the chat as `context`. The composer then says which page the next message is about, from the pages you declared.
 
 **Tell it what the person points at.** Ticked rows in a DataTable follow by themselves inside the chat's provider. A panel beside the page (a Drawer with `layout="docked"`) names itself by its title. A page or a panel that shows one record names it with `useReaderRecord` from `rift-ds/chat`, so the assistant has its id as well.

@@ -60,9 +60,12 @@ export interface AppChangeCardCopy {
   blockedSteps: (blocked: number, count: number) => string;
   /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
   opened: (title: string) => string;
-  /** The label of the page receipt's from and to. */
+  /**
+   * The label of the page receipt's from and to.
+   * @deprecated Not shown: the page receipt is one row, and its way back names the page they left.
+   */
   page: string;
-  /** The page receipt's way back, as its button reads. */
+  /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
@@ -115,9 +118,9 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   irreversible: (reason) => `This cannot be undone: ${reason}`,
   askChanges: (count) => `Allow these ${count} changes?`,
   blockedSteps: (blocked, count) => `${blocked} of these ${count} changes ${blocked === 1 ? 'is' : 'are'} blocked`,
-  opened: (title) => `Opened ${title}`,
+  opened: (title) => `Navigated to ${title}`,
   page: 'Page',
-  back: (title) => `Back to ${title}`,
+  back: () => 'Return',
   sayBack: (title) => `Take me back to ${title}`,
   controlSet: (label) => `${label} changed`,
   controlNotSet: (label) => `${label} not changed`,

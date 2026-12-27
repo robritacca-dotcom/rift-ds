@@ -20,7 +20,9 @@ import { APP_SHELL_CHAT_PLACEMENTS } from "@/lib/templateLayout";
 import React from "react";
 import {
   ChatProvider,
+  DEFAULT_APP_CHANGE_COPY,
   DOCK_QUERY,
+  PageOpenedCard,
   createFetchTransport,
   useChatWidget,
   useTurnAwaiting,
@@ -296,23 +298,24 @@ function ControlReceipt({ id, label, fact, before, control, undoable, problem }:
   );
 }
 
-/** The assistant took the reader to a page: where from and where to, with the way back to the page they left. */
+/** The assistant took the reader to a page: the engine's one-row receipt (ActionCard, compact, in the chat's own words), with the way back to the page they left at its end. */
 function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) {
   const changes = useChanges();
   const back = from ?? null;
+  const words = DEFAULT_APP_CHANGE_COPY;
   return (
-    <ChatReceipt
-      text={`Opened ${title}`}
-      icon="open_in_new"
-      facts={back ? [{ label: "Page", value: `${back.title} → ${title}` }] : undefined}
-    >
-      {changes?.openPage &&
+    <PageOpenedCard
+      title={title}
+      path={path}
+      back={
+        changes?.openPage &&
         (back ? (
-          <CardAction iconLeft="arrow_back" label={`Back to ${back.title}`} says={`Take me back to ${back.title}`} press={() => changes.goTo(back)} />
+          <CardAction variant="tertiary" iconLeft="arrow_back" label={words.back(back.title)} says={words.sayBack(back.title)} press={() => changes.goTo(back)} />
         ) : (
           <CardAction label={`Open ${title}`} says={`Open ${title}`} press={() => changes.goTo({ title, path })} />
-        ))}
-    </ChatReceipt>
+        ))
+      }
+    />
   );
 }
 

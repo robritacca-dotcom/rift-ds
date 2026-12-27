@@ -31,6 +31,8 @@ type ActionCardOwnProps = {
   icon?: string | React.ReactNode;
   /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers its answers (Allow once and Don’t allow); `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. */
   status?: ActionCardStatus;
+  /** The shape of a confirmed card. `row` draws it as one row, the height of a closed ToolCall: a check, what was done, and its `actions` and Undo at the row's end, with no facts, steps or body. For something done that moved no record and needs no reading: a page opened. The other statuses draw as they do in `card`, the default. */
+  layout?: 'card' | 'row';
   /** What the confirmed card says was done: "69 orders cancelled". Defaults to the title. */
   receipt?: React.ReactNode;
   /** The colour of the button that makes the change: `destructive` for a change that takes something away (a cancellation, a refund). Defaults to `default`. */
@@ -98,6 +100,7 @@ export function ActionCard({
   steps,
   icon,
   status = 'proposed',
+  layout = 'card',
   receipt,
   tone = 'default',
   onConfirm,
@@ -143,6 +146,28 @@ export function ActionCard({
      the answers stood a read-out of the decision in the positive status, with Undo beside it.
      Undo is the foot's, never the head's, so the icon holds its place, and a host that holds
      Undo back (until its reply has finished) adds a button without moving anything. */
+  /* As a row, a confirmed card is one line: the check that says it was done, what was done, and the way back at the row's end. */
+  if (status === 'confirmed' && layout === 'row') {
+    return (
+      <ActionCardRoot tabIndex={-1} {...groupNamed(receipt ?? title, confirmedLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--confirmed`, `${baseClass}--row`, className].filter(Boolean).join(' ')}>
+        <span className={`${baseClass}__record`}>
+          <span className={`${baseClass}__done material-symbols-rounded`} aria-hidden="true">
+            check_circle
+          </span>
+          <span className={`${baseClass}__record-line`} role="status">
+            {receipt ?? title}
+          </span>
+        </span>
+        {(actions || onUndo) && (
+          <span className={`${baseClass}__row-actions`}>
+            {actions}
+            {onUndo && <Button className={`${baseClass}__undo`} variant="secondary" tone="neutral" size="compact" iconLeft="undo" label={undoLabel} onClick={onUndo} />}
+          </span>
+        )}
+      </ActionCardRoot>
+    );
+  }
+
   if (status === 'confirmed') {
     return (
       <ActionCardRoot tabIndex={-1} {...groupNamed(receipt ?? title, confirmedLabel)} {...rest} ref={ref} status={status} className={[baseClass, `${baseClass}--confirmed`, className].filter(Boolean).join(' ')}>

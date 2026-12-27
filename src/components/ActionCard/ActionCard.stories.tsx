@@ -30,6 +30,7 @@ const meta = {
   },
   argTypes: {
     status: { control: 'select', options: ['proposed', 'confirmed', 'dismissed', 'undone'] },
+    layout: { control: 'inline-radio', options: ['card', 'row'] },
   },
 } satisfies Meta<typeof ActionCard>;
 
@@ -54,6 +55,26 @@ export const Confirmed: Story = {
   args: { status: 'confirmed' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('12 projects archived');
+  },
+};
+
+/** `layout="row"`: a confirmed card as one row, the height of a closed ToolCall: a check, what was done, and the way back at the row's end. For something done that moved no record, as a page the assistant opened. */
+export const Row: Story = {
+  args: {
+    status: 'confirmed',
+    layout: 'row',
+    title: 'Navigated to Projects',
+    receipt: undefined,
+    confirmedLabel: 'Done',
+    onUndo: undefined,
+    actions: <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('status')).toHaveTextContent('Navigated to Projects');
+    await expect(canvas.getByRole('button', { name: 'Return' })).toBeVisible();
+    /* One row: as tall as a closed tool call, never the stacked card. */
+    await expect(canvasElement.querySelector('.ds-action-card')!.getBoundingClientRect().height).toBeLessThan(48);
   },
 };
 

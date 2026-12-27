@@ -34,7 +34,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.69.0. The same dat
 | --- | --- | --- | --- | --- |
 | items | `QuestionSummaryItem[]` | yes |  | The questions and their answers, in the order they were asked. |
 | missingLabel | `string` | no | `'No answer'` | What stands in the answer's place for a question left without one. |
-| variant | `"plain" \| "card"` | no | `'card'` | `card` draws the summary in its own hairline frame, as a set's record under the reply that asked it. `plain` drops the frame, for a surface that brings its own, such as the message bubble that sent the answers. |
+| variant | `"card" \| "plain"` | no | `'card'` | `card` draws the summary in its own hairline frame, as a set's record under the reply that asked it. `plain` drops the frame, for a surface that brings its own, such as the message bubble that sent the answers. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

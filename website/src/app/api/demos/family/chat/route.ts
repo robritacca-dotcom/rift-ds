@@ -32,7 +32,8 @@ const handler = createChatHandler({
   defaultModel: MERCHANT_DEFAULT_MODEL,
   maxModelCalls: 5,
   askUser: true,
-  guardrails,
+  /* The limits and the budget, without the exchange log: /privacy says a message to this assistant is not stored. */
+  guardrails: { ...guardrails, onExchange: undefined },
 });
 
 export async function POST(request: Request): Promise<Response> {

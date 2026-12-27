@@ -17,7 +17,7 @@ export interface A11yCoverage {
 }
 
 export const a11yCoverage: A11yCoverage = {
-  "stories": 2169,
+  "stories": 2170,
   "storiedComponents": 209,
   "behaviourModules": 39,
   "modalOverlays": [

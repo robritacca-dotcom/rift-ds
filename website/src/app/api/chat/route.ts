@@ -13,7 +13,9 @@
  * deterministic lookup tools over the generated registries and pages
  * (get_component and get_design_tokens shared with /api/mcp through
  * @/lib/site-tools, and get_page), open_link (@/lib/site-open-link: a link
- * opened as a click would), the package's web search scoped to Rift's own
+ * opened as a click would), the package's `screen` (open_page: the visitor
+ * taken to a page of the site, as every app's assistant takes its person),
+ * the package's web search scoped to Rift's own
  * sources (@/lib/site-sources: the repository as the site was built, the
  * npm package and the sites the site links to), the package's ask_user tool switched
  * on with the site's own rule for when to ask (ASK_VISITOR), the Upstash guardrails, and the
@@ -39,6 +41,7 @@ import { FEEDBACK_DRAFT_CARD, buildFeedbackDraft } from "@/lib/feedback-draft";
 import { FEEDBACK_RATING_MAX } from "@/lib/site-feedback";
 
 import { pageScreenLines, sanitiseSiteContext, siteContextBlock, siteMessageContext } from "@/lib/site-chat-context";
+import { findSitePage, sitePathOf } from "@/lib/site-chat-screen";
 import { sanitisePath } from "rift-ds/chat/server";
 import { guardrails } from "./guardrails";
 import { PERSONA } from "./persona";
@@ -294,6 +297,12 @@ const handler = createChatHandler({
   defaultModel: DEFAULT_CHAT_MODEL.value,
   budgetModel: BUDGET_CHAT_MODEL.value,
   tools: CHAT_TOOLS,
+  /* The engine's own reach over the screen, the same every app's assistant
+     has (rift-ds/chat/server's `screen`): open_page takes the visitor to any
+     page the site publishes, with the engine's card and its way back. The
+     site has no records, so nothing here asks permission. Pages only for
+     now: the site registers no controls yet (lib/site-chat-screen.ts). */
+  screen: { findPage: findSitePage, pathOf: sitePathOf, pageHint: "The page's site path, e.g. /components/button or /docs/get-started", pagesOnly: true },
   // Web search, scoped to Rift's own sources: the repository, the package and the
   // sites the site links out to (lib/site-sources.ts), never the open web.
   webSearch: siteWebSearch,

@@ -221,6 +221,16 @@ const handler = createChatHandler({
 export const POST = (request: Request) => handler(request);`;
 
 
+const SCREEN_SNIPPET = `createChatHandler({
+  ...options,
+  screen: {
+    pages: [
+      { id: 'pricing', label: 'Pricing', path: '/pricing', about: 'Plans and what each includes.' },
+      { id: 'docs', label: 'Docs', path: '/docs' },
+    ],
+  },
+});`;
+
 const WEB_SEARCH_SNIPPET = `import { createChatHandler, githubSource, npmSource, siteSource } from '${PACKAGE_NAME}/chat/server';
 
 // The open web, through Anthropic's own search and fetch:
@@ -686,6 +696,16 @@ export default function AgentsPage() {
           in your route: a website, an npm package, or files you hold.
         </p>
         <CodeBlock code={WEB_SEARCH_SNIPPET} language="ts" showCopy />
+
+        <h3 className={s.propsHeading}>Pages and controls, without the app</h3>
+        <p className={s.sectionNote}>
+          A site with nothing to change still has somewhere to go. Pass <code>screen</code> and the
+          assistant opens your pages and sets the controls your page registers, with the same cards
+          and the same way back an app&apos;s assistant has. It changes no data, so it asks no
+          permission. List the pages, or pass <code>findPage</code> to check a path the model names
+          against the pages you publish. This site&apos;s own chat runs on it.
+        </p>
+        <CodeBlock code={SCREEN_SNIPPET} language="ts" showCopy />
 
         <h3 className={s.propsHeading}>Changes, without the app</h3>
         <p className={s.sectionNote}>

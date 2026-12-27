@@ -25,7 +25,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
-import { sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
+import { controlLines, sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
+import { screenRules, screenTools, type ChatScreen } from './screen';
 import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
 import { SUGGESTION_MAX_CHARS, fitsChip } from './suggestions';
 import { createWebSearch, type WebSearch, type WebSearchOptions } from './webSearch';
@@ -63,6 +64,7 @@ export {
   type ContextSchema,
 } from './actions';
 export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
+export { screenTools, screenRules, type ChatScreen, type ScreenPage, type ScreenReceipt, type ScreenTool, type ScreenToolResult } from './screen';
 export { sanitiseReaderFocus, readerFocusLines, READER_FOCUS_RULE, type SentReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
@@ -346,6 +348,16 @@ export interface ChatHandlerOptions {
    */
   app?: AppServer;
   /**
+   * The screen, for a chat with no app behind it (a docs site, a marketing
+   * page): the assistant opens its pages (`open_page`) and sets the controls
+   * the page registered (`use_control`, `use_controls`), with the same cards
+   * and the same way back an app's assistant has, and nothing to wire in the
+   * browser. It changes no data, so nothing asks permission. Give `pages` to
+   * list them, or `findPage` where the model knows them from your own
+   * content. Ignored with an `app`, which brings all of it.
+   */
+  screen?: ChatScreen;
+  /**
    * Web search, so the model can find out what it does not hold: `true` for
    * the open web (Anthropic's web search and fetch, run on Anthropic's
    * side), or `{ sources }` to search and read only the sources named (a
@@ -618,6 +630,14 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
   };
 
   const { app } = options;
+  /* A screen with no app: the same page and control tools the app's assistant has, and nothing of its records. */
+  const screen = app ? undefined : options.screen;
+  const ofScreen = screen ? screenTools(screen) : [];
+  const screenToolByName = new Map(ofScreen.map((tool) => [tool.name, tool]));
+  for (const tool of ofScreen) if (toolByName.has(tool.name)) throw new Error(`createChatHandler: \`tools\` has a tool named "${tool.name}", which \`screen\` brings.`);
+  const screenDefinitions: Anthropic.Messages.ToolUnion[] = ofScreen.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.input as unknown as Anthropic.Messages.Tool.InputSchema }));
+  const screenBlocks: SystemBlocks = screen ? [{ type: 'text', text: screenRules(screen) }] : [];
+  const screenPath = (context: string | null) => (screen?.pathOf ? screen.pathOf(context) : context);
   /* All of it comes with the app's server, so a chat without one carries none of it. */
   const ofApp = app ? app.chat.tools : [];
   const appToolByName = new Map(ofApp.map((tool) => [tool.name, tool]));
@@ -640,6 +660,18 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
         text: result.text,
         ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.card ? { card: result.card } : {}),
         ...(result.questions ? { questions: result.questions } : {}),
+        ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
+        ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
+        ...(result.controls ? { actions: result.controls.map((each, index) => ({ id: `${id}:${index}`, name: SET_CONTROL_ACTION, input: { control: each.id, value: each.value } })) } : {}),
+      };
+    }
+    const onScreen = screenToolByName.get(name);
+    if (onScreen) {
+      const result = onScreen.run(args, { controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: screenPath(toolContext.context) });
+      const id = crypto.randomUUID();
+      return {
+        text: result.text,
+        ...(result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : {}),
         ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
         ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
         ...(result.controls ? { actions: result.controls.map((each, index) => ({ id: `${id}:${index}`, name: SET_CONTROL_ACTION, input: { control: each.id, value: each.value } })) } : {}),
@@ -729,7 +761,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* Who this is for is the server's own reading of the session, and what a card's press did is the store's. */
     const person = app ? await Promise.resolve(app.whoIs(request)).catch(() => null) : null;
     const pressed: AppPreview | null = app && person && parsed.change ? await app.look(person, parsed.change).catch(() => null) : null;
-    const requestTools = person ? withAppTools : toolDefinitions;
+    const requestTools = person ? withAppTools : screen ? [...screenDefinitions, ...toolDefinitions] : toolDefinitions;
     const calls = writtenCalls(requestTools.map((tool) => ('name' in tool ? tool.name : '')).filter(Boolean), Boolean(askUserDefinition));
 
     const systemBase = toBlocks(
@@ -744,10 +776,13 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     }) : null;
     const system: SystemBlocks = [
       ...(person ? appBlocks : []),
+      ...screenBlocks,
       ...systemBase,
       /* The app's own line says where the person is, and in more detail. */
       ...(trailing && (!appLines || options.contextBlock) ? [{ type: 'text' as const, text: trailing }] : []),
       ...(appLines ? [{ type: 'text' as const, text: appLines }] : []),
+      /* A screen with no app: the controls on it now, after everything cached. */
+      ...(screen && !screen.pagesOnly && parsed.controls?.length ? [{ type: 'text' as const, text: `The controls on the person's screen now, each one use_control can set by its id:\n${controlLines(parsed.controls)}` }] : []),
       /* What the reader points at, as data: after everything that says where they are. */
       ...(parsed.focus ? [{ type: 'text' as const, text: readerFocusLines(parsed.focus).join('\n') }] : []),
     ];
@@ -961,7 +996,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               send({
                 type: 'status',
                 label: copy.lookingUp,
-                point: appToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
+                point: appToolByName.get(block.name)?.trace(args) ?? screenToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
               });
               const result = await runTool(block.name, block.input, toolContext, person, pressed !== null);
               if (result.card) send({ type: 'card', card: result.card });

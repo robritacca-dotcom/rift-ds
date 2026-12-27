@@ -76,6 +76,18 @@
           ]
         },
         {
+          "name": "layout",
+          "type": "\"row\" | \"card\"",
+          "typeKind": "enum",
+          "values": [
+            "card",
+            "row"
+          ],
+          "required": false,
+          "description": "The shape of a confirmed card. `row` draws it as one row, the height of a closed ToolCall: a check, what was done, and its `actions` and Undo at the row's end, with no facts, steps or body. For something done that moved no record and needs no reading: a page opened. The other statuses draw as they do in `card`, the default.",
+          "default": "card"
+        },
+        {
           "name": "receipt",
           "type": "ReactNode",
           "typeKind": "reference",

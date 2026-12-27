@@ -58,7 +58,7 @@ export interface AppChangeCardCopy {
   askChanges: (count: number) => string;
   /** The title of the card for several changes of which some are blocked. */
   blockedSteps: (blocked: number, count: number) => string;
-  /** The receipt for a page the assistant opened: its title, the label of its from and to, the way back, and what that press says. */
+  /** The page receipt's one line: "Navigated to Orders". The page's name inside it becomes the link. */
   opened: (title: string) => string;
   /**
    * The label of the page receipt's from and to.
@@ -71,6 +71,8 @@ export interface AppChangeCardCopy {
   sayBack: (title: string) => string;
   /** The receipt for a control the assistant set: its title, the title when the page would not take the value, Undo, what that press says, and how an empty value reads. */
   controlSet: (label: string) => string;
+  /** The receipt for one control the assistant set, on its one row: the control and what it reads now. */
+  controlSetTo: (label: string, value: string) => string;
   /** The control receipt's title when the page would not take the value. */
   controlNotSet: (label: string) => string;
   /** The receipt's title for several controls set together. */
@@ -123,6 +125,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   back: () => 'Return',
   sayBack: (title) => `Take me back to ${title}`,
   controlSet: (label) => `${label} changed`,
+  controlSetTo: (label, value) => `${label} changed to ${value}`,
   controlNotSet: (label) => `${label} not changed`,
   controlsSet: (count) => `${count} settings changed`,
   undo: 'Undo',

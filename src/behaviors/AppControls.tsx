@@ -45,6 +45,8 @@ export interface AppControl {
   confirm?: boolean;
   /** How a value reads to a person ("compact" as "Compact"); the value itself by default. */
   valueLabel?: (value: string) => string;
+  /** A colour that stands for a value, as a CSS colour: a theme's own, say. The receipt of a change draws it as a swatch beside the value's name. */
+  valueSwatch?: (value: string) => string | undefined;
 }
 
 /** A control as a reader sees it: plain data. */
@@ -63,7 +65,7 @@ export interface AppControlSnapshot {
 
 /** What setting a control did. */
 export type AppControlResult =
-  | { ok: true; control: AppControlSnapshot; before: string; beforeLabel: string; afterLabel: string; confirm: boolean }
+  | { ok: true; control: AppControlSnapshot; before: string; beforeLabel: string; afterLabel: string; /** The colour that stands for the new value, where the control gives one. */ afterSwatch?: string; confirm: boolean }
   | { ok: false; problem: string };
 
 /* Every registration of an id, latest last: the last mounted one answers, and an unmount takes away only its own. */
@@ -141,7 +143,8 @@ export function useAppControls(): { list: () => AppControlSnapshot[]; set: (id: 
         const label = control.valueLabel ?? ((text: string) => text);
         const refused = control.set(value);
         if (typeof refused === 'string') return { ok: false, problem: `${control.label}: ${refused}` };
-        return { ok: true, control: snapshotOf(control), before, beforeLabel: label(before), afterLabel: label(value), confirm: Boolean(control.confirm) };
+        const afterSwatch = control.valueSwatch?.(value);
+        return { ok: true, control: snapshotOf(control), before, beforeLabel: label(before), afterLabel: label(value), ...(afterSwatch ? { afterSwatch } : {}), confirm: Boolean(control.confirm) };
       },
     };
   }, [registry]);

@@ -204,6 +204,30 @@
   --ds-chat-card-readout-text: var(--color-status-error-text);
 }
 
+/* Several receipts from one request (a theme and a density set together): each its own row, stacked. */
+.ds-chat-card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-200);
+  width: 100%;
+  min-width: 0;
+}
+
+/* A colour that stands for a value named beside it (the theme a receipt
+   says was picked): a small disc after the name, its fill the value's own,
+   set inline since it is data. */
+.ds-chat-card-swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  /* A step under the row's icons, so it reads as a mark on the name and not as a control. */
+  width: calc(var(--icon-size-500) - var(--padding-100));
+  height: calc(var(--icon-size-500) - var(--padding-100));
+  margin-inline-start: var(--gap-200);
+  border: var(--border-025) solid var(--color-bg-container-border);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+
 .ds-chat-card-readout__icon {
   --icon-size: var(--icon-size-500);
 

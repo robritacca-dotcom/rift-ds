@@ -3,7 +3,7 @@
 /**
  * What the assistant did on the person's screen that changed no record, as the
  * chat draws it: a page it opened (one row: where to, with the way back at its end),
- * a control it set (what it read before and now, with Undo), or a change it
+ * a control it set (the same row: what it reads now, with Undo at its end; several set together are that row for each, stacked), or a change it
  * took back when asked in words (what went back). One card for
  * both, in ActionCard's record shape, so every app on rift-ds/app gets it with
  * nothing to register. Each button is the person speaking: it sends a message,
@@ -15,6 +15,7 @@ import { ActionCard } from '../components/ActionCard/ActionCard';
 import { Button } from '../components/Button/Button';
 import type { AppReceipt } from '../app/tools';
 import { PageOpenedCard } from './PageOpenedCard';
+import { ScreenReceipt } from './ScreenReceipt';
 import { useSay } from './useSay';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 import { controlReceipts } from './controlReceipts';
@@ -46,24 +47,20 @@ export function AppReceiptCard({ receipt, copy }: AppReceiptCardProps) {
   if (receipt.kind === 'controls') return <Several receipt={receipt} words={words} say={say} />;
   if (receipt.kind === 'undone') return <Undone receipt={receipt} title={words.undoneTitle(receipt.title)} label={words.undone} />;
 
-  const { label } = receipt;
+  return <ControlRow item={receipt} did={did} words={words} say={say} />;
+}
+
+/* One control set, on the screen receipt's row: what it reads now, in the control's own words where the page said them, a theme's own colour beside its name, and Undo at the row's end, which says where to set it back to. One the page would not take says why, on a card. */
+function ControlRow({ item, did, words, say }: { item: { label: string; before: string; value: string }; did: ReturnType<typeof controlReceipts.get>; words: AppChangeCardCopy; say: (text: string) => void }) {
+  const { label } = item;
   if (did && !did.ok) return <ActionCard title={words.controlNotSet(label)} detail={did.problem} icon="tune" status="blocked" blockedLabel={words.answered.refuse} />;
-  /* In the control's own words where the page said them, and as it holds them otherwise. */
-  const before = (did?.ok ? did.beforeLabel : receipt.before) || words.empty;
-  const after = (did?.ok ? did.afterLabel : receipt.value) || words.empty;
-  const back = did?.ok ? did.before : receipt.before;
-  const moved = back !== receipt.value;
-  return (
-    <ActionCard
-      title={words.controlSet(label)}
-      icon="tune"
-      status="confirmed"
-      confirmedLabel={words.made}
-      undoLabel={words.undo}
-      facts={[{ label, value: moved ? `${before} → ${after}` : after }]}
-      onUndo={moved && back.length <= SAYABLE && !(did?.ok && did.confirm) ? () => say(back ? words.sayUndoControl(label, before) : words.sayClearControl(label)) : undefined}
-    />
-  );
+  const before = (did?.ok ? did.beforeLabel : item.before) || words.empty;
+  const after = (did?.ok ? did.afterLabel : item.value) || words.empty;
+  const back = did?.ok ? did.before : item.before;
+  const moved = back !== item.value;
+  const line = words.controlSetTo(label, after);
+  const undo = moved && back.length <= SAYABLE && !(did?.ok && did.confirm) ? () => say(back ? words.sayUndoControl(label, before) : words.sayClearControl(label)) : undefined;
+  return <ScreenReceipt label={line} line={line} swatch={did?.ok ? did.afterSwatch : undefined} action={undo ? <Button variant="tertiary" tone="neutral" size="compact" iconLeft="undo" label={words.undo} onClick={undo} /> : undefined} />;
 }
 
 /* A change the assistant took back in words: what went back, and the page told to read its records again, since no press of its own made it. */
@@ -75,31 +72,17 @@ function Undone({ receipt, title, label }: { receipt: Extract<AppReceipt, { kind
   return <ActionCard title={title} icon="undo" status="confirmed" confirmedLabel={label} facts={receipt.facts.length ? receipt.facts : undefined} />;
 }
 
-/* Several controls set together: each with what it read before and now, in the control's own words where the page said them, and one Undo for the lot. */
+/* Several controls set together: the same row for each, stacked, each with its own Undo. */
 function Several({ receipt, words, say }: { receipt: Extract<AppReceipt, { kind: 'controls' }> & { id: string }; words: AppChangeCardCopy; say: (text: string) => void }) {
   const read = useCallback(() => receipt.items.map((_, index) => controlReceipts.get(`${receipt.id}:${index}`)), [receipt]);
   const key = useCallback(() => read().map((did) => (did ? (did.ok ? 'y' : 'n') : '-')).join(''), [read]);
   useSyncExternalStore(controlReceipts.subscribe, key, () => '');
   const did = read();
-  const refused = did.find((each) => each && !each.ok);
-  const facts = receipt.items.map((item, index) => {
-    const each = did[index];
-    const before = (each?.ok ? each.beforeLabel : item.before) || words.empty;
-    const after = (each?.ok ? each.afterLabel : item.value) || words.empty;
-    return { label: item.label, value: item.before !== item.value ? `${before} → ${after}` : after };
-  });
-  const back = receipt.items.filter((item) => item.before !== item.value);
-  const sayable = back.length > 0 && back.every((item) => item.before.length <= SAYABLE);
   return (
-    <ActionCard
-      title={words.controlsSet(receipt.items.length)}
-      detail={refused && !refused.ok ? refused.problem : undefined}
-      icon="tune"
-      status="confirmed"
-      confirmedLabel={words.made}
-      undoLabel={words.undo}
-      facts={facts}
-      onUndo={sayable && !refused ? () => say(back.map((item) => (item.before ? words.sayUndoControl(item.label, item.before) : words.sayClearControl(item.label))).join(words.sayJoin)) : undefined}
-    />
+    <div className="ds-chat-card-stack" role="group" aria-label={words.controlsSet(receipt.items.length)}>
+      {receipt.items.map((item, index) => (
+        <ControlRow key={`${index}-${item.control}`} item={item} did={did[index]} words={words} say={say} />
+      ))}
+    </div>
   );
 }

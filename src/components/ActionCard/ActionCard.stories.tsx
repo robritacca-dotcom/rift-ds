@@ -78,6 +78,30 @@ export const Row: Story = {
   },
 };
 
+/** Several rows from one request stack, each with its own way back: the recipe's stack and its swatch, as the chat draws a theme and a density set together. */
+export const RowsStacked: Story = {
+  render: () => (
+    <div className="ds-chat-card-stack">
+      <ActionCard
+        layout="row"
+        status="confirmed"
+        title={
+          <>
+            Theme changed to Signal
+            <span className="ds-chat-card-swatch" style={{ backgroundColor: 'var(--color-action-primary-bg)' }} aria-hidden="true" />
+          </>
+        }
+        aria-label="Theme changed to Signal"
+        actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="undo" label="Undo" />}
+      />
+      <ActionCard layout="row" status="confirmed" title="Density changed to Compact" actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="undo" label="Undo" />} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
+  },
+};
+
 /** With `facts`: the proposal lists what the change will do over its answers, as a readout would, so the reader confirms with the numbers in front of them. */
 export const WithFacts: Story = {
   args: {

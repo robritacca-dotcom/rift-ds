@@ -167,6 +167,7 @@ export const ThemePicker = React.forwardRef<HTMLDivElement, ThemePickerProps>(
               onValueChange?.(next);
             },
             valueLabel: (one) => themes.find((theme) => theme.value === one)?.label ?? one,
+            valueSwatch: (one) => themes.find((theme) => theme.value === one)?.color,
           }
         : null,
     );

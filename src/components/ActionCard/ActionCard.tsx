@@ -27,7 +27,7 @@ type ActionCardOwnProps = {
   facts?: ActionReadoutFact[];
   /** Several changes made together, in order: each a numbered section with its own facts, under one title and answered once ("Allow Rift AI to make these 2 changes?"). Shown over the answers, kept by the confirmed card, and by a blocked one, which marks each step that is `blocked`. A dismissed or undone card is one row and shows none. For one change, use `facts`. */
   steps?: ActionCardStep[];
-  /** The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. */
+  /** The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. A confirmed card laid out as a `row` shows its check instead, and no icon. */
   icon?: string | React.ReactNode;
   /** Where the change stands. Fully controlled by design: the host makes the change, so it owns whether it was made. `proposed` offers its answers (Allow once and Don’t allow); `blocked` says the reader's own settings stop it, with no way to confirm it here (give `actions` the way to those settings); the others are the card's record. Defaults to `proposed`. */
   status?: ActionCardStatus;
@@ -57,7 +57,7 @@ type ActionCardOwnProps = {
   alwaysAllowLabel?: string;
   /** The Undo button's words. Defaults to "Undo". */
   undoLabel?: string;
-  /** The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to "Allowed once"; a change made with nothing asked says "Done". */
+  /** The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to "Allowed once"; a change made with nothing asked says "Done". In `layout="row"` it is not shown: it is only part of the card's accessible name. */
   confirmedLabel?: string;
   /** What a dismissed card says after its title. Defaults to "Not allowed". */
   dismissedLabel?: string;

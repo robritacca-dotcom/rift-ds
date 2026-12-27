@@ -64,7 +64,7 @@ export {
   type ContextSchema,
 } from './actions';
 export { createWebSearch, siteSource, npmSource, filesSource, githubSource, htmlToText, DEFAULT_WEB_SEARCH_LABELS, type WebSearchLabels, type WebSearch, type WebSearchOptions, type WebSource, type WebDocument, type SiteSourceOptions, type NpmSourceOptions, type FilesSourceOptions } from './webSearch';
-export { screenTools, screenRules, type ChatScreen, type ScreenPage, type ScreenReceipt, type ScreenTool, type ScreenToolResult } from './screen';
+export { screenTools, screenRules, type ChatScreen, type ScreenAt, type ScreenPage, type ScreenReceipt, type ScreenTool, type ScreenToolResult } from './screen';
 export { sanitiseReaderFocus, readerFocusLines, READER_FOCUS_RULE, type SentReaderFocus, type SentReaderFocusState } from './readerFocusContext';
 export { sanitiseSelection, selectionLines, sanitisePageControls, pageControlLines, DEFAULT_PAGE_CONTROL_LIMIT, DEFAULT_SELECTION_LIMITS, type ChatSelection, type SelectionControl, type SelectionPopup, type PageControl, type SelectionKind, type SelectionLimits, type SelectionLinesOptions } from './selectionContext';
 export interface ChatToolResult {
@@ -631,6 +631,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
 
   const { app } = options;
   /* A screen with no app: the same page and control tools the app's assistant has, and nothing of its records. */
+  if (app && options.screen) console.warn('createChatHandler: `screen` is ignored with an `app`, which brings its pages and controls itself.');
   const screen = app ? undefined : options.screen;
   const ofScreen = screen ? screenTools(screen) : [];
   const screenToolByName = new Map(ofScreen.map((tool) => [tool.name, tool]));

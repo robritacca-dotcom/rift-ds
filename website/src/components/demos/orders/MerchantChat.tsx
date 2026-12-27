@@ -23,6 +23,7 @@ import {
   DEFAULT_APP_CHANGE_COPY,
   DOCK_QUERY,
   PageOpenedCard,
+  ScreenReceipt,
   createFetchTransport,
   useChatWidget,
   useTurnAwaiting,
@@ -280,21 +281,29 @@ function ControlReceipt({ id, label, fact, before, control, undoable, problem }:
   const changes = useChanges();
   const undone = Boolean(changes?.undone.has(id));
   if (problem) return <ChatReceipt text={`${label || control} not changed`} detail={problem} icon="block" />;
+  /* The engine's screen receipt, one row: what it reads now, and Undo at its end while the change stands. */
+  const after = fact?.value.split(" → ").pop() ?? "";
+  const line = undone ? `${label} change undone` : after ? DEFAULT_APP_CHANGE_COPY.controlSetTo(label, after) : DEFAULT_APP_CHANGE_COPY.controlSet(label);
   return (
-    <ChatReceipt text={undone ? `${label} change undone` : `${label} changed`} icon="tune" facts={fact ? [fact] : undefined}>
-      {!undone && undoable && before !== undefined && changes && (
-        <CardAction
-          label="Undo"
-          iconLeft="undo"
-          says="Undo that change"
-          press={() => {
-            changes.undoControl(id, control, before);
-            const back = fact ? { label: fact.label, value: fact.value.split(" → ").reverse().join(" → ") } : null;
-            return { did: `The change to ${label} is undone, and it is back as it was${back ? `: ${back.value}` : ""}.`, ...(back ? { card: undoneCard(`${label} change undone`, [back]) } : {}) };
-          }}
-        />
-      )}
-    </ChatReceipt>
+    <ScreenReceipt
+      label={line}
+      line={line}
+      action={
+        !undone && undoable && before !== undefined && changes ? (
+          <CardAction
+            variant="tertiary"
+            label="Undo"
+            iconLeft="undo"
+            says="Undo that change"
+            press={() => {
+              changes.undoControl(id, control, before);
+              const back = fact ? { label: fact.label, value: fact.value.split(" → ").reverse().join(" → ") } : null;
+              return { did: `The change to ${label} is undone, and it is back as it was${back ? `: ${back.value}` : ""}.`, ...(back ? { card: undoneCard(`${label} change undone`, [back]) } : {}) };
+            }}
+          />
+        ) : undefined
+      }
+    />
   );
 }
 

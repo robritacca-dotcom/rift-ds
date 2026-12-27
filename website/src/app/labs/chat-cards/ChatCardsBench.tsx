@@ -576,6 +576,7 @@ const SITE_KINDS = [
   { chat: "Rift AI", kind: "order-record", card: "ActionCard, as a record" },
   { chat: "Rift AI", kind: "action-readout", card: "ActionReadout" },
   { chat: "Rift AI", kind: "table-view", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
+  { chat: "Every chat (site, Rift AI, Family)", kind: "control, app-receipt (control, controls)", card: "ScreenReceipt: the same row, the control and what it reads now, a theme's swatch, and Undo at its end; several stack" },
   { chat: "Every chat (site, Rift AI, Family)", kind: "open-page, app-receipt (page)", card: "PageOpenedCard (ActionCard, layout row): one row, a check, Navigated to the page, and Return at its end" },
   { chat: "Rift AI", kind: "a confirmed change on another page", card: "ActionCard, then a ChatReceipt to that page" },
   { chat: "Chat demo (rift-ds/chat/demo)", kind: "product-card, sources, diff, plan, tool-call, interrupt, chart, stack", card: "MessageCard, SourceChip rows, CodeDiff, AgentPlan, ToolCall, InterruptCard, a chart in a MessageCard, several cards in a column" },

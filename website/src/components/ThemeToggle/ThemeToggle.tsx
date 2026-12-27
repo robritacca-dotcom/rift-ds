@@ -82,7 +82,6 @@ export default function ThemeToggle({
         size={size}
         showLabels={false}
         cycle={cycle}
-        aria-label="Theme"
       />
     </div>
   );

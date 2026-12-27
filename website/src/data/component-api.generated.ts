@@ -214,7 +214,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "icon",
             "type": "string | ReactNode",
             "required": false,
-            "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element."
+            "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. A confirmed card laid out as a `row` shows its check instead, and no icon."
           },
           {
             "name": "status",
@@ -329,7 +329,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to \"Allowed once\"; a change made with nothing asked says \"Done\".",
+            "description": "The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to \"Allowed once\"; a change made with nothing asked says \"Done\". In `layout=\"row\"` it is not shown: it is only part of the card's accessible name.",
             "defaultValue": "'Allowed once'"
           },
           {

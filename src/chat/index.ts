@@ -15,6 +15,7 @@
  */
 export { ChatProvider, type ChatProviderProps } from './ChatProvider';
 export { PageOpenedCard, type PageOpenedCardProps } from './PageOpenedCard';
+export { ScreenReceipt, type ScreenReceiptProps } from './ScreenReceipt';
 export { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 export type { ChatCardData, ChatCardKind } from './ChatCards';
 export { ChatWidget, type ChatWidgetProps, type ChatAgentOptions, type ChatBackdrop, type ChatContext, type ChatLayout, type RailSlot } from './ChatWidget';

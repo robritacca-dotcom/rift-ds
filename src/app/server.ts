@@ -326,6 +326,8 @@ export interface AppServer {
   /** The person in their time zone: the one they carry, which is kept, else the one they were last seen in. For one your own sign-in names rather than `whoIs` or `whoseKey`. Unchanged when the app names one zone for everyone. */
   withTimeZone: (person: AppPerson) => Promise<AppPerson>;
   read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
+  /** A few records of a kind by id, fetched alone where the data layer can (`AppData.get`), so naming three records of twenty thousand never reads the table. A server written by hand may leave it out; the kind is then read and picked from. */
+  pick?: (person: AppPerson, entity: string, ids: readonly string[]) => Promise<readonly ActionRecord[]>;
   state: (person: AppPerson) => Promise<AppState>;
   log: (person: AppPerson, count?: number) => Promise<AppLogEntry[]>;
   setPermission: (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => Promise<void>;
@@ -701,7 +703,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
       }
     }
     const kinds = [...new Set(actions.flatMap((action) => planReads(action)))];
-    const tables: Record<string, ActionRecord[]> = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, structuredClone(await read(person, kind)) as ActionRecord[]] as const)));
+    /* A list of its own for each kind, since each step is worked out over what the last leaves. The records themselves are shared and never written: a step puts a new one in a changed one's place (`after`), so a kind of twenty thousand is not copied to change three. */
+    const tables: Record<string, ActionRecord[]> = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, [...(await read(person, kind))] as ActionRecord[]] as const)));
     const steps: HeldStep[] = [];
     const skipped: Record<string, number> = {};
     for (const [index, step] of input.steps.entries()) {
@@ -1039,6 +1042,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     },
     whoseKey,
     read,
+    pick,
     state,
     log,
     setPermission,

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defineApp, defineEntity, defineFeature, type ActionRecord, type RecordChange } from './index';
-import { createAppServer, createMemoryStore, createOverlayData, type AppStore } from './server';
+import { appTools, createAppServer, createMemoryStore, createOverlayData, requestLines, type AppStore } from './server';
 
 type Order = { status: string; total: string; note: string | null };
 const orders = defineEntity<Order>('orders', { one: 'order', many: 'orders' });
@@ -98,7 +98,7 @@ describe('createOverlayData', () => {
 /* The whole path a change takes, over twenty thousand records: what the store is left holding, and how much of the table each step reads. */
 describe('a change to many records of a large kind', () => {
   type Row = { status: string; payment: string; refund: string | null; total: string };
-  const rows = defineEntity<Row>('orders', { one: 'order', many: 'orders', name: (_row, id) => id, fields: { status: 'Status', payment: 'Payment', refund: { label: 'Refund', format: 'money', currency: 'USD' } } });
+  const rows = defineEntity<Row>('orders', { one: 'order', many: 'orders', name: (_row, id) => id, page: (id) => `/orders/${id}`, fields: { status: 'Status', payment: 'Payment', refund: { label: 'Refund', format: 'money', currency: 'USD' } } });
   const cancel = rows.action({
     id: 'cancel',
     label: 'Cancel orders',
@@ -170,6 +170,53 @@ describe('a change to many records of a large kind', () => {
     expect((await overlay.get!('orders', [ids[0]], ADA))[0].values).toEqual(seed.orders[100].values);
     /* Put back as the seed has them, the person's patch is empty again and nothing is kept. */
     expect((await store.get(['data:ada:orders']))[0]).toBeNull();
+  });
+
+  /* A server over the big seed that counts the times a whole kind is read. */
+  const counted = () => {
+    const store = createMemoryStore();
+    const overlay = createOverlayData(shop, store, { seed });
+    const reads = { tables: 0 };
+    const data = { ...overlay, read: (...args: Parameters<typeof overlay.read>) => (reads.tables++, overlay.read(...args)) };
+    return { server: createAppServer({ app: shop, data, store, person: () => ADA, now: () => Date.parse('2026-10-30T12:00:00Z') }), reads, overlay };
+  };
+
+  it('tells a request where the person is and what they point at without reading the kind', async () => {
+    const { server, reads } = counted();
+    const [open, ticked] = [seed.orders[7].id, seed.orders.slice(20, 23).map((order) => order.id)];
+    const lines = await requestLines(server, ADA, { path: `/orders/${open}`, focus: { focus: { kind: 'rows', ids: ticked, label: '3 orders' } } as never });
+    expect(reads.tables).toBe(0);
+    expect(lines).toContain(`looking at the order ${open}`);
+    for (const id of ticked) expect(lines).toContain(`the order ${id}`);
+    /* A path that names no record still says the page, and reads nothing. */
+    expect(await requestLines(server, ADA, { path: '/orders' })).toContain('/orders');
+    expect(reads.tables).toBe(0);
+  });
+
+  it('works several changes out over what the last leaves without copying the kind, and never writes the seed', async () => {
+    const { server, reads, overlay } = counted();
+    const [first, second] = [seed.orders[1].id, seed.orders[2].id];
+    const made = await server.previewSequence(ADA, { steps: [{ action: 'cancel', ids: [first] }, { action: 'cancel', ids: [first, second] }], source: 'page' });
+    if ('nothing' in made) throw new Error('nothing to change');
+    /* One read of the kind for the whole sequence; the second step sees the first's work and leaves that order alone. */
+    expect(reads.tables).toBe(1);
+    expect(made.steps?.map((step) => step.title)).toEqual([`Cancel orders: ${first}`, `Cancel orders: ${second}`]);
+    await server.confirm(ADA, made.id);
+    expect((await overlay.get!('orders', [first, second], ADA)).map((order) => order.values.status)).toEqual(['Cancelled', 'Cancelled']);
+    expect(seed.orders[1].values.status).toBe('Placed');
+  });
+
+  it('finds, counts and totals over the whole kind quickly enough to be asked every reply', async () => {
+    const { server } = counted();
+    const find = appTools(server, 'assistant').find((tool) => tool.name === 'find_records')!;
+    const began = performance.now();
+    const found = JSON.parse((await find.run({ kind: 'orders', where: [{ field: 'status', op: 'is', value: 'Placed' }], sum: 'total', sort: 'total', order: 'desc', limit: 3 }, { person: ADA })).text) as { count: number; records: { id: string }[] };
+    const took = performance.now() - began;
+    expect(found.count).toBe(MANY);
+    expect(found.records[0].id).toBe(seed.orders[MANY - 1].id);
+    /* Generous: it is here to catch a find that has become seconds, not to race the machine. */
+    expect(took).toBeLessThan(1_500);
+    console.info(`find_records over ${MANY} records: ${Math.round(took)}ms`);
   });
 
   it('still undoes a line that was kept with its records in it, before they were split', async () => {

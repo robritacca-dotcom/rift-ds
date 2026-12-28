@@ -650,7 +650,20 @@ export function pointedAt(app: AppDefinition, state: SentReaderFocusState | null
 /** What a request's model is told, from the store and never from the browser: where the person is, what the card they just pressed did, and the latest changes. */
 export async function requestLines(server: AppServer, person: AppPerson, { path, preview, focus, controls, screenPress }: { path: string | null; preview?: AppPreview | null; focus?: SentReaderFocusState | null; controls?: readonly AppControlReading[] | null; screenPress?: boolean }): Promise<string> {
   const { app } = server;
-  const tables = new Map(await Promise.all(app.entities.map(async (entity) => [entity.id, path || focus ? await server.read(person, entity.id) : []] as const)));
+  /* Only the records the request could mean: the ones its path names and the ones the person points at, fetched by id. A request never reads a whole kind to say where the person is. */
+  const named = [
+    ...new Set([
+      ...(path ? decodeURIComponent(path).split(/[/?&=#:]+/).flatMap((part) => (part ? [part, part.toLowerCase(), part.toUpperCase()] : [])) : []),
+      ...(focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : []),
+    ]),
+  ];
+  const some = async (kind: string) => {
+    if (!named.length) return [];
+    if (server.pick) return server.pick(person, kind, named);
+    const wanted = new Set(named);
+    return (await server.read(person, kind)).filter((record) => wanted.has(record.id));
+  };
+  const tables = new Map(await Promise.all(app.entities.map(async (entity) => [entity.id, await some(entity.id)] as const)));
   const log = await server.log(person, 5);
   const said = !preview
     ? screenPress

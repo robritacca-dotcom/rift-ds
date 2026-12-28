@@ -701,6 +701,13 @@ export default function AgentsPage() {
           another agent only reads them. Disconnect ends an agent&apos;s access at once. The
           agent&apos;s own app may ask you as well; that never stands in for yours.
         </p>
+        <p className={s.sectionNote}>
+          The key is the scaffold&apos;s own sign-in for an agent, and yours can take its place. Every
+          tool runs for a person and an agent&apos;s identity and never asks how they were
+          established, so <code>createAppMcpHandler</code> takes an <code>authenticate</code> of your
+          own (an OAuth token, a session) ahead of the keys. Permissions, the log and undo are the
+          same either way.
+        </p>
       </section>
 
       <section id="server" className={s.section}>
@@ -723,6 +730,15 @@ export default function AgentsPage() {
           changes nothing costs nothing, nobody&apos;s changes reach the samples or anyone else, and
           another set of sample records is another <code>seed</code>. Give two sets on one store a{" "}
           <code>name</code> each and they never meet.
+        </p>
+        <p className={s.sectionNote}>
+          A figure a page shows is one the assistant can read only if a record carries it. A kind of
+          record names the fields it works out from other records with <code>derive</code> (a balance,
+          what a customer&apos;s orders add up to, how long someone has waited): they are laid on as
+          the record is read, for every search, filter, total, chart and card, and are never written.
+          Its <code>exists</code> says which records are there for a person, so one that waits to be
+          brought in (a service not connected yet, a draft) is out of every count and still found by
+          the action that brings it in.
         </p>
         <Table
           bordered

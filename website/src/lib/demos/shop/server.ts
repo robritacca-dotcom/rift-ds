@@ -1,0 +1,37 @@
+/**
+ * The Shop's server half on the framework: the one path a change takes,
+ * whoever asks. Its records are the Shop's seed with what one visitor has
+ * changed laid over it as a patch (createOverlayData), kept for a day after
+ * their last change and apart from every other visitor's and every other
+ * demo's.
+ *
+ * Nothing serves it yet: the page and the chat still run the Shop's own
+ * engine, and move over in stages 6 and 7 of plans/master-plan.md. It is
+ * built and tested first, so that move is a change of who is asked and not
+ * of what is true.
+ */
+
+import { createAppServer, createMemoryStore, createOverlayData, type AppPerson, type AppServer, type AppStore } from "rift-ds/app/server";
+import { LEDGER_TODAY } from "@/data/order-ledger";
+import { shopApp, shopSeed } from "./features";
+
+const DAY = 60 * 60 * 24;
+
+export interface ShopServerOptions {
+  /** Where a visitor's changes, permissions and log are kept. Memory when left out, for a test. */
+  store?: AppStore;
+  person: AppPerson;
+}
+
+/** The Shop's server for one visitor. */
+export function createShopServer({ store = createMemoryStore(), person }: ShopServerOptions): AppServer {
+  return createAppServer({
+    app: shopApp,
+    data: createOverlayData(shopApp, store, { seed: shopSeed, name: "shop", ttlSeconds: DAY }),
+    store,
+    person: () => person,
+    /* The Shop's records keep a today of their own, the ledger's, so nobody's zone is read or kept. */
+    timeZone: "UTC",
+    now: () => Date.parse(`${LEDGER_TODAY}T12:00:00Z`),
+  });
+}

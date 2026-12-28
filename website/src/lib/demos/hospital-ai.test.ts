@@ -261,6 +261,19 @@ describe("honest: what cannot be done is refused, and nothing changes", () => {
   });
 });
 
+describe("history: Activity opens on earlier shifts", () => {
+  test("every sample line is a real action, older than an Undo lasts, and offers none", async () => {
+    const server = createHospitalServer({ history: true, person: () => ROSA });
+    const log = await server.log(ROSA);
+    expect(log.length).toBeGreaterThan(20);
+    const actions = new Set(hospitalApp.actions.map((action) => action.id));
+    for (const line of log) {
+      expect(actions.has(line.action), line.action).toBe(true);
+      expect(line.undoable, line.title).toBe(false);
+    }
+  });
+});
+
 describe("the app and its pages agree", () => {
   test("every page on disk is a declared page, and every declared page is on disk", () => {
     const dir = resolve(__dirname, "../../app/demo/hospital");

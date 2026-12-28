@@ -3,7 +3,7 @@
  * under the hospital's own keys.
  */
 import type { AppStore } from "rift-ds/app/server";
-import { overlayData, visitorStore } from "@/lib/demos/visitorStore";
+import { overlayData, visitorStore, withHistory } from "@/lib/demos/visitorStore";
 
 export const hospitalStore = (keep?: string): AppStore => visitorStore("hospital", keep);
-export { overlayData };
+export { overlayData, withHistory };

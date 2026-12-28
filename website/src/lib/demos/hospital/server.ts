@@ -14,7 +14,7 @@ import type { ActionRecord } from "rift-ds/app";
 import { HOSPITAL_NOW, HOSPITAL_TODAY } from "@/data/hospital-ledger";
 import { demosEnabled } from "@/lib/demos/guardrails";
 import { DERIVED_PATIENT_FIELDS, DERIVED_VISIT_FIELDS, HOSPITAL_SEED, SIGNED_IN, hospitalApp, patientFacts, visitFacts, type PatientValues, type VisitValues } from "./features";
-import { hospitalStore, overlayData } from "./store";
+import { hospitalStore, overlayData, withHistory } from "./store";
 import { visitorOf } from "./visitor";
 
 const KEEP = "hospital-demo";
@@ -32,6 +32,54 @@ const hospitalNow = () => BASE + (Date.now() % 60_000);
 
 const unkept = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([key]) => !DERIVED.includes(key)));
 
+/*
+ * The department's last two weeks, so Activity opens with a history: what the desk and triage did on earlier shifts,
+ * by Rosa, two colleagues, Rift AI and a connected agent. Sample lines about patients on file from earlier visits,
+ * each older than the day an Undo lasts, so none offers one. They are read after whatever the visitor has done
+ * themself, and never written.
+ */
+const HISTORY: readonly { action: string; title: string; facts: { label: string; value: string }[] }[] = [
+  { action: "check-in", title: "Olivia Bergström checked in", facts: [{ label: "Complaint", value: "Abdominal pain" }, { label: "Mode of arrival", value: "Walk-in" }] },
+  { action: "triage", title: "Olivia Bergström triaged", facts: [{ label: "Calculated level", value: "3, Urgent" }, { label: "Triage level", value: "3, Urgent" }] },
+  { action: "check-card", title: "Leila Hosseini card checked", facts: [{ label: "Health card", value: "Not checked → Passed, card expired (53)" }] },
+  { action: "update-details", title: "Samuel Whitehorse details updated", facts: [{ label: "Emergency contact", value: "None → Mary Whitehorse (aunt)" }, { label: "Contact's phone", value: "None → 437-555-0335" }] },
+  { action: "check-in", title: "Kwame Mensah checked in", facts: [{ label: "Complaint", value: "Chest pain (cardiac features)" }, { label: "Mode of arrival", value: "EMS" }] },
+  { action: "triage", title: "Kwame Mensah triaged", facts: [{ label: "Calculated level", value: "2, Emergent" }, { label: "Triage level", value: "2, Emergent" }] },
+  { action: "move-patient", title: "Kwame Mensah moved", facts: [{ label: "Area", value: "Waiting room → Acute care" }, { label: "Status", value: "Waiting to be seen → In care" }] },
+  { action: "print-armband", title: "Samuel Whitehorse armband printed", facts: [{ label: "Armband on", value: "No → Yes" }] },
+  { action: "reassess", title: "Leila Hosseini reassessed", facts: [{ label: "Pain", value: "4 of 10 → 7 of 10" }, { label: "Calculated level", value: "4, Less urgent → 3, Urgent" }, { label: "Triage level", value: "4, Less urgent → 3, Urgent" }] },
+  { action: "triage", title: "Samuel Whitehorse triaged", facts: [{ label: "Calculated level", value: "4, Less urgent" }, { label: "Triage level", value: "3, Urgent" }, { label: "Override reason", value: "Past medical history" }] },
+  { action: "correct-card", title: "Olivia Bergström card corrected", facts: [{ label: "Version code", value: "FM → FN" }, { label: "Health card", value: "Incorrect version code (65) → Not checked" }] },
+  { action: "mark-left", title: "Samuel Whitehorse marked as left", facts: [{ label: "Status", value: "Waiting to be seen → Left without being seen" }] },
+  { action: "change-complaint", title: "Kwame Mensah complaint changed", facts: [{ label: "Complaint", value: "Shortness of breath → Chest pain (cardiac features)" }] },
+  { action: "reassess", title: "Olivia Bergström reassessed", facts: [{ label: "Reassessed", value: "9:15 pm → 9:48 pm" }] },
+];
+const WHO: readonly { person: string; source: "page" | "assistant" | "agent"; client?: string; permission?: "once" | "always" }[] = [
+  { person: "Rosa Delgado", source: "page" },
+  { person: "Rosa Delgado", source: "assistant", client: "Rift AI", permission: "once" },
+  { person: "Marcus Oyelaran", source: "page" },
+  { person: "Rosa Delgado", source: "assistant", client: "Rift AI", permission: "always" },
+  { person: "Anjali Verma", source: "page" },
+  { person: "Rosa Delgado", source: "agent", client: "Claude", permission: "once" },
+];
+/* The desk work Rift AI and an agent do at once; a triage or a reassessment is always the nurse's own, or allowed once. */
+const ASKS_FIRST = new Set(["triage", "reassess"]);
+
+/** The department's history as log lines, newest first: a fixed pattern, not chance, so every start draws the same one. */
+function historyLines(team: string): Record<string, unknown>[] {
+  const HOUR = 3_600_000;
+  const start = hospitalNow();
+  const lines: Record<string, unknown>[] = [];
+  /* From yesterday evening back two weeks, a few changes a shift. */
+  for (let index = 0, hours = 26; hours < 24 * 14; index += 1, hours += 2 + ((index * 5) % 9)) {
+    const { action, title, facts } = HISTORY[(index * 3) % HISTORY.length];
+    const asked = WHO[(index * 5) % WHO.length];
+    const who = ASKS_FIRST.has(action) && asked.permission === "always" ? { ...asked, permission: "once" as const } : asked;
+    lines.push({ id: `history-${index}`, action, title, at: new Date(start - hours * HOUR - ((index * 37) % 50) * 60_000).toISOString(), facts, team, changes: [], params: {}, category: ASKS_FIRST.has(action) || action === "move-patient" || action === "mark-left" || action === "change-complaint" ? "Triage" : "Check-in", ...who });
+  }
+  return lines;
+}
+
 /** On with the demos' own switch (DEMOS_ENABLED, lib/demos/guardrails.ts), and off by itself with HOSPITAL_DEMO=off. */
 export const HOSPITAL_ON = demosEnabled() && process.env.HOSPITAL_DEMO !== "off";
 
@@ -44,9 +92,10 @@ export const personOf = (visitor: string): AppPerson => ({ id: `${SIGNED_IN.id}$
  * server's reloads (`keep`); a test asks for one of its own, which starts
  * from the seed and shares nothing.
  */
-export function createHospitalServer({ keep, person }: { keep?: string; person?: (request: Request) => AppPerson | null } = {}) {
-  const store = hospitalStore(keep);
-  const data = overlayData(hospitalApp, SEED, store);
+export function createHospitalServer({ keep, history = Boolean(keep), person }: { keep?: string; /** Whether Activity opens on the department's sample history; off for a test, which counts its own lines. */ history?: boolean; person?: (request: Request) => AppPerson | null } = {}) {
+  const kept = hospitalStore(keep);
+  const store = history ? withHistory(kept, (key) => historyLines(key.slice("log:".length))) : kept;
+  const data = overlayData(hospitalApp, SEED, kept);
   return createAppServer({
     app: hospitalApp,
     undoFor: 86_400_000,

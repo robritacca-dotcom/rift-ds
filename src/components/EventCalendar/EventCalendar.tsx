@@ -6,6 +6,7 @@ import './EventCalendar.css';
 import '../../behaviors/visually-hidden.css';
 import '../../fonts/material-symbols.css';
 import { useLocale } from '../../behaviors/LocaleProvider';
+import { useAppControl } from '../../behaviors/AppControls';
 import {
   rotateWeek,
   weekStartOf,
@@ -326,6 +327,13 @@ type EventCalendarOwnProps = {
    * `de-DE`.
    */
   weekStartsOn?: Weekday;
+  /**
+   * What the calendar's own settings go by among the screen's app controls,
+   * so an app's assistant and a connected agent can read and set the month it
+   * shows (`<id>.month`). `calendar` when left out; give two calendars on one
+   * screen an id each.
+   */
+  appControlsId?: string;
   /** Additional CSS classes */
   className?: string;
 };
@@ -352,6 +360,7 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
       month,
       defaultMonth,
       onMonthChange,
+      appControlsId = 'calendar',
       maxEventsPerDay = 3,
       onEventClick,
       onDateClick,
@@ -435,6 +444,21 @@ export const EventCalendar = React.forwardRef<HTMLDivElement, EventCalendarProps
       if (!isControlled) setUncontrolledMonth(value);
       onMonthChange?.(value);
     };
+    /* The month shown is a setting a person changes with the arrows, so it is one an assistant and an agent can read and set too, through the same path the arrows take. */
+    useAppControl({
+      id: `${appControlsId}.month`,
+      label: 'Calendar: month shown',
+      does: 'Shows this month, written as a year and a month: 2026-03.',
+      values: { kind: 'text', maxLength: 7 },
+      value: formatMonth(viewYear, viewMonth),
+      set: (value) => {
+        const asked = parseMonth(value.trim());
+        if (!asked) return;
+        const next = formatMonth(asked[0], asked[1]);
+        if (!isControlled) setUncontrolledMonth(next);
+        onMonthChange?.(next);
+      },
+    });
 
     /* The week view keeps its own place: the week holding the selected day,
        else today, stepping seven days at a time. A step that crosses into

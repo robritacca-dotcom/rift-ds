@@ -563,7 +563,8 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       const footer = footerRef.current;
       if (!footer || !foldable || typeof ResizeObserver === 'undefined') return;
       const measure = () => {
-        if (!footer.dataset.folded) {
+        /* The attribute is present and empty when folded, so it is asked for by name: its value is never truthy. */
+        if (!('folded' in footer.dataset)) {
           /* What the whole row asks for, read while it is drawn whole: the boxes of its two halves, never the bar's scroll width, which an icon drawn before its font arrives (its name, as text, spilling from its box) would inflate. */
           const style = getComputedStyle(footer);
           const needs = [...footer.children].reduce((sum, child) => sum + (child as HTMLElement).offsetWidth, 0) + (parseFloat(style.columnGap) || 0) * Math.max(0, footer.children.length - 1) + (parseFloat(style.paddingInlineStart) || 0) + (parseFloat(style.paddingInlineEnd) || 0);

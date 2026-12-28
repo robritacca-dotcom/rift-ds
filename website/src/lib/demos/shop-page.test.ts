@@ -14,7 +14,9 @@ import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/l
 import { connectApp } from "rift-ds/app/client";
 import { createShopBridge, shopVisitorOf } from "./shop/bridge";
 import { demoStart } from "./mcp";
+import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
+import { approvalKey } from "./engine/permissions";
 import { createShopServer, shopPerson } from "./shop/server";
 
 type Values = Record<string, unknown>;
@@ -220,5 +222,40 @@ describe("demo_start", () => {
     expect(started.page).toContain(`/demo/dashboard?store=${started.store}`);
     /* The code opens somebody's Shop, which the code route makes the browser's. */
     expect(await shopVisitorOf(started.store)).toMatch(/^[a-f0-9]{24}$/);
+  });
+});
+
+describe("what the Shop's chat reads of a visitor", () => {
+  it("is their records and Rift AI's permissions from the Shop's server, never from their page", async () => {
+    const server = createShopServer({ store: createMemoryStore() });
+    const person = shopPerson("visitor");
+    expect(await shopChatView(server, null)).toBeNull();
+    /* One who has changed nothing: no edits, and the permissions every Shop starts with. */
+    const fresh = (await shopChatView(server, "visitor"))!;
+    expect(fresh.edits).toEqual({});
+    expect(fresh.assistant.ask).toContain(approvalKey.act("refund"));
+
+    const shown = (await server.preview(person, { action: "fulfil", ids: paid.slice(0, 2), source: "page" })) as AppPreview;
+    await server.confirm(person, shown.id);
+    await server.setPermission(person, "assistant", "refund", "always");
+    await server.setPermission(person, "assistant", "cancel", "blocked");
+    const now = (await shopChatView(server, "visitor"))!;
+    expect(Object.keys(now.edits).sort()).toEqual(paid.slice(0, 2).sort());
+    expect(recordNow(paid[0], now.edits as FlatEdits)?.status).toBe("Shipped");
+    expect(now.assistant.always).toContain(approvalKey.act("refund"));
+    expect(now.assistant.block).toContain(approvalKey.act("cancel"));
+    /* Another visitor's is theirs alone. */
+    expect((await shopChatView(server, "another"))!.edits).toEqual({});
+  });
+
+  it("believes an Always allow still on its way, and never lifts a block for the page", async () => {
+    const server = createShopServer({ store: createMemoryStore() });
+    await server.setPermission(shopPerson("visitor"), "assistant", "cancel", "blocked");
+    const pressed = { always: [approvalKey.act("refund"), approvalKey.act("cancel")], ask: [], block: [] };
+    const view = (await shopChatView(server, "visitor", pressed))!;
+    expect(view.assistant.always).toContain(approvalKey.act("refund"));
+    expect(view.assistant.ask).not.toContain(approvalKey.act("refund"));
+    expect(view.assistant.always).not.toContain(approvalKey.act("cancel"));
+    expect(view.assistant.block).toContain(approvalKey.act("cancel"));
   });
 });

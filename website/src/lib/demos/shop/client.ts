@@ -29,6 +29,7 @@ import { seededValues } from "@/lib/demos/rift-catalogue";
 import { replayChanges, type ChangeEvent, type ChangeLogEntry, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 import { demoHistory, demoLog } from "@/lib/demos/log";
 import type { RecordEvent } from "@/lib/demos/engine/records";
+import { editsFrom } from "./chat-view";
 import { realTime } from "./clock";
 
 export const SHOP_APP_ENDPOINT = "/api/demos/shop/app";
@@ -67,7 +68,7 @@ export function shopEvents(log: readonly AppLogEntry[], details: ReadonlyMap<str
 }
 
 /** What the visitor changed, as the page holds edits: one map, by record, across every kind. */
-export const shopEdits = (changed: Record<string, RecordsChanged>): OrderEdits => Object.assign({}, ...Object.values(changed).map((kind) => kind.set)) as OrderEdits;
+export const shopEdits = editsFrom;
 
 export interface ShopStore extends OrderEditsStore {
   /** The Shop's own connection to its server: its permissions, its agents, what waits on the person. */
@@ -182,6 +183,7 @@ export function createShopStore({ endpoint = SHOP_APP_ENDPOINT, connection = con
       call(() => make(entry));
     },
     undo: (id) => call(() => connection.undo(id)),
+    settled: () => sending.then(() => undefined),
     subscribe: (listener) => {
       listeners.add(listener);
       if (latest) listener(latest);

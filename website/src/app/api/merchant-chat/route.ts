@@ -42,6 +42,9 @@ import { randomUUID } from "node:crypto";
 import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitisePressed, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, permissionsFor, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
+import { shopChatView } from "@/lib/demos/shop/chat-view";
+import { shopServer } from "@/lib/demos/shop/server";
+import { visitorOf as shopVisitorOf } from "@/lib/demos/shop/visitor";
 import { normaliseCode, readStore } from "@/lib/demos/store";
 import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
@@ -1610,6 +1613,9 @@ export async function POST(request: Request): Promise<Response> {
       /* A store that has gone: the page's own edits. */
     }
   }
+  /* The Shop's visitor: their records and what they let Rift AI do are read from the Shop's own server (lib/demos/shop/chat-view.ts), never taken from the page. One the server does not know goes by what their page sent. */
+  const kept = demo === "rift" ? await shopChatView(shopServer, shopVisitorOf(request), sent.assistant) : null;
+  if (kept) return withDemoViewer({ ...sent, messages, said: kept.assistant.always ?? [], assistant: kept.assistant }, () => withLedgerEdits(kept.edits, () => handler(request)));
   const edits = sanitiseEdits(context.edits, isRealOrder);
   return viewing(sent.assistant, () => withLedgerEdits(edits, () => handler(request)));
 }

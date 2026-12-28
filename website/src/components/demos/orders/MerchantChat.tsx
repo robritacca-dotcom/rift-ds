@@ -745,7 +745,7 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
   const readOnScreen = useAppContextReader();
   /* The before of a change applied on another page, kept once that page has drawn the table. */
   const befores = React.useRef(new Map<string, TableView>());
-  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo } = useOrderEdits();
+  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo, settled } = useOrderEdits();
   /* The latest changes and undos, each named in words, so "undo the price change" can be matched to the one it means. */
   const loggedChanges = React.useCallback(() => {
     const events = getEvents();
@@ -835,6 +835,8 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
       },
     });
     return async function* merchantTransport(messages, signal) {
+      /* The chat reads the reader's records from the store their changes go to, so a change still on its way is waited for. */
+      await settled();
       /* Only the newest message can be the agent's, and only with the words the page was handed. */
       const latest = messages.at(-1);
       said.splice(0, said.length, ...messages.flatMap((message) => (message.role === "user" ? [message.content] : [])));
@@ -926,7 +928,7 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [settled, bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const whereNow = React.useCallback((): OpenTarget => ({ title: pageTitle?.() ?? "the page", path: window.location.pathname }), [pageTitle]);
   const changes = React.useMemo(

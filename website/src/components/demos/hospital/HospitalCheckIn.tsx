@@ -110,6 +110,7 @@ export function HospitalCheckIn() {
         rowActions={(row) => [
           { /* reach: action update-details */ id: "details", label: "Update details", icon: "edit_note", onSelect: () => details.run({ records: [String(row.values.patient)] }) },
           ...(row.values.status !== "Left without being seen" && cardOf(row) === "not-checked" ? [{ /* reach: action check-card */ id: "card", label: "Check card", icon: "badge", onSelect: () => void change("check-card", String(row.values.patient)) }] : []),
+          ...(row.values.status === "Left without being seen" ? [{ /* reach: action mark-returned */ id: "returned", label: "Back in the department", icon: "undo", onSelect: () => void change("mark-returned", row.id) }] : []),
           ...(row.values.armband || row.values.status === "Left without being seen" ? [] : [{ /* reach: action print-armband */ id: "armband", label: "Print armband", icon: "print", onSelect: () => void change("print-armband", row.id) }]),
         ]}
         toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search tonight's visits" }} />}

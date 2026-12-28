@@ -41,6 +41,8 @@ export type PatientValues = {
   missing?: string;
   /** The health number as a desk screen shows it: its last three digits and the version code. */
   card?: string;
+  /** Where they stand tonight, from their visit; none when they are not here. */
+  tonight?: string | null;
 };
 
 export type VisitValues = {
@@ -84,20 +86,21 @@ export type VisitValues = {
 };
 
 /** What a patient says of themself that is worked out: read with them by the page, Rift AI and an agent alike, and dropped before a write. */
-export const DERIVED_PATIENT_FIELDS = ["age", "registration", "missing", "card"] as const;
-export const DERIVED_VISIT_FIELDS = ["waited", "age", "sex", "allergies", "registration", "missing", "pastTarget", "reassessDue", "disposition"] as const;
+export const DERIVED_PATIENT_FIELDS = ["age", "registration", "missing", "card", "tonight"] as const;
+export const DERIVED_VISIT_FIELDS = ["patientName", "waited", "age", "sex", "allergies", "registration", "missing", "pastTarget", "reassessDue", "disposition"] as const;
 
 export function patientFacts(values: PatientValues): Pick<PatientValues, "age" | "registration" | "missing" | "card"> {
   const missing = missingFrom(values);
   return { age: ageOn(values.born), registration: missing.length ? "Incomplete" : "Complete", missing: missing.join(", "), card: maskedCard(values.healthNumber, values.version) || "No Ontario card" };
 }
 
-export function visitFacts(values: VisitValues, patient: PatientValues | undefined): Pick<VisitValues, "waited" | "age" | "sex" | "allergies" | "registration" | "missing" | "pastTarget" | "reassessDue" | "disposition"> {
+export function visitFacts(values: VisitValues, patient: PatientValues | undefined): Pick<VisitValues, "patientName" | "waited" | "age" | "sex" | "allergies" | "registration" | "missing" | "pastTarget" | "reassessDue" | "disposition"> {
   const waited = waitOf(values);
   /* What every table shows beside the name, and the Triage table's allergies: the patient's own, read with the visit. */
   const facts = patient ? { ...patientFacts(patient), sex: patient.sex, allergies: patient.allergies } : { age: undefined, registration: undefined, missing: undefined };
   const disposition = values.status !== "Left without being seen" ? null : values.level === null ? "Left before triage" : "Left after triage";
-  return { waited, ...facts, reassessDue: reassessIn(values), disposition, pastTarget: values.status === "Waiting to be seen" && values.level !== null && waited > triageLevel(values.level).seenWithin };
+  /* A wait is how long someone has waited: once they are in care it has ended, and no page or answer counts it on. The name is the patient's own, so a visit follows it when who they are is put right. */
+  return { patientName: patient?.name ?? values.patientName, waited: values.status === "In care" ? undefined : waited, ...facts, reassessDue: reassessIn(values), disposition, pastTarget: values.status === "Waiting to be seen" && values.level !== null && waited > triageLevel(values.level).seenWithin };
 }
 
 /** The seeded records, as the app's data starts. */
@@ -120,7 +123,14 @@ export const clockTime = (value: string) => time(value);
 const patients = defineEntity<PatientValues>("patients", {
   page: (id) => `${HOSPITAL_PATH}/patients/${encodeURIComponent(id)}`,
   /* What a registration says of itself (an age, what it still lacks, the card by its last digits): worked out as it is read, never kept. */
-  derive: { fields: DERIVED_PATIENT_FIELDS, from: (records) => Object.fromEntries(records.map((record) => [record.id, patientFacts(record.values)])) },
+  derive: {
+    fields: DERIVED_PATIENT_FIELDS,
+    from: async (records, all) => {
+      /* Where each patient stands tonight, from their visit: what the Patients page shows as "Here tonight". */
+      const tonight = new Map((await all("visits")).map((visit) => [String(visit.values.patient), String(visit.values.status)]));
+      return Object.fromEntries(records.map((record) => [record.id, { ...patientFacts(record.values), tonight: tonight.get(record.id) ?? null }]));
+    },
+  },
   one: "patient",
   many: "patients",
   name: (row) => row.name,
@@ -143,6 +153,7 @@ const patients = defineEntity<PatientValues>("patients", {
     allergies: "Allergies",
     language: "Language",
     pastVisits: { label: "Earlier visits", format: "number", derived: true },
+    tonight: { label: "Here tonight", derived: true },
     age: { label: "Age", format: "number", derived: true },
     registration: { label: "Registration", derived: true },
     missing: { label: "Still missing", derived: true },
@@ -306,7 +317,13 @@ export const checkIn = defineFeature({
         version: { kind: "text", label: "Version code", description: "The two letters after the number on the card.", maxLength: 2, singleLine: true, optional: true, check: (text: string) => (/^[A-Za-z]{2}$/.test(text) ? null : "is two letters") },
       },
       reads: ["patients"],
-      check: ({ params, all }) => (params.healthNumber && all<PatientValues>("patients").some((row) => row.values.healthNumber === digitsOf(params.healthNumber!)) ? "A patient with that health number is already on file. Check them in rather than registering them again." : null),
+      check: ({ params, all }) => {
+        const onFile = all<PatientValues>("patients");
+        if (params.healthNumber && onFile.some((row) => row.values.healthNumber === digitsOf(params.healthNumber!))) return "A patient with that health number is already on file. Check them in rather than registering them again.";
+        /* The same name and date of birth is the same person, unless the desk says otherwise by registering them with their card. */
+        const same = onFile.find((row) => row.values.name.trim().toLowerCase() === String(params.name).trim().toLowerCase() && row.values.born === params.born);
+        return same ? `${same.values.name}, born on that date, is already on file. Check them in rather than registering them again.` : null;
+      },
       create: ({ name, born, sex, healthNumber, version }) => {
         const digits = healthNumber ? digitsOf(healthNumber) : null;
         return {
@@ -323,7 +340,7 @@ export const checkIn = defineFeature({
     patients.action({
       id: "update-details",
       label: "Update details",
-      description: "Fills in or corrects what is on file for a patient: phone, address, family doctor, emergency contact and their phone, and allergies. This is how a registration is completed. Anything left out stays as it is.",
+      description: "Fills in or corrects what is on file for a patient: phone, address, family doctor, emergency contact and their phone, allergies and the language they speak, and who they are (name, date of birth, sex) once someone registered as unidentified is identified or a detail was entered wrongly. This is how a registration is completed. Anything left out stays as it is.",
       done: "details updated",
       icon: "edit_note",
       impact: "low",
@@ -335,9 +352,13 @@ export const checkIn = defineFeature({
         contactName: { ...LINE, label: "Emergency contact", description: "Who to call, and what they are to the patient.", maxLength: 60 },
         contactPhone: { ...LINE, label: "Contact's phone", description: "The emergency contact's number.", maxLength: 20 },
         allergies: { ...LINE, label: "Allergies", description: "What they are allergic to, or \"None known\"." },
+        language: { ...LINE, label: "Language", description: "The language they speak at the desk.", maxLength: 40, ask: false },
+        name: { ...LINE, label: "Name", description: "Their full name, when it was unknown or entered wrongly.", maxLength: 60, ask: false },
+        born: { kind: "date", label: "Date of birth", description: "Their date of birth, when it was estimated or entered wrongly.", min: "1900-01-01", max: HOSPITAL_TODAY, optional: true, ask: false },
+        sex: { kind: "choice", label: "Sex", description: "As their card gives it, when it was entered wrongly.", optional: true, ask: false, options: [{ value: "Female", label: "Female" }, { value: "Male", label: "Male" }, { value: "Another", label: "Another" }] },
       },
-      check: ({ params }) => (Object.keys(given(params)).length ? null : "Say what to change: a phone, an address, a family doctor, an emergency contact or allergies."),
-      apply: (_patient, params) => given(params),
+      check: ({ params }) => (Object.keys(given(params)).length ? null : "Say what to change: a phone, an address, a family doctor, an emergency contact, allergies, a language, or who they are."),
+      apply: (_patient, params) => given(params) as Partial<PatientValues>,
     }),
     patients.action({
       id: "check-card",
@@ -499,6 +520,17 @@ export const triage = defineFeature({
       impact: "medium",
       skip: (visit) => gone(visit) ?? (visit.status === "In care" ? "in care, not waiting" : null),
       apply: () => ({ status: "Left without being seen", leftAt: HOSPITAL_NOW }),
+    }),
+    visits.action({
+      id: "mark-returned",
+      label: "Back in the department",
+      description: "Puts back someone marked as having left without being seen, when they come back the same evening: they wait where they waited before, for triage or to be seen at the level they had.",
+      done: "marked as back",
+      wording: { title: (name) => `Mark ${name} as back`, done: (name) => `${name} marked as back`, record: "Which patient?" },
+      icon: "undo",
+      impact: "medium",
+      skip: (visit) => (visit.status === "Left without being seen" ? null : "still in the department"),
+      apply: (visit) => ({ status: visit.level === null ? ("Waiting for triage" as const) : ("Waiting to be seen" as const), leftAt: null }),
     }),
     visits.action({
       id: "change-complaint",

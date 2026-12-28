@@ -56,6 +56,7 @@ function department() {
 
 const QUEUE = VISITS.filter((visit) => visit.status === "Waiting for triage");
 const WAITING = VISITS.filter((visit) => visit.status === "Waiting to be seen");
+const GONE = VISITS.find((visit) => visit.status === "Left without being seen")!;
 const VITALS = { heartRate: 96, systolic: 138, diastolic: 86, temperature: 37.1, respRate: 18, oxygen: 97, pain: 6, painSite: "Central", painKind: "Acute", gcs: 15 } as const;
 
 describe("adds up: the seeded evening holds together", () => {
@@ -160,6 +161,11 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
     records: [QUEUE[1].id],
     after: async (h) => expect(await h.one("visits", QUEUE[1].id)).toMatchObject({ status: "Left without being seen", leftAt: HOSPITAL_NOW }),
   },
+  "mark-returned": {
+    /* Someone who left comes back the same evening: they wait where they waited, and are counted as here again. */
+    records: [GONE.id],
+    after: async (h) => expect(await h.one("visits", GONE.id)).toMatchObject({ status: GONE.level === null ? "Waiting for triage" : "Waiting to be seen", leftAt: null }),
+  },
   "change-complaint": {
     records: [QUEUE[2].id],
     params: { to: "Sore throat" },
@@ -244,6 +250,34 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     expect(asked.error).toBeUndefined();
     expect(asked.questions?.questions.map((question) => question.id)).toEqual(["overrideReason"]);
     expect(asked.questions?.questions[0].options.length).toBeGreaterThan(1);
+  });
+
+  test("an unidentified patient is given their name once it is known, and their visit follows it", async () => {
+    const h = department();
+    const visit = QUEUE[0];
+    const made = await h.make("update-details", [visit.patient], { name: "Robert Hale", born: "1965-03-02" });
+    expect(made.status).toBe("confirmed");
+    expect((await h.one("patients", visit.patient)).name).toBe("Robert Hale");
+    /* The visit is named for its patient, so nothing on any page still says the old name. */
+    expect((await h.one("visits", visit.id)).patientName).toBe("Robert Hale");
+  });
+
+  test("a wait ends when care begins, and a patient says where they stand tonight", async () => {
+    const h = department();
+    const inCare = VISITS.find((row) => row.status === "In care")!;
+    expect((await h.one("visits", inCare.id)).waited).toBeUndefined();
+    expect((await h.one("patients", inCare.patient)).tonight).toBe("In care");
+    /* The longest wait is someone still waiting, as the pages show it. */
+    const longest = (await h.find("visits", { sort: "waited", order: "desc", limit: 1, where: [{ field: "waited", op: "not_empty" }] })).records[0];
+    expect(["Waiting for triage", "Waiting to be seen", "Left without being seen"]).toContain(longest.status);
+  });
+
+  test("the same person is not registered twice", async () => {
+    const h = department();
+    const onFile = await h.one("patients", QUEUE[0].patient);
+    const again = await h.run(h.mine, "propose_change", { action: "register-patient", params: { name: String(onFile.name), born: String(onFile.born), sex: String(onFile.sex) } }, { person: ROSA });
+    expect(again.preview).toBeUndefined();
+    expect(again.text).toMatch(/already on file/);
   });
 
   test("a name as the nurse types it finds the patient: no accent, no hyphen, a first name", async () => {

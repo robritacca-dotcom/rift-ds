@@ -23,7 +23,8 @@
       "css": 243000
     },
     "/blocks/dashboard": {
-      "css": 243000
+      "css": 243000,
+      "html": 41000
     },
     "/blocks/docs": {
       "css": 243000,

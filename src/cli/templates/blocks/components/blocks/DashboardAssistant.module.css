@@ -1,0 +1,119 @@
+/* The dashboard's assistant: the greeting over the composer, centred over the
+   page's figures, with the room around it a page header would not need. Every
+   length is a token but the two the comments name. */
+.greeting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-1000);
+  padding-block: var(--padding-1000);
+}
+
+/* The scene behind the greeting (PageBackdrop), when the page passes one:
+   tall enough to run on under the page's first row and gone soon after (54rem,
+   the scene's own height). The greeting is as tall as what it holds. */
+.backdrop {
+  --ds-page-backdrop-height: 54rem;
+  --ds-page-backdrop-overlap: var(--ds-page-backdrop-height);
+  --ds-page-backdrop-fade-y: linear-gradient(to bottom, transparent, black 16%, black 60%, transparent);
+  --ds-page-backdrop-fade-x: linear-gradient(to right, transparent, black 15%, black 85%, transparent); /* ds-allow(physical): the scene is a picture, faded alike on both of its sides */
+}
+
+/* What follows on the page passes over the scene. */
+.assistant ~ * {
+  position: relative;
+}
+
+/* The chat widget's conversation column (768px in its stylesheet), so the composer is the width the full-screen chat draws it. */
+.column {
+  inline-size: 100%;
+  max-inline-size: 768px;
+}
+
+/* Glass over a scene casts no shadow: the scene shows through it, and a shadow under a see-through shell reads as a smudge on the picture. */
+.column:global(.ds-composer--glass) {
+  box-shadow: none;
+}
+
+/* The chips belong to the composer, so they sit closer to it than the greeting does, centred under it. */
+.starters {
+  /* As wide as the column and no wider, so the row scrolls inside itself and never widens the page. Its chips do not wrap, so left to itself the row is as wide as all of them and its column grows to hold it: `contain` takes the chips out of the row's own width, which is then the column's and nothing else. */
+  contain: inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: calc(var(--gap-500) - var(--gap-1000));
+  /* Centred while the chips fit; from the start once they do not, so the first is never cut off where the row scrolls. */
+  justify-content: safe center;
+}
+
+/* ============================================
+   STEPPING ASIDE
+   The chat opening beside the page: the greeting fades first, the page rises
+   into its room, and the background drifts up more slowly and dissolves last.
+   Closing the chat plays it back. The section is display: none once it has
+   gone (its `hidden`), so the scene stops drawing; a browser that cannot hold
+   the display through a transition steps straight there. Every length is a
+   motion token, so reduced motion does too.
+   ============================================ */
+
+.assistant {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--motion-duration-slower) var(--motion-ease-emphasized),
+    margin-block-end var(--motion-duration-slower) var(--motion-ease-emphasized),
+    display var(--motion-duration-slower) allow-discrete;
+}
+
+.assistant > .backdrop {
+  min-block-size: 0;
+}
+
+.greeting {
+  transition:
+    opacity var(--motion-duration-slower) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-emphasized);
+}
+
+/* `translate`, since the scroll parallax holds the scene's `transform`. */
+.assistant :global(.ds-page-backdrop__scene) {
+  transition:
+    opacity var(--motion-duration-slower) var(--motion-ease-standard),
+    translate var(--motion-duration-slower) var(--motion-ease-emphasized);
+}
+
+/* The room goes, and with it the page's own gap after the section. */
+.assistant[hidden] {
+  display: none;
+  grid-template-rows: 0fr;
+  margin-block-end: calc(-1 * var(--gap-1000));
+}
+
+.assistant[hidden] .greeting {
+  opacity: 0;
+  translate: 0 calc(-1 * var(--gap-1000));
+  transition-duration: var(--motion-duration-slow), var(--motion-duration-slower);
+}
+
+.assistant[hidden] :global(.ds-page-backdrop__scene) {
+  opacity: 0;
+  translate: 0 -20%;
+}
+
+@starting-style {
+  .assistant[data-returning] {
+    grid-template-rows: 0fr;
+    margin-block-end: calc(-1 * var(--gap-1000));
+  }
+
+  .assistant[data-returning] .greeting {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--gap-1000));
+  }
+
+  .assistant[data-returning] :global(.ds-page-backdrop__scene) {
+    opacity: 0;
+    translate: 0 -20%;
+  }
+}

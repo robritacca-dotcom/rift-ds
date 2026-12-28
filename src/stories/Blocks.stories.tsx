@@ -9,7 +9,7 @@
  * on the site links to its story by that name.
  */
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import AppShellPage from '../cli/templates/blocks/app/starter/page';
 import DashboardPage from '../cli/templates/blocks/app/dashboard/page';
 import AnalyticsPage from '../cli/templates/blocks/app/analytics/page';
@@ -36,15 +36,30 @@ type Story = StoryObj;
 
 export const AppShell: Story = { render: () => <AppShellPage /> };
 
-/** "New project" adds a row to the table. */
+/**
+ * "New project" adds a row to the table. A starter opens the chat with the
+ * question in it and the greeting steps aside; closing the chat brings the
+ * greeting back, with focus in its field.
+ */
 export const Dashboard: Story = {
   render: () => <DashboardPage />,
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
     const table = await canvas.findByRole('grid', { name: 'Projects' });
     const before = within(table).getAllByRole('row').length;
     await userEvent.click(canvas.getByRole('button', { name: 'New project' }));
     await expect(within(table).getAllByRole('row')).toHaveLength(before + 1);
+
+    const greeting = canvas.getByRole('region', { name: 'Ask Acme AI' });
+    await userEvent.click(within(greeting).getByRole('button', { name: 'What needs attention?' }));
+    await page.findByText(/Two projects need a look/, undefined, { timeout: 10000 });
+    await expect(greeting).not.toBeVisible();
+    await expect(greeting).toHaveAttribute('inert');
+
+    await userEvent.click(page.getByRole('button', { name: 'Close chat' }));
+    await waitFor(() => expect(greeting).toBeVisible());
+    await waitFor(() => expect(within(greeting).getByRole('textbox')).toHaveFocus());
   },
 };
 

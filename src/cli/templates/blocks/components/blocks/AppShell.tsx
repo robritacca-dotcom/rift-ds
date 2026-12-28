@@ -21,7 +21,7 @@
  * its own width: the AI entry to its icon, then the search.
  */
 
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { AppLayout } from 'rift-ds/components/AppLayout/AppLayout';
 import type { AppSidebarLayout, AppSidebarProfile, AppSidebarSection } from 'rift-ds/components/AppSidebar/AppSidebar';
 import { AppToolbar } from 'rift-ds/components/AppToolbar/AppToolbar';
@@ -45,6 +45,12 @@ import styles from './AppShell.module.css';
  * shell, not a choice of three.
  */
 const SHELL_LAYOUT: AppSidebarLayout = 'floating';
+
+/**
+ * How a chat docked beside this shell is drawn, for ChatLauncher's `surface`:
+ * it follows the mode above, so the panel and the page share one edge.
+ */
+export const CHAT_SURFACE = SHELL_LAYOUT === 'floating' ? 'raised' : SHELL_LAYOUT;
 
 /** The sidebar's Mode row: what each choice is called and shows. */
 const MODES = [
@@ -180,15 +186,17 @@ export interface AppShellProps {
   onSearch?: () => void;
   /** Opens your help. The help button is drawn once this is passed. */
   onHelp?: () => void;
-  /** Opens your assistant (`npx rift-ds init app --ai` writes one). The Ask AI button is drawn once this is passed. */
-  onChat?: () => void;
+  /** Opens your assistant (`npx rift-ds init app --ai` writes one; the dashboard block's page mounts one). The Ask AI button is drawn once this is passed. */
+  onChat?: MouseEventHandler<HTMLButtonElement>;
+  /** Whether the assistant is open, which the Ask AI button tells a screen reader. */
+  chatExpanded?: boolean;
   /** Draws the page header inside something, such as a PageBackdrop for a map or a picture behind the top of the page. */
   renderHeader?: (header: ReactNode) => ReactNode;
   /** The page content. */
   children: ReactNode;
 }
 
-export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, onSearch, onHelp, onChat, renderHeader, children }: AppShellProps) {
+export function AppShell({ activeKey, activeSubKey, breadcrumb, title, description, actions, onSearch, onHelp, onChat, chatExpanded, renderHeader, children }: AppShellProps) {
   const [mode, setMode] = useColorMode();
   const notifications = useNotifications();
   const { unread } = notifications;
@@ -294,6 +302,7 @@ export function AppShell({ activeKey, activeSubKey, breadcrumb, title, descripti
             { id: 'settings', icon: 'settings', label: 'Settings', href: ROUTES.settings },
           ]}
           onChat={onChat}
+          chatExpanded={chatExpanded}
         />
       }
     >

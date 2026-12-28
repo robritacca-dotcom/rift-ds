@@ -48,7 +48,8 @@ const pageOf = (id: string) => PAGES.find((page) => page.id === id);
 /* The page a kind is listed on, which a change to several of them leads to. Plans are on the calendar. */
 const listOf = (kind: RiftEntity) => {
   const page = pageOf(kind === "plans" ? "calendar" : kind);
-  return page ? { list: { path: page.path, title: page.title } } : {};
+  /* Each kind's table goes by the kind's own id (lib/demos/tables.ts), so a chart of the kind leads to the rows it counts. The calendar has no table. */
+  return page ? { list: { path: page.path, title: page.title, ...(kind === "plans" ? {} : { table: kind }) } } : {};
 };
 
 const orders = defineEntity<Values>("orders", {

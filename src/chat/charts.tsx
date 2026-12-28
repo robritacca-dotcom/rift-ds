@@ -77,4 +77,6 @@ export const chartRenderers: ChatCardRenderers = {
 };
 
 export { AppChartDrawing, type AppChartDrawingProps } from './AppChartDrawing';
+export { ChartRowsButton, type ChartRowsButtonProps } from './ChartRowsButton';
+export type { AppChartRows } from '../app/tools';
 export type { ChartSpec } from '../app/chart';

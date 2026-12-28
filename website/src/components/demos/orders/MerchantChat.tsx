@@ -41,8 +41,9 @@ import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
-import { showRowsSays, type ChartSpec } from "@/lib/demos/engine/chart";
-import type { AppChartCardProps } from "rift-ds/chat/charts";
+import { usePathname } from "next/navigation";
+import type { ChartSpec } from "@/lib/demos/engine/chart";
+import type { AppChartCardProps, ChartRowsButtonProps } from "rift-ds/chat/charts";
 import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
@@ -669,6 +670,7 @@ export function useChatChanges() {
 
 /* The chart card is the engine's (rift-ds/chat/charts), and loads with the first one drawn: a chat that draws none never pays for the charts. */
 const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-ds/chat/charts").then((module) => module.AppChartCard));
+const deferredRowsButton = deferComponent<ChartRowsButtonProps>(() => import("rift-ds/chat/charts").then((module) => module.ChartRowsButton));
 
 /**
  * A chart the assistant drew (draw_chart): the engine's chart card, with the way
@@ -676,28 +678,20 @@ const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-d
  * figure, so nothing here works one out.
  */
 function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; shown?: boolean }) {
-  const changes = useChanges();
+  const pathname = usePathname();
+  /* The way to the rows it counts is the engine's own (rift-ds/chat/charts): the table's page, with the table's filters and search set to what the chart ran over, by the controls the table registers under its id. */
+  const rows = {
+    path: open?.path ?? pathname,
+    title: open?.title ?? "",
+    noun: spec.rows.noun,
+    controls: [
+      { control: `${spec.rows.table}.filters`, value: spec.rows.filters.length ? JSON.stringify(spec.rows.filters) : "none" },
+      { control: `${spec.rows.table}.search`, value: spec.rows.search || "none" },
+    ],
+  };
   return (
     <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
-    <deferredChartCard.Component
-      spec={spec}
-      actions={
-        shown && changes ? (
-          <CardAction
-            iconLeft="table_view"
-            label={`Show ${spec.rows.noun}`}
-            says={showRowsSays(spec.rows.noun)}
-            press={async () => {
-              /* The table is behind the chat: make room for what was asked to be shown. */
-              changes.clear();
-              const { went, receipt } = changes.showRows(spec.rows, open);
-              if (went && open) await arrivedAt(open.path);
-              return { did: `The ${open?.title ?? "page's"} table shows the ${spec.rows.noun} behind the chart now, and it is on their screen.`, card: receipt };
-            }}
-          />
-        ) : undefined
-      }
-    />
+      <deferredChartCard.Component spec={spec} actions={shown ? <deferredRowsButton.Component rows={rows} /> : undefined} />
     </React.Suspense>
   );
 }

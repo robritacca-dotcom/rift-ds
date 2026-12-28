@@ -7,8 +7,7 @@ import { HOSPITAL_PATH } from "@/lib/demos/hospital/features";
  * fits a chip (SUGGESTION_MAX_CHARS). The first row that matches the path wins.
  */
 const PAGES: readonly (readonly [path: string, starters: readonly string[]])[] = [
-  ["/arrivals", ["Who has waited longest?", "How many came by ambulance?", "Who still needs an armband?"]],
-  ["/check-in", ["Who is missing a contact?", "Check Tomasz Kowalczyk’s card", "Check in Olivia Bergström"]],
+  ["/check-in", ["Who still needs an armband?", "How many came by ambulance?", "Check in Olivia Bergström"]],
   ["/triage", ["Who was triaged most recently?", "Chart visits by triage level", "Move Fatima to fast track"]],
   ["/patients", ["Who has no family doctor?", "Which cards are not checked?", "Register a new patient"]],
   ["/activity", ["What did Rift AI change?", "What can still be undone?", "Who was triaged last?"]],

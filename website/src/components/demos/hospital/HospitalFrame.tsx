@@ -47,7 +47,6 @@ const connection = connectApp(`${HOSPITAL_API}/app`);
 
 const PAGES = [
   { key: "dashboard", label: "Dashboard", icon: "home", href: HOSPITAL_PATH },
-  { key: "arrivals", label: "Arrivals", icon: "emergency", href: `${HOSPITAL_PATH}/arrivals` },
   { key: "check-in", label: "Check-in", icon: "how_to_reg", href: `${HOSPITAL_PATH}/check-in` },
   { key: "triage", label: "Triage", icon: "monitor_heart", href: `${HOSPITAL_PATH}/triage` },
   { key: "patients", label: "Patients", icon: "group", href: `${HOSPITAL_PATH}/patients` },
@@ -135,7 +134,7 @@ function Shell({ children }: { children: ReactNode }) {
     setBeside({ page: kind, id: rest.join(":") });
     router.replace(pathname);
   }, [asked, pathname, router, setBeside]);
-  /* A visit's own page sits under Arrivals, where visits are listed. */
+  /* A visit's own page sits under Check-in, where visits are listed. */
   const onVisit = pathname.startsWith(`${HOSPITAL_PATH}/visits/`);
   const page = onVisit ? PAGES[1] : ([...PAGES, ...SETTINGS].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0]);
   /* A record's own page ends the trail with its name. */

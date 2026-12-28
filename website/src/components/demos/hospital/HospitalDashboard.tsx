@@ -134,7 +134,7 @@ export function HospitalDashboard() {
             ]}
           />
         </Card>
-        <Card id="home-areas" title="Where patients are" to={`${HOSPITAL_PATH}/arrivals`} toLabel="Arrivals">
+        <Card id="home-areas" title="Where patients are" to={`${HOSPITAL_PATH}/check-in`} toLabel="Check-in">
           <Table
             caption="Where patients are"
             captionHidden

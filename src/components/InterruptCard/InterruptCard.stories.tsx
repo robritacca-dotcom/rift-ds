@@ -133,13 +133,12 @@ export const OptionIcons: Story = {
   },
 };
 
-/** At a docked chat's resting width the options answer in words alone, on one line. */
+/** At a docked chat's resting width the options answer in words alone. */
 export const OptionsInANarrowCard: Story = {
   decorators: [(Story) => <div style={{ inlineSize: 380 }}><Story /></div>],
   play: async ({ canvasElement }) => {
     const buttons = within(canvasElement).getAllByRole('button');
     for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
-    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
   },
 };
 

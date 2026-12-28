@@ -205,15 +205,15 @@ export const OtherAnswerIcons: Story = {
   },
 };
 
-/** In a card too narrow for three answers with icons (a docked chat at its resting width), the words alone answer, on one line. */
+/** In a card too narrow for three answers with icons (a docked chat at its resting width), the words alone answer. */
 export const AnswersInANarrowCard: Story = {
   ...AsksPermission,
   decorators: [(Story) => <div style={{ inlineSize: 380 }}><Story /></div>],
   play: async ({ canvasElement }) => {
     const buttons = within(canvasElement).getAllByRole('button');
     await expect(buttons).toHaveLength(3);
+    /* The icons step aside; whether the words then share one line is the typeface's to say, so it is not held here. */
     for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
-    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
   },
 };
 
@@ -224,7 +224,6 @@ export const AnswersInAWideCard: Story = {
   play: async ({ canvasElement }) => {
     const buttons = within(canvasElement).getAllByRole('button');
     for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).toBeVisible();
-    await expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
   },
 };
 

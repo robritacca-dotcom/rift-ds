@@ -1,5 +1,5 @@
-import { HospitalArrivals } from "@/components/demos/hospital/HospitalArrivals";
+import { HospitalDashboard } from "@/components/demos/hospital/HospitalDashboard";
 
 export default function Page() {
-  return <HospitalArrivals />;
+  return <HospitalDashboard />;
 }

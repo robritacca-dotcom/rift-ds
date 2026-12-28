@@ -45,7 +45,8 @@ const DEMO_NAME = "Rift demo";
 const connection = connectApp(`${HOSPITAL_API}/app`);
 
 const PAGES = [
-  { key: "arrivals", label: "Arrivals", icon: "emergency", href: HOSPITAL_PATH },
+  { key: "dashboard", label: "Dashboard", icon: "home", href: HOSPITAL_PATH },
+  { key: "arrivals", label: "Arrivals", icon: "emergency", href: `${HOSPITAL_PATH}/arrivals` },
   { key: "check-in", label: "Check-in", icon: "how_to_reg", href: `${HOSPITAL_PATH}/check-in` },
   { key: "triage", label: "Triage", icon: "monitor_heart", href: `${HOSPITAL_PATH}/triage` },
   { key: "patients", label: "Patients", icon: "group", href: `${HOSPITAL_PATH}/patients` },
@@ -86,7 +87,7 @@ const WIDGET = {
   disclaimer: "A demo over fictional patients. A triage level is always the nurse's to give.",
 };
 
-const pageAt = () => "arrivals";
+const pageAt = () => "dashboard";
 
 /* The department's records behind an @ in the composer: tonight's visits first, then everyone on file. */
 function useMentions(): MentionSource[] {
@@ -142,7 +143,7 @@ function Shell({ children }: { children: ReactNode }) {
     setBeside({ page: kind, id: rest.join(":") });
     router.replace(pathname);
   }, [asked, pathname, router, setBeside]);
-  const page = [...PAGES, ...SETTINGS].filter((row) => pathname === row.href || pathname.startsWith(`${row.href}/`)).at(-1) ?? PAGES[0];
+  const page = [...PAGES, ...SETTINGS].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0];
   const trail = useMemo(() => [{ label: page.label, icon: page.icon }], [page]);
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();

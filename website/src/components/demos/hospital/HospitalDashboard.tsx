@@ -1,0 +1,150 @@
+"use client";
+
+/**
+ * The department at a glance: how many are in the waiting room, who has
+ * waited longest, how the levels stand, where everyone is and what the desk
+ * still owes. Key figures only; each card leads to the page that works it.
+ * Every figure is counted here from the visits and patients the app serves,
+ * by the same rules the other pages use.
+ */
+
+import { usePathname } from "next/navigation";
+import { AppActionButton } from "rift-ds/app/client";
+import { Banner } from "rift-ds/components/Banner/Banner";
+import { Button } from "rift-ds/components/Button/Button";
+import { Grid } from "rift-ds/components/Grid/Grid";
+import { Heading } from "rift-ds/components/Heading/Heading";
+import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
+import { Panel } from "rift-ds/components/Panel/Panel";
+import { Stack } from "rift-ds/components/Stack/Stack";
+import { Table } from "rift-ds/components/Table/Table";
+import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
+import { RecordLink as Link } from "@/components/demos/RecordLink";
+import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { AREAS, HOSPITAL_NAME, HOSPITAL_NOW, TRIAGE_LEVELS } from "@/data/hospital-ledger";
+import { HOSPITAL_PATH, clockTime } from "@/lib/demos/hospital/features";
+import { LevelBadge, Person, besideHref, useDepartment, waitText, type VisitRecord } from "./shared";
+
+/** How many of the longest waits the dashboard names. */
+const LONGEST = 5;
+
+function Card({ id, title, to, toLabel, children }: { id: string; title: string; to: string; toLabel: string; children: React.ReactNode }) {
+  const size = useTemplateDensity();
+  return (
+    <Panel bordered role="region" aria-labelledby={id}>
+      <Stack gap="400">
+        <Stack direction="row" justify="between" align="center" gap="300" wrap>
+          <Heading level={2} tier="title-body" id={id}>
+            {title}
+          </Heading>
+          <Button /* reach: tool open_page */ size={size} variant="secondary" tone="neutral" label={toLabel} iconRight="arrow_forward" href={to} linkComponent={Link} />
+        </Stack>
+        {children}
+      </Stack>
+    </Panel>
+  );
+}
+
+export function HospitalDashboard() {
+  const size = useTemplateDensity();
+  const pathname = usePathname();
+  const { visits, patients, patientOf, loading, error } = useDepartment();
+  const all = visits ?? [];
+  const here = all.filter((visit) => visit.values.status !== "Left without being seen");
+  const waiting = here.filter((visit) => visit.values.status !== "In care");
+  const untriaged = waiting.filter((visit) => visit.values.status === "Waiting for triage");
+  const inRoom = waiting.filter((visit) => visit.values.area === "Waiting room");
+  const late = waiting.filter((visit) => visit.values.pastTarget);
+  const byWait = (a: VisitRecord, b: VisitRecord) => (b.values.waited ?? 0) - (a.values.waited ?? 0);
+  const longest = [...waiting].sort(byWait).slice(0, LONGEST);
+  const longestTriage = [...untriaged].sort(byWait)[0];
+  const onFile = new Map((patients ?? []).map((record) => [record.id, record.values]));
+  const cardsToCheck = here.filter((visit) => onFile.get(visit.values.patient)?.cardStatus === "not-checked").length;
+  const count = (list: readonly VisitRecord[]) => String(list.length);
+  return (
+    <>
+      <PageHeader title="Dashboard" description={`${HOSPITAL_NAME} emergency department, ${clockTime(HOSPITAL_NOW)}`} breadcrumbFromBar actions={<AppActionButton action="check-in" label="Check in a patient" iconLeft="how_to_reg" size={size} variant="primary" />} />
+      {error ? <Banner variant="error" title={error} /> : null}
+      <FigureRow label="Key figures">
+        <FigureCard label="In the waiting room" caption={`${here.length} in the department`} value={count(inRoom)} loading={loading} />
+        <FigureCard label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} value={count(untriaged)} loading={loading} />
+        <FigureCard label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} loading={loading} />
+        <FigureCard label="Past their time" caption="Waited longer than the level allows" value={count(late)} loading={loading} />
+      </FigureRow>
+      <Grid columns={2} minColumnWidth="22rem">
+        <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">
+          <Table
+            caption="Waiting longest"
+            captionHidden
+            frameless
+            size={size}
+            loading={loading}
+            rowLinks
+            columns={[{ key: "patient", header: "Patient", rowHeader: true }, { key: "level", header: "Level" }, { key: "waited", header: "Waited", align: "end", noWrap: true }]}
+            rows={longest.map((visit) => {
+              const patient = patientOf(visit)?.values;
+              return {
+                id: visit.id,
+                cells: {
+                  patient: (
+                    <Link href={besideHref(pathname, "visits", visit.id)}>
+                      <Person name={visit.values.patientName} line={`${patient ? `${patient.age}, ${patient.sex.toLowerCase()} · ` : ""}${visit.values.complaint}`} />
+                    </Link>
+                  ),
+                  level: <LevelBadge level={visit.values.level} />,
+                  waited: waitText(visit.values.waited ?? 0),
+                },
+              };
+            })}
+          />
+        </Card>
+        <Card id="home-levels" title="By triage level" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">
+          <Table
+            caption="By triage level"
+            captionHidden
+            frameless
+            size={size}
+            loading={loading}
+            columns={[{ key: "level", header: "Level", rowHeader: true }, { key: "waiting", header: "Waiting", align: "end" }, { key: "late", header: "Past time", align: "end", noWrap: true }, { key: "care", header: "In care", align: "end", noWrap: true }, { key: "target", header: "Seen within", align: "end", noWrap: true }]}
+            rows={[
+              ...TRIAGE_LEVELS.map((row) => {
+                const at = here.filter((visit) => visit.values.level === row.level);
+                const wait = at.filter((visit) => visit.values.status === "Waiting to be seen");
+                return { id: String(row.level), cells: { level: <LevelBadge level={row.level} />, waiting: wait.length, late: wait.filter((visit) => visit.values.pastTarget).length, care: at.length - wait.length, target: row.level === 1 ? "At once" : `${row.seenWithin} min` } };
+              }),
+              { id: "none", cells: { level: <LevelBadge level={null} />, waiting: untriaged.length, late: "", care: "", target: "" } },
+            ]}
+          />
+        </Card>
+        <Card id="home-areas" title="Where patients are" to={`${HOSPITAL_PATH}/arrivals`} toLabel="Arrivals">
+          <Table
+            caption="Where patients are"
+            captionHidden
+            frameless
+            size={size}
+            loading={loading}
+            columns={[{ key: "area", header: "Area", rowHeader: true }, { key: "patients", header: "Patients", align: "end" }]}
+            rows={AREAS.map((area) => ({ id: area, cells: { area, patients: here.filter((visit) => visit.values.area === area).length } }))}
+          />
+        </Card>
+        <Card id="home-desk" title="At the desk" to={`${HOSPITAL_PATH}/check-in`} toLabel="Check-in">
+          <Table
+            caption="At the desk"
+            captionHidden
+            frameless
+            size={size}
+            loading={loading}
+            columns={[{ key: "what", header: "Still to do", rowHeader: true }, { key: "patients", header: "Patients", align: "end" }]}
+            rows={[
+              { id: "registrations", cells: { what: "Registrations to finish", patients: here.filter((visit) => visit.values.missing).length } },
+              { id: "cards", cells: { what: "Health cards to check", patients: cardsToCheck } },
+              { id: "armbands", cells: { what: "Armbands to print", patients: here.filter((visit) => !visit.values.armband).length } },
+              { id: "ambulance", cells: { what: "Arrived by ambulance tonight", patients: all.filter((visit) => visit.values.mode === "Ambulance").length } },
+              { id: "left", cells: { what: "Left without being seen", patients: all.length - here.length } },
+            ]}
+          />
+        </Card>
+      </Grid>
+    </>
+  );
+}

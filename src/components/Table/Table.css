@@ -974,21 +974,23 @@
 
   /* ============================================
      OUTER CONTROL (`outerControl`)
-     The first column is a 40px control column (a grip, a checkbox) that
+     The first column is a 32px control column (a grip, a checkbox) that
      takes the place of the start bleed: the scroll container reaches out by
      its width instead, the control sits inside the tile's start, and the
      next cell drops its bleed so the content still lines up with the page.
      The control shows on hover, on keyboard focus, when checked, while any
      row is selected, and always where there is no hover to reveal it.
-     40px is DataTable's utility column width (UTILITY_COLUMN_WIDTH).
+     32px is DataTable's OUTER_CONTROL_WIDTH: a step narrower than the 40px
+     of room a page gives it (an app shell's gutter), so the tile always
+     stops short of the page's edge.
      ============================================ */
 
   .ds-table__scroll--outer-control {
-    margin-inline-start: -40px; /* ds-allow(spacing): the outer control column, DataTable's UTILITY_COLUMN_WIDTH */
+    margin-inline-start: -32px; /* ds-allow(spacing): the outer control column, DataTable's OUTER_CONTROL_WIDTH */
   }
 
   .ds-table--outer-control .ds-table__caption {
-    padding-inline-start: 40px; /* ds-allow(spacing): the outer control column */
+    padding-inline-start: 32px; /* ds-allow(spacing): the outer control column */
   }
 
   /* The control's cell starts the tile: corners and side edge, but no
@@ -997,7 +999,7 @@
   .ds-table.ds-table--outer-control .ds-table__row > :first-child {
     --ds-table-line: transparent;
 
-    width: 40px; /* ds-allow(spacing): the outer control column */
+    width: 32px; /* ds-allow(spacing): the outer control column */
     padding-inline: 0;
     text-align: center;
   }
@@ -1005,7 +1007,7 @@
   /* An auto-laid-out table squeezes a cell to its content's minimum, so the
      column's width is held by its content too. */
   .ds-table--outer-control .ds-table__row > :first-child > .ds-table__cell-content {
-    min-width: 40px; /* ds-allow(spacing): the outer control column */
+    min-width: 32px; /* ds-allow(spacing): the outer control column */
     justify-content: center;
   }
 

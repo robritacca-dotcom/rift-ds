@@ -494,6 +494,8 @@ const FILLER_KEY = '\u0000ds-data-table-filler';
 
 /** The width of the selection and row-grip columns: the control height of a compact row plus its padding. */
 const UTILITY_COLUMN_WIDTH = 40;
+/** The width of the first utility column when it hangs as the outer control: a step narrower than the 40px of room a page gives it, so the row's tile always stops short of the page's edge. Table.css draws the same figure. */
+const OUTER_CONTROL_WIDTH = 32;
 /** How far one keyboard resize step moves a column edge. */
 const RESIZE_STEP = 16;
 /** The fewest pixels of label a column keeps when it sets no `minWidth`: two letters and an ellipsis. */
@@ -920,7 +922,8 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
    * `reorderableRows`, else the checkbox of `selectable`) as the row's outer
    * control: inside the tile's start, showing on hover, on keyboard focus,
    * when checked, or while any row is selected. The page needs 40px of room
-   * on the table's start side for it.
+   * on the table's start side for it: the control takes 32px, so the tile
+   * stops short of the page's edge.
    */
   outerControl?: boolean;
   /** How every cell's text fits unless its column says otherwise: `wrap` (the default), `nowrap`, `truncate` or `lines-2`. */
@@ -1768,10 +1771,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   // utility columns their usual place), as Table.css does below the phone step.
   const frameless = framelessProp && !narrow;
   const outer = frameless && outerControl && utilityKeys.length > 0;
+  /* The utility columns' widths: the one that hangs as the outer control is narrower, and each sticks where the ones before it end. */
+  const utilityWidthOf = (key: string) => (outer && key === utilityKeys[0] ? OUTER_CONTROL_WIDTH : UTILITY_COLUMN_WIDTH);
+  const utilityOffsetOf = (key: string) => utilityKeys.slice(0, utilityKeys.indexOf(key)).reduce((sum, before) => sum + utilityWidthOf(before), 0);
   /* The filler column takes the width the columns leave over. The fixed
      grid always draws it; a browser-laid-out table draws it too when it has
      an outer control, because when every column has a width the browser
-     would otherwise stretch them all, the 40px control column with them,
+     would otherwise stretch them all, the control column with them,
      and the content would leave the page's edge. Empty, it takes nothing
      when some column has no width. */
   const withFiller = layoutReady || outer;
@@ -1863,7 +1869,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       return terms.length ? `calc(${[`${px}px`, ...terms].join(' + ')})` : `${px}px`;
     };
     const actions = showActions ? 'var(--ds-dt-w-actions)' : undefined;
-    const utility = utilityKeys.length * UTILITY_COLUMN_WIDTH;
+    const utility = utilityKeys.reduce((sum, key) => sum + utilityWidthOf(key), 0);
     visibleKeys.forEach((key) => {
       vars[`--ds-dt-w-${indexOfKey.get(key)}`] = widthCss(key, widths);
     });
@@ -3151,8 +3157,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const alignsEnd = (align?: string) => align === 'end' || align === 'right';
 
   const utilityHeader = (key: string) => {
-    const style: React.CSSProperties = { width: UTILITY_COLUMN_WIDTH };
-    if (utilityPinned) style.insetInlineStart = `${utilityKeys.indexOf(key) * UTILITY_COLUMN_WIDTH}px`;
+    const style: React.CSSProperties = { width: utilityWidthOf(key) };
+    if (utilityPinned) style.insetInlineStart = `${utilityOffsetOf(key)}px`;
     const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
     if (key === 'ds-data-table-grip' || key === 'ds-data-table-expand') {
       return (
@@ -3440,9 +3446,9 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     return (
       <tr className={`ds-table__row ${baseClass}__group-row`} data-group-row="">
         {utilityKeys.map((key) => {
-          const style: React.CSSProperties = stacked ? {} : { width: UTILITY_COLUMN_WIDTH };
+          const style: React.CSSProperties = stacked ? {} : { width: utilityWidthOf(key) };
           if (utilityPinned && !stacked)
-            style.insetInlineStart = `${utilityKeys.indexOf(key) * UTILITY_COLUMN_WIDTH}px`;
+            style.insetInlineStart = `${utilityOffsetOf(key)}px`;
           const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
           return (
             <td key={key} className={`ds-table__cell ${baseClass}__utility${pinnedCls}`} style={style}>
@@ -3557,8 +3563,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     <tfoot className={`ds-table__foot ${baseClass}__totals`}>
       <tr className="ds-table__row">
         {utilityKeys.map((key) => {
-          const style: React.CSSProperties = { width: UTILITY_COLUMN_WIDTH };
-          if (utilityPinned) style.insetInlineStart = `${utilityKeys.indexOf(key) * UTILITY_COLUMN_WIDTH}px`;
+          const style: React.CSSProperties = { width: utilityWidthOf(key) };
+          if (utilityPinned) style.insetInlineStart = `${utilityOffsetOf(key)}px`;
           const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
           return <td key={key} className={`ds-table__cell ${baseClass}__utility${pinnedCls}`} style={style} />;
         })}
@@ -3666,8 +3672,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       >
         {utilityKeys.map((key) => {
           // A card sizes the checkbox to itself, beside the title.
-          const style: React.CSSProperties = stacked ? {} : { width: UTILITY_COLUMN_WIDTH };
-          if (utilityPinned) style.insetInlineStart = `${utilityKeys.indexOf(key) * UTILITY_COLUMN_WIDTH}px`;
+          const style: React.CSSProperties = stacked ? {} : { width: utilityWidthOf(key) };
+          if (utilityPinned) style.insetInlineStart = `${utilityOffsetOf(key)}px`;
           const pinnedCls = utilityPinned ? ` ${baseClass}__cell--pinned ${baseClass}__cell--pinned-start` : '';
           return (
             <td

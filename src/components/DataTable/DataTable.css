@@ -1585,7 +1585,7 @@
    Table.css draws the frameless table and its outer control on the
    classes this table shares; this only fits DataTable's own frame and its
    sticky cells to it. The frame drops its outline and surface and reaches
-   past its column by the tile's bleed, or by the outer control's 40px on
+   past its column by the tile's bleed, or by the outer control's 32px on
    the start side. A sticky cell (a pinned column, a sticky header) keeps
    an opaque base, the surface the table sits on rather than the bordered
    table's body (an app shell's surface inside one, else the page), and paints the frameless line and tile over it instead of
@@ -1611,7 +1611,7 @@
 }
 
 .ds-table__wrapper.ds-data-table__frame--outer-control {
-  margin-inline-start: -40px; /* ds-allow(spacing): the outer control column, UTILITY_COLUMN_WIDTH */
+  margin-inline-start: -32px; /* ds-allow(spacing): the outer control column, OUTER_CONTROL_WIDTH */
 }
 
 .ds-table.ds-table--frameless .ds-data-table__cell--pinned,

@@ -8552,7 +8552,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "outerControl",
             "type": "boolean",
             "required": false,
-            "description": "With `frameless`, hangs the first utility column (the row grip of\n`reorderableRows`, else the checkbox of `selectable`) as the row's outer\ncontrol: inside the tile's start, showing on hover, on keyboard focus,\nwhen checked, or while any row is selected. The page needs 40px of room\non the table's start side for it.",
+            "description": "With `frameless`, hangs the first utility column (the row grip of\n`reorderableRows`, else the checkbox of `selectable`) as the row's outer\ncontrol: inside the tile's start, showing on hover, on keyboard focus,\nwhen checked, or while any row is selected. The page needs 40px of room\non the table's start side for it: the control takes 32px, so the tile\nstops short of the page's edge.",
             "defaultValue": "false"
           },
           {
@@ -23988,7 +23988,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "outerControl",
             "type": "boolean",
             "required": false,
-            "description": "With `frameless`, makes the first column the row's outer control: a\n40px column, its content centred, that sits inside the tile's start and\nshows on hover, on keyboard focus, when checked, or while any row is\nchecked. Put a drag grip or a checkbox in it. The page needs 40px of\nroom on the table's start side for it. Leave at least one other column\nwithout a width: when every column has one, the browser stretches them\nall, the control's with them.",
+            "description": "With `frameless`, makes the first column the row's outer control: a\n32px column, its content centred, that sits inside the tile's start and\nshows on hover, on keyboard focus, when checked, or while any row is\nchecked. Put a drag grip or a checkbox in it. The page needs 40px of\nroom on the table's start side for it, which leaves a gap before the\npage's edge. Leave at least one other column\nwithout a width: when every column has one, the browser stretches them\nall, the control's with them.",
             "defaultValue": "false"
           },
           {

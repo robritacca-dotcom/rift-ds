@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.70.0",
+      "date": "2026-12-28",
+      "title": "One look for every chat card, and a chat for a site with no records",
+      "body": [
+        "Every card a chat draws now shares one header, one title weight and one rule under it. ActionCard’s answers and InterruptCard’s options lead with icons where the card has room for them, and in a narrow card, a docked chat at its resting width included, the words alone answer.",
+        "A chat with nothing to change can still act on the screen. Pass screen to createChatHandler and the assistant opens your pages and sets the controls your page registers, each on a one-row card with the way back: Return for a page, Undo for a setting. A way back acts first and then says so, and a card of your own does the same with useGoTo.",
+        "In an app built with rift-ds/app, a change asked for without something it needs ends on one card that asks for the whole form: what the action needs, a usual answer shown as the suggested one, then anything optional. Only the records the action would take are offered, and a name that matches nothing changes nothing. An action can word its own card with wording, and a card for a change that was made offers the way to its record.",
+        "A chart in a reply is one of the chat’s cards: AppChartCard from rift-ds/chat/charts, with its title in the header and what it measures underneath.",
+        "No prop, export or file is removed or renamed. The chat cards look different: titles are a step heavier, and InterruptCard’s description sits in the card’s body, under the header. AppChangeCardCopy has new members, so a hand-written whole object of that type needs them; a partial copy needs nothing."
+      ]
+    },
+    {
       "version": "1.69.0",
       "date": "2026-12-27",
       "title": "The chat draws every card itself",

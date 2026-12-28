@@ -33,7 +33,8 @@ import { historySummary } from "./rift-history";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, updateStore, type DemoStoreRecord } from "./store";
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
 import { FAMILY_LISTING, familyTools, isFamilyCode } from "./family/bridge";
-import { isShopCode, openShop, shopTools } from "./shop/bridge";
+import { isShopCode, openShop, shopEditsFor, shopTools } from "./shop/bridge";
+import { withLedgerEdits } from "@/lib/order-ledger-tools";
 
 /* A demo served on the framework (rift-ds/app), by its code: the Family demo, and a Shop joined by a SHOP- code. Each answers the demo tools through the one bridge (app-bridge.ts). */
 const appToolsFor = (code: unknown) => (isFamilyCode(code) ? familyTools : isShopCode(code) ? shopTools : null);
@@ -238,7 +239,16 @@ type QueryArgs = { store: string; agent_name?: string; table?: string; filters?:
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
-    if (appToolsFor(input.store)) return appToolsFor(input.store)!.query({ ...input, agent_name: agentName(input.agent_name) });
+/* The Shop's reads are its own engine's, over what the visitor has changed as its server keeps it: every figure, list, chart, report, the calendar and the payments, as they always read. */
+    if (isShopCode(input.store)) {
+      const app = demoApp("rift")!;
+      const edits = await shopEditsFor(input.store, agentName(input.agent_name)).catch((error: unknown) => {
+        throw new DemoStoreError(error instanceof Error ? error.message : "That code does not open a Shop.");
+      });
+      const table = input.payments ? "accounts" : (input.table ?? undefined);
+      return withLedgerEdits(edits as never, () => queryAs(app, edits, table, input));
+    }
+        if (appToolsFor(input.store)) return appToolsFor(input.store)!.query({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { edits, record } = await app.store.describe(code, agent.settings);

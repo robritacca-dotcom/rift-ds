@@ -12,10 +12,30 @@
 
 import { createAppPairing, type AppServer, type AppStore } from "rift-ds/app/server";
 import { appDemoTools } from "../app-bridge";
+import { demoApp } from "../apps";
+import { demoManifest } from "../manifest";
+import type { OrderEdits } from "@/lib/order-actions";
+import { editsFrom } from "./chat-view";
 import { shopKept, shopPerson, shopServer } from "./server";
 import { freshVisitor } from "./visitor";
 
 const DAY = 60 * 60 * 24;
+
+/* What the Shop says of itself beyond its records and actions, from its app manifest (../manifest.ts), the one its own assistant reads: what each page shows, the parts on them, its controls, its actions with what each takes, its workflows and its rules. */
+const shopOverview = (origin: string, code: string) => {
+  const manifest = demoManifest("rift");
+  const tables = demoApp("rift")?.tables.forAgents() ?? {};
+  return {
+    about: manifest.summary,
+    parts: manifest.parts,
+    pages: manifest.pages.map((page) => ({ id: page.id, title: page.title, about: page.description, url: `${origin}${page.path}?store=${code}`, ...(page.shows?.length ? { shows: page.shows } : {}) })),
+    tables,
+    controls: manifest.controls.map(({ label, where, does, actions }) => ({ label, where, does, ...(actions ? { actions } : {}) })),
+    actions: manifest.actions,
+    ...(manifest.workflows.length ? { workflows: manifest.workflows } : {}),
+    rules: manifest.instructions,
+  };
+};
 
 /** The Shop's pairing and demo tools, over its server and store. */
 export function createShopBridge({ server, store, on = () => true }: { server: AppServer; store: AppStore; on?: () => boolean }) {
@@ -29,7 +49,7 @@ export function createShopBridge({ server, store, on = () => true }: { server: A
   });
   return {
     pairing,
-    tools: appDemoTools({ label: "Shop", server, pairing, path: "/demo", on, joined: "This is the person's own shop, over sample records: their page shows every change you make, and asks them first for the ones that refund, delete or change prices." }),
+    tools: appDemoTools({ label: "Shop", server, pairing, path: "/demo", on, more: shopOverview, joined: "This is the person's own shop, over sample records: their page shows every change you make, and asks them first for the ones that refund, delete or change prices." }),
   };
 }
 
@@ -43,5 +63,11 @@ export const shopCodeFor = (visitor: string): Promise<string> => served.pairing.
 export const shopVisitorOf = (code: string): Promise<string | null> => served.pairing.holderOf(code);
 /** A Shop nobody has yet, for an agent that starts the demo itself: its code, which the link it hands the person joins their browser to. */
 export const openShop = (): Promise<string> => served.pairing.codeFor(freshVisitor());
+/** What the visitor behind a code has changed, as the edits the Shop's own reads lay over the ledger, for the agent of that name: joined, and noted as having called, as any of its calls is. */
+export async function shopEditsFor(code: string, name: string | undefined): Promise<OrderEdits> {
+  const { person, agent } = await served.pairing.join(code, name);
+  await shopServer.used(agent.id);
+  return editsFrom(await shopServer.changed!(person));
+}
 /** The demo tools, for a Shop's code. */
 export const shopTools = served.tools;

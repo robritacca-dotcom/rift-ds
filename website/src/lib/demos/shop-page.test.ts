@@ -13,7 +13,7 @@ import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalo
 import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 import { connectApp } from "rift-ds/app/client";
 import { createShopBridge, shopVisitorOf } from "./shop/bridge";
-import { demoStart } from "./mcp";
+import { demoPreview, demoQuery, demoOverview, demoStart } from "./mcp";
 import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
 import { approvalKey } from "./engine/permissions";
@@ -222,6 +222,26 @@ describe("demo_start", () => {
     expect(started.page).toContain(`/demo/dashboard?store=${started.store}`);
     /* The code opens somebody's Shop, which the code route makes the browser's. */
     expect(await shopVisitorOf(started.store)).toMatch(/^[a-f0-9]{24}$/);
+
+    /* The overview says what the Shop's manifest says, as an agent has always read it. */
+    const overview = (await demoOverview({ store: started.store, agent_name: "Claude" })).structuredContent as { pages: { title: string; shows?: string[] }[]; actions: { id: string }[]; controls: unknown[]; parts: unknown[]; tables: Record<string, unknown> };
+    expect(overview.pages.find((page) => page.shows?.includes("orders-table"))?.title).toBe("Orders");
+    expect(overview.actions.map((action) => action.id)).toContain("refund");
+    expect(overview.controls.length && overview.parts.length && Object.keys(overview.tables).length).toBeGreaterThan(0);
+
+    /* Its reads are the Shop's own: the orders by their own keys, and a figure only its engine works out. */
+    const listed = (await demoQuery({ store: started.store, agent_name: "Claude", list_orders: true, limit: 3 })).structuredContent as { orders: { orderId: string }[]; matching_orders: number };
+    expect(listed.orders).toHaveLength(3);
+    expect(listed.matching_orders).toBe(ledgerRows().length);
+    const revenue = (await demoQuery({ store: started.store, agent_name: "Claude", metric: "sum", metric_column: "netRevenue" })).structuredContent as { value: number };
+    expect(Number(revenue.value)).toBeGreaterThan(0);
+
+    /* A change is named the ways the tools say: by order_ids, and by filters. */
+    const byId = (await demoPreview({ store: started.store, agent_name: "Claude", action: "fulfil", order_ids: [listed.orders[0].orderId] } as never)).structuredContent as { plan_id: string | null; error?: string };
+    expect(byId.error).toBeUndefined();
+    const byFilter = (await demoPreview({ store: started.store, agent_name: "Claude", action: "fulfil", filters: [{ column: "status", operator: "is", value: "Placed" }] } as never)).structuredContent as { plan_id: string | null; title?: string; error?: string };
+    expect(byFilter.error).toBeUndefined();
+    expect(byFilter.plan_id).toBeTruthy();
   });
 });
 

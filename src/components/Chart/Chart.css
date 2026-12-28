@@ -253,6 +253,14 @@
   background-color: transparent;
 }
 
+/* A bare chart has no padding of its own for a wide axis label to sit in
+   (the plot is drawn a step into the frame's), so its drawing is not cut at
+   its own edge: the label runs into the room its host gives it, a card's
+   inset say. */
+.ds-chart--bare .recharts-surface {
+  overflow: visible;
+}
+
 /* ============================================
    RADIAL CENTRE LABEL — the gauge's headline
    in the donut hole

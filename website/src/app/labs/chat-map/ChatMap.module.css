@@ -50,6 +50,12 @@
   justify-content: space-between;
 }
 
+/* On the smallest phone the mode switch is wider than the page: it scrolls in its own row and never pushes the page sideways. */
+.titleRow > :last-child {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .rows {
   display: flex;
   flex-direction: column;

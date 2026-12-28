@@ -88,10 +88,14 @@ export interface AppTool {
   destructive?: boolean;
   /** A few words on what it did, for the reasoning trace. */
   trace: (args: Record<string, unknown>) => string;
-  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[]; /** The path the person is on, as their page sent it with this message. */ path?: string | null }) => Promise<AppToolResult>;
+  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[]; /** The path the person is on, as their page sent it with this message. */ path?: string | null; /** What the person points at on their page (rows ticked, a record open), as their page sent it. */ focus?: SentReaderFocusState | null }) => Promise<AppToolResult>;
 }
 
-const OPERATORS = ['is', 'is_not', 'contains', 'above', 'below', 'at_least', 'at_most', 'empty', 'not_empty'] as const;
+const OPERATORS = ['is', 'is_not', 'any_of', 'contains', 'above', 'below', 'at_least', 'at_most', 'between', 'empty', 'not_empty'] as const;
+/* What a field's values can be worked out to, over the records found or over each group of them. */
+const MEASURES = ['sum', 'average', 'min', 'max'] as const;
+/* Records a change aimed by a filter may take: past it the filter is too wide to be meant, and is said so. */
+const MOST_AIMED = 5_000;
 const MOST_ROWS = 25;
 /* The latest changes a reply's card lists. */
 const RECENT_SHOWN = 5;
@@ -151,6 +155,8 @@ function matches(record: Record<string, unknown>, filter: { field?: unknown; op?
       return same();
     case 'is_not':
       return !same();
+    case 'any_of':
+      return (Array.isArray(wanted) ? wanted : [wanted]).some((one) => plainWords(value) === plainWords(one));
     case 'contains':
       return plainWords(value).includes(plainWords(wanted));
     case 'empty':
@@ -160,8 +166,57 @@ function matches(record: Record<string, unknown>, filter: { field?: unknown; op?
   }
   /* Nothing is above or below a value that is not there. */
   if (value === null || value === undefined || value === '') return false;
+  /* Between two values, both counted: a list of the lower and the higher. */
+  if (filter.op === 'between') return Array.isArray(wanted) && wanted.length === 2 && compareValues(value, wanted[0]) >= 0 && compareValues(value, wanted[1]) <= 0;
   const order = compareValues(value, wanted);
   return filter.op === 'above' ? order > 0 : filter.op === 'below' ? order < 0 : filter.op === 'at_least' ? order >= 0 : filter.op === 'at_most' ? order <= 0 : false;
+}
+
+/* Conditions as a tool's schema takes them, for finding records and for aiming a change at the ones that match. */
+const WHERE_SCHEMA = {
+  type: 'array',
+  maxItems: 10,
+  description: 'Conditions that must all hold. Dates are YYYY-MM-DD. `any_of` takes a list of values, `between` a list of the lower and the higher.',
+  items: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['field', 'op'],
+    properties: { field: { type: 'string' }, op: { type: 'string', enum: [...OPERATORS] }, value: { type: ['string', 'number', 'boolean', 'array'], items: { type: ['string', 'number'] } } },
+  },
+} as const;
+
+type Condition = { field?: unknown; op?: unknown; value?: unknown };
+
+/** The records of a kind that a search and some conditions pick out, as the assistant reads them, or the problem with what was asked: one matcher for finding records and for aiming a change, so both mean the same records. */
+async function matching(server: AppServer, person: AppPerson, kind: string, asked: { where?: unknown; search?: unknown }, also: readonly string[] = []): Promise<{ rows: Record<string, unknown>[]; fields: Set<string> } | { problem: string }> {
+  const { app } = server;
+  const entity = app.entity(kind)!;
+  const all = (await server.read(person, kind)).map((record) => readable(app, kind, record));
+  const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.keys(entity.fields), 'id', 'name']);
+  const where = (Array.isArray(asked.where) ? asked.where : []) as Condition[];
+  const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
+  if (unknown.length) return { problem: `There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.` };
+  const wrong = [...where.map((filter) => String(filter?.field)), ...also].filter((field) => all.length && !fields.has(field));
+  if (wrong.length) return { problem: `${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.` };
+  const search = plainWords(asked.search);
+  return { rows: all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && plainWords(value).includes(search))) && where.every((filter) => matches(row, filter))), fields };
+}
+
+const isAmount = (value: unknown) => /^-?\d+(\.\d+)?$/.test(String(value ?? ''));
+/* A field worked out over some records: a total and an average of the amounts in it, the least and the most of whatever it holds. Each is left out where no record has a value to work from. */
+function measured(rows: readonly Record<string, unknown>[], asked: Partial<Record<(typeof MEASURES)[number], string>>): Record<string, { field: string; total?: string; value?: string | number | boolean }> {
+  const out: Record<string, { field: string; total?: string; value?: string | number | boolean }> = {};
+  for (const measure of MEASURES) {
+    const field = asked[measure];
+    if (!field) continue;
+    const values = rows.map((row) => row[field]).filter((value) => value !== null && value !== undefined && value !== '');
+    const amounts = values.map(String).filter(isAmount);
+    /* A total keeps the word it always had; the others give a value. */
+    if (measure === 'sum') out.sum = { field, total: sumDecimal(amounts) };
+    else if (measure === 'average' && amounts.length) out.average = { field, value: (Number(sumDecimal(amounts)) / amounts.length).toFixed(2) };
+    else if (measure !== 'average' && values.length) out[measure] = { field, value: [...values].sort((a, b) => compareValues(a, b) * (measure === 'min' ? 1 : -1))[0] as string | number | boolean };
+  }
+  return out;
 }
 
 /** What happens next, in a line a model acts on. */
@@ -254,7 +309,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const find: AppTool = {
     name: 'find_records',
     title: 'Find records',
-    description: `Reads the app's records: searches, filters, sorts, counts and totals one kind at a time. Use it to find the ids a change needs and to answer anything about the data; never guess either. Returns the count of every match, at most ${MOST_ROWS} of them, and the total of a money or number field named in \`sum\`.`,
+    description: `Reads the app's records: searches, filters, sorts, counts, totals and groups one kind at a time. Use it to find the ids a change needs and to answer anything about the data; never guess either. Returns the count of every match and at most ${MOST_ROWS} of them, with what was asked of a field: its total (\`sum\`), \`average\`, \`min\` or \`max\`. With \`group_by\` it returns each value of that field with how many records hold it and the same figures for each, the most first: how many of each status, the total by region, a field's distinct values.`,
     readOnly: true,
     input: {
       type: 'object',
@@ -263,20 +318,14 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       properties: {
         kind: { type: 'string', enum: kinds, description: 'Which records.' },
         search: { type: 'string', description: 'Words found in any field or in its name.' },
-        where: {
-          type: 'array',
-          maxItems: 10,
-          description: 'Conditions that must all hold. Dates are YYYY-MM-DD.',
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['field', 'op'],
-            properties: { field: { type: 'string' }, op: { type: 'string', enum: [...OPERATORS] }, value: { type: ['string', 'number', 'boolean'] } },
-          },
-        },
+        where: WHERE_SCHEMA,
         sort: { type: 'string', description: 'The field to sort by.' },
         order: { type: 'string', enum: ['asc', 'desc'] },
         sum: { type: 'string', description: 'A money or number field to total over every match.' },
+        average: { type: 'string', description: 'A money or number field to average over every match.' },
+        min: { type: 'string', description: 'A field whose least value to give: the lowest amount, the earliest date.' },
+        max: { type: 'string', description: 'A field whose greatest value to give: the highest amount, the latest date.' },
+        group_by: { type: 'string', description: 'A field to group the matches by: each of its values with a count and the figures asked for, the most first. Alone, it lists the field\'s distinct values.' },
         limit: { type: 'integer', minimum: 0, maximum: MOST_ROWS, description: 'How many to return. 10 when left out.' },
       },
     },
@@ -285,22 +334,27 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const kind = String(args.kind);
       const entity = app.entity(kind);
       if (!entity) return failed(`There are no records called "${kind}". The kinds are ${kinds.join(', ')}.`);
-      const all = (await server.read(person, kind)).map((record) => readable(app, kind, record));
-      const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.keys(entity.fields), 'id', 'name']);
-      const where = (Array.isArray(args.where) ? args.where : []) as { field?: unknown; op?: unknown; value?: unknown }[];
-      const wrong = [...where.map((filter) => String(filter?.field)), ...(args.sort ? [String(args.sort)] : []), ...(args.sum ? [String(args.sum)] : [])].filter((field) => all.length && !fields.has(field));
-      const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
-      if (unknown.length) return failed(`There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.`);
-      if (wrong.length) return failed(`${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.`);
-      const search = plainWords(args.search);
-      const found = all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && plainWords(value).includes(search))) && where.every((filter) => matches(row, filter)));
+      const asked = Object.fromEntries(MEASURES.flatMap((measure) => (args[measure] ? [[measure, String(args[measure])]] : []))) as Partial<Record<(typeof MEASURES)[number], string>>;
+      const group = args.group_by ? String(args.group_by) : null;
+      const picked = await matching(server, person, kind, args, [...(args.sort ? [String(args.sort)] : []), ...Object.values(asked), ...(group ? [group] : [])]);
+      if ('problem' in picked) return failed(picked.problem);
+      const found = picked.rows;
+      const limit = Math.max(0, Math.min(MOST_ROWS, Number(args.limit ?? 10) || 0));
+      if (group) {
+        /* Each value of the field, with how many hold it and the figures asked for: what a count by status, a total by region or a list of a field's values all are. */
+        const groups = new Map<string, Record<string, unknown>[]>();
+        for (const row of found) for (const value of Array.isArray(row[group]) ? (row[group] as unknown[]) : [row[group]]) groups.set(String(value ?? 'None'), [...(groups.get(String(value ?? 'None')) ?? []), row]);
+        const by = (Object.keys(asked)[0] as (typeof MEASURES)[number] | undefined) ?? null;
+        const lines = [...groups].map(([value, rows]) => ({ [group]: value, count: rows.length, ...measured(rows, asked) }));
+        const size = (line: (typeof lines)[number]) => (by && line[by] ? Number((line[by] as { total?: unknown; value?: unknown }).total ?? (line[by] as { value?: unknown }).value) : line.count);
+        lines.sort((a, b) => (size(b) - size(a)) * (args.order === 'asc' ? -1 : 1) || String(a[group]).localeCompare(String(b[group])));
+        return { text: asText({ count: found.length, ...measured(found, asked), today: server.today(person), grouped_by: group, groups: lines.slice(0, limit || MOST_ROWS), ...(lines.length > (limit || MOST_ROWS) ? { more_groups: lines.length - (limit || MOST_ROWS) } : {}) }) };
+      }
       if (args.sort) {
         const by = String(args.sort);
         found.sort((a, b) => compareValues(a[by], b[by]) * (args.order === 'desc' ? -1 : 1));
       }
-      const limit = Math.max(0, Math.min(MOST_ROWS, Number(args.limit ?? 10) || 0));
-      const amounts = args.sum ? found.map((row) => String(row[String(args.sum)] ?? '0')).filter((value) => /^-?\d+(\.\d+)?$/.test(value)) : [];
-      return { text: asText({ count: found.length, ...(args.sum ? { sum: { field: args.sum, total: sumDecimal(amounts) } } : {}), today: server.today(person), records: found.slice(0, limit) }) };
+      return { text: asText({ count: found.length, ...measured(found, asked), today: server.today(person), records: found.slice(0, limit) }) };
     }),
   };
 
@@ -315,18 +369,38 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       required: ['action'],
       properties: {
         action: { type: 'string', enum: app.actions.map((action) => action.id) },
-        records: { type: 'array', items: { type: 'string' }, maxItems: 500, description: 'The ids (or exact names) of the records it acts on. Empty for an action that acts on none or finds its own.' },
+        records: { type: 'array', items: { type: 'string' }, maxItems: 500, description: 'The ids (or exact names) of the records it acts on. Empty for an action that acts on none or finds its own, and when `where`, `search` or `pointed` says which.' },
+        where: { ...WHERE_SCHEMA, description: `Aims the change at every record of the action's kind that these conditions pick out, as find_records reads them, in place of \`records\`: for a change to all that match (every unpaid one, all in a category), however many. ${WHERE_SCHEMA.description}` },
+        search: { type: 'string', description: 'With or without `where`: only the records these words are found in.' },
+        pointed: { type: 'boolean', description: 'True to aim it at what the person points at on their page: the rows they ticked, or the record they have open. In place of `records`.' },
         params: { type: 'object', description: "The action's params by name, as listed for it." },
       },
     },
     trace: (args) => `Worked out what ${app.action(String(args.action))?.label.toLowerCase() ?? 'the change'} would do`,
-    run: guarded(async (args, { person, agent: client, pressed }) => {
+    run: guarded(async (args, { person, agent: client, pressed, focus }) => {
       /* A press already did what it does, so proposing again would make the change twice where its action is always allowed. */
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
+      /* Which records: the ones named, or the ones a filter picks out or the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
+      const aimedAt = app.action(String(args.action));
+      const given = Array.isArray(args.records) ? args.records.map(String) : [];
+      let aim: { ids: string[]; by: 'filter' | 'pointed' } | null = null;
+      if (aimedAt && !aimedAt.standalone && !given.length && (args.where || args.search)) {
+        const picked = await matching(server, person, aimedAt.entity, args);
+        if ('problem' in picked) return failed(picked.problem);
+        if (!picked.rows.length) return failed(`No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
+        if (picked.rows.length > MOST_AIMED) return failed(`That matches ${picked.rows.length.toLocaleString('en-US')} ${app.entity(aimedAt.entity)!.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Narrow it and say what you narrowed it to.`);
+        aim = { ids: picked.rows.map((row) => String(row.id)), by: 'filter' };
+      } else if (aimedAt && !aimedAt.standalone && !given.length && args.pointed === true) {
+        const pointed = focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : [];
+        /* Only the ones that are of the action's kind: a ticked row of another table is not a target. */
+        const theirs = pointed.length ? (server.pick ? await server.pick(person, aimedAt.entity, pointed) : (await server.read(person, aimedAt.entity)).filter((record) => pointed.includes(record.id))) : [];
+        if (!theirs.length) return failed(`The person is pointing at no ${app.entity(aimedAt.entity)!.one} on their page, so nothing was proposed. Ask which they mean.`);
+        aim = { ids: theirs.map((record) => record.id), by: 'pointed' };
+      }
       const shownFirst = await server
         .preview(person, {
           action: String(args.action),
-          ids: Array.isArray(args.records) ? args.records.map(String) : [],
+          ids: aim ? aim.ids : given,
           params: args.params,
           source: agent ? 'agent' : 'assistant',
           ...(client ? { agent: client } : {}),
@@ -356,6 +430,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           ...(done ? { made: true } : { proposed: true }),
           ...(agent ? { change_id: made.id } : {}),
           title: made.title,
+          /* How far it reached, so the reply says what "all of them" came to and never leaves the person to find out from the card. */
+          ...(aim ? { aimed_at: aim.by === 'filter' ? `the ${aim.ids.length} that match what was asked` : `the ${aim.ids.length} the person points at`, changes: made.ids.length, say: 'Say in the reply what was matched and how many it changes.' } : {}),
           /* Blocked, the reply is about that alone, so the change's figures stay out of it. */
           ...(shown ? { [done ? 'moved' : 'will']: Object.fromEntries(made.facts.map((fact) => [fact.label, fact.value])) } : {}),
           ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
@@ -698,6 +774,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
 - When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
+- When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked what changed, or who changed something, call recent_changes with show true.
 - When asked to undo, reverse or take back a change that was made, call undo_change, with no id for the latest one. Never say a change is undone without it.

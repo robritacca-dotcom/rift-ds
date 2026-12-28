@@ -156,10 +156,12 @@ export interface AppPreview {
   skipped: Readonly<Record<string, number>>;
   /** The records it changes: none named, for one that makes a record. */
   ids: readonly string[];
+  /** The params it was worked out with, checked: what was asked for, and for one record what it starts from. */
+  params: ParamValues;
   /** Why it can never be undone, when it cannot. */
   irreversible?: string;
   /** Several changes made together, in order, under this one answer: each with its own facts, and marked where the person's settings block it. `facts` is then empty. */
-  steps?: readonly { action: string; label: string; title: string; facts: readonly ChangeFact[]; blocked?: boolean }[];
+  steps?: readonly { action: string; label: string; title: string; facts: readonly ChangeFact[]; /** The records this step changes. */ ids: readonly string[]; /** The params this step was worked out with. */ params: ParamValues; blocked?: boolean }[];
   /** Its line in the log, once made. */
   entry?: AppLogEntry;
   /** Where what it made or changed can be seen, once made: the one record it made, or the one it changed, when that kind has a place of its own. The card offers the way there. */
@@ -584,7 +586,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       label: several ? `these ${preview.steps!.length} changes` : action.label,
       icon: several ? 'checklist' : action.icon,
       destructive: several ? several.some((row) => row.destructive) : action.destructive,
-      ...(preview.steps ? { steps: preview.steps.map((step) => ({ action: step.action, label: app.action(step.action)!.label, title: step.title, facts: step.facts, ...(actionBlockedBy(settings, app.action(step.action)!) ? { blocked: true } : {}) })) } : {}),
+      ...(preview.steps ? { steps: preview.steps.map((step) => ({ action: step.action, label: app.action(step.action)!.label, title: step.title, facts: step.facts, ids: step.ids, params: step.params, ...(actionBlockedBy(settings, app.action(step.action)!) ? { blocked: true } : {}) })) } : {}),
       source,
       ...(client ? { client } : {}),
       ...(agent ? { agent } : {}),
@@ -597,6 +599,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       facts,
       skipped,
       ids,
+      params: preview.params,
       ...(typeof never === 'object' ? { irreversible: never.irreversible } : {}),
       ...(made ? { entry: publicEntry(made, undone) } : {}),
       ...(made && !undone.has(id) ? await placeMade(person, preview) : {}),

@@ -571,6 +571,20 @@ export default function AgentsPage() {
           assistant undoes the latest change, and asked what changed, it lists the latest ones.
         </p>
         <p className={s.sectionNote}>
+          It answers from the records and never from memory: it finds, counts and totals one kind
+          at a time, and groups by any field, so “how many of each status” and
+          “the total by region” are one lookup with the figures worked out for it. A
+          change to everything that matches (“cancel every unpaid order”) is aimed by
+          the same conditions, or at what the person has ticked or open on their page, so a change
+          to hundreds of records never rests on a list of ids the model wrote out. The reply says
+          how many it reached.
+        </p>
+        <p className={s.sectionNote}>
+          A tool of your own, passed in <code>tools</code> beside <code>app</code>, is told who
+          the request is for: <code>context.person</code> is the person your server named, so it
+          reads their records the way the framework&apos;s own tools do.
+        </p>
+        <p className={s.sectionNote}>
           The question asks for the whole form at once: what the action needs first, then a choice
           it has a usual answer for (its <code>defaults</code>), shown as the suggested answer and
           never filled in unseen, then anything marked <code>optional</code>, which the person can

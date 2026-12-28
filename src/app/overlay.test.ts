@@ -219,6 +219,61 @@ describe('a change to many records of a large kind', () => {
     console.info(`find_records over ${MANY} records: ${Math.round(took)}ms`);
   });
 
+  it('groups, measures and lists a field’s values over the whole kind', async () => {
+    const { server, overlay } = counted();
+    const find = appTools(server, 'assistant').find((tool) => tool.name === 'find_records')!;
+    const ask = async (args: Record<string, unknown>) => JSON.parse((await find.run({ kind: 'orders', ...args }, { person: ADA })).text) as Record<string, never>;
+    await overlay.write(seed.orders.slice(0, 40).map((order): RecordChange => ({ kind: 'edit', entity: 'orders', id: order.id, before: { status: 'Placed' }, after: { status: 'Shipped' } })), { ...write, person: ADA });
+
+    /* How many of each, and a field's distinct values: the most first. */
+    const byStatus = await ask({ group_by: 'status' });
+    expect(byStatus.groups).toEqual([{ status: 'Placed', count: MANY - 40 }, { status: 'Shipped', count: 40 }]);
+    /* A total and an average a group, and over all that matched. */
+    const money = await ask({ group_by: 'status', sum: 'total', average: 'total', where: [{ field: 'id', op: 'any_of', value: [seed.orders[0].id, seed.orders[1].id, seed.orders[50].id] }] });
+    expect(money.count).toBe(3);
+    expect(money.sum).toEqual({ field: 'total', total: '52.50' });
+    expect(money.groups).toEqual([
+      { status: 'Placed', count: 1, sum: { field: 'total', total: '50.50' }, average: { field: 'total', value: '50.50' } },
+      { status: 'Shipped', count: 2, sum: { field: 'total', total: '2.00' }, average: { field: 'total', value: '1.00' } },
+    ]);
+    /* The least and the most, and a range with both ends counted. */
+    const range = await ask({ min: 'total', max: 'total', where: [{ field: 'total', op: 'between', value: ['10.50', '12.50'] }] });
+    expect(range).toMatchObject({ count: 3, min: { field: 'total', value: '10.50' }, max: { field: 'total', value: '12.50' } });
+    /* A field that is not there is said, with the ones that are. */
+    expect((await find.run({ kind: 'orders', group_by: 'colour' }, { person: ADA })).text).toContain('no field called colour');
+  });
+
+  it('aims a change at every record a filter picks out, or at what the person points at, without the ids being written out', async () => {
+    const { server, overlay } = counted();
+    const propose = appTools(server, 'assistant').find((tool) => tool.name === 'propose_change')!;
+    await overlay.write(seed.orders.slice(0, 700).map((order): RecordChange => ({ kind: 'edit', entity: 'orders', id: order.id, before: { payment: 'Paid' }, after: { payment: 'Unpaid' } })), { ...write, person: ADA });
+
+    /* Seven hundred match: more than a list of ids may hold, and all of them are taken. */
+    const all = await propose.run({ action: 'cancel', where: [{ field: 'payment', op: 'is', value: 'Unpaid' }] }, { person: ADA });
+    expect(all.preview?.ids).toHaveLength(700);
+    expect(JSON.parse(all.text)).toMatchObject({ aimed_at: 'the 700 that match what was asked', changes: 700 });
+    /* Nothing matching proposes nothing, and says so. */
+    const none = await propose.run({ action: 'cancel', where: [{ field: 'payment', op: 'is', value: 'Disputed' }] }, { person: ADA });
+    expect(none.error).toBe(true);
+    expect(none.preview).toBeUndefined();
+    /* A filter wider than one change takes is refused, never cut short. */
+    const wide = await propose.run({ action: 'cancel', where: [{ field: 'status', op: 'is', value: 'Placed' }] }, { person: ADA });
+    expect(wide.error).toBe(true);
+    expect(wide.text).toContain('Narrow it');
+
+    /* The rows the person ticked, and nothing else. */
+    const ticked = seed.orders.slice(900, 903).map((order) => order.id);
+    const pointed = await propose.run({ action: 'cancel', pointed: true }, { person: ADA, focus: { focus: { kind: 'rows', ids: [...ticked, 'not-an-order'], label: '3 orders' } } as never });
+    expect(pointed.preview?.ids).toEqual(ticked);
+    /* Pointing at nothing of the kind asks, and proposes nothing. */
+    expect((await propose.run({ action: 'cancel', pointed: true }, { person: ADA })).error).toBe(true);
+    /* Ids named win over a filter: what was named is what is meant. */
+    const named = await propose.run({ action: 'cancel', records: [seed.orders[950].id], where: [{ field: 'payment', op: 'is', value: 'Unpaid' }] }, { person: ADA });
+    expect(named.preview?.ids).toEqual([seed.orders[950].id]);
+    /* And the card carries the params it was worked out with. */
+    expect(named.preview?.params).toEqual({});
+  });
+
   it('still undoes a line that was kept with its records in it, before they were split', async () => {
     const store = createMemoryStore();
     const data = createOverlayData(shop, store, { seed });

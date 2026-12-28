@@ -92,6 +92,8 @@ export interface ChatToolContext {
   context: string | null;
   /** What the reader points at (ReaderFocusProvider), checked for shape alone: ids and words from the browser, so look a row up before relying on it. Null or absent for the page as a whole. */
   focus?: SentReaderFocusState | null;
+  /** The person the request is for, as the app's server named them (`app`): what a tool of your own reads their records by. Null with no app, or when nobody is signed in. */
+  person?: AppPerson | null;
   /** A scratch object for this one request, shared by every tool call in it: for a tool whose effect a later call in the same reply must see, such as a filter set before an action on the filtered rows. */
   request: Record<string, unknown>;
 }
@@ -656,7 +658,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context, focus: toolContext.focus ?? null });
       /* The action and its card share an id, so the card can say what the page did with it. */
       const id = crypto.randomUUID();
       return {
@@ -771,7 +773,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
-    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: { controls: parsed.controls ?? [] } };
+    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, person, request: { controls: parsed.controls ?? [] } };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
     /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
     const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;

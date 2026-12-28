@@ -13,14 +13,13 @@ import { createAppServer, createOverlayData, type AppPerson } from "rift-ds/app/
 import type { ActionRecord } from "rift-ds/app";
 import { HOSPITAL_NOW, HOSPITAL_TODAY } from "@/data/hospital-ledger";
 import { demosEnabled } from "@/lib/demos/guardrails";
-import { DERIVED_PATIENT_FIELDS, DERIVED_VISIT_FIELDS, HOSPITAL_SEED, SIGNED_IN, hospitalApp, patientFacts, visitFacts, type PatientValues, type VisitValues } from "./features";
+import { HOSPITAL_SEED, SIGNED_IN, hospitalApp } from "./features";
 import { DAY, hospitalStore, withHistory } from "./store";
 import { visitorOf } from "./visitor";
 
 const KEEP = "hospital-demo";
 const TEAM = "harbourview";
 const SEED = HOSPITAL_SEED as unknown as Record<string, ActionRecord[]>;
-const DERIVED: readonly string[] = [...DERIVED_PATIENT_FIELDS, ...DERIVED_VISIT_FIELDS];
 
 /*
  * The app's clock stands at the department's own time (the ledger's), so a wait is the same figure on every server
@@ -30,7 +29,6 @@ const DERIVED: readonly string[] = [...DERIVED_PATIENT_FIELDS, ...DERIVED_VISIT_
 const BASE = Date.parse(`${HOSPITAL_TODAY}T${HOSPITAL_NOW}:00-05:00`);
 const hospitalNow = () => BASE + (Date.now() % 60_000);
 
-const unkept = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([key]) => !DERIVED.includes(key)));
 
 /*
  * The department's last two weeks, so Activity opens with a history: what the desk and triage did on earlier shifts,
@@ -103,18 +101,8 @@ export function createHospitalServer({ keep, history = Boolean(keep), person }: 
     now: hospitalNow,
     locale: "en-CA",
     timeZone: "America/Toronto",
-    data: {
-      read: async (entity, who) => {
-        const patients = (await data.read("patients", who)) as unknown as ActionRecord<PatientValues>[];
-        if (entity === "patients") return patients.map((record) => ({ ...record, values: { ...record.values, ...patientFacts(record.values) } })) as unknown as ActionRecord[];
-        const rows = await data.read(entity, who);
-        if (entity !== "visits") return rows;
-        const byId = new Map(patients.map((record) => [record.id, record.values]));
-        return (rows as unknown as ActionRecord<VisitValues>[]).map((record) => ({ ...record, values: { ...record.values, ...visitFacts(record.values, byId.get(record.values.patient)) } })) as unknown as ActionRecord[];
-      },
-      /* What is worked out on the way in is never kept. */
-      write: (changes, context) => data.write(changes.map((change) => (change.kind === "edit" ? { ...change, before: unkept(change.before), after: unkept(change.after) } : change.kind === "create" ? { ...change, values: unkept(change.values) } : change)), context),
-    },
+    /* What a visit or a patient says that is worked out is the kinds' own to say (`derive`, in features.ts): laid on as they are read, and never kept. */
+    data,
     store,
     /* Whose department: the visitor their cookie names. A request with none is nobody's; the app's own route gives every visitor one (visitor.ts). */
     person:

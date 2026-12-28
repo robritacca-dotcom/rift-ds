@@ -119,6 +119,8 @@ export const clockTime = (value: string) => time(value);
 
 const patients = defineEntity<PatientValues>("patients", {
   page: (id) => `${HOSPITAL_PATH}/patients/${encodeURIComponent(id)}`,
+  /* What a registration says of itself (an age, what it still lacks, the card by its last digits): worked out as it is read, never kept. */
+  derive: { fields: DERIVED_PATIENT_FIELDS, from: (records) => Object.fromEntries(records.map((record) => [record.id, patientFacts(record.values)])) },
   one: "patient",
   many: "patients",
   name: (row) => row.name,
@@ -149,6 +151,14 @@ const patients = defineEntity<PatientValues>("patients", {
 
 const visits = defineEntity<VisitValues>("visits", {
   page: (id) => `${HOSPITAL_PATH}/visits/${encodeURIComponent(id)}`,
+  /* How long a visit has waited, when it is due another look, and the patient's own facts beside it: worked out from the visit and its patient as it is read. */
+  derive: {
+    fields: DERIVED_VISIT_FIELDS,
+    from: async (records, all) => {
+      const byId = new Map((await all("patients")).map((record) => [record.id, record.values as unknown as PatientValues]));
+      return Object.fromEntries(records.map((record) => [record.id, visitFacts(record.values, byId.get(record.values.patient))]));
+    },
+  },
   one: "visit",
   many: "visits",
   name: (row) => row.patientName,

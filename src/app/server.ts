@@ -409,6 +409,8 @@ const LOG_MAX = 2000;
 const ASKS_MAX = 20;
 /** The most changes one card holds: more than a person reads before answering belongs in separate requests. */
 const SEQUENCE_MAX = 8;
+/** How long the reads behind worked-out fields are shared, in ms: the span of one request, so a change that reads several kinds reads each other kind once. */
+const DERIVE_READS_MS = 1500;
 const AGENTS_MAX = 100;
 const KEY_SECONDS = 90 * DAY;
 
@@ -661,7 +663,31 @@ export function createAppServer(options: AppServerOptions): AppServer {
   };
 
   /* Every record the store holds of a kind, for working a change out: an action can bring in one that is not there yet. */
-  const stored = async (person: AppPerson, entity: string) => (app.entity(entity) ? data.read(entity, person) : []);
+  const reads = new Map<string, { at: number; kinds: Map<string, Promise<readonly ActionRecord[]>> }>();
+  /* What a kind works out as it is read (`derive`), laid on its records: never kept, and worked out from the other kinds as the store holds them, so two kinds that read each other never go round. */
+  const worked = async (person: AppPerson, entity: string, records: readonly ActionRecord[]): Promise<readonly ActionRecord[]> => {
+    const derive = app.entity(entity)?.derive;
+    if (!derive || !records.length) return records;
+    /* The other kinds are read once for all that is worked out in the same moment (a change that reads four kinds works each one's figures out from the same reads), and again after anything is written. */
+    const key = teamOf(person);
+    const held = reads.get(key);
+    /* By the real clock: an app's own clock may stand still or go round. */
+    const seen = held && Date.now() - held.at < DERIVE_READS_MS ? held.kinds : new Map<string, Promise<readonly ActionRecord[]>>();
+    if (seen !== held?.kinds) reads.set(key, { at: Date.now(), kinds: seen });
+    const all = (kind: string) => seen.get(kind) ?? seen.set(kind, Promise.resolve(app.entity(kind) ? data.read(kind, person) : [])).get(kind)!;
+    const facts = await derive.from(records, all, { today: today(person) });
+    return records.map((record) => (facts[record.id] ? { ...record, values: { ...record.values, ...facts[record.id] } } : record));
+  };
+  /* What is written never holds a worked-out field: it is dropped from a change on its way to the store. */
+  const kept = (changes: readonly RecordChange[]): readonly RecordChange[] => {
+    if (!app.entities.some((entity) => entity.derive)) return changes;
+    const without = (entity: string, values: RecordValues) => {
+      const fields = app.entity(entity)?.derive?.fields;
+      return fields?.length ? Object.fromEntries(Object.entries(values).filter(([key]) => !fields.includes(key))) : values;
+    };
+    return changes.map((change) => (change.kind === 'edit' ? { ...change, before: without(change.entity, change.before), after: without(change.entity, change.after) } : change.kind === 'create' ? { ...change, values: without(change.entity, change.values) } : change));
+  };
+  const stored = async (person: AppPerson, entity: string) => (app.entity(entity) ? worked(person, entity, await data.read(entity, person)) : []);
   /* What a person, an assistant or an agent reads: the records that are there (`exists` on the kind), unless all are asked for. */
   const read: AppServer['read'] = async (person, entity, { all = false } = {}) => {
     const kind = app.entity(entity);
@@ -671,9 +697,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
   /* A few records by id: asked of the data layer where it can fetch them alone, so a change to three orders of twenty thousand never reads the table. */
   const pick = async (person: AppPerson, entity: string, ids: readonly string[]): Promise<readonly ActionRecord[]> => {
     if (!app.entity(entity) || !ids.length) return [];
-    if (data.get) return data.get(entity, ids, person);
+    if (data.get) return worked(person, entity, await data.get(entity, ids, person));
     const wanted = new Set(ids);
-    return (await data.read(entity, person)).filter((record) => wanted.has(record.id));
+    return worked(person, entity, (await data.read(entity, person)).filter((record) => wanted.has(record.id)));
   };
 
   const preview: AppServer['preview'] = async (person, input) => {
@@ -902,7 +928,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
 
   const write = async (action: AppAction, changes: readonly RecordChange[], context: WriteContext) => {
     const own = handlers[action.id];
-    await (own ? own(changes, context) : data.write(changes, context));
+    reads.delete(teamOf(context.person));
+    await (own ? own(kept(changes), context) : data.write(kept(changes), context));
+    reads.delete(teamOf(context.person));
   };
 
   const confirm: AppServer['confirm'] = async (person, id) => {

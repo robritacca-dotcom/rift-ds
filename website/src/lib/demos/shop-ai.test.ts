@@ -58,7 +58,13 @@ const start = (person = OWNER, store = createMemoryStore()) => {
   const server = createShopServer({ store, person });
   const tools = appTools(server, "assistant");
   const tool = (name: string) => tools.find((one) => one.name === name)!;
-  const record = async (id: string) => (await server.pick!(person, shopKindOf(id)!, [id]))[0]?.values as Values | undefined;
+  /* A record as the store holds it: what its kind works out as it is read (a product's sales) is laid on for readers and never kept, so it is left out of what a change is checked against. */
+  const record = async (id: string) => {
+    const kind = shopKindOf(id)!;
+    const values = (await server.pick!(person, kind, [id]))[0]?.values as Values | undefined;
+    const worked = shopApp.entity(kind)?.derive?.fields ?? [];
+    return values && Object.fromEntries(Object.entries(values).filter(([field]) => !worked.includes(field)));
+  };
   /* What the model does: propose, and then the person's press on the card where it waits. */
   const make = async (action: string, id: string, params: Values = {}): Promise<AppPreview> => {
     const proposed = await tool("propose_change").run({ action, records: [id], params }, { person });
@@ -266,5 +272,35 @@ describe("the Shop asked as its owner asks", () => {
     expect(edit.preview).toBeUndefined();
     const connect = await tool("propose_change").run({ action: "add-storefront", records: ["Etsy"] }, { person: OWNER });
     expect(connect.error).toBeUndefined();
+  });
+});
+
+describe("the Shop's figures, read as its pages show them", () => {
+  const json = (text: string) => JSON.parse(text) as Record<string, unknown>;
+
+  it("gives a product, a customer, a storefront and an account the figures their tables show, and keeps none of them", async () => {
+    const { tool, make, store } = start();
+    const { productRows, customerRows, accountRows } = await import("./rollups");
+    const page = { products: new Map(productRows(ledgerRows()).map((row) => [String(row.id), row.values])), customers: new Map(customerRows(ledgerRows()).map((row) => [String(row.id), row.values])), accounts: new Map(accountRows(ledgerRows()).map((row) => [String(row.id), row.values])) };
+    const first = async (kind: string, args: Values) => (json((await tool("find_records").run({ kind, limit: 1, ...args }, { person: OWNER })).text).records as Values[])[0];
+    /* The best seller, by the page's own figure: sorted by a field nobody keeps. */
+    const top = await first("products", { sort: "netRevenue", order: "desc" });
+    expect(top.netRevenue).toBe(page.products.get(String(top.name))!.netRevenue);
+    expect(top.units).toBe(page.products.get(String(top.name))!.units);
+    const zenith = await first("customers", { search: "Zenith Industries Ltd" });
+    expect(zenith.netRevenue).toBe(page.customers.get("Zenith Industries Ltd")!.netRevenue);
+    const checking = await first("accounts", { search: "Chase Business Checking" });
+    expect(checking.balance).toBe(page.accounts.get("Chase Business Checking")!.balance);
+    /* A change to the record writes what it moves and nothing worked out. */
+    await make("edit-customer", "zenith-industries-ltd", { terms: "Net 60" });
+    const kept = JSON.stringify(await store.get(["data:owner"]));
+    expect(kept).not.toMatch(/netRevenue|lastOrder|overdue/);
+  });
+
+  it("answers over twenty thousand orders quickly enough to ask twice in a reply", async () => {
+    const { tool } = start();
+    const began = Date.now();
+    for (let turn = 0; turn < 3; turn += 1) await tool("find_records").run({ kind: "products", sort: "units", order: "desc", limit: 3 }, { person: OWNER });
+    expect(Date.now() - began).toBeLessThan(3000);
   });
 });

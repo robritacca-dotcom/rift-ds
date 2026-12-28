@@ -1211,3 +1211,57 @@ describe('an outside agent and the person\'s page', () => {
     expect((await server.state(ADA)).shows).toHaveLength(0);
   });
 });
+
+describe('records that are worked out, and records that are not there yet', () => {
+  /* A shelf of jars: what each holds is worked out from the scoops taken, and a jar not opened yet waits unseen. */
+  const jars = defineEntity<{ name: string; open: boolean; held: number; left?: number }>('jars', {
+    one: 'jar',
+    many: 'jars',
+    name: (jar) => jar.name,
+    fields: { held: { label: 'Held', format: 'number' }, left: { label: 'Left', format: 'number', derived: true }, open: { label: 'Open', hidden: true } },
+    exists: (jar) => jar.open,
+    derive: {
+      fields: ['left'],
+      from: async (records, all) => {
+        const scoops = await all('scoops');
+        return Object.fromEntries(records.map((jar) => [jar.id, { left: jar.values.held - scoops.filter((scoop) => scoop.values.jar === jar.id).length }]));
+      },
+    },
+    sample: [
+      { id: 'oats', values: { name: 'Oats', open: true, held: 10 } },
+      { id: 'rice', values: { name: 'Rice', open: true, held: 4 } },
+      { id: 'salt', values: { name: 'Salt', open: false, held: 9 } },
+    ],
+  });
+  const scoops = defineEntity<{ jar: string }>('scoops', { one: 'scoop', many: 'scoops', sample: [{ id: 's1', values: { jar: 'oats' } }, { id: 's2', values: { jar: 'oats' } }, { id: 's3', values: { jar: 'rice' } }] });
+  const open = jars.action({ id: 'open-jar', label: 'Open jar', description: 'Opens a jar that is still sealed.', done: 'opened', icon: 'add', impact: 'low', skip: (jar) => (jar.open ? 'already open' : null), apply: () => ({ open: true }) });
+  const refill = jars.action({ id: 'refill', label: 'Refill', description: 'Fills an open jar to a new amount.', done: 'refilled', icon: 'edit', impact: 'low', params: { held: { kind: 'number', label: 'Held', description: 'How much it holds.' } }, skip: (jar) => (jar.open ? null : 'still sealed'), apply: (_jar, { held }) => ({ held }) });
+  const pantry = defineApp({ name: 'Pantry', features: [defineFeature({ id: 'jars', label: 'Jars', records: [jars, scoops], actions: [open, refill] })] });
+
+  it('lays a worked-out field on every read, so it can be found, sorted and totalled by, and keeps none of it', async () => {
+    const { server, store } = start(pantry);
+    const find = server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const read = JSON.parse((await find.run({ kind: 'jars', sort: 'left', order: 'desc', sum: 'left' }, { person: ADA })).text) as { count: number; records: { name: string; left: number }[]; sum: { total: string } };
+    expect(read.records.map((jar) => [jar.name, jar.left])).toEqual([['Oats', 8], ['Rice', 3]]);
+    expect(read.sum.total).toBe('11');
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    await propose.run({ action: 'refill', records: ['oats'], params: { held: 20 } }, { person: ADA });
+    expect(JSON.stringify(await store.get(['data:ada']))).not.toContain('left');
+    expect((JSON.parse((await find.run({ kind: 'jars', search: 'Oats' }, { person: ADA })).text) as { records: { left: number }[] }).records[0].left).toBe(18);
+  });
+
+  it('leaves out a record that is not there, finds it by name only for the action that would bring it in, and counts it once it is', async () => {
+    const { server } = start(pantry);
+    const find = server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const propose = server.chat.tools.find((tool) => tool.name === 'propose_change')!;
+    const count = async () => (JSON.parse((await find.run({ kind: 'jars', limit: 0 }, { person: ADA })).text) as { count: number }).count;
+    expect(await count()).toBe(2);
+    /* Nobody's to change until it is there. */
+    expect((await propose.run({ action: 'refill', records: ['Salt'], params: { held: 5 } }, { person: ADA })).text).toContain('No jar is named Salt');
+    /* The action that brings it in finds it by name, and when none is named offers only the ones it would take. */
+    const which = await propose.run({ action: 'open-jar' }, { person: ADA });
+    expect(which.questions?.questions[0].options.map((option) => option.label)).toEqual(['Salt']);
+    expect((await propose.run({ action: 'open-jar', records: ['salt'] }, { person: ADA })).preview?.status).toBe('confirmed');
+    expect(await count()).toBe(3);
+  });
+});

@@ -24,6 +24,8 @@ import type { ParamKind, ParamSpec, ParamValues } from "rift-ds/app";
 import { ledgerRows } from "@/data/order-ledger";
 import { allDemoPages, demoById } from "@/data/demos";
 import { RIFT_ACTIONS, type RiftActionId } from "@/lib/order-actions";
+import { accountRows, customerRows, productRows, storefrontRows } from "../rollups";
+import { layEdits } from "../rift-catalogue";
 import { CATALOGUE_FIELDS, CATALOGUE_KINDS, OWN, PLACES, PLAN_SUBJECT, catalogueIds, isMade, isOwnKind, kindOfId, ownToAdd, placeProblem, planSubject, seededRecord, slugOf, type CatalogueKind, type FlatEdits, type RiftEntity } from "../rift-catalogue";
 import { FEATURE_OF, KIND_WORDS, addActionOf } from "../rift-record-actions";
 import { NO_PLAN_ROOM } from "../rift-plans";
@@ -89,10 +91,50 @@ const orders = defineEntity<Values>("orders", {
   },
 });
 
+/*
+ * What each kind's page works out from the orders, for the last twelve months and with cancelled orders left out: the
+ * same rows its table draws (lib/demos/rollups.ts), laid on the record as fields nobody keeps, so the figure a page
+ * shows is the one Rift AI and an agent read. Each is told what it is in its label.
+ */
+const NUMBER = { format: "number" } as const;
+const WORKED: Partial<Record<CatalogueKind, { rows: (ledger: readonly { id: string; values: Values }[]) => readonly { id: string; values: Values }[]; fields: Record<string, EntityField> }>> = {
+  customers: { rows: customerRows as never, fields: { orders: { label: "Orders, last 12 months", ...NUMBER }, netRevenue: { label: "Net revenue, last 12 months", ...USD }, marginPct: { label: "Margin %", ...NUMBER }, overdue: { label: "Overdue", ...USD }, nps: { label: "NPS", ...NUMBER }, lastOrder: { label: "Last order", ...DAY_FIELD } } },
+  products: { rows: productRows as never, fields: { orders: { label: "Orders, last 12 months", ...NUMBER }, units: { label: "Units sold, last 12 months", ...NUMBER }, netRevenue: { label: "Net revenue, last 12 months", ...USD }, marginPct: { label: "Margin %", ...NUMBER }, discountPct: { label: "Discount %", ...NUMBER }, returnPct: { label: "Return %", ...NUMBER } } },
+  storefronts: { rows: storefrontRows as never, fields: { orders: { label: "Orders, last 12 months", ...NUMBER }, netRevenue: { label: "Net revenue, last 12 months", ...USD }, averageOrder: { label: "Average order", ...USD }, fees: { label: "Fees, last 12 months", ...USD }, products: { label: "Products sold there", ...NUMBER } } },
+  accounts: { rows: accountRows as never, fields: { balance: { label: "Balance", ...USD }, onTheWay: { label: "On the way", ...USD }, spent: { label: "Spent this month", ...USD }, used: { label: "Budget used %", ...NUMBER } } },
+};
+const LEDGERS = new WeakMap<readonly ActionRecord[], { ledger: { id: string; values: Values }[]; tables: Map<string, Map<string, Values>> }>();
+const workedOut = (kind: CatalogueKind) => {
+  const worked = WORKED[kind];
+  if (!worked) return {};
+  const fields = Object.keys(worked.fields);
+  return {
+    derive: {
+      fields,
+      from: async (records: readonly ActionRecord<Values>[], all: (kind: string) => Promise<readonly ActionRecord[]>) => {
+        /* The orders as every catalogue record now reads them, then the kind's own table of them, by name. */
+        const orders = await all("orders");
+        /* Laid once for the same read of the orders, whichever kinds ask: the ledger, then each kind's table of it. */
+        let made = LEDGERS.get(orders);
+        if (!made) {
+          const held = (await Promise.all(CATALOGUE_KINDS.map((each) => all(each)))).flat();
+          made = { ledger: layEdits([...orders] as { id: string; values: Values }[], Object.fromEntries(held.map((record) => [record.id, record.values as Values]))), tables: new Map() };
+          LEDGERS.set(orders, made);
+        }
+        const byName = made.tables.get(kind) ?? made.tables.set(kind, new Map(worked.rows(made.ledger).map((row) => [String(row.id), row.values]))).get(kind)!;
+        return Object.fromEntries(records.flatMap((record) => {
+          const row = byName.get(String(record.values.name));
+          return row ? [[record.id, Object.fromEntries(fields.map((field) => [field, row[field] ?? null]))]] : [];
+        }));
+      },
+    },
+  };
+};
+
 /* A catalogue record is there once it is listed: a service not connected yet, and a place kept for a product, a customer, a report or a plan nobody has made, wait unseen until an action brings them in. The business's direct sales are always there. */
 const listedNow = (values: Values) => Boolean(values.listed) || Boolean(values.direct);
 const catalogue = Object.fromEntries(
-  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], ...listOf(kind), ...pageFor(kind), exists: listedNow, name: (values, id) => String(values.name ?? id), fields: fieldsOf(CATALOGUE_FIELDS[kind]) })])
+  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], ...listOf(kind), ...pageFor(kind), ...workedOut(kind), exists: listedNow, name: (values, id) => String(values.name ?? id), fields: { ...fieldsOf(CATALOGUE_FIELDS[kind]), ...Object.fromEntries(Object.entries(WORKED[kind]?.fields ?? {}).map(([name, field]) => [name, { ...field, derived: true }])) } })])
 ) as Record<CatalogueKind, Kind>;
 
 const ENTITIES: Readonly<Record<RiftEntity, Kind>> = { orders, ...catalogue };

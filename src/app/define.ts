@@ -132,6 +132,21 @@ export interface EntityInput<Values> {
    * Left out, every record is there.
    */
   exists?: (values: Values, id: string) => boolean;
+  /**
+   * Fields worked out, never kept: a balance from the payments that moved
+   * it, what a customer's orders add up to, how long a visit has waited.
+   * `from` is handed the records being read and a reader of any other kind
+   * (as the store holds them, with nothing worked out), and gives each
+   * record's worked-out values by its id. They are laid on the record for
+   * everything that reads it (a search, a filter, a total, a chart, a card,
+   * an action's own `skip` and `check`), so a figure a page shows is one the
+   * assistant and an agent can read, and they are dropped from whatever is
+   * written, so a store never keeps them. Name every one in `fields`.
+   */
+  derive?: {
+    fields: readonly (keyof Values & string)[];
+    from: (records: readonly ActionRecord<Values>[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string }) => Promise<Readonly<Record<string, Partial<Values>>>> | Readonly<Record<string, Partial<Values>>>;
+  };
 }
 
 /**
@@ -276,6 +291,8 @@ export interface AppEntity {
   list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
   /** Whether a record the store holds is there for a person. Left out, every one is. */
   exists?: (values: RecordValues, id: string) => boolean;
+  /** Fields worked out as the records are read, and never kept. */
+  derive?: { fields: readonly string[]; from: (records: readonly ActionRecord[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string }) => Promise<Readonly<Record<string, RecordValues>>> | Readonly<Record<string, RecordValues>> };
   sample: readonly ActionRecord[];
 }
 
@@ -363,6 +380,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
     ...(input.list ? { list: input.list } : {}),
     ...(input.exists ? { exists: input.exists as AppEntity['exists'] } : {}),
+    ...(input.derive ? { derive: input.derive as unknown as AppEntity['derive'] } : {}),
     action: (given) => {
       const row = given as unknown as EntityActionInput<RecordValues>;
       const { effect } = row;

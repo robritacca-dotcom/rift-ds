@@ -94,10 +94,10 @@ export function HospitalDashboard() {
           </Stack>
         </Stack>
       <FigureRow>
-        <FigureCard label="In the waiting room" caption={`${here.length} in the department`} value={count(inRoom)} loading={loading} />
-        <FigureCard label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} value={count(untriaged)} loading={loading} />
-        <FigureCard label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} loading={loading} />
-        <FigureCard label="Past their time" caption="Waited longer than the level allows" value={count(late)} loading={loading} />
+        <FigureCard glass label="In the waiting room" caption={`${here.length} in the department`} value={count(inRoom)} loading={loading} />
+        <FigureCard glass label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} value={count(untriaged)} loading={loading} />
+        <FigureCard glass label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} loading={loading} />
+        <FigureCard glass label="Past their time" caption="Waited longer than the level allows" value={count(late)} loading={loading} />
       </FigureRow>
       <Grid columns={2} minColumnWidth="22rem">
         <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">

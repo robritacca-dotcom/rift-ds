@@ -26,13 +26,15 @@ export interface FigureCardProps {
   /** Whether the move is the good way: `null` for one that is neither. */
   better?: boolean | null;
   loading?: boolean;
+  /** Drawn as glass, for a card that stands over a scene (a Dashboard under its home assistant). */
+  glass?: boolean;
   /** A small drawing at the card's foot. */
   children?: ReactNode;
 }
 
-export function FigureCard({ label, value, caption, delta, trend, better = null, loading, children }: FigureCardProps) {
+export function FigureCard({ label, value, caption, delta, trend, better = null, loading, glass, children }: FigureCardProps) {
   return (
-    <Panel bordered className={children ? styles.drawn : undefined} data-chat-source={label}>
+    <Panel bordered glass={glass} className={children ? styles.drawn : undefined} data-chat-source={label}>
       <Heading level={3} tier="title-body">
         {label ?? HELD}
       </Heading>

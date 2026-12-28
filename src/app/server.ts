@@ -711,7 +711,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (by) throw new AppError('blocked', by === action.id ? `${action.label} is blocked for ${input.agent.name}.` : `${action.label} includes ${app.action(by)!.label}, which is blocked for ${input.agent.name}.`);
     }
     const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await stored(person, kind)] as const)));
-    const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(person), locale });
+    const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(person), locale, person });
     if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '), planned.ask);
     const { plan } = planned;
     if (!plan.changes.length) return { nothing: true, skipped: plan.skipped };
@@ -788,7 +788,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const steps: HeldStep[] = [];
     const skipped: Record<string, number> = {};
     for (const [index, step] of input.steps.entries()) {
-      const planned = planChange(app, { action: step.action, ids: step.ids, params: step.params, records: tables, today: today(person), locale });
+      const planned = planChange(app, { action: step.action, ids: step.ids, params: step.params, records: tables, today: today(person), locale, person });
       /* What a step still needs is handed back with which step it is, so the person is asked for it and the rest is kept. */
       if (!planned.ok) throw new AppError('invalid', `Change ${index + 1} (${actions[index].label}): ${planned.problems.join(' ')}`, planned.ask ? { ...planned.ask, step: index } : undefined);
       const { plan } = planned;

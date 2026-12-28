@@ -165,6 +165,15 @@ export interface AlsoContext<Values, Params> {
   newId: (entity: string) => string;
   /** Today, as YYYY-MM-DD. */
   today: string;
+  /** Who the change is for, where the caller says: what a rule that turns on who is asking reads (a child may not open an account, an owner cannot remove themself). */
+  person?: ActingPerson;
+}
+
+/** Who a change is worked out for: the person signed in, as the app names them. */
+export interface ActingPerson {
+  id: string;
+  name: string;
+  team?: string;
 }
 
 /** A further change an action makes beside its own: an edit to another record, a new one, or one taken away. */
@@ -215,7 +224,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** Acts on one record at a time, as an amount up to one invoice's balance must. */
   single?: boolean;
   /** Why a record is left alone ("already paid"), or null when the action applies. */
-  skip?: (values: Values, params: ParamsOf<Spec>) => string | null;
+  skip?: (values: Values, params: ParamsOf<Spec>, context?: { /** Who the change is for. */ person?: ActingPerson }) => string | null;
   /** What it writes to each record it applies to. */
   apply?: (values: Values, params: ParamsOf<Spec>) => Partial<Values>;
   /** Takes each record it applies to away ("Delete report", "Close account") in place of writing to it. Undo puts the record back as it was. */
@@ -229,7 +238,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** What else changes with it: a payment added beside the invoice it pays, time marked billed. One change, undone together. */
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
-  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | ActionProblem<keyof Spec & string> | null;
+  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all']; /** Who the change is for. */ person?: ActingPerson }) => string | ActionProblem<keyof Spec & string> | null;
   /** For a choice whose answers depend on the records as they stand (the services not yet connected, the storefronts a product is not on): the values on offer now, by param. A choice it names is asked with only those, and a value outside them is refused with the ones there are. `all` reads the action's own kind and any it names in `reads`. */
   offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string }) => Partial<Record<string, readonly string[]>>;
   /**
@@ -268,14 +277,14 @@ export interface AppAction {
   finds: boolean;
   reads: readonly string[];
   defaults: (values: RecordValues | undefined, today: string) => ParamValues;
-  skip: (values: RecordValues, params: ParamValues) => string | null;
+  skip: (values: RecordValues, params: ParamValues, context?: { person?: ActingPerson }) => string | null;
   apply: (values: RecordValues, params: ParamValues) => RecordValues;
   /** Takes its records away in place of writing to them. */
   removes: boolean;
   create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
   find?: (records: readonly ActionRecord[], params: ParamValues, today: string) => readonly string[];
   also?: (context: AlsoContext<RecordValues, ParamValues>) => readonly AlsoChange[];
-  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string; all: AlsoContext<RecordValues, ParamValues>['all'] }) => string | ActionProblem | null;
+  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string; all: AlsoContext<RecordValues, ParamValues>['all']; person?: ActingPerson }) => string | ActionProblem | null;
 }
 
 /** A kind of record as the app reads it. */
@@ -689,6 +698,8 @@ export interface ChangePlanInput {
   today: string;
   newId?: (entity: string) => string;
   locale?: string;
+  /** Who the change is for, handed to the action's `skip`, `check`, `create` and `also`. */
+  person?: ActingPerson;
 }
 
 export interface ChangePlan {
@@ -781,7 +792,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (app.entity(kind)?.exists?.(record.values, record.id) !== false) return true;
     if (!forAction || kind !== action.entity) return false;
     try {
-      return !action.skip(record.values, (input.params ?? {}) as ParamValues);
+      return !action.skip(record.values, (input.params ?? {}) as ParamValues, { person: input.person });
     } catch {
       return true;
     }
@@ -825,7 +836,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
         /* Of several one name fits, the ones the action would take come first: a visit that has left is not the one meant by a change it cannot take. */
         const takes = several.filter((record) => {
           try {
-            return !action.skip(record.values, (input.params ?? {}) as ParamValues);
+            return !action.skip(record.values, (input.params ?? {}) as ParamValues, { person: input.person });
           } catch {
             return true;
           }
@@ -895,11 +906,11 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     skipped[reason] = (skipped[reason] ?? 0) + 1;
   };
   const takes = targets.filter((target) => {
-    const reason = action.skip(target.values, its.get(target.id)!);
+    const reason = action.skip(target.values, its.get(target.id)!, { person: input.person });
     if (reason) leave(reason);
     return !reason;
   });
-  const stands = action.check?.({ records: takes, params, today, all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'] });
+  const stands = action.check?.({ records: takes, params, today, person: input.person, all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'] });
   /* A problem only the person can settle (a reason, a figure the rule needs) names what to ask them for, and is asked on a card. */
   if (stands) return typeof stands === 'string' ? fail(stands) : { ...fail(stands.problem), ...(stands.ask?.length ? { ask: { params: [...stands.ask] } } : {}) };
 
@@ -916,6 +927,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'],
     newId,
     today,
+    ...(input.person ? { person: input.person } : {}),
   };
 
   const edits = new Map<string, Extract<RecordChange, { kind: 'edit' }>>();

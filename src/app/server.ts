@@ -31,6 +31,7 @@ import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type
 import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeAsk, type ChangeFact, type RecordChange } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
+import { packChanges, unpackChanges, type PackedChanges } from './pack';
 import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 
 export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type WriteContext } from './store';
@@ -90,6 +91,14 @@ interface HeldPreview {
   asked?: boolean;
 }
 
+/** A preview as it sits in the store: its records packed. One kept before packing holds plain lists, and reads the same. */
+type StoredPreview = Omit<HeldPreview, 'changes' | 'steps'> & { changes: PackedChanges | RecordChange[]; steps?: (Omit<HeldStep, 'changes'> & { changes: PackedChanges | RecordChange[] })[] };
+const thawed = (kept: StoredPreview | null): HeldPreview | null => {
+  if (!kept) return null;
+  const { steps, changes, ...rest } = kept;
+  return { ...rest, changes: unpackChanges(changes), ...(steps ? { steps: steps.map((step) => ({ ...step, changes: unpackChanges(step.changes) })) } : {}) };
+};
+
 /** One change of several held together. */
 interface HeldStep {
   action: string;
@@ -106,7 +115,8 @@ interface HeldEntry extends ActionLogEntry {
   /** Every action a line of several changes made, in order. */
   actions?: string[];
   team: string;
-  changes: RecordChange[];
+  /** Only on a line kept before the log was split: a line's records are kept apart from it now (`keys.changes`), read by its undo alone. */
+  changes?: RecordChange[];
   params: ParamValues;
   undoes?: string;
 }
@@ -392,6 +402,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
     permission: (person: AppPerson, actor: AppActor, action: string) => `perm:${person.id}:${actor}:${action}`,
     preview: (id: string) => `preview:${id}`,
     log: (team: string) => `log:${team}`,
+    /* A log line's records, apart from the line: the log is read on every poll, and these only when the line is undone. */
+    changes: (team: string, id: string) => `change:${team}:${id}`,
     asks: (person: AppPerson) => `asks:${person.id}`,
     screen: (person: AppPerson) => `screen:${person.id}`,
     shows: (person: AppPerson) => `shows:${person.id}`,
@@ -527,11 +539,13 @@ export function createAppServer(options: AppServerOptions): AppServer {
   /* ---- previews ---- */
 
   const held = async (person: AppPerson, id: string): Promise<HeldPreview> => {
-    const preview = (await store.get([keys.preview(String(id))]))[0] as HeldPreview | null;
+    const preview = thawed((await store.get([keys.preview(String(id))]))[0] as StoredPreview | null);
     if (!preview || preview.person !== person.id) throw new AppError('not-found', 'That change is no longer waiting. Ask for it again.');
     return preview;
   };
-  const save = (preview: HeldPreview) => store.set(keys.preview(preview.id), preview, { ttlSeconds: PREVIEW_SECONDS });
+  /* A preview is kept with its records packed (pack.ts): a change over hundreds of records is mostly one thing said hundreds of times. */
+  const save = (preview: HeldPreview) =>
+    store.set(keys.preview(preview.id), { ...preview, changes: packChanges(preview.changes), ...(preview.steps ? { steps: preview.steps.map((step) => ({ ...step, changes: packChanges(step.changes) })) } : {}) } satisfies StoredPreview, { ttlSeconds: PREVIEW_SECONDS });
 
   /* Whose permission a change goes by: the agent's that asked for it, or the assistant's. */
   const actorOf = (preview: HeldPreview): AppActor => preview.agent ?? HOST;
@@ -596,11 +610,18 @@ export function createAppServer(options: AppServerOptions): AppServer {
     if (!one) return {};
     const entity = app.entity(one.entity)!;
     /* As it stands now: an edit holds only the fields it moved. */
-    const record = (await read(person, one.entity)).find((row) => row.id === one.id);
+    const [record] = await pick(person, one.entity, [one.id]);
     return record ? { opens: { path: entity.page!(record.id, record.values as never), title: nameOf(entity, record) } } : {};
   };
 
   const read: AppServer['read'] = async (person, entity) => (app.entity(entity) ? data.read(entity, person) : []);
+  /* A few records by id: asked of the data layer where it can fetch them alone, so a change to three orders of twenty thousand never reads the table. */
+  const pick = async (person: AppPerson, entity: string, ids: readonly string[]): Promise<readonly ActionRecord[]> => {
+    if (!app.entity(entity) || !ids.length) return [];
+    if (data.get) return data.get(entity, ids, person);
+    const wanted = new Set(ids);
+    return (await data.read(entity, person)).filter((record) => wanted.has(record.id));
+  };
 
   const preview: AppServer['preview'] = async (person, input) => {
     const action = app.action(input.action);
@@ -720,7 +741,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
   const form: AppServer['form'] = async (person, id, ids) => {
     const action = app.action(id);
     if (!action) throw new AppError('not-found', `There is no action "${id}".`);
-    const records = action.standalone || !ids.length ? [] : (await read(person, action.entity)).filter((record) => ids.includes(record.id));
+    const records = action.standalone || !ids.length ? [] : await pick(person, action.entity, ids);
     return { action: id, label: action.label, ...(action.effect ? { effect: action.effect(Math.max(1, records.length)) } : {}), destructive: action.destructive, ...(action.standalone ? { standalone: true } : {}), params: sendable(action.params), values: startingParams(action, records, today(person)) };
   };
 
@@ -776,7 +797,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
   /** How the records stand against a change: as it expects them, already as it leaves them, or neither. */
   const standing = async (person: AppPerson, changes: readonly RecordChange[]): Promise<'before' | 'after' | 'moved'> => {
     const kinds = [...new Set(changes.map((change) => change.entity))];
-    const tables = new Map(await Promise.all(kinds.map(async (kind) => [kind, new Map((await read(person, kind)).map((record) => [record.id, record.values]))] as const)));
+    /* Only the records the change names, never their whole kind. */
+    const tables = new Map(await Promise.all(kinds.map(async (kind) => [kind, new Map((await pick(person, kind, [...new Set(changes.filter((change) => change.entity === kind).map((change) => change.id))])).map((record) => [record.id, record.values]))] as const)));
     const is = (side: 'before' | 'after') =>
       changes.every((change) => {
         const row = tables.get(change.entity)?.get(change.id);
@@ -805,7 +827,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       const now_ = await standing(person, current.changes);
       const written = Boolean(current.started) && now_ === 'after';
       if (!written) {
-        const records = now_ === 'before' && !action.standalone && !current.steps ? await read(person, action.entity) : [];
+        const records = now_ === 'before' && !action.standalone && !current.steps ? await pick(person, action.entity, current.ids) : [];
         /* A record can move past an action without touching what it writes: a paid invoice is not reminded. */
         const passed = records.some((record) => {
           if (!current.ids.includes(record.id)) return false;
@@ -819,6 +841,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
         else await write(action, current.changes, { person, action: action.id, params: current.params, key: id, undo: false });
       }
       const standingPermission = actionsOf(current).every((each) => permissionOf(settings, app.action(each)!) === 'always') ? 'always' : 'once';
+      /* The line's records first, packed and apart from it, kept for as long as the line can be undone: a line without them could never be taken back. */
+      await store.set(keys.changes(teamOf(person), id), packChanges(current.changes), undoFor === undefined ? {} : { ttlSeconds: Math.ceil(undoFor / 1000) + PREVIEW_SECONDS });
       await store.push(
         keys.log(teamOf(person)),
         {
@@ -831,7 +855,6 @@ export function createAppServer(options: AppServerOptions): AppServer {
           source: current.source,
           ...(current.source === 'page' ? {} : { client: current.client ?? app.assistant, permission: standingPermission }),
           facts: current.steps ? current.steps.flatMap((each) => each.facts) : current.facts,
-          changes: current.changes,
           params: current.params,
           ...(current.steps ? { actions: actionsOf(current) } : {}),
         } satisfies HeldEntry,
@@ -862,7 +885,10 @@ export function createAppServer(options: AppServerOptions): AppServer {
         const stopped = all.find((each) => actionBlockedBy(settings, each));
         if (stopped) throw new AppError('blocked', `${stopped.label} is blocked for ${by.agent.name}, so its undo is too.`);
       }
-      const back = reverseChanges(entry.changes);
+      /* The line's records, from beside it (or from the line itself, for one kept before they were split). */
+      const made = entry.changes ?? unpackChanges((await store.get([keys.changes(teamOf(person), id)]))[0] as PackedChanges | null);
+      if (!made.length) throw new AppError('closed', 'This change was made too long ago to undo.');
+      const back = reverseChanges(made);
       const now_ = await standing(person, back);
       if (now_ === 'moved') throw new AppError('stale', 'These records have changed since, so this can no longer be undone by itself.');
       if (now_ === 'before') await write(action, back, { person, action: action.id, params: entry.params, key: mine, undo: true });
@@ -877,7 +903,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
           person: person.name,
           source: by.source,
           ...(by.source === 'page' ? {} : { client: by.agent?.name ?? app.assistant }),
-          changes: back,
+          /* An undo is never itself undone, so its records are not kept. */
           params: entry.params,
           undoes: id,
         } satisfies HeldEntry,
@@ -982,7 +1008,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
         const by = actionBlockedBy(settings, action);
         return { id: action.id, label: action.label, icon: action.icon, feature: action.feature, category: action.category, ...(action.details ? { details: action.details } : {}), permission: permissionOf(settings, action), locked: by !== null && by !== action.id, changed: permissionOf({ ...settings, blocked: by === action.id ? [action.id] : [] }, action) !== startingPermission(action) };
       });
-    const waiting = (await store.get(askIds.map((id) => keys.preview(id)))) as (HeldPreview | null)[];
+    const waiting = ((await store.get(askIds.map((id) => keys.preview(id)))) as (StoredPreview | null)[]).map(thawed);
     const open = await Promise.all(waiting.filter((row): row is HeldPreview => Boolean(row?.asked && !row.answer && !row.dismissed)).map((row) => show(person, row)));
     return {
       name: app.name,

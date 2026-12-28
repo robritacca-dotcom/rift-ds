@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defineApp, defineEntity, defineFeature, type ActionRecord, type RecordChange } from './index';
-import { createMemoryStore, createOverlayData } from './server';
+import { createAppServer, createMemoryStore, createOverlayData, type AppStore } from './server';
 
 type Order = { status: string; total: string; note: string | null };
 const orders = defineEntity<Order>('orders', { one: 'order', many: 'orders' });
@@ -92,5 +92,94 @@ describe('createOverlayData', () => {
     const notes = defineEntity<{ title: string }>('notes', { one: 'note', many: 'notes', sample: [{ id: 'n', values: { title: 'A' } }] });
     const small = defineApp({ name: 'Notes', features: [defineFeature({ id: 'notes', label: 'Notes', records: [notes] })] });
     expect(await createOverlayData(small, createMemoryStore()).read('notes', ADA)).toEqual([{ id: 'n', values: { title: 'A' } }]);
+  });
+});
+
+/* The whole path a change takes, over twenty thousand records: what the store is left holding, and how much of the table each step reads. */
+describe('a change to many records of a large kind', () => {
+  type Row = { status: string; payment: string; refund: string | null; total: string };
+  const rows = defineEntity<Row>('orders', { one: 'order', many: 'orders', name: (_row, id) => id, fields: { status: 'Status', payment: 'Payment', refund: { label: 'Refund', format: 'money', currency: 'USD' } } });
+  const cancel = rows.action({
+    id: 'cancel',
+    label: 'Cancel orders',
+    description: 'Cancels orders, refunding the paid ones.',
+    done: 'cancelled',
+    icon: 'cancel',
+    impact: 'low',
+    skip: (row) => (row.status === 'Cancelled' ? 'already cancelled' : null),
+    apply: (row) => ({ status: 'Cancelled', payment: 'Refunded', refund: row.total }),
+  });
+  const shop = defineApp({ name: 'Shop', features: [defineFeature({ id: 'orders', label: 'Orders', records: [rows], actions: [cancel] })] });
+  const seed = { orders: Array.from({ length: MANY }, (_, at): ActionRecord => ({ id: `ORD-10${String(at).padStart(5, '0')}`, values: { status: 'Placed', payment: 'Paid', refund: null, total: `${at}.50` } })) };
+
+  /* A store that says how much it is holding under each kind of key. */
+  const measured = () => {
+    const inner = createMemoryStore();
+    const sizes = new Map<string, number>();
+    const note = (key: string, value: unknown) => sizes.set(key, bytes(value));
+    const store: AppStore = {
+      ...inner,
+      set: async (key, value, options) => {
+        const kept = await inner.set(key, value, options);
+        if (kept) note(key, value);
+        return kept;
+      },
+      push: async (key, value, max) => {
+        note(`${key}#${(value as { id: string }).id}`, value);
+        await inner.push(key, value, max);
+      },
+    };
+    const held = (prefix: string) => Math.max(0, ...[...sizes].filter(([key]) => key.startsWith(prefix)).map(([, size]) => size));
+    return { store, held };
+  };
+
+  it('keeps it small in the store, and reads only its own records to make it and to take it back', async () => {
+    const { store, held } = measured();
+    const overlay = createOverlayData(shop, store, { seed });
+    let tables = 0;
+    const data = { ...overlay, read: (...args: Parameters<typeof overlay.read>) => (tables++, overlay.read(...args)) };
+    const server = createAppServer({ app: shop, data, store, person: () => ADA, now: () => Date.parse('2026-10-30T12:00:00Z') });
+    const ids = seed.orders.slice(100, 593).map((order) => order.id);
+
+    const made = await server.preview(ADA, { action: 'cancel', ids, source: 'page' });
+    if ('nothing' in made) throw new Error('nothing to change');
+    /* Three fields on 493 records, before and after: under forty bytes a record where it was about a hundred and seventy. */
+    expect(held('preview:')).toBeLessThan(493 * 40);
+
+    tables = 0;
+    const done = await server.confirm(ADA, made.id);
+    expect(done.status).toBe('confirmed');
+    /* Made without reading the table: the 493 it names are fetched by id. */
+    expect(tables).toBe(0);
+    expect((await overlay.get!('orders', [ids[0], ids[492]], ADA)).map((order) => order.values.status)).toEqual(['Cancelled', 'Cancelled']);
+    /* The log line is its words alone; its records sit beside it, packed. */
+    expect(held('log:')).toBeLessThan(1_000);
+    expect(held('change:')).toBeLessThan(493 * 40);
+    /* And what the person changed is a patch of those records, not the table. */
+    expect(held('data:')).toBeLessThan(493 * 110);
+
+    /* The log is read with none of it. */
+    const [line] = await server.log(ADA);
+    expect(line).toMatchObject({ id: made.id, undoable: true });
+    expect(bytes(line)).toBeLessThan(1_000);
+
+    tables = 0;
+    const undone = await server.undo(ADA, made.id);
+    expect(undone.undoes).toBe(made.id);
+    expect(tables).toBe(0);
+    expect((await overlay.get!('orders', [ids[0]], ADA))[0].values).toEqual(seed.orders[100].values);
+    /* Put back as the seed has them, the person's patch is empty again and nothing is kept. */
+    expect((await store.get(['data:ada:orders']))[0]).toBeNull();
+  });
+
+  it('still undoes a line that was kept with its records in it, before they were split', async () => {
+    const store = createMemoryStore();
+    const data = createOverlayData(shop, store, { seed });
+    const server = createAppServer({ app: shop, data, store, person: () => ADA, now: () => Date.parse('2026-10-30T12:00:00Z') });
+    const id = seed.orders[5].id;
+    await data.write([{ kind: 'edit', entity: 'orders', id, before: { status: 'Placed' }, after: { status: 'Cancelled' } }], { ...write, person: ADA });
+    await store.push('log:ada', { id: 'old-line', team: 'ada', action: 'cancel', title: `${id} cancelled`, at: '2026-10-30T11:00:00.000Z', person: 'Ada', source: 'page', params: {}, changes: [{ kind: 'edit', entity: 'orders', id, before: { status: 'Placed' }, after: { status: 'Cancelled' } }] }, 2000);
+    await server.undo(ADA, 'old-line');
+    expect((await data.get!('orders', [id], ADA))[0].values.status).toBe('Placed');
   });
 });

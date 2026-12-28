@@ -222,6 +222,47 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     expect(await h.one("visits", QUEUE[1].id)).toMatchObject({ level: calculatedLevel(QUEUE[1].complaint, VITALS), calculated: calculatedLevel(QUEUE[1].complaint, VITALS) });
   });
 
+  test("new vital signs for a waiting patient move the level to what the rules calculate, with nothing else said", async () => {
+    const h = department();
+    /* The level on file is never read as one the nurse just stated. */
+    const visit = WAITING.find((row) => row.overrideReason === null)!;
+    const vitals = { ...visit.vitals!, oxygen: 85 };
+    const made = await h.make("reassess", [visit.id], { oxygen: 85 });
+    expect(made.status).toBe("confirmed");
+    const after = await h.one("visits", visit.id);
+    expect(after.level).toBe(calculatedLevel(visit.complaint, vitals));
+    expect(after.overrideReason).toBeNull();
+    /* Level 1 is seen at once: out of the waiting room, into resuscitation. */
+    if (after.level === 1) expect(after).toMatchObject({ area: "Resuscitation", status: "In care" });
+  });
+
+  test("a level the nurse gives that differs asks for their reason on a card, never in an error", async () => {
+    const h = department();
+    const visit = WAITING.find((row) => row.overrideReason === null)!;
+    const other = visit.level === 3 ? "4" : "3";
+    const asked = await h.run(h.mine, "propose_change", { action: "reassess", records: [visit.id], params: { level: other } }, { person: ROSA });
+    expect(asked.error).toBeUndefined();
+    expect(asked.questions?.questions.map((question) => question.id)).toEqual(["overrideReason"]);
+    expect(asked.questions?.questions[0].options.length).toBeGreaterThan(1);
+  });
+
+  test("a name as the nurse types it finds the patient: no accent, no hyphen, a first name", async () => {
+    const h = department();
+    for (const typed of ["chloe tremblay", "Mei Ling Zhao", "chloe"]) {
+      const shown = await h.run(h.mine, "propose_change", { action: "print-armband", records: [typed] }, { person: ROSA });
+      expect(shown.error, typed).toBeUndefined();
+      expect(shown.preview ?? shown.json.left_alone, typed).toBeTruthy();
+    }
+  });
+
+  test("everyone in a column moved at once is one card, a step for each", async () => {
+    const h = department();
+    const three = WAITING.slice(0, 3).map((visit) => visit.id);
+    const moved = await h.run(h.mine, "propose_change", { action: "move-patient", records: three, params: { to: "Fast track" } }, { person: ROSA });
+    expect(moved.questions).toBeUndefined();
+    expect(moved.preview?.steps?.length).toBe(3);
+  });
+
   test("a level other than the calculated one needs the nurse's reason", async () => {
     const h = department();
     const calculated = calculatedLevel(QUEUE[0].complaint, VITALS);

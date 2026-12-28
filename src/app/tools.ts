@@ -254,7 +254,11 @@ async function matching(server: AppServer, person: AppPerson, kind: string, aske
   const formsOf = (field: string) => (wanted: unknown) => {
     const options = entity.fields[field]?.options;
     const said = plainWords(wanted);
-    return options ? [wanted, ...Object.entries(options).flatMap(([key, label]) => (plainWords(key) === said || plainWords(label) === said ? [key, label] : []))] : [wanted];
+    if (!options || !said) return [wanted];
+    const exact = Object.entries(options).filter(([key, label]) => plainWords(key) === said || plainWords(label) === said);
+    /* Or the one whose words hold what was said: "Emergent" for "2, Emergent". */
+    const holding = exact.length ? exact : Object.entries(options).filter(([, label]) => plainWords(label).split(/[ ,]+/).includes(said));
+    return [wanted, ...(holding.length === 1 || exact.length ? holding.flat() : [])];
   };
   const rows = all.filter((row) => (!words.length || words.every((word) => texts(row).some((text) => text.includes(word)))) && where.every((filter) => matches(row, filter, formsOf(String(filter?.field)))));
   if (rows.length || !all.length) return { rows, fields };

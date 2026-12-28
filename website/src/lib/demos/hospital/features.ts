@@ -76,6 +76,8 @@ export type VisitValues = {
   /** How the visit ended, for one who left: before a nurse triaged them, or after. */
   disposition?: string | null;
   age?: number;
+  sex?: string;
+  allergies?: string | null;
   registration?: "Complete" | "Incomplete";
   missing?: string;
   pastTarget?: boolean;
@@ -83,16 +85,17 @@ export type VisitValues = {
 
 /** What a patient says of themself that is worked out: read with them by the page, Rift AI and an agent alike, and dropped before a write. */
 export const DERIVED_PATIENT_FIELDS = ["age", "registration", "missing", "card"] as const;
-export const DERIVED_VISIT_FIELDS = ["waited", "age", "registration", "missing", "pastTarget", "reassessDue", "disposition"] as const;
+export const DERIVED_VISIT_FIELDS = ["waited", "age", "sex", "allergies", "registration", "missing", "pastTarget", "reassessDue", "disposition"] as const;
 
 export function patientFacts(values: PatientValues): Pick<PatientValues, "age" | "registration" | "missing" | "card"> {
   const missing = missingFrom(values);
   return { age: ageOn(values.born), registration: missing.length ? "Incomplete" : "Complete", missing: missing.join(", "), card: maskedCard(values.healthNumber, values.version) || "No Ontario card" };
 }
 
-export function visitFacts(values: VisitValues, patient: PatientValues | undefined): Pick<VisitValues, "waited" | "age" | "registration" | "missing" | "pastTarget" | "reassessDue" | "disposition"> {
+export function visitFacts(values: VisitValues, patient: PatientValues | undefined): Pick<VisitValues, "waited" | "age" | "sex" | "allergies" | "registration" | "missing" | "pastTarget" | "reassessDue" | "disposition"> {
   const waited = waitOf(values);
-  const facts = patient ? patientFacts(patient) : { age: undefined, registration: undefined, missing: undefined };
+  /* What every table shows beside the name, and the Triage table's allergies: the patient's own, read with the visit. */
+  const facts = patient ? { ...patientFacts(patient), sex: patient.sex, allergies: patient.allergies } : { age: undefined, registration: undefined, missing: undefined };
   const disposition = values.status !== "Left without being seen" ? null : values.level === null ? "Left before triage" : "Left after triage";
   return { waited, ...facts, reassessDue: reassessIn(values), disposition, pastTarget: values.status === "Waiting to be seen" && values.level !== null && waited > triageLevel(values.level).seenWithin };
 }
@@ -154,7 +157,7 @@ const visits = defineEntity<VisitValues>("visits", {
     patient: { label: "Patient id", hidden: true },
     patientName: "Patient",
     arrived: { label: "Arrived", format: time },
-    mode: "Mode of arrival",
+    mode: { label: "Mode of arrival", options: Object.fromEntries(ARRIVAL_MODES.map((value) => [value, value])) },
     complaint: "Complaint",
     level: { label: "Triage level", options: LEVEL_NAMES },
     calculated: { label: "Calculated level", options: LEVEL_NAMES, derived: true },
@@ -171,12 +174,14 @@ const visits = defineEntity<VisitValues>("visits", {
     painSite: "Pain is",
     painKind: "Pain began",
     gcs: { label: "Glasgow Coma Scale", format: "number" },
-    area: "Area",
-    status: "Status",
+    area: { label: "Area", options: Object.fromEntries(AREAS.map((value) => [value, value])) },
+    status: { label: "Status", options: Object.fromEntries(VISIT_STATUSES.map((value) => [value, value])) },
     armband: "Armband on",
     leftAt: { label: "Left", format: time },
     waited: { label: "Waited", format: "minutes", derived: true },
     age: { label: "Age", format: "number", derived: true },
+    sex: { label: "Sex", derived: true },
+    allergies: { label: "Allergies", derived: true },
     registration: { label: "Registration", derived: true },
     missing: { label: "Still missing", derived: true },
     pastTarget: { label: "Waiting past the level's time", derived: true },
@@ -188,7 +193,7 @@ const visits = defineEntity<VisitValues>("visits", {
 const digitsOf = (text: string) => text.replace(/[\s-]/g, "");
 const LINE = { kind: "text", maxLength: 80, singleLine: true, optional: true } as const;
 const COMPLAINT = { kind: "choice", label: "Complaint", description: "What brought them in, in the patient's own terms, from the department's list.", options: COMPLAINTS.map((value) => ({ value, label: value })) } as const;
-const LEVEL = { kind: "choice", label: "Triage level", description: "Leave out to take the level the department's rules calculate from the complaint and vital signs. Give one only when the nurse states a level; one that differs from the calculated level needs an override reason. Never choose one for them.", optional: true, options: TRIAGE_LEVELS.map((row) => ({ value: String(row.level), label: `${row.level}, ${row.name}` })) } as const;
+const LEVEL = { kind: "choice", label: "Triage level", description: "Leave out to take the level the department's rules calculate from the complaint and vital signs. Give one only when the nurse states a level; one that differs from the calculated level needs an override reason. Never choose one for them.", optional: true, fresh: true, ask: false, options: TRIAGE_LEVELS.map((row) => ({ value: String(row.level), label: `${row.level}, ${row.name}` })) } as const;
 const VITALS = {
   heartRate: { kind: "number", label: "Heart rate", description: "Beats a minute.", min: 20, max: 250 },
   systolic: { kind: "number", label: "Blood pressure, upper", description: "The upper figure, in mmHg.", min: 50, max: 280 },
@@ -201,26 +206,31 @@ const VITALS = {
   painKind: { kind: "choice", label: "Pain began", description: "Acute: new. Chronic: the patient's usual, long-standing pain.", options: [{ value: "Acute", label: "Acute" }, { value: "Chronic", label: "Chronic" }] },
   gcs: { kind: "number", label: "Glasgow Coma Scale", description: "The total, 3 to 15. 15 is alert and oriented.", min: 3, max: 15 },
 } as const;
-const OVERRIDE = { kind: "choice", label: "Override reason", description: "Why the nurse gives a level other than the calculated one. Only with a level the nurse stated.", optional: true, options: OVERRIDE_REASONS.map((value) => ({ value, label: value })) } as const;
+const OVERRIDE = { kind: "choice", label: "Override reason", description: "Why the nurse gives a level other than the calculated one. Only with a level the nurse stated.", optional: true, fresh: true, ask: false, options: OVERRIDE_REASONS.map((value) => ({ value, label: value })) } as const;
 const VITAL_KEYS = Object.keys(VITALS) as (keyof Vitals)[];
 /* What a nurse measures. A visit given its level at the door has none of them yet. */
 const MEASURED = ["heartRate", "systolic", "diastolic", "temperature", "respRate", "oxygen", "pain"] as const;
 const taken = (vitals: Vitals) => MEASURED.filter((key) => (vitals as unknown as Record<string, unknown>)[key] !== null && (vitals as unknown as Record<string, unknown>)[key] !== undefined).length;
-/* The level a triage or a reassessment lands on: the rules' own, or the nurse's with a reason. Returns the problem when a stated level differs and no reason is given. With no vital signs taken there is nothing to calculate from, so the level is the one the nurse stated and stands by itself. */
-function settle(complaint: string, vitals: Vitals, level: string | null | undefined, reason: string | null | undefined): { calculated: number | null; level: number; overrideReason: OverrideReason | null; problem: string | null } {
+/* The level a triage or a reassessment lands on: the rules' own, or the nurse's with a reason. What stands in the way names what to ask the nurse for (the reason, the vital signs still missing), so it is asked on a card and never refused. With no vital signs taken there is nothing to calculate from, so the level is the one the nurse stated and stands by itself. */
+function settle(complaint: string, vitals: Vitals, level: string | null | undefined, reason: string | null | undefined): { calculated: number | null; level: number; overrideReason: OverrideReason | null; problem: { problem: string; ask?: (keyof Vitals | "overrideReason")[] } | null } {
   const measured = taken(vitals);
   if (measured < MEASURED.length) {
     const stated = level ? Number(level) : 0;
-    const problem = measured ? "Their vital signs are not all on file yet. Give every one: heart rate, blood pressure, temperature, breathing rate, oxygen and pain." : !level ? "Give the vital signs the nurse took, or the level the nurse states." : reason ? "An override reason goes with a calculated level, and nothing is calculated until the vital signs are taken." : null;
+    const missing = MEASURED.filter((key) => (vitals as unknown as Record<string, unknown>)[key] === null || (vitals as unknown as Record<string, unknown>)[key] === undefined);
+    const problem = measured ? { problem: "Their vital signs are not all on file yet: the rest are asked for.", ask: [...missing] } : !level ? { problem: "Give the vital signs the nurse took, or the level the nurse states." } : reason ? { problem: "An override reason goes with a calculated level, and nothing is calculated until the vital signs are taken." } : null;
     return { calculated: null, level: stated, overrideReason: null, problem };
   }
   const calculated = calculatedLevel(complaint, vitals);
   const given = level ? Number(level) : calculated;
   const differs = given !== calculated;
-  return { calculated, level: given, overrideReason: differs ? ((reason as OverrideReason | undefined) ?? null) : null, problem: differs && !reason ? `The calculated level is ${LEVEL_NAMES[String(calculated)]}. To give level ${given}, pick an override reason.` : !differs && reason ? `An override reason goes with a level other than the calculated one, which is ${LEVEL_NAMES[String(calculated)]}.` : null };
+  return { calculated, level: given, overrideReason: differs ? ((reason as OverrideReason | undefined) ?? null) : null, problem: differs && !reason ? { problem: `The calculated level is ${LEVEL_NAMES[String(calculated)]}. Level ${given} is the nurse's own, so their reason is asked for.`, ask: ["overrideReason" as const] } : !differs && reason ? { problem: `An override reason goes with a level other than the calculated one, which is ${LEVEL_NAMES[String(calculated)]}.` } : null };
 }
-/* The level a reassessment states. A level given at the door, with nothing calculated behind it, is not restated by the first vital signs: it gives way to what the rules calculate from them. */
-const restated = (visit: VisitValues, params: { level?: string | null } & Partial<Record<keyof Vitals, unknown>>) => (visit.calculated === null && visit.level !== null && String(visit.level) === String(params.level) && taken(vitalsOf(params)) > 0 ? undefined : (params.level ?? undefined));
+/* What a reassessment holds a visit to when the nurse states no level: one they overrode before stands, with its reason, until they say otherwise; anything else is the rules' to calculate from the vital signs as they now are. */
+const standing = (visit: VisitValues, level: string | null | undefined, reason: string | null | undefined, measuredAnew: boolean) => {
+  if (level) return { level, reason: reason ?? undefined };
+  const keep = !measuredAnew || visit.overrideReason !== null;
+  return { level: keep && visit.level !== null ? String(visit.level) : undefined, reason: reason ?? (keep ? (visit.overrideReason ?? undefined) : undefined) };
+};
 const STATED_LEVEL = { kind: "choice", label: "Triage level", description: "The level the nurse states, in their own words. Never choose one for them.", options: TRIAGE_LEVELS.map((row) => ({ value: String(row.level), label: `${row.level}, ${row.name}` })) } as const;
 const vitalsOf = (values: Partial<Record<keyof Vitals, unknown>>) => Object.fromEntries(VITAL_KEYS.map((key) => [key, values[key]])) as unknown as Vitals;
 const optional = <Spec extends Record<string, object>>(spec: Spec) => Object.fromEntries(Object.entries(spec).map(([key, value]) => [key, { ...value, optional: true }])) as { [Key in keyof Spec]: Spec[Key] & { optional: true } };
@@ -409,7 +419,8 @@ export const triage = defineFeature({
       impact: "high",
       details: "The level decides who is seen first.",
       params: { level: STATED_LEVEL },
-      skip: (visit) => gone(visit) ?? (visit.status !== "Waiting for triage" ? "already triaged: reassess them to change it" : null),
+      /* Still in the queue, or given a level at the door with no vital signs behind it yet: that level is restated the same way. */
+      skip: (visit) => gone(visit) ?? (visit.status === "Waiting for triage" || (visit.status === "Waiting to be seen" && visit.calculated === null && visit.heartRate === null) ? null : "already triaged from their vital signs: reassess them to change it"),
       apply: (_visit, { level }) => ({ level: Number(level), calculated: null, overrideReason: null, triagedAt: HOSPITAL_NOW, ...(Number(level) === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { status: "Waiting to be seen" as const }) }),
     }),
     visits.action({
@@ -424,15 +435,19 @@ export const triage = defineFeature({
       details: "A changed level changes who is seen first.",
       single: true,
       params: { ...optional(VITALS), level: LEVEL, overrideReason: OVERRIDE },
-      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet" : null),
-      check: ({ records, params }) => (records[0] ? settle(records[0].values.complaint, vitalsOf({ ...records[0].values, ...given(params) }), restated(records[0].values, params) ?? (Object.keys(given({ ...vitalsOf(params) })).length ? undefined : String(records[0].values.level)), params.overrideReason ?? records[0].values.overrideReason ?? undefined).problem : null),
-      apply: (visit, { level: asked, overrideReason, ...vitals }) => {
-        const level = restated(visit, { ...vitals, level: asked });
+      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet: give them a level first" : null),
+      check: ({ records, params }) => {
+        if (!records[0]) return null;
+        const visit = records[0].values;
+        const held = standing(visit, params.level, params.overrideReason, Object.keys(given({ ...vitalsOf(params) })).length > 0);
+        return settle(visit.complaint, vitalsOf({ ...visit, ...given(params) }), held.level, held.reason).problem;
+      },
+      apply: (visit, { level, overrideReason, ...vitals }) => {
         const changed = given(vitals);
-        /* Nothing new measured and no level stated: the level stands as it was, and only the clock restarts. */
-        const stands = !level && !Object.keys(changed).length;
-        const settled = settle(visit.complaint, vitalsOf({ ...visit, ...changed }), level ?? (stands ? String(visit.level) : undefined), overrideReason ?? (stands ? (visit.overrideReason ?? undefined) : undefined));
-        return { ...changed, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, reassessedAt: HOSPITAL_NOW };
+        const held = standing(visit, level, overrideReason, Object.keys(changed).length > 0);
+        const settled = settle(visit.complaint, vitalsOf({ ...visit, ...changed }), held.level, held.reason);
+        /* Level 1 is seen at once, wherever they were waiting. */
+        return { ...changed, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, reassessedAt: HOSPITAL_NOW, ...(settled.level === 1 && visit.status === "Waiting to be seen" ? { area: "Resuscitation" as const, status: "In care" as const } : {}) };
       },
     }),
     visits.action({
@@ -445,7 +460,7 @@ export const triage = defineFeature({
       effect: "Their level and vital signs are cleared, and they wait for triage again.",
       impact: "high",
       details: "It clears a triage a nurse made.",
-      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet" : visit.status !== "Waiting to be seen" ? "in care, not waiting" : null),
+      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet: give them a level first" : visit.status !== "Waiting to be seen" ? "in care, not waiting" : null),
       apply: () => ({ level: null, calculated: null, overrideReason: null, triagedAt: null, reassessedAt: null, heartRate: null, systolic: null, diastolic: null, temperature: null, respRate: null, oxygen: null, pain: null, painSite: null, painKind: null, gcs: null, status: "Waiting for triage" as const }),
     }),
     visits.action({
@@ -459,7 +474,7 @@ export const triage = defineFeature({
       single: true,
       /* Named apart from the record's own `area`, so a move with no area said asks for one, in place of taking the area they are already in. */
       params: { to: { kind: "choice", label: "Area", description: "Where they go.", options: AREAS.map((value) => ({ value, label: value })) } },
-      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet" : null),
+      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet: give them a level first" : null),
       check: ({ records, params }) => (records[0]?.values.area === params.to ? `They are already in ${params.to.toLowerCase()}.` : null),
       apply: (_visit, { to }) => ({ area: to, status: to === "Waiting room" ? "Waiting to be seen" : "In care" }),
     }),

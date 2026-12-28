@@ -680,7 +680,7 @@ export function startingParams(action: AppAction, records: readonly ActionRecord
   const [first] = records;
   const held = Object.fromEntries(
     Object.keys(action.params)
-      .filter((name) => first && first.values[name] !== null && first.values[name] !== undefined && records.every((record) => sameValue(record.values[name], first.values[name])))
+      .filter((name) => !action.params[name].fresh && first && first.values[name] !== null && first.values[name] !== undefined && records.every((record) => sameValue(record.values[name], first.values[name])))
       .map((name) => [name, first.values[name]])
   );
   return { ...held, ...action.defaults(first?.values, today) };

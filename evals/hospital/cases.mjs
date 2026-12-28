@@ -43,7 +43,11 @@ export default [
   say('B1 Move everyone waiting for triage into emergent', TRIAGE, { change: { action: 'give-level', status: 'open', facts: { 'Triage level': '2, Emergent' } } }),
   say('B2 Put all six in the triage queue at level 2, I will take their vital signs after', TRIAGE, { change: { action: 'give-level', status: 'open' } }),
   say('B3 Tomasz Kowalczyk and Chloé Tremblay are both urgent, level 3', TRIAGE, { change: { action: 'give-level', status: 'open', ids: ['V-0155', 'V-0156'] } }),
-  say('B4 I looked at Marcus Bailey and Mei-Ling Zhao again, no change for either', TRIAGE, { asks: ['Bailey'], noMade: true }),
+  say('B4 I looked at Marcus Bailey and Mei-Ling Zhao again, no change for either', TRIAGE, { change: { action: 'reassess', status: 'open' } }),
+  say('B5 move fatima, dmitri and mei ling to fast track', TRIAGE, { change: { action: 'move-patient' } }),
+  say('B6 zhao temp 39.2 hr 112 rr 24', TRIAGE, { change: { action: 'reassess', status: 'open' } }),
+  say('B7 bailey looks worse, make him a 3', TRIAGE, { asks: ['Patient appears sicker'], noMade: true }),
+  say('B8 same for chloe: print her armband', '/demo/hospital/check-in', { change: { action: 'print-armband' } }),
 
   say('Q1 Move Fatima Al-Rashid', TRIAGE, { asks: ['Rapid assessment', 'Acute care'], noMade: true }),
   say('Q2 Check in Kwame Mensah', '/demo/hospital/check-in', { asks: ['Walk-in|Chest pain|Headache'], noMade: true }),

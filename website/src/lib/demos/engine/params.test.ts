@@ -117,7 +117,7 @@ describe("validateParams", () => {
     expect(!result.ok && result.problems).toEqual([
       'Amount must be an amount, such as "250.00".',
       "Paid on must be on or before 2026-12-16.",
-      "Method must be one of transfer, card.",
+      "Method must be one of Bank transfer, Card.",
     ]);
     expect(validateParams(PAYMENT, { amount: "10" }, invoice)).toMatchObject({ ok: false, problems: ["Paid on is required.", "Method is required."] });
   });

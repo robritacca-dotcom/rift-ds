@@ -44,6 +44,8 @@ interface ParamBase {
   description: string;
   /** Leave it out to require it. */
   optional?: boolean;
+  /** False keeps an optional param off the question card when the rest of a form is asked for: one a person raises themself and is never prompted for (a reason for overriding, a level of their own). */
+  ask?: boolean;
 }
 
 /** A param's kind: closed, so every value is structured. */
@@ -162,7 +164,11 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
         return { value: picks.map((entry) => entry.value) };
       }
       const picked = typeof raw === 'number' ? String(raw) : raw;
-      const option = spec.options.find((entry) => entry.value === picked);
+      /* As it is written, then as a person types it: an option's value or its label in any case ("xeqt", "Emergent"), or the one option that holds what was typed ("resus" for Resuscitation). Several that hold it is not a pick. */
+      const typed = typeof picked === 'string' ? picked.trim().toLowerCase() : '';
+      const reads = (entry: { value: string; label: string }) => [entry.value, entry.label].map((text) => text.toLowerCase());
+      const holding = typed ? spec.options.filter((entry) => reads(entry).some((text) => text.includes(typed))) : [];
+      const option = spec.options.find((entry) => entry.value === picked) ?? (typed ? spec.options.find((entry) => reads(entry).includes(typed)) : undefined) ?? (!spec.other && holding.length === 1 ? holding[0] : undefined);
       if (!option && spec.other) {
         const own = checkText(spec.label, picked, { ...spec.other, singleLine: true });
         if ('refusal' in own) return own;
@@ -170,7 +176,9 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
         const same = spec.options.find((entry) => [entry.value, entry.label].some((text) => text.toLowerCase() === own.value.toLowerCase()));
         return { value: same?.value ?? own.value };
       }
-      if (!option) return { refusal: `${spec.label} must be one of ${spec.options.map((entry) => entry.value).join(', ')}.` };
+      /* Said by what a person reads, since a value can be an id nobody sees. */
+      if (!option && holding.length > 1) return { refusal: `${spec.label}: "${String(picked)}" could be ${holding.map((entry) => entry.label).join(', ')}. Ask which.` };
+      if (!option) return { refusal: `${spec.label} must be one of ${spec.options.map((entry) => entry.label).join(', ')}.` };
       return { value: option.value };
     }
     case 'minutes': {

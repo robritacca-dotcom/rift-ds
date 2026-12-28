@@ -128,6 +128,8 @@ const MOST_ROWS = 25;
 const RECENT_SHOWN = 5;
 /* As the chat's question card holds them (src/chat/questions.ts): a few answers, each one line on a phone. */
 const MOST_ANSWERS = 5;
+/** The most changes one card holds, as the server holds them (`SEQUENCE_MAX`). */
+const MOST_STEPS = 8;
 const ANSWER_CHARS = 30;
 const PROMPT_CHARS = 60;
 const ASK_WAIT_MS = 20_000;
@@ -292,9 +294,12 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[] }, given: Record<string, unknown> = {}): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]> }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
   const { app } = server;
   const questions: AppQuestion[] = [];
+  /* The rest of the form is asked along with what is missing only where the whole form is the point: a new record, or a change nothing was said about. Once the person has said what to change, only what stands in the way is asked. */
+  const said = Object.entries(action.params ?? {}).some(([name, kind]) => !isCleared(kind, given[name]));
+  const whole = !ask.among && (action.standalone || !said);
   if (ask.record) {
     const entity = app.entity(action.entity)!;
     /* Only the records the action would take: one it would leave alone (an account at another bank, for a payment out of one) is never offered. */
@@ -318,8 +323,9 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person) }) ?? {};
   const unsaid = Object.entries(action.params ?? {}).filter(([name, kind]) => kind.kind !== 'lines' && !ask.params.includes(name) && isCleared(kind, given[name]));
   const suggested = unsaid.filter(([name, kind]) => !kind.optional && kind.kind === 'choice' && !kind.multiple && typeof usual[name] === 'string' && kind.options.some((option) => option.value === usual[name])).map(([name]) => name);
-  const rest = unsaid.filter(([, kind]) => kind.optional).map(([name]) => name);
-  for (const name of [...ask.params, ...suggested, ...rest].slice(0, MAX_QUESTIONS - questions.length)) {
+  const rest = whole ? unsaid.filter(([, kind]) => kind.optional && kind.ask !== false).map(([name]) => name) : [];
+  /* Which of several is the only question when that is what is in the way: every other answer is one record's own. */
+  for (const name of (ask.among ? [] : [...ask.params, ...suggested, ...rest]).slice(0, MAX_QUESTIONS - questions.length)) {
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
     const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(suggested.includes(name) ? { defaultValue: String(usual[name]) } : {}) };
@@ -327,7 +333,10 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
     else if (kind.kind === 'record') {
       /* Only the records it takes, by their id and by what they hold. */
       const entity = app.entity(kind.entity);
-      const rows = entity ? (await server.read(person, kind.entity)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)) : [];
+      const could = ask.options?.[name];
+      const mine = acting.map(plainWords);
+      /* Never the record the change is for (money is not moved into the account it leaves), and only the ones a name as it was typed could mean, when it was typed. */
+      const rows = entity ? (await server.read(person, kind.entity)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id) && (!could || could.includes(row.id)) && !(kind.entity === action.entity && (mine.includes(plainWords(row.id)) || mine.includes(plainWords(nameOf(entity, row)))))) : [];
       questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: nameOf(entity!, row) })), false) });
     }
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
@@ -409,6 +418,54 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     }),
   };
 
+  /* Which records a change is for when none are named: the ones a filter picks out, or the ones the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
+  type Aim = { ids: string[]; by: 'filter' | 'pointed' };
+  const aimFor = async (aimedAt: AppDefinition['actions'][number] | undefined, args: Record<string, unknown>, given: readonly string[], { person, focus, onScreen }: { person: AppPerson; focus?: Parameters<AppTool['run']>[1]['focus']; onScreen?: readonly AppControlReading[] }): Promise<{ aim: Aim | null } | { stop: AppToolResult }> => {
+    const stop = (message: string) => ({ stop: failed(message) });
+    if (aimedAt && !aimedAt.standalone && !given.length && (args.where || args.search)) {
+      const picked = await matching(server, person, aimedAt.entity, args);
+      if ('problem' in picked) return stop(picked.problem);
+      if (!picked.rows.length) return stop(`No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
+      if (picked.rows.length > MOST_AIMED) return stop(`That matches ${picked.rows.length.toLocaleString('en-US')} ${app.entity(aimedAt.entity)!.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Narrow it and say what you narrowed it to.`);
+      return { aim: { ids: picked.rows.map((row) => String(row.id)), by: 'filter' } };
+    } else if (aimedAt && !aimedAt.standalone && !given.length && args.pointed === true) {
+      const entity = app.entity(aimedAt.entity)!;
+      /* Every row of the kind's own table, ticked at once, is past what a request carries by id: it is the table as it is filtered and searched now, worked out here from the records and the table's own controls. */
+      const whole = focus ? [focus.focus, ...(focus.others ?? [])].find((one) => one.kind === 'rows' && one.all && one.count > one.ids.length && entity.list?.table === one.table) : undefined;
+      const shown = whole ? shownIn(entity, await server.read(person, entity.id), onScreen ?? [], { today: server.today(person), locale: server.locale }) : null;
+      if (shown && 'problem' in shown) return stop(shown.problem);
+      if (shown && shown.ids.length > MOST_AIMED) return stop(`That is ${shown.ids.length.toLocaleString('en-US')} ${entity.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Ask them to narrow the table first.`);
+      const pointed = shown ? shown.ids : focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : [];
+      /* Only the ones that are of the action's kind: a ticked row of another table is not a target. */
+      const theirs = pointed.length ? (server.pick ? await server.pick(person, aimedAt.entity, pointed) : (await server.read(person, aimedAt.entity)).filter((record) => pointed.includes(record.id))) : [];
+      if (!theirs.length) return stop(`The person is pointing at no ${app.entity(aimedAt.entity)!.one} on their page, so nothing was proposed. Ask which they mean.`);
+      return { aim: { ids: theirs.map((record) => record.id), by: 'pointed' } };
+    }
+    return { aim: null };
+  };
+
+  /* Several changes held as one, settled by the person's permission and told back: what each would do, or did. */
+  const severalResult = async (person: AppPerson, shownFirst: AppPreview | { nothing: true; skipped: Record<string, number> }, extra: Record<string, unknown> = {}): Promise<AppToolResult> => {
+    const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
+    if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
+    const done = made.status === 'confirmed';
+    const steps = made.steps ?? [{ title: made.title, facts: made.facts }];
+    return {
+      preview: made,
+      text: asText({
+        ...(done ? { made: true } : { proposed: true }),
+        ...extra,
+        ...(agent ? { change_id: made.id } : {}),
+        changes: steps.map((step) => ({ what: step.title, [done ? 'moved' : 'will']: Object.fromEntries(step.facts.map((fact) => [fact.label, fact.value])), ...('blocked' in step && step.blocked ? { blocked: true } : {}) })),
+        ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
+        ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
+        next: agent
+          ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the changes to confirm, and the call waits for their answer.' : 'The person always allows these actions, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
+          : nextLine(server, made),
+      }),
+    };
+  };
+
   const propose: AppTool = {
     name: agent ? 'preview_change' : 'propose_change',
     title: 'Preview a change',
@@ -434,26 +491,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* Which records: the ones named, or the ones a filter picks out or the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
       const aimedAt = app.action(String(args.action));
       const given = Array.isArray(args.records) ? args.records.map(String) : [];
-      let aim: { ids: string[]; by: 'filter' | 'pointed' } | null = null;
-      if (aimedAt && !aimedAt.standalone && !given.length && (args.where || args.search)) {
-        const picked = await matching(server, person, aimedAt.entity, args);
-        if ('problem' in picked) return failed(picked.problem);
-        if (!picked.rows.length) return failed(`No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
-        if (picked.rows.length > MOST_AIMED) return failed(`That matches ${picked.rows.length.toLocaleString('en-US')} ${app.entity(aimedAt.entity)!.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Narrow it and say what you narrowed it to.`);
-        aim = { ids: picked.rows.map((row) => String(row.id)), by: 'filter' };
-      } else if (aimedAt && !aimedAt.standalone && !given.length && args.pointed === true) {
-        const entity = app.entity(aimedAt.entity)!;
-        /* Every row of the kind's own table, ticked at once, is past what a request carries by id: it is the table as it is filtered and searched now, worked out here from the records and the table's own controls. */
-        const whole = focus ? [focus.focus, ...(focus.others ?? [])].find((one) => one.kind === 'rows' && one.all && one.count > one.ids.length && entity.list?.table === one.table) : undefined;
-        const shown = whole ? shownIn(entity, await server.read(person, entity.id), onScreen ?? [], { today: server.today(person), locale: server.locale }) : null;
-        if (shown && 'problem' in shown) return failed(shown.problem);
-        if (shown && shown.ids.length > MOST_AIMED) return failed(`That is ${shown.ids.length.toLocaleString('en-US')} ${entity.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Ask them to narrow the table first.`);
-        const pointed = shown ? shown.ids : focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : [];
-        /* Only the ones that are of the action's kind: a ticked row of another table is not a target. */
-        const theirs = pointed.length ? (server.pick ? await server.pick(person, aimedAt.entity, pointed) : (await server.read(person, aimedAt.entity)).filter((record) => pointed.includes(record.id))) : [];
-        if (!theirs.length) return failed(`The person is pointing at no ${app.entity(aimedAt.entity)!.one} on their page, so nothing was proposed. Ask which they mean.`);
-        aim = { ids: theirs.map((record) => record.id), by: 'pointed' };
-      }
+      const aimed = await aimFor(aimedAt, args, given, { person, focus, onScreen });
+      if ('stop' in aimed) return aimed.stop;
+      const { aim } = aimed;
       /* Words of the person's own (a name, a note, a category outside the list) are kept only when the person's own messages hold them: one the model thought up is left out, said to be left out, and asked for if the change needs it. */
       const asked = (typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? { ...(args.params as Record<string, unknown>) } : {}) as Record<string, unknown>;
       const notSaid: string[] = [];
@@ -469,10 +509,19 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           }
         }
       }
+      /* One at a time, asked of a few, with everything each needs: every one is its own step on one card with one answer, as if they had been asked for in turn. What a step still needs falls through to the question below, which asks which to start with. */
+      const few = aimedAt?.single ? (aim ? aim.ids : given) : [];
+      if (aimedAt && few.length > 1 && few.length <= MOST_STEPS) {
+        const each = await server.previewSequence(person, { steps: few.map((id) => ({ action: aimedAt.id, ids: [id], params: asked })), source: agent ? 'agent' : 'assistant', ...(client ? { agent: client } : {}) }).catch(() => null);
+        if (each) return severalResult(person, each, { each: `${aimedAt.label} takes one ${app.entity(aimedAt.entity)!.one} at a time, so each is a step of its own on the one card.` });
+      }
+      /* The only record of its kind is the one meant: nothing is asked that has one answer. */
+      const only = aimedAt && !aimedAt.standalone && !aimedAt.finds && !aim && !given.length ? await server.read(person, aimedAt.entity) : [];
+      const targets = aim ? aim.ids : given.length ? given : only.length === 1 ? [only[0].id] : given;
       const shownFirst = await server
         .preview(person, {
           action: String(args.action),
-          ids: aim ? aim.ids : given,
+          ids: targets,
           params: asked,
           source: agent ? 'agent' : 'assistant',
           ...(client ? { agent: client } : {}),
@@ -480,7 +529,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         .catch(async (error: unknown) => {
           /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
           const action = app.action(String(args.action));
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked, targets) : null;
           if (!questions || !action) throw error;
           return { questions, action, ...(error instanceof AppError && error.ask?.among ? { oneAtATime: error.message } : {}) };
         });
@@ -561,23 +610,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         source: agent ? 'agent' : 'assistant',
         ...(client ? { agent: client } : {}),
       });
-      const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
-      if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
-      const done = made.status === 'confirmed';
-      const steps = made.steps ?? [{ title: made.title, facts: made.facts }];
-      return {
-        preview: made,
-        text: asText({
-          ...(done ? { made: true } : { proposed: true }),
-          ...(agent ? { change_id: made.id } : {}),
-          changes: steps.map((step) => ({ what: step.title, [done ? 'moved' : 'will']: Object.fromEntries(step.facts.map((fact) => [fact.label, fact.value])), ...('blocked' in step && step.blocked ? { blocked: true } : {}) })),
-          ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
-          ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
-          next: agent
-            ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the changes to confirm, and the call waits for their answer.' : 'The person always allows these actions, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
-            : nextLine(server, made),
-        }),
-      };
+      return severalResult(person, shownFirst);
     }),
   };
 

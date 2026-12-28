@@ -562,13 +562,17 @@ export function writeValue(field: EntityField, value: unknown, locale = 'en-US')
 
 /**
  * Words as a person types them, for telling whether two names are one: case,
- * runs of spaces and the shape of a quote mark ("Mia's" for "Mia’s") are not
+ * runs of spaces, an accent ("Chloe" for "Chloé"), a hyphen ("Mei Ling" for
+ * "Mei-Ling") and the shape of a quote mark ("Mia's" for "Mia’s") are not
  * differences anyone means.
  */
 export const plainWords = (text: unknown): string =>
   String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u2018\u2019\u02BC]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2010-\u2015-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
@@ -697,8 +701,12 @@ export interface ChangeAsk {
   params: string[];
   /** No record was named, and the action acts on one. */
   record?: boolean;
-  /** The records to pick from, when several were named for an action that takes one at a time: the one to start with is asked for among these. */
+  /** The records to pick from: the ones named for an action that takes one at a time, or the ones a name as it was typed could mean. */
   among?: string[];
+  /** The records a record param's answer could mean, by the param's name, when what was given names several. */
+  options?: Record<string, string[]>;
+  /** Which change of several this is about, counting from 0. */
+  step?: number;
 }
 
 /**
@@ -714,27 +722,80 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   const entity = app.entity(action.entity)!;
   const own = records[action.entity] ?? [];
 
-  /* An id first, then a name as a person says it, so "invoice 1042" typed into a tool still finds its record. */
-  const find = (kind: string, asked: string) => {
+  /*
+   * An id first, then a name as a person says it, so "invoice 1042" typed into a tool still finds its record: the whole
+   * name, then the one record whose name holds every word given ("hockey" for "Guelph Minor Hockey"), or whose id ends
+   * with what was typed ("1042" for "INV-1042"). What several records answer to is handed back as those records, for
+   * the person to pick among, and is never guessed at.
+   */
+  const match = (kind: string, asked: string): { one?: ActionRecord; several?: ActionRecord[] } => {
     const list = records[kind] ?? [];
     const exact = list.find((record) => record.id === asked);
-    if (exact) return exact;
+    if (exact) return { one: exact };
     const said = plainWords(asked);
-    const named = list.filter((record) => plainWords(nameOf(app.entity(kind)!, record)) === said);
-    return named.length === 1 ? named[0] : undefined;
+    if (!said) return {};
+    const names = list.map((record) => [record, plainWords(nameOf(app.entity(kind)!, record))] as const);
+    const named = names.filter(([, name]) => name === said).map(([record]) => record);
+    if (named.length) return named.length === 1 ? { one: named[0] } : { several: named };
+    const byId = list.filter((record) => plainWords(record.id) === said || plainWords(record.id).endsWith(` ${said}`));
+    if (byId.length === 1) return { one: byId[0] };
+    const words = said.split(' ');
+    const holds = names.filter(([, name]) => words.every((word) => name.includes(word))).map(([record]) => record);
+    return holds.length === 1 ? { one: holds[0] } : holds.length ? { several: holds } : {};
+  };
+  /* The names nearest to one that matched nothing: those sharing a word of it, for the reply to offer. */
+  const near = (kind: string, asked: string) => {
+    const words = plainWords(asked).split(' ').filter((word) => word.length > 2);
+    const close = (records[kind] ?? []).filter((record) => words.some((word) => plainWords(nameOf(app.entity(kind)!, record)).includes(word))).slice(0, 5);
+    return close.length ? ` The nearest are ${close.map((record) => nameOf(app.entity(kind)!, record)).join(', ')}.` : '';
+  };
+  const called = (kind: string, list: readonly ActionRecord[]) => {
+    const names = list.slice(0, 6).map((record) => nameOf(app.entity(kind)!, record));
+    /* Two of one name are told apart by their ids. */
+    return (new Set(names).size < names.length ? list.slice(0, 6).map((record) => `${nameOf(app.entity(kind)!, record)} (${record.id})`) : names).join(', ') + (list.length > 6 ? ` and ${list.length - 6} more` : '');
   };
 
   const asked = [...new Set((input.ids ?? []).map(String))];
-  const unknown = action.standalone ? [] : asked.filter((id) => !find(action.entity, id));
-  if (unknown.length) return fail(`No ${entity.one} is named ${unknown.slice(0, 5).join(', ')}.`);
-  let targets = action.standalone ? [] : [...new Map(asked.map((id) => find(action.entity, id)!).map((record) => [record.id, record])).values()];
+  let targets: ActionRecord[] = [];
+  if (!action.standalone) {
+    const found = new Map<string, ActionRecord>();
+    for (const id of asked) {
+      const { one, several } = match(action.entity, id);
+      if (one) found.set(one.id, one);
+      else if (several) {
+        /* Of several one name fits, the ones the action would take come first: a visit that has left is not the one meant by a change it cannot take. */
+        const takes = several.filter((record) => {
+          try {
+            return !action.skip(record.values, (input.params ?? {}) as ParamValues);
+          } catch {
+            return true;
+          }
+        });
+        if (takes.length === 1) found.set(takes[0].id, takes[0]);
+        else {
+          const among = takes.length ? takes : several;
+          return { ...fail(`"${id}" could be ${called(action.entity, among)}. Nothing was proposed: the person is asked which.`), ask: { params: [], record: true, among: among.map((record) => record.id) } };
+        }
+      } else return fail(`No ${entity.one} is named ${id}.${near(action.entity, id)}`);
+    }
+    targets = [...found.values()];
+  }
 
   const given: ParamValues = { ...(typeof input.params === 'object' && input.params !== null && !Array.isArray(input.params) ? (input.params as ParamValues) : {}) };
   for (const [key, value] of Object.entries(given)) if (value === undefined) delete given[key];
   for (const [name, kind] of Object.entries(action.params)) {
     if (kind.kind !== 'record' || given[name] === undefined || given[name] === null || given[name] === '') continue;
-    const named = find(kind.entity, String(given[name]));
-    if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.`);
+    const { one: named, several } = match(kind.entity, String(given[name]));
+    if (several) {
+      const fits = several.filter((record) => !kind.takes?.(record.values, record.id) && !targets.some((target) => target.id === record.id && kind.entity === action.entity));
+      if (fits.length !== 1) {
+        const among = fits.length ? fits : several;
+        return { ...fail(`${kind.label}: "${String(given[name])}" could be ${called(kind.entity, among)}. Nothing was proposed: the person is asked which.`), ask: { params: [name], options: { [name]: among.map((record) => record.id) } } };
+      }
+      given[name] = fits[0].id;
+      continue;
+    }
+    if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.${near(kind.entity, String(given[name]))}`);
     /* What the record holds can rule it out: a payout cannot go to a credit card. */
     const no = kind.takes?.(named.values, named.id);
     if (no) return fail(`${kind.label} ${no}.`);

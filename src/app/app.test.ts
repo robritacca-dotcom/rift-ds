@@ -279,16 +279,25 @@ describe('permission', () => {
     /* An amount given before the pot is named is not held to a pot's bound, and never fails: only the pot is left to ask. */
     const unplaced = await propose.run({ action: 'pay-out', params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
     expect(unplaced.questions?.questions.map(({ id }) => id)).toEqual(['record']);
-    /* Asked of several when it takes one at a time: never a refusal in words. The person is asked which first, among the ones named, and told why. */
+    /* Asked of several when it takes one at a time, with everything each needs: one card, a step for each, one answer. Never a refusal, and never one record at a time. */
     const several = await propose.run({ action: 'pay-out', records: ['main', 'spare'], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
     expect(several.error).toBeUndefined();
-    expect(several.questions?.questions.map(({ id }) => id)).toEqual(['record']);
-    expect(several.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
-    expect(several.questions?.intro).toBe('Pay out takes one pot at a time. Which one first?');
-    expect(several.text).toContain('one_at_a_time');
-    /* Aimed by a filter, the same: every pot that matches is offered, and none it would leave alone. */
+    expect(several.questions).toBeUndefined();
+    expect(several.preview?.steps?.map((step) => step.title)).toEqual(['Pay out of Main', 'Pay out of Spare']);
+    expect(several.text).toContain('each is a step of its own');
+    /* Aimed by a filter, the same: every pot that matches is a step, and the one it would leave alone is not. */
     const filtered = await propose.run({ action: 'pay-out', where: [{ field: 'balance', op: 'above', value: '10.00' }], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
-    expect(filtered.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
+    expect(filtered.preview?.steps?.length).toBe(2);
+    /* With something each still needs, the person is asked which to start with, among the ones named, and only that. */
+    const unsaid = await propose.run({ action: 'pay-out', records: ['main', 'spare'], params: { to: 'Ruth' } }, { person: ADA });
+    expect(unsaid.questions?.questions.map(({ id }) => id)).toEqual(['record']);
+    expect(unsaid.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
+    expect(unsaid.questions?.intro).toBe('Pay out takes one pot at a time. Which one first?');
+    /* A name as it is typed: an accent, a case or part of a name finds the one record it could mean; one that several answer to asks which, among those. */
+    const loose = await propose.run({ action: 'pay-out', records: ['MAIN'], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
+    expect(loose.preview?.title).toBe('Pay out of Main');
+    const none = await propose.run({ action: 'pay-out', records: ['Mian'], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
+    expect(none.text).toContain('No pot is named Mian');
     /* Named, the bound is the pot's own. */
     const over = await propose.run({ action: 'pay-out', records: ['main'], params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
     expect(over.text).toContain('at most');

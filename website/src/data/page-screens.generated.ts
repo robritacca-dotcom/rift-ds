@@ -770,6 +770,36 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/get-started": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/hospital": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/activity": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/check-in": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/patients": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/permissions": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/settings": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/settings/background": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/settings/layout": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/settings/mode": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/hospital/triage": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/how-it-works": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },

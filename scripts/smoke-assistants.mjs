@@ -56,6 +56,12 @@ const PROBES = [
     path: "/api/demos/family/chat",
     body: { messages: [{ role: "user", content: "How much is in the Family Account?" }], path: "/demo/family" },
   },
+  {
+    /* The Hospital demo's assistant, on its own route and its own app: a question its records answer, so its tools are sent too. */
+    name: "Rift AI, the Hospital demo (/api/demos/hospital/chat)",
+    path: "/api/demos/hospital/chat",
+    body: { messages: [{ role: "user", content: "How many people are waiting for triage?" }], path: "/demo/hospital" },
+  },
 ];
 
 async function probe({ name, path, body }) {

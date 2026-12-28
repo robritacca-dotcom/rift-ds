@@ -78,6 +78,7 @@ const REQUESTS: { name: string; route: string; load: () => Promise<Route>; body:
   { name: "Rift AI", route: "merchant-chat", load: () => import("@/app/api/merchant-chat/route"), body: { messages, path: JSON.stringify({ demo: "rift" }) } },
   { name: "the site chat", route: "chat", load: () => import("@/app/api/chat/route"), body: { messages, path: "/" } },
   { name: "the family demo", route: "demos/family/chat", load: () => import("@/app/api/demos/family/chat/route"), body: { messages } },
+  { name: "the hospital demo", route: "demos/hospital/chat", load: () => import("@/app/api/demos/hospital/chat/route"), body: { messages } },
   { name: "the raceway lab", route: "raceway-chat", load: () => import("@/app/api/raceway-chat/route"), body: { messages } },
   ...MODEL_TABLE_IDS.flatMap((table) =>
     [true, false].map((storefronts) => ({

@@ -1,0 +1,304 @@
+"use client";
+
+/**
+ * The hospital demo's frame: its connection to its own app (rift-ds/app, at
+ * /api/demos/hospital), its chat, the record panel beside the page, and the
+ * site's one app shell around its pages. Mounted once from the demo's layout,
+ * so the rail, the panel and the chat hold still between pages. It is drawn
+ * from the same parts as the other demos: TemplateShell and its bar, the
+ * docked record panel (recordPanel.tsx) and RecordLink.
+ */
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { trailCrumbs } from "rift-ds/behaviors/useTrail";
+import { AppLive, AppProvider, connectApp, useApp, useAppRecords, useAppChatContext } from "rift-ds/app/client";
+import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
+import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
+import { chartRenderers } from "rift-ds/chat/charts";
+import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord } from "rift-ds/chat";
+import "rift-ds/chat/chat.css";
+import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
+import { Drawer } from "rift-ds/components/Drawer/Drawer";
+import { filterMentionItems, type MentionItem, type MentionSource } from "rift-ds/components/Mention/mentions";
+import BrandMark from "@/components/BrandMark/BrandMark";
+import { ConnectPanel } from "@/components/demos/ConnectPanel";
+import salesStyles from "@/components/demos/orders/orders.module.css";
+import shopStyles from "@/components/demos/RiftDemo.module.css";
+import { useDemoSwitcher } from "@/components/demos/demoSwitcher";
+import { OpenRecordContext, RecordLink } from "@/components/demos/RecordLink";
+import { RecordStack, useRecordPanel, type PanelRecord } from "@/components/demos/recordPanel";
+import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
+import TemplateToolbar from "@/components/templates/TemplateShell/TemplateToolbar";
+import { useAppearanceMenus } from "@/components/templates/TemplateShell/appearance-menus";
+import { useAppearanceReset } from "@/components/templates/TemplateShell/appearance-reset";
+import { useTemplateDensity, useTemplateLayout } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
+import { HOSPITAL_API, HOSPITAL_PATH, SIGNED_IN, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
+import { HospitalSearch } from "./HospitalSearch";
+import { PatientActions, VisitActions, recordAt, useRecordParts } from "./panel";
+import { besideHref } from "./shared";
+import { startersFor } from "./starters";
+
+/** The name over every demo, in each one's rail. */
+const DEMO_NAME = "Rift demo";
+const connection = connectApp(`${HOSPITAL_API}/app`);
+
+const PAGES = [
+  { key: "arrivals", label: "Arrivals", icon: "emergency", href: HOSPITAL_PATH },
+  { key: "check-in", label: "Check-in", icon: "how_to_reg", href: `${HOSPITAL_PATH}/check-in` },
+  { key: "triage", label: "Triage", icon: "monitor_heart", href: `${HOSPITAL_PATH}/triage` },
+  { key: "patients", label: "Patients", icon: "group", href: `${HOSPITAL_PATH}/patients` },
+  { key: "activity", label: "Activity", icon: "history", href: `${HOSPITAL_PATH}/activity` },
+];
+const SETTINGS_PATH = `${HOSPITAL_PATH}/settings`;
+const APPEARANCE = [
+  { key: "settings-theme", label: "Theme", icon: "palette", href: SETTINGS_PATH },
+  { key: "settings-background", label: "Background", icon: "wallpaper", href: `${SETTINGS_PATH}/background` },
+  { key: "settings-mode", label: "Mode", icon: "contrast", href: `${SETTINGS_PATH}/mode` },
+  { key: "settings-layout", label: "Layout", icon: "space_dashboard", href: `${SETTINGS_PATH}/layout` },
+];
+const SETTINGS = [
+  { key: "appearance", label: "Appearance", icon: "palette", href: SETTINGS_PATH, children: APPEARANCE },
+  { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${HOSPITAL_PATH}/permissions` },
+];
+const SEARCH_PAGES = [...PAGES, ...APPEARANCE, SETTINGS[1]];
+const SECTIONS = [
+  { items: PAGES },
+  /* The same two pages every demo's rail has: how the demos are built, and how to start with the library. They are the Rift demo's own pages, so they open in its shell. */
+  { category: "About", items: [{ key: "how-it-works", label: "How it works", icon: "school", href: "/demo/how-it-works" }, { key: "get-started", label: "Get started", icon: "rocket_launch", href: "/demo/get-started" }] },
+  { category: "Settings", items: SETTINGS, placement: "end" as const },
+];
+
+/* Whether this browser asked to connect an agent, so the code is shown again on a later visit. */
+const PAIRED = "rift-hospital-mcp";
+
+const WIDGET = {
+  title: "Agent",
+  tagline: "What do you need at the desk?",
+  welcomeAlign: "center" as const,
+  welcomeLogo: <BrandMark />,
+  showGreeting: false,
+  startersLayout: "list" as const,
+  startersNumbered: true,
+  models: MERCHANT_CHAT_MODELS,
+  defaultModel: MERCHANT_DEFAULT_MODEL,
+  disclaimer: "A demo over fictional patients. A triage level is always the nurse's to give.",
+};
+
+const pageAt = () => "arrivals";
+
+/* The department's records behind an @ in the composer: tonight's visits first, then everyone on file. */
+function useMentions(): MentionSource[] {
+  const visits = useAppRecords<VisitValues>("visits").records;
+  const patients = useAppRecords<PatientValues>("patients").records;
+  return useMemo(() => {
+    const here = new Set((visits ?? []).map((row) => row.values.patient));
+    const items = (patients ?? []).map((record): MentionItem => ({ id: `patients:${record.id}`, label: record.values.name, description: here.has(record.id) ? "Here tonight" : "Patient", icon: "person" }));
+    const opening = items.filter((item) => item.description === "Here tonight").slice(0, 6);
+    return [{ trigger: "@", label: "Patients", items, search: (query: string) => (query.trim() ? filterMentionItems(items, query).slice(0, 30) : opening), button: { label: "Add a patient" } }];
+  }, [visits, patients]);
+}
+
+export function HospitalFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <AppProvider connection={connection}>
+      <AppControlsProvider>
+        <ReaderFocusProvider page={pathname}>
+          <ChatProvider endpoint={`${HOSPITAL_API}/chat`} followups={false} feedback={false} renderers={chartRenderers}>
+            <Shell>{children}</Shell>
+            <AppLive />
+          </ChatProvider>
+        </ReaderFocusProvider>
+      </AppControlsProvider>
+    </AppProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { state, disconnectAgent } = useApp();
+  const { open, setOpen, returnFocusRef, reset: resetChat } = useChatWidget();
+  const mentions = useMentions();
+  /* The composer names the page the person is on, from the pages the app declared: nothing here lists one. */
+  const context = useAppChatContext(pathname);
+  const widget = useMemo(() => {
+    const { key, starters } = startersFor(pathname);
+    return { ...WIDGET, starters, startersKey: key, mentions, context, contextClearLabel: "Back to the whole page" };
+  }, [pathname, mentions, context]);
+  const agentState = useChatAgentState();
+  const layout = useTemplateLayout();
+  const switcher = useDemoSwitcher("hospital");
+  const appearanceMenus = useAppearanceMenus({ background: true, importedTheme: true });
+  const panel = useRecordPanel<PanelRecord>({ recordAt, pageAt });
+  /* A record the assistant or a search opens arrives as `?beside=`: it opens in the panel and the address is tidied. */
+  const asked = useSearchParams().get("beside");
+  const { setBeside } = panel;
+  useEffect(() => {
+    if (!asked) return;
+    const [kind, ...rest] = asked.split(":");
+    setBeside({ page: kind, id: rest.join(":") });
+    router.replace(pathname);
+  }, [asked, pathname, router, setBeside]);
+  const page = [...PAGES, ...SETTINGS].filter((row) => pathname === row.href || pathname.startsWith(`${row.href}/`)).at(-1) ?? PAGES[0];
+  const trail = useMemo(() => [{ label: page.label, icon: page.icon }], [page]);
+  useEffect(() => {
+    if (!open) returnFocusRef.current?.focus();
+  }, [open, returnFocusRef]);
+  /* Reset demo, last under Settings: a press, confirmed first, that starts the visitor a department of their own again. */
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const sections = useMemo(() => SECTIONS.map((section) => ("placement" in section && section.placement === "end" ? { ...section, items: [...section.items, { key: "reset", /* reach: control demo.reset */ label: "Reset demo", icon: "restart_alt", onClick: () => setConfirmingReset(true) }] } : section)), []);
+  useAppControl({ id: "demo.reset", label: "Reset demo", does: "Asks the reader to confirm starting the whole demo over, as Reset demo in the side rail does.", values: ["press"], value: "", set: () => setConfirmingReset(true) });
+  const appearance = useAppearanceReset();
+  const reset = async () => {
+    await fetch(`${HOSPITAL_API}/app`, { method: "DELETE" }).catch(() => {});
+    window.localStorage.removeItem(PAIRED);
+    appearance.reset();
+    resetChat();
+    window.location.assign(HOSPITAL_PATH);
+  };
+  /* The way in for an outside agent: a short code the agent joins this department by, through the site's one demo connector (lib/demos/hospital/bridge.ts). */
+  const [code, setCode] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const connect = useCallback(() => {
+    setConnecting(true);
+    setRefused(null);
+    fetch(`${HOSPITAL_API}/code`)
+      .then(async (response) => ({ ok: response.ok, body: (await response.json()) as { code?: string; error?: string } }))
+      .then(({ ok, body }) => {
+        if (ok && body.code) {
+          setCode(body.code);
+          window.localStorage.setItem(PAIRED, "1");
+        } else setRefused(body.error ?? "The demo could not make a code just now. Try again.");
+      })
+      .catch(() => setRefused("The demo could not make a code just now. Try again."))
+      .finally(() => setConnecting(false));
+  }, []);
+  useEffect(() => {
+    if (!window.localStorage.getItem(PAIRED)) return;
+    const task = setTimeout(connect);
+    return () => clearTimeout(task);
+  }, [connect]);
+  const connected = (state?.agents ?? []).filter((agent) => agent.status === "connected");
+  const leave = () => {
+    window.localStorage.removeItem(PAIRED);
+    setCode(null);
+    for (const agent of connected) void disconnectAgent(agent.id);
+  };
+  const connectAction = {
+    label: "MCP",
+    icon: code ? "link" : "add_link",
+    panelLabel: code ? `Connected over MCP: ${code}` : "Connect an agent over MCP",
+    panel: (
+      <ConnectPanel
+        connection={code ? { status: "paired", code } : connecting ? { status: "opening" } : refused ? { status: "refused", notice: refused, dropped: false } : { status: "local" }}
+        agent={connected.length ? { state: "idle", label: `${connected.map((agent) => agent.name).join(", ")} ${connected.length === 1 ? "is" : "are"} connected` } : null}
+        onOpen={connect}
+        onLeave={leave}
+        intro="Let an agent such as Claude read and change this department over MCP while you watch. Every change it makes shows here, a triage asks you first, and you can undo it."
+        things="the department's patients"
+      />
+    ),
+  };
+  const [searching, setSearching] = useState(false);
+  useAppControl({ id: "search.open", label: "Search", does: "Opens or closes the search palette, which finds patients, tonight's visits, pages and actions.", values: ["open", "closed"], value: searching ? "open" : "closed", set: (next) => setSearching(next === "open") });
+  const { openRecord } = panel;
+  const openFound = useCallback((href: string) => void (openRecord(href) || router.push(href)), [openRecord, router]);
+  const searchActions = useMemo(
+    () => [
+      { /* reach: control agent.connection */ id: "connect", label: code ? "Show the agent's code" : "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair", "code"], onSelect: connect },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+    ],
+    [code, connect, setOpen],
+  );
+  const activeSubKey = page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined;
+  return (
+    <>
+      <TemplateShell
+        background
+        appearanceInRail={false}
+        sidebar={{ sections, activeKey: page.key, activeSubKey, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: SIGNED_IN.role, actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
+        /* The way between the demos: each is its own app, and this is all they share with each other. */
+        entitySwitcher={switcher}
+        assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
+        frame={{ title: DEMO_NAME }}
+        breadcrumb={trail}
+        toolbar={
+          <TemplateToolbar
+            actions={appearanceMenus}
+            onSearch={() => setSearching(true)}
+            secondaryAction={connectAction}
+            chatLabel="Agent"
+            chatIcon={<BrandMark />}
+            chatState={agentState}
+            chatExpanded={open}
+            onChat={(event) => {
+              returnFocusRef.current = event.currentTarget;
+              setOpen(!open);
+            }}
+          />
+        }
+      >
+        {/* Every link to a visit or a patient opens it beside the page (RecordLink). */}
+        <OpenRecordContext.Provider value={panel.openRecord}>
+          <LinkProvider linkComponent={RecordLink}>
+            <div className={`${salesStyles.content} ${shopStyles.content}`}>{children}</div>
+            <RecordPanel beside={panel.beside} steps={panel.besideTrail} openRecord={panel.openRecord} place={{ label: page.label, icon: page.icon }} onClose={() => panel.setBeside(null)} />
+          </LinkProvider>
+        </OpenRecordContext.Provider>
+      </TemplateShell>
+      <HospitalSearch open={searching} onOpenChange={setSearching} pages={SEARCH_PAGES} onOpen={openFound} actions={searchActions} />
+      <AlertDialog /* person only: starting over cannot be undone, so the yes is theirs. The control demo.reset asks for it */
+        open={confirmingReset}
+        onOpenChange={setConfirmingReset}
+        title="Reset the demo?"
+        description="Every change you made to the department's records is undone, the assistant starts a new conversation, and the theme and every appearance setting go back to how they started. An agent you connected needs connecting again."
+        confirmLabel="Reset demo"
+        cancelLabel="Keep going"
+        tone="destructive"
+        onConfirm={() => void reset()}
+      />
+    </>
+  );
+}
+
+/** What is open beside the page: a visit or a patient, its facts under the trail and its actions in the foot. */
+function RecordPanel({ beside, steps, openRecord, place, onClose }: { beside: PanelRecord | null; /** Every record opened in the panel, in order, ending on the one in view. */ steps: readonly PanelRecord[]; openRecord: (href: string, how?: "open" | "into") => boolean; /** The page behind the panel: the trail's first level. */ place: { label: string; icon: string }; onClose: () => void }) {
+  const density = useTemplateDensity();
+  const pathname = usePathname();
+  const { records: visits } = useAppRecords<VisitValues>("visits");
+  const { records: patients } = useAppRecords<PatientValues>("patients");
+  const [shown, setShown] = useState(beside);
+  if (beside && beside !== shown) setShown(beside);
+  const record = beside ?? shown;
+  const parts = useRecordParts(record, density);
+  /* The open record is what the reader points at: "this patient" means it. */
+  useReaderRecord(beside && parts ? { id: beside.id, label: parts.title, kind: beside.page === "visits" ? "visit" : "patient" } : null);
+  /* A link pressed inside the panel adds to its trail; the trail's first level is the page behind it, and pressing that closes the panel. */
+  const openWithin = useCallback((href: string) => (href === pathname ? (onClose(), true) : openRecord(href, "into")), [openRecord, pathname, onClose]);
+  const trail = useMemo(() => {
+    const named = (step: PanelRecord) => (step.page === "visits" ? `${visits?.find((row) => row.id === step.id)?.values.patientName ?? step.id}, visit` : (patients?.find((row) => row.id === step.id)?.values.name ?? step.id));
+    return [{ label: place.label, href: pathname, icon: place.icon }, ...trailCrumbs(steps, { label: named, href: (step) => besideHref(pathname, step.page as "visits" | "patients", step.id) })];
+  }, [steps, place, pathname, visits, patients]);
+  return (
+    <OpenRecordContext.Provider value={openWithin}>
+      <Drawer
+        open={Boolean(beside && parts)}
+        onOpenChange={(next) => !next && onClose()}
+        layout="docked"
+        breadcrumb={trail}
+        breadcrumbLabel="Records opened in this panel"
+        linkComponent={RecordLink}
+        title={parts?.title ?? ""}
+        description={parts?.description}
+        closeLabel="Close panel"
+        footer={!record ? undefined : record.page === "visits" ? <VisitActions key={record.id} id={record.id} /> : <PatientActions key={record.id} id={record.id} />}
+      >
+        {parts ? <RecordStack parts={parts} size={density} /> : null}
+      </Drawer>
+    </OpenRecordContext.Provider>
+  );
+}

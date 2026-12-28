@@ -68,6 +68,8 @@ In order:
 
 Asked for by the owner on 2026-12-26, outside the freeze above: a second demo, Family (a family's bank, Rift), beside the Rift demo's Shop, on branch `feat/family-demo`. It is built on `rift-ds/app` and lives in its own folders, so it can run beside the Shop, be deleted, or be folded in later. Its rule is that it feels real from the first line: every figure is worked out from one ledger. [`gaps.md`](../gaps.md) lists what building it found, how to remove it, and what is not built yet. It is not on the live site: its routes are off in production until gap 5 is closed.
 
+Asked for by the owner on 2026-12-28, outside the freeze above: a third demo, Hospital (an emergency department's check-in and triage, reached from the demos' switcher), on branch `feat/hospital-demo`. It is built on `rift-ds/app` in its own folders, as Family is, over one fictional evening (`website/src/data/hospital-ledger.ts`), and `website/src/lib/demos/hospital-ai.test.ts` holds its figures and every action. Rift AI records the vital signs and the level a nurse gives and never chooses a level: triage and reassessment start on Ask first. Owed to the framework, found building it: the code bridge behind the `demo_*` tools is written once per demo (Family's and Hospital's are twins), and a store that ends its keys a day after their last use is the demos' own.
+
 ## Settled by the owner, and still in force
 
 - **One permission for each action:** Blocked, Ask first or Always allow. There is no second setting for confirming, and only the Permissions page lifts a block.

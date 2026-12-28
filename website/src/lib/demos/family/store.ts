@@ -33,9 +33,9 @@ function redisStore(url: string, token: string, prefix: string): AppStore {
 }
 
 /** The store for this deployment: Redis where it is configured, else memory kept under `keep` (or a memory of its own, for a test). */
-export function familyStore(keep?: string): AppStore {
+export function familyStore(keep?: string, /** What every key starts with: another demo that keeps households the same way gives its own. */ prefix = "family"): AppStore {
   const [url, token] = [process.env.KV_REST_API_URL, process.env.KV_REST_API_TOKEN];
-  return keep && url && token ? redisStore(url, token, "family") : createMemoryStore(keep ? { keep } : {});
+  return keep && url && token ? redisStore(url, token, prefix) : createMemoryStore(keep ? { keep } : {});
 }
 
 /** A store whose activity log ends in lines that were never written: the months of history every household starts with, at no cost to keep. */

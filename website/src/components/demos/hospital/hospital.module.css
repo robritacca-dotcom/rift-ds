@@ -1,0 +1,15 @@
+/* A person's initials beside their name, in a table cell or a fact. */
+.marked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-300);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Two tables on one page, each under its own heading, a section apart. */
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-500);
+}

@@ -46,8 +46,9 @@ export function createShopServer({ store = createMemoryStore(), person, whoIs }:
 }
 
 /** The Shop every visitor of the site shares: Redis on the live site, each visitor's records under their own keys, for a day after their last change. */
+export const shopKept = demoAppStore("shop", "shop-demo");
 export const shopServer = createShopServer({
-  store: demoAppStore("shop", "shop-demo"),
+  store: shopKept,
   whoIs: (request) => {
     const visitor = visitorOf(request);
     return visitor ? shopPerson(visitor) : null;

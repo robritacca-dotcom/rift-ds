@@ -83,7 +83,7 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
   `How the demo tools read this demo. demo_query: table is a kind of record from \`about\` (${kinds.slice(0, 3).join(", ")}${kinds.length > 3 ? " and the rest" : ""}; ${kinds[0]} when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between), search for words in any field, sort_by with order, and metric sum with metric_column for a total over every match; it has no group_by, chart, report, calendar or payments here. demo_preview: action, record_ids (ids or exact names) and params, as \`about\` lists each action; one change at a time, no steps. demo_apply: the plan_id. demo_undo: a change_id. demo_show: table is a page's id from \`pages\` and opens it on the person's screen, and controls sets any control \`page.controls\` lists, by its id; both need the person to have the demo open, and a table's search, sort, filters and hidden columns are controls here (as ${kinds[0]}.search), so its search, filters, sorts, grouping and columns fields are not read.`;
 
 
-  const NOT_HERE = (what: string) => new DemoStoreError(`${demo} does not answer ${what} through the demo tools. demo_overview's \`how\` says what it does: filter, search, sort, count and total its records by kind.`);
+  const NOT_HERE = (what: string) => new DemoStoreError(`${demo} does not answer ${what} through the demo tools. demo_overview's \`how\` says what it does: filter, search, sort, count, total, group and chart its records by kind.`);
 
   return {
   async start(code: string, name: string | undefined, origin: string) {
@@ -123,8 +123,15 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
     for (const one of asked) done.push(await call(code, name, "use_control", { control: String(one.control ?? ""), value: String(one.value ?? "") }));
     return { store: normaliseCode(code), asked: done.map(({ next: _next, ...rest }) => rest), next: "Their page does each within a few seconds and tells them you asked. demo_overview's page shows the result." };
   },
-  async query(input: Json) {
-    for (const [key, what] of [["group_by", "a grouped figure"], ["chart", "a chart"], ["report", "a report"], ["calendar", "the calendar"], ["payments", "payments"]] as const) if (input[key]) throw NOT_HERE(what);
+  async query(input: Json): Promise<{ matching: unknown; metric: string; today: unknown; value?: unknown; column?: unknown; rows?: unknown; group_by?: unknown; groups?: { group: unknown; value: unknown; count: unknown }[]; chart?: unknown }> {
+    for (const [key, what] of [["report", "a report"], ["calendar", "the calendar"], ["payments", "payments"]] as const) if (input[key]) throw NOT_HERE(what);
+    /* A chart, planned by the app's own engine from the records: every point worked out there. One measure may be given the way a figure is, in metric and metric_column. */
+    if (input.chart) {
+      const asked = input.chart as Json;
+      const measures = asked.measures ?? [{ metric: input.metric ?? "count", column: input.metric_column ?? null }];
+      const drawn = await call(String(input.store), input.agent_name as string | undefined, "draw_chart", { records: String(input.table ?? kinds[0]), group_by: input.group_by ?? null, ...asked, measures, filters: Array.isArray(input.filters) ? input.filters : [], search: input.search ?? null });
+      return { matching: (drawn.chart as { rows?: { count?: number } } | undefined)?.rows?.count ?? null, metric: "chart", today: null, chart: drawn.chart };
+    }
     const metric = String(input.metric ?? "count");
     if (!["count", "sum"].includes(metric)) throw new DemoStoreError(`${demo} counts and totals: metric is count or sum. For the largest or smallest, list the rows with sort_by and limit 1.`);
     const found = await call(String(input.store), input.agent_name as string | undefined, "find_records", {
@@ -133,13 +140,26 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
       where: conditions(input.filters),
       ...(input.sort_by ? { sort: input.sort_by, order: input.order ?? "desc" } : {}),
       ...(metric === "sum" && input.metric_column ? { sum: input.metric_column } : {}),
-      limit: input.list_orders ? Math.min(Number(input.limit ?? 10), 25) : 0,
+      ...(input.group_by ? { group_by: String(input.group_by) } : {}),
+      limit: input.group_by ? Math.min(Number(input.limit ?? 10), 25) : input.list_orders ? Math.min(Number(input.limit ?? 10), 25) : 0,
     });
+    /* One figure a group: its count, or its total where a sum was asked for. */
+    if (input.group_by) {
+      const groups = ((found.groups as Json[] | undefined) ?? []).map((group) => ({ group: group[String(input.group_by)], value: metric === "sum" ? ((group.sum as { total?: string } | undefined)?.total ?? null) : group.count, count: group.count }));
+      return { matching: found.count, group_by: input.group_by, metric, ...(metric === "sum" ? { column: input.metric_column } : {}), groups, today: found.today };
+    }
     const total = (found.sum as { total?: string } | undefined)?.total;
     return { matching: found.count, ...(input.list_orders ? { rows: found.records } : {}), value: metric === "sum" ? (total ?? null) : found.count, metric, ...(metric === "sum" ? { column: input.metric_column } : {}), today: found.today };
   },
   async preview(input: Json) {
-    if (Array.isArray(input.steps) && input.steps.length) throw new DemoStoreError(`${demo} makes one change at a time: preview and apply each in turn.`);
+    /* Several changes in order, held as one: each worked out over the records as the ones before it leave them. */
+    if (Array.isArray(input.steps) && input.steps.length) {
+      const steps = (input.steps as Json[]).map((step) => ({ action: step.action, records: Array.isArray(step.record_ids) ? step.record_ids : [], params: step.params ?? {} }));
+      if (steps.length < 2) throw new DemoStoreError("Give two or more steps, or one change as action with record_ids.");
+      const several = await call(String(input.store), input.agent_name as string | undefined, "preview_changes", { changes: steps });
+      if (several.proposed === false) return { plan_id: null, applies_to: 0, next: worded(several.next) };
+      return { plan_id: several.change_id, title: several.title, steps: several.steps ?? several.will, ...(several.cannot_be_undone ? { cannot_be_undone: several.cannot_be_undone } : {}), next: worded(several.next) };
+    }
     if (!input.action) throw new DemoStoreError("Give the action, from demo_overview's `about`.");
     const made = await call(String(input.store), input.agent_name as string | undefined, "preview_change", { action: input.action, records: Array.isArray(input.record_ids) ? input.record_ids : [], params: input.params ?? {} });
     const skipped = made.left_alone ? Object.entries(made.left_alone as Record<string, number>).map(([why, count]) => `${count} ${why}`).join("; ") : undefined;

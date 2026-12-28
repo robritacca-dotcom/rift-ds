@@ -12,6 +12,7 @@ import { demoVisitors } from "@/lib/demos/app-visitor";
 import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 import { connectApp } from "rift-ds/app/client";
+import { createShopBridge } from "./shop/bridge";
 import { createShopStore } from "./shop/client";
 import { createShopServer, shopPerson } from "./shop/server";
 
@@ -149,5 +150,64 @@ describe("the store the Shop's page follows", () => {
     store.change({ id: "not-an-id", action: "fulfil", ids: paid.slice(0, 1), source: "bar" });
     expect(await settled()).toEqual({ edits: {}, log: [], events: [] });
     expect(refused).toHaveLength(1);
+  });
+});
+
+describe("an agent on a visitor's Shop", () => {
+  const paired = async () => {
+    const kept = createMemoryStore();
+    const server = createShopServer({ store: kept });
+    const { pairing, tools } = createShopBridge({ server, store: kept });
+    const person = shopPerson("visitor");
+    const code = await pairing.codeFor("visitor");
+    const store = createShopStore({ connection: connectApp({ server, person }) });
+    let state: Parameters<Parameters<typeof store.subscribe>[0]>[0] | null = null;
+    store.subscribe((next) => (state = next));
+    await store.start();
+    const page = async () => {
+      await store.start();
+      return state!;
+    };
+    return { server, person, pairing, tools, code, page };
+  };
+
+  it("joins by the Shop's code, and its change reaches the page as the agent's", async () => {
+    const { tools, code, page, pairing } = await paired();
+    expect(await pairing.holderOf(code)).toBe("visitor");
+    expect((await tools.start(code, "Claude", "https://site.test")).joined).toBe(true);
+    /* A count, and a figure a group. */
+    const open = await tools.query({ store: code, agent_name: "Claude", table: "orders", filters: [{ column: "status", operator: "is", value: "Placed" }] });
+    expect(open.matching).toBe(ledgerRows().filter((row) => row.values.status === "Placed").length);
+    const byStatus = await tools.query({ store: code, agent_name: "Claude", table: "orders", group_by: "status" });
+    expect(byStatus.groups?.find((group) => group.group === "Placed")?.count).toBe(open.matching);
+
+    /* A chart, every point worked out from the records. */
+    const charted = await tools.query({ store: code, agent_name: "Claude", table: "orders", group_by: "status", chart: {} });
+    expect((charted.chart as { data: unknown[] }).data.length).toBeGreaterThan(1);
+
+    /* Marking fulfilled is not asked first, so it is made as the agent applies it. */
+    const plan = await tools.preview({ store: code, agent_name: "Claude", action: "fulfil", record_ids: paid.slice(0, 2) });
+    expect(plan.plan_id).toBeTruthy();
+    await tools.apply({ store: code, agent_name: "Claude", plan_id: plan.plan_id });
+    const seen = await page();
+    expect(seen.events.at(-1)).toMatchObject({ kind: "change", action: "fulfil", ids: paid.slice(0, 2), source: "mcp", client: "Claude" });
+    expect(recordNow(paid[0], seen.edits as FlatEdits)?.status).toBe("Shipped");
+
+    /* Undone by the agent, the page's records go back. */
+    await tools.undo({ store: code, agent_name: "Claude" });
+    expect(recordNow(paid[0], (await page()).edits as FlatEdits)?.status).toBe("Placed");
+  });
+
+  it("holds several changes as one, and waits on the person for one that is asked first", async () => {
+    const { tools, code, server, person, page } = await paired();
+    const plan = await tools.preview({ store: code, agent_name: "Claude", steps: [{ action: "fulfil", record_ids: paid.slice(0, 1) }, { action: "fulfil", record_ids: paid.slice(1, 2) }] });
+    expect(plan.plan_id).toBeTruthy();
+    await tools.apply({ store: code, agent_name: "Claude", plan_id: plan.plan_id });
+    expect(Object.keys((await page()).edits).sort()).toEqual(paid.slice(0, 2).sort());
+
+    /* A refund is asked first: the agent's preview shows on the person's page as a question, and nothing is changed. */
+    const refund = await tools.preview({ store: code, agent_name: "Claude", action: "refund", record_ids: paid.slice(2, 3) });
+    expect((await server.look(person, String(refund.plan_id))).step.step).toBe("ask");
+    expect(recordNow(paid[2], (await page()).edits as FlatEdits)?.payment).toBe("Paid");
   });
 });

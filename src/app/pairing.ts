@@ -43,6 +43,8 @@ export interface AppPairing {
   isCode: (value: unknown) => boolean;
   /** The code a holder's records are joined by: the one they have, or a new one. Asking again keeps it alive. */
   codeFor: (holder: string) => Promise<string>;
+  /** Whose records a code opens, as `codeFor` was given them, or null when it opens nothing: for a page that is handed a code and should show those records. It reads the code and keeps it alive no longer. */
+  holderOf: (code: string) => Promise<string | null>;
   /** The person a code acts for and the agent of that name, connected once and found again after. */
   join: (code: string, name?: string) => Promise<{ person: AppPerson; agent: AgentIdentity }>;
   /** One of the app's agent tools, as that agent, for that person: what it returned, read from its JSON. An agent whose connection has run out is connected again, once, under the same name. A tool that fails throws its reason. */
@@ -75,6 +77,10 @@ export function createAppPairing({ server, store, personOf, prefix = 'APP', ttlS
 
   return {
     isCode: (value) => read(value) !== null,
+    holderOf: async (value) => {
+      const code = read(value);
+      return code ? (((await store.get([keys.code(code)]))[0] as { holder: string } | null)?.holder ?? null) : null;
+    },
     codeFor: async (holder) => {
       const held = (await store.get([keys.of(holder)]))[0] as string | null;
       const code = held ?? `${prefix}-${[...globalThis.crypto.getRandomValues(new Uint8Array(CODE_LENGTH))].map((byte) => ALPHABET[byte % ALPHABET.length]).join('')}`;

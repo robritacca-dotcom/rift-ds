@@ -50,5 +50,8 @@ export function demoVisitors(COOKIE: string) {
     return withVisitor(new Request(request.url, { headers })).request;
   }
 
-  return { visitorOf, newVisitor, withVisitor, keepVisitor, whoseRequest };
+  /** The header that makes a browser a visitor that already exists: one handed the code to their records. */
+  const visitorCookie = (id: string) => cookieFor(id);
+
+  return { visitorOf, newVisitor, visitorCookie, withVisitor, keepVisitor, whoseRequest };
 }

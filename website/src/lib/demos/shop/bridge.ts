@@ -4,15 +4,15 @@
  * the app's own agent tools. It is the same bridge the Family demo uses
  * (../app-bridge.ts over `createAppPairing`), given the Shop's server.
  *
- * Nothing serves it yet. An agent on the Shop still goes through the Shop's
- * own engine (../rift.ts), which the page shares, and moves here with the
- * page (plans/master-plan.md, stage 7): until then the two would not show the
- * same records.
+ * A Shop's code starts SHOP-, and the site's demo tools pass any such code
+ * here (../mcp.ts). The Shop's page does not hand one out yet: its Connect
+ * panel still opens the Shop's own store (a RIFT- code, ../rift.ts) and moves
+ * here next (plans/master-plan.md).
  */
 
 import { createAppPairing, type AppServer, type AppStore } from "rift-ds/app/server";
 import { appDemoTools } from "../app-bridge";
-import { shopPerson } from "./server";
+import { shopKept, shopPerson, shopServer } from "./server";
 
 const DAY = 60 * 60 * 24;
 
@@ -31,3 +31,14 @@ export function createShopBridge({ server, store, on = () => true }: { server: A
     tools: appDemoTools({ label: "Shop", server, pairing, path: "/demo", on, joined: "This is the person's own shop, over sample records: their page shows every change you make, and asks them first for the ones that refund, delete or change prices." }),
   };
 }
+
+const served = createShopBridge({ server: shopServer, store: shopKept });
+
+/** Whether a store code is a Shop's on the framework. */
+export const isShopCode = (value: unknown): boolean => served.pairing.isCode(value);
+/** The code a visitor's Shop is joined by: the one it has, or a new one. */
+export const shopCodeFor = (visitor: string): Promise<string> => served.pairing.codeFor(visitor);
+/** The visitor whose Shop a code opens, or null. */
+export const shopVisitorOf = (code: string): Promise<string | null> => served.pairing.holderOf(code);
+/** The demo tools, for a Shop's code. */
+export const shopTools = served.tools;

@@ -24,8 +24,10 @@ import type { ParamKind, ParamSpec, ParamValues } from "rift-ds/app";
 import { ledgerRows } from "@/data/order-ledger";
 import { allDemoPages, demoById } from "@/data/demos";
 import { RIFT_ACTIONS, type RiftActionId } from "@/lib/order-actions";
-import { CATALOGUE_FIELDS, CATALOGUE_KINDS, PLAN_SUBJECT, catalogueIds, kindOfId, planSubject, seededRecord, slugOf, type CatalogueKind, type RiftEntity } from "../rift-catalogue";
-import { FEATURE_OF, KIND_WORDS } from "../rift-record-actions";
+import { CATALOGUE_FIELDS, CATALOGUE_KINDS, OWN, PLACES, PLAN_SUBJECT, catalogueIds, isMade, isOwnKind, kindOfId, ownToAdd, placeProblem, planSubject, seededRecord, slugOf, type CatalogueKind, type FlatEdits, type RiftEntity } from "../rift-catalogue";
+import { FEATURE_OF, KIND_WORDS, addActionOf } from "../rift-record-actions";
+import { NO_PLAN_ROOM } from "../rift-plans";
+import { RIFT_RECORD_PAGES, riftRecordPath, type RiftRecordPage } from "../rift-records";
 
 type Values = Record<string, unknown>;
 /* A kind of record as `defineEntity` hands it back, with `.action` to declare what is done to it. */
@@ -52,16 +54,45 @@ const listOf = (kind: RiftEntity) => {
   return page ? { list: { path: page.path, title: page.title, ...(kind === "plans" ? {} : { table: kind }) } } : {};
 };
 
+/* A record's own page, for the kinds that have one, so the assistant and an agent can open it and a card leads to it. */
+const pageFor = (kind: RiftEntity) => ((RIFT_RECORD_PAGES as readonly string[]).includes(kind) ? { page: (id: string) => riftRecordPath(kind as RiftRecordPage, id) } : {});
+
+const DAY_FIELD = { format: "date" } as const;
 const orders = defineEntity<Values>("orders", {
   one: "order",
   many: "orders",
   ...listOf("orders"),
+  ...pageFor("orders"),
   name: (_values, id) => id,
-  fields: { status: "Status", payment: "Payment", shippedOn: { label: "Shipped on", format: "date" }, refund: { label: "Refunded", ...USD } },
+  /* What an order says, as the Orders table reads it: every one of these can be filtered, sorted, grouped and totalled by. */
+  fields: {
+    placedOn: { label: "Placed on", ...DAY_FIELD },
+    customer: "Customer",
+    segment: "Segment",
+    product: "Product",
+    category: "Category",
+    storefront: "Storefront",
+    status: "Status",
+    payment: "Payment",
+    netRevenue: { label: "Net revenue", ...USD },
+    marginPct: { label: "Margin %", format: "number" },
+    region: "Region",
+    country: "Country",
+    carrier: "Carrier",
+    accountOwner: "Account owner",
+    salesRep: "Sales rep",
+    promisedOn: { label: "Promised on", ...DAY_FIELD },
+    shippedOn: { label: "Shipped on", ...DAY_FIELD },
+    deliveredOn: { label: "Delivered on", ...DAY_FIELD },
+    daysLate: { label: "Days late", format: "number" },
+    refund: { label: "Refunded", ...USD },
+  },
 });
 
+/* A catalogue record is there once it is listed: a service not connected yet, and a place kept for a product, a customer, a report or a plan nobody has made, wait unseen until an action brings them in. The business's direct sales are always there. */
+const listedNow = (values: Values) => Boolean(values.listed) || Boolean(values.direct);
 const catalogue = Object.fromEntries(
-  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], ...listOf(kind), name: (values, id) => String(values.name ?? id), fields: fieldsOf(CATALOGUE_FIELDS[kind]) })])
+  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], ...listOf(kind), ...pageFor(kind), exists: listedNow, name: (values, id) => String(values.name ?? id), fields: fieldsOf(CATALOGUE_FIELDS[kind]) })])
 ) as Record<CatalogueKind, Kind>;
 
 const ENTITIES: Readonly<Record<RiftEntity, Kind>> = { orders, ...catalogue };
@@ -88,6 +119,21 @@ const paramsAs = (id: RiftActionId, params: ParamValues): ParamValues => ((id ==
 /* Only the fields a row really moves: an edit that restates what a record already says changes nothing. */
 const moved = (values: Values, edit: Values): Values => Object.fromEntries(Object.entries(edit).filter(([field, value]) => JSON.stringify(values[field] ?? null) !== JSON.stringify(value ?? null)));
 
+/* Every catalogue record as the Shop's own rules read them: what each says now, by its id. The rules (a name not taken, a place the business has, a plan's subject) are the page's own, so the page, Rift AI and an agent are held to the same ones. */
+const editsFrom = (all: (kind: string) => readonly ActionRecord[]): FlatEdits => Object.fromEntries(CATALOGUE_KINDS.flatMap((kind) => all(kind).map((record) => [record.id, record.values as Values])));
+
+/* The place a new record takes when none is named: a product or a customer by the name it is given (the one it had before, when it was deleted), a report or a plan the first one free. None when the demo holds as many as it can. */
+const placeFor = (kind: CatalogueKind) => (own: readonly ActionRecord[], params: ParamValues): readonly string[] => {
+  if (isOwnKind(kind)) {
+    const add = ownToAdd(kind, params, Object.fromEntries(own.map((record) => [record.id, record.values as Values])));
+    return "id" in add ? [add.id] : [];
+  }
+  if (!isMade(kind)) return [];
+  const free = own.find((record) => PLACES[kind].ids.includes(record.id) && !(record.values as Values).listed);
+  return free ? [free.id] : [];
+};
+const FULL: Readonly<Record<string, string>> = { products: OWN.products.full, customers: OWN.customers.full, plans: NO_PLAN_ROOM, reports: "The demo holds as many saved reports as it can. Delete one first." };
+
 const actionsOf = (kind: RiftEntity) =>
   (Object.keys(RIFT_ACTIONS) as RiftActionId[])
     .filter((id) => RIFT_ACTIONS[id].entity === kind)
@@ -111,6 +157,21 @@ const actionsOf = (kind: RiftEntity) =>
         /* A record's fields stand alone here (a status, a price, a payout account), so a later change to one never stops another being put back. */
         undo: typeof row.undo === "object" ? row.undo : "fields",
         skip: (values: Values) => row.skip?.(values) ?? null,
+        /* Adding a product, a customer, a report or a plan names no record: it takes a place of its own, found here. */
+        ...(kind !== "orders" && id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) ? { find: placeFor(kind) } : {}),
+        /* The Shop's own rules over a change, as the page holds them: read over every catalogue record as it stands. */
+        ...(kind !== "orders"
+          ? {
+              reads: CATALOGUE_KINDS.filter((each) => each !== kind),
+              check: ({ records, params, all }: { records: readonly ActionRecord[]; params: ParamValues; all: (kind: string) => readonly ActionRecord[] }) => {
+                if (id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) && !records.length) return FULL[kind];
+                const everything = (each: string) => (each === kind ? [...all(each), ...records.filter((record) => !all(each).some((other) => other.id === record.id))] : all(each));
+                /* Only what the change would move: a value a record already holds, carried into its form, is not something asked for. */
+                const asked = Object.fromEntries(Object.entries(paramsAs(id, params)).filter(([name, value]) => !records.length || records.some((record) => JSON.stringify((record.values as Values)[name] ?? null) !== JSON.stringify(value ?? null))));
+                return placeProblem(id, asked, editsFrom(everything), records.map((record) => record.id));
+              },
+            }
+          : {}),
         apply: (values: Values, params: ParamValues) => moved(values, row.apply(values, paramsAs(id, params)) as Values),
       });
     });

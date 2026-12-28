@@ -123,6 +123,15 @@ export interface EntityInput<Values> {
   page?: (id: string, values: Values) => string;
   /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. `table` is the id of that page's table as its controls go by it (DataTable's `appControlsId`, or its caption's slug): with it a chart of the kind leads to the rows it counts, with the table's filters and search set to them. */
   list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  /**
+   * Whether a record the store holds is there for a person: false for one
+   * that waits to be brought in (a service not connected yet, a place kept
+   * for a record nobody has made) or that was put away. One that is not there
+   * is left out of every read, count, chart and question, and is found by
+   * name only by an action that would take it, or by that action's own `find`.
+   * Left out, every record is there.
+   */
+  exists?: (values: Values, id: string) => boolean;
 }
 
 /**
@@ -265,6 +274,8 @@ export interface AppEntity {
   /** Where one record is shown, when it has a place of its own. */
   page?: (id: string, values: RecordValues) => string;
   list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  /** Whether a record the store holds is there for a person. Left out, every one is. */
+  exists?: (values: RecordValues, id: string) => boolean;
   sample: readonly ActionRecord[];
 }
 
@@ -351,6 +362,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     ...(input.nextId ? { nextId: input.nextId } : {}),
     ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
     ...(input.list ? { list: input.list } : {}),
+    ...(input.exists ? { exists: input.exists as AppEntity['exists'] } : {}),
     action: (given) => {
       const row = given as unknown as EntityActionInput<RecordValues>;
       const { effect } = row;
@@ -735,10 +747,21 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
    * with what was typed ("1042" for "INV-1042"). What several records answer to is handed back as those records, for
    * the person to pick among, and is never guessed at.
    */
-  const match = (kind: string, asked: string): { one?: ActionRecord; several?: ActionRecord[] } => {
-    const list = records[kind] ?? [];
-    const exact = list.find((record) => record.id === asked);
+  /* A record that is not there (`exists`) answers to its name only for an action that would take it: a service is connected by name, and is nobody's to edit until it is. */
+  const there = (kind: string, record: ActionRecord, forAction: boolean) => {
+    if (app.entity(kind)?.exists?.(record.values, record.id) !== false) return true;
+    if (!forAction || kind !== action.entity) return false;
+    try {
+      return !action.skip(record.values, (input.params ?? {}) as ParamValues);
+    } catch {
+      return true;
+    }
+  };
+  const match = (kind: string, asked: string, forAction = false): { one?: ActionRecord; several?: ActionRecord[] } => {
+    const all = records[kind] ?? [];
+    const exact = all.find((record) => record.id === asked);
     if (exact) return { one: exact };
+    const list = all.filter((record) => there(kind, record, forAction));
     const said = plainWords(asked);
     if (!said) return {};
     const names = list.map((record) => [record, plainWords(nameOf(app.entity(kind)!, record))] as const);
@@ -753,7 +776,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   /* The names nearest to one that matched nothing: those sharing a word of it, for the reply to offer. */
   const near = (kind: string, asked: string) => {
     const words = plainWords(asked).split(' ').filter((word) => word.length > 2);
-    const close = (records[kind] ?? []).filter((record) => words.some((word) => plainWords(nameOf(app.entity(kind)!, record)).includes(word))).slice(0, 5);
+    const close = (records[kind] ?? []).filter((record) => there(kind, record, false)).filter((record) => words.some((word) => plainWords(nameOf(app.entity(kind)!, record)).includes(word))).slice(0, 5);
     return close.length ? ` The nearest are ${close.map((record) => nameOf(app.entity(kind)!, record)).join(', ')}.` : '';
   };
   const called = (kind: string, list: readonly ActionRecord[]) => {
@@ -767,7 +790,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   if (!action.standalone) {
     const found = new Map<string, ActionRecord>();
     for (const id of asked) {
-      const { one, several } = match(action.entity, id);
+      const { one, several } = match(action.entity, id, true);
       if (one) found.set(one.id, one);
       else if (several) {
         /* Of several one name fits, the ones the action would take come first: a visit that has left is not the one meant by a change it cannot take. */

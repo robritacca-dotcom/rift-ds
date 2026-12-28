@@ -326,7 +326,8 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   if (ask.record) {
     const entity = app.entity(action.entity)!;
     /* Only the records the action would take: one it would leave alone (an account at another bank, for a payment out of one) is never offered. */
-    const taken = (await server.read(person, action.entity)).filter((row) => {
+    /* Among every record the store holds, since an action can bring in one that is not there yet: its `skip` says which it takes. */
+    const taken = (await server.read(person, action.entity, { all: true })).filter((row) => {
       /* Several were named for an action that takes one: only those are offered. */
       if (ask.among && !ask.among.includes(row.id)) return false;
       try {
@@ -352,7 +353,11 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
     const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(suggested.includes(name) ? { defaultValue: String(usual[name]) } : {}) };
-    if (kind.kind === 'choice') questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const } : {}), ...answers(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, Boolean(kind.other)) });
+    if (kind.kind === 'choice') {
+      const shown = answers(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, Boolean(kind.other));
+      /* A choice of several takes no written answer, so the ones that fit the card are the ones offered. */
+      questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const, options: shown.options } : shown) });
+    }
     else if (kind.kind === 'record') {
       /* Only the records it takes, by their id and by what they hold. */
       const entity = app.entity(kind.entity);

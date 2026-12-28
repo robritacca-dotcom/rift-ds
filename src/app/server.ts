@@ -350,7 +350,8 @@ export interface AppServer {
   today: (person?: AppPerson) => string;
   /** The person in their time zone: the one they carry, which is kept, else the one they were last seen in. For one your own sign-in names rather than `whoIs` or `whoseKey`. Unchanged when the app names one zone for everyone. */
   withTimeZone: (person: AppPerson) => Promise<AppPerson>;
-  read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
+  /** The records of a kind that are there for the person. `all` adds the ones the store holds that are not (`exists` on the kind), for a caller that offers what an action could bring in. */
+  read: (person: AppPerson, entity: string, options?: { all?: boolean }) => Promise<readonly ActionRecord[]>;
   /** A few records of a kind by id, fetched alone where the data layer can (`AppData.get`), so naming three records of twenty thousand never reads the table. A server written by hand may leave it out; the kind is then read and picked from. */
   pick?: (person: AppPerson, entity: string, ids: readonly string[]) => Promise<readonly ActionRecord[]>;
   /** How the person's records differ from where everyone's start, by kind, where the data adapter keeps them that way: what a page that holds the starting records reads in place of every record. */
@@ -659,7 +660,14 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return record ? { opens: { path: entity.page!(record.id, record.values as never), title: nameOf(entity, record) } } : {};
   };
 
-  const read: AppServer['read'] = async (person, entity) => (app.entity(entity) ? data.read(entity, person) : []);
+  /* Every record the store holds of a kind, for working a change out: an action can bring in one that is not there yet. */
+  const stored = async (person: AppPerson, entity: string) => (app.entity(entity) ? data.read(entity, person) : []);
+  /* What a person, an assistant or an agent reads: the records that are there (`exists` on the kind), unless all are asked for. */
+  const read: AppServer['read'] = async (person, entity, { all = false } = {}) => {
+    const kind = app.entity(entity);
+    const rows = await stored(person, entity);
+    return all || !kind?.exists ? rows : rows.filter((record) => kind.exists!(record.values, record.id));
+  };
   /* A few records by id: asked of the data layer where it can fetch them alone, so a change to three orders of twenty thousand never reads the table. */
   const pick = async (person: AppPerson, entity: string, ids: readonly string[]): Promise<readonly ActionRecord[]> => {
     if (!app.entity(entity) || !ids.length) return [];
@@ -676,7 +684,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       const by = actionBlockedBy(await permissions(person, input.agent.id), action);
       if (by) throw new AppError('blocked', by === action.id ? `${action.label} is blocked for ${input.agent.name}.` : `${action.label} includes ${app.action(by)!.label}, which is blocked for ${input.agent.name}.`);
     }
-    const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await read(person, kind)] as const)));
+    const records = Object.fromEntries(await Promise.all(planReads(action).map(async (kind) => [kind, await stored(person, kind)] as const)));
     const planned = planChange(app, { action: action.id, ids: input.ids, params: input.params, records, today: today(person), locale });
     if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '), planned.ask);
     const { plan } = planned;
@@ -750,7 +758,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     }
     const kinds = [...new Set(actions.flatMap((action) => planReads(action)))];
     /* A list of its own for each kind, since each step is worked out over what the last leaves. The records themselves are shared and never written: a step puts a new one in a changed one's place (`after`), so a kind of twenty thousand is not copied to change three. */
-    const tables: Record<string, ActionRecord[]> = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, [...(await read(person, kind))] as ActionRecord[]] as const)));
+    const tables: Record<string, ActionRecord[]> = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, [...(await stored(person, kind))] as ActionRecord[]] as const)));
     const steps: HeldStep[] = [];
     const skipped: Record<string, number> = {};
     for (const [index, step] of input.steps.entries()) {

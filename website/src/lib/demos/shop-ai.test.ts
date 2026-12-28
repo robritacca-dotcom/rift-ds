@@ -207,3 +207,64 @@ describe("an agent joins the Shop by a code, on the framework's own bridge", () 
     await expect(tools.overview("SHOP-ZZZZZZ", "Claude", "")).rejects.toThrow(/does not open a Shop/);
   });
 });
+
+/* What the owner asks for in their own words, on the framework's tools: the cases an audit of the Shop found dead ends in, and the page's own rules held for Rift AI and an agent alike. */
+describe("the Shop asked as its owner asks", () => {
+  const json = (text: string) => JSON.parse(text) as Record<string, unknown>;
+
+  it("counts only the records that are there: no place kept for one nobody has made", async () => {
+    const { tool } = start();
+    const count = async (kind: string) => json((await tool("find_records").run({ kind, limit: 0 }, { person: OWNER })).text).count;
+    const listed = (kind: "products" | "customers" | "storefronts" | "accounts" | "reports" | "plans", ids: readonly string[]) => ids.filter((id) => seededRecord(id)?.listed || seededRecord(id)?.direct).length;
+    const { catalogueIds } = await import("./rift-catalogue");
+    for (const kind of ["products", "customers", "storefronts", "accounts", "reports", "plans"] as const) expect(await count(kind), kind).toBe(listed(kind, catalogueIds(kind)));
+  });
+
+  it("adds a product, a customer, a report and a plan from what was said, with no record named", async () => {
+    const { tool, server } = start();
+    const propose = async (action: string, params: Values) => {
+      const shown = await tool("propose_change").run({ action, params }, { person: OWNER });
+      if (!shown.preview) throw new Error(`${action} proposed nothing: ${shown.text}`);
+      return shown.preview.status === "confirmed" ? shown.preview : server.confirm(OWNER, shown.preview.id);
+    };
+    expect((await propose("add-product", { name: "Trail mug", category: "Camping", price: "18.00" })).status).toBe("confirmed");
+    expect((await propose("add-customer", { name: "Bluebird Bakery", terms: "Net 30" })).status).toBe("confirmed");
+    expect((await propose("add-report", { name: "Board pack" })).status).toBe("confirmed");
+    expect((await propose("add-plan", { kind: "restock", about: "work-boots", date: "2026-11-20" })).status).toBe("confirmed");
+    const named = async (kind: string, search: string) => (json((await tool("find_records").run({ kind, search }, { person: OWNER })).text).records as Values[]).map((row) => row.name);
+    expect(await named("products", "Trail mug")).toEqual(["Trail mug"]);
+    expect(await named("customers", "Bluebird")).toEqual(["Bluebird Bakery"]);
+    expect(await named("reports", "Board pack")).toEqual(["Board pack"]);
+    /* With no name given, it is asked for on a card, never refused. */
+    const bare = await tool("propose_change").run({ action: "add-product", params: {} }, { person: OWNER });
+    expect(bare.error).toBeUndefined();
+    expect(bare.questions?.questions.map((question) => question.id)).toContain("name");
+  });
+
+  it("holds the page's own rules: a name taken, a seeded name kept, a place the business does not have", async () => {
+    const { tool, make } = start();
+    await tool("propose_change").run({ action: "add-product", params: { name: "Trail mug" } }, { person: OWNER });
+    const again = await tool("propose_change").run({ action: "add-product", params: { name: "Trail mug" } }, { person: OWNER });
+    expect(again.preview).toBeUndefined();
+    const renamed = await tool("propose_change").run({ action: "edit-product", records: ["work-boots"], params: { name: "Trail boots" } }, { person: OWNER });
+    expect(renamed.text).toMatch(/cannot be changed/);
+    const routed = await tool("propose_change").run({ action: "route-sales", records: ["ebay"], params: { into: "PayPal Business" } }, { person: OWNER });
+    expect(routed.text).toMatch(/not connected/);
+    await make("add-report", "saved-report-1", { name: "Board pack" });
+    const second = await tool("propose_change").run({ action: "add-report", params: { name: "Board pack" } }, { person: OWNER });
+    expect(second.text).toMatch(/another saved report is called that/);
+  });
+
+  it("finds a record by the name its owner types, and opens its page", async () => {
+    const { tool } = start();
+    const loose = await tool("propose_change").run({ action: "edit-customer", records: ["zenith industries"], params: { terms: "Net 60" } }, { person: OWNER });
+    expect(loose.preview?.title ?? loose.questions?.questions[0].id).toBeTruthy();
+    const opened = await tool("open_page").run({ kind: "products", record: "work boots" }, { person: OWNER });
+    expect(opened.open?.path).toMatch(/\/products\/work-boots$/);
+    /* A service not connected yet is connected by name, and is nobody's to edit until it is. */
+    const edit = await tool("propose_change").run({ action: "edit-storefront", records: ["Etsy"], params: { status: "Paused" } }, { person: OWNER });
+    expect(edit.preview).toBeUndefined();
+    const connect = await tool("propose_change").run({ action: "add-storefront", records: ["Etsy"] }, { person: OWNER });
+    expect(connect.error).toBeUndefined();
+  });
+});

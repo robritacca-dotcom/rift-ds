@@ -20,7 +20,7 @@ import { describe, expect, test } from "vitest";
 import { appTools, type AppPreview, type AppTool } from "rift-ds/app/server";
 import { SUGGESTION_MAX_CHARS } from "rift-ds/chat";
 import { STARTER_PATHS, startersFor } from "@/components/demos/hospital/starters";
-import { FIRST_VISIT, HOSPITAL_NOW, PATIENTS, VISITS, healthNumberHolds, minutesSince, missingFrom, visitId } from "@/data/hospital-ledger";
+import { FIRST_VISIT, HOSPITAL_NOW, PATIENTS, VISITS, calculatedLevel, healthNumberHolds, minutesSince, missingFrom, reassessIn, visitId } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, hospitalApp } from "./hospital/features";
 import { createHospitalServer } from "./hospital/server";
 
@@ -56,7 +56,7 @@ function department() {
 
 const QUEUE = VISITS.filter((visit) => visit.status === "Waiting for triage");
 const WAITING = VISITS.filter((visit) => visit.status === "Waiting to be seen");
-const VITALS = { heartRate: 96, systolic: 138, diastolic: 86, temperature: 37.1, respRate: 18, oxygen: 97, pain: 6 };
+const VITALS = { heartRate: 96, systolic: 138, diastolic: 86, temperature: 37.1, respRate: 18, oxygen: 97, pain: 6, painSite: "Central", painKind: "Acute", gcs: 15 } as const;
 
 describe("adds up: the seeded evening holds together", () => {
   test("every visit is a patient on file, arrived before now, and triaged only after arriving", () => {
@@ -65,6 +65,7 @@ describe("adds up: the seeded evening holds together", () => {
       expect(visit.arrived <= HOSPITAL_NOW, visit.id).toBe(true);
       expect(visit.level === null, visit.id).toBe(visit.status === "Waiting for triage");
       expect(visit.level === null, visit.id).toBe(visit.vitals === null);
+      if (visit.vitals) expect(visit.overrideReason === null, `${visit.id} gives another level only with a reason`).toBe(visit.level === calculatedLevel(visit.complaint, visit.vitals));
       if (visit.triagedAt) expect(visit.triagedAt >= visit.arrived && visit.triagedAt <= HOSPITAL_NOW, visit.id).toBe(true);
     }
     expect(new Set(VISITS.map((visit) => visit.patient)).size, "one visit a patient").toBe(VISITS.length);
@@ -87,6 +88,8 @@ describe("adds up: the seeded evening holds together", () => {
     expect((await h.one("patients", zhao.id)).missing).toBe(missingFrom(zhao).join(", "));
     const late = await h.find("visits", { where: [{ field: "pastTarget", op: "is", value: true }], limit: 25 });
     expect(late.count).toBe(WAITING.filter((visit) => minutesSince(visit.arrived) > [0, 0, 15, 30, 60, 120][visit.level!]).length);
+    const left = await h.find("visits", { where: [{ field: "status", op: "is", value: "Left without being seen" }], limit: 5 });
+    expect(left.records[0].disposition).toBe("Left after triage");
   });
 });
 
@@ -126,13 +129,13 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
   },
   triage: {
     records: [QUEUE[0].id],
-    params: { ...VITALS, level: "2" },
-    after: async (h) => expect(await h.one("visits", QUEUE[0].id)).toMatchObject({ level: 2, status: "Waiting to be seen", triagedAt: HOSPITAL_NOW, heartRate: 96, temperature: 37.1 }),
+    params: { ...VITALS },
+    after: async (h) => expect(await h.one("visits", QUEUE[0].id)).toMatchObject({ level: calculatedLevel(QUEUE[0].complaint, VITALS), calculated: calculatedLevel(QUEUE[0].complaint, VITALS), overrideReason: null, status: "Waiting to be seen", triagedAt: HOSPITAL_NOW, heartRate: 96, temperature: 37.1 }),
   },
   reassess: {
     records: [WAITING[0].id],
-    params: { level: "3", pain: 8 },
-    after: async (h) => expect(await h.one("visits", WAITING[0].id)).toMatchObject({ level: 3, pain: 8, heartRate: WAITING[0].vitals!.heartRate }),
+    params: { level: "3", pain: 8, overrideReason: "Patient appears sicker" },
+    after: async (h) => expect(await h.one("visits", WAITING[0].id)).toMatchObject({ level: 3, calculated: WAITING[0].calculated, overrideReason: "Patient appears sicker", pain: 8, heartRate: WAITING[0].vitals!.heartRate, reassessedAt: HOSPITAL_NOW }),
   },
   "move-patient": {
     records: [WAITING[0].id],
@@ -145,8 +148,8 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
   },
   "change-complaint": {
     records: [QUEUE[2].id],
-    params: { complaint: "Cough or sore throat" },
-    after: async (h) => expect((await h.one("visits", QUEUE[2].id)).complaint).toBe("Cough or sore throat"),
+    params: { complaint: "Sore throat" },
+    after: async (h) => expect((await h.one("visits", QUEUE[2].id)).complaint).toBe("Sore throat"),
   },
 };
 
@@ -175,19 +178,39 @@ describe("do: every action is made from a chat, lands, and is undone", () => {
 describe("allow: a triage is the nurse's, a desk step is made at once", () => {
   test("a triage asked of Rift AI waits on its card, and nothing is written until it is allowed", async () => {
     const h = department();
-    const { preview } = await h.propose("triage", [QUEUE[0].id], { ...VITALS, level: "3" });
+    const { preview } = await h.propose("triage", [QUEUE[0].id], { ...VITALS });
     expect(preview?.status).toBe("open");
     expect((await h.one("visits", QUEUE[0].id)).level).toBeNull();
     await h.press(preview!, "no");
     expect((await h.one("visits", QUEUE[0].id)).level).toBeNull();
   });
 
-  test("a triage with no level asks for it, and never picks one", async () => {
+  test("the level is the rules' own, calculated from the complaint and vital signs, never the assistant's", async () => {
     const h = department();
-    const { said, preview } = await h.propose("triage", [QUEUE[0].id], VITALS);
+    const made = await h.make("triage", [QUEUE[1].id], { ...VITALS, pain: 9 });
+    expect(made.status).toBe("confirmed");
+    expect((await h.one("visits", QUEUE[1].id)).level).toBe(calculatedLevel(QUEUE[1].complaint, { ...VITALS, pain: 9 }));
+  });
+
+  test("a level other than the calculated one needs the nurse's reason", async () => {
+    const h = department();
+    const calculated = calculatedLevel(QUEUE[0].complaint, VITALS);
+    const { said, preview } = await h.propose("triage", [QUEUE[0].id], { ...VITALS, level: String(calculated + 1) });
     expect(preview).toBeUndefined();
-    expect(JSON.stringify(said)).toMatch(/level/i);
-    expect((await h.one("visits", QUEUE[0].id)).level).toBeNull();
+    expect(JSON.stringify(said)).toMatch(/override reason/i);
+    const allowed = await h.make("triage", [QUEUE[0].id], { ...VITALS, level: String(calculated + 1), overrideReason: "Past medical history" });
+    expect(allowed.status).toBe("confirmed");
+    expect(await h.one("visits", QUEUE[0].id)).toMatchObject({ level: calculated + 1, calculated, overrideReason: "Past medical history" });
+  });
+
+  test("a reassessment with nothing new keeps the level and restarts the clock", async () => {
+    const h = department();
+    const late = WAITING.find((visit) => (reassessIn(visit) ?? 0) < 0)!;
+    expect((await h.one("visits", late.id)).reassessDue).toBe(reassessIn(late));
+    await h.make("reassess", [late.id]);
+    const after = await h.one("visits", late.id);
+    expect(after).toMatchObject({ level: late.level, reassessedAt: HOSPITAL_NOW });
+    expect(after.reassessDue).toBeGreaterThan(0);
   });
 
   test("printing an armband is made at once", async () => {
@@ -204,7 +227,7 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     const at = { person: ROSA, agent: { id: agent.id, name: agent.name } };
     const found = (await h.run(tools, "find_records", { kind: "visits", where: [{ field: "status", op: "is", value: "Waiting for triage" }], limit: 0 }, at)).json as unknown as Found;
     expect(found.count).toBe(QUEUE.length);
-    const preview = (await h.run(tools, "preview_change", { action: "triage", records: [QUEUE[0].id], params: { ...VITALS, level: "3" } }, at)).json;
+    const preview = (await h.run(tools, "preview_change", { action: "triage", records: [QUEUE[0].id], params: { ...VITALS } }, at)).json;
     expect(preview.change_id).toBeTruthy();
     expect((await h.one("visits", QUEUE[0].id)).level).toBeNull();
   });

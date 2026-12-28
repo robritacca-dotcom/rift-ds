@@ -17,7 +17,7 @@ import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { AREAS, COMPLAINTS, HOSPITAL_NAME, HOSPITAL_NOW } from "@/data/hospital-ledger";
+import { AREAS, ARRIVAL_MODES, COMPLAINTS, HOSPITAL_NAME, HOSPITAL_NOW } from "@/data/hospital-ledger";
 import { VISIT_STATUSES, clockTime } from "@/lib/demos/hospital/features";
 import { LevelBadge, Person, StatusBadge, besideHref, byUrgency, useDepartment, waitText } from "./shared";
 
@@ -41,7 +41,7 @@ const COLUMNS: DataTableColumn[] = [
   },
   { key: "area", header: "Area", width: "10rem", minWidth: 150, options: options(AREAS), groupable: true },
   { key: "status", header: "Status", minWidth: 190, type: "status", options: options(VISIT_STATUSES), groupable: true, cellText: "nowrap", render: (row) => <StatusBadge status={row.values.status as never} /> },
-  { key: "mode", header: "Arrived by", width: "8rem", minWidth: 120, options: options(["Walk-in", "Ambulance"]), groupable: true },
+  { key: "mode", header: "Arrival", width: "8rem", minWidth: 120, options: options(ARRIVAL_MODES), groupable: true },
 ];
 
 export function HospitalArrivals() {

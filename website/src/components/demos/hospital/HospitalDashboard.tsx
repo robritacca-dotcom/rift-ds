@@ -73,6 +73,7 @@ export function HospitalDashboard() {
   const untriaged = waiting.filter((visit) => visit.values.status === "Waiting for triage");
   const inRoom = waiting.filter((visit) => visit.values.area === "Waiting room");
   const late = waiting.filter((visit) => visit.values.pastTarget);
+  const overdue = waiting.filter((visit) => (visit.values.reassessDue ?? 0) < 0);
   const byWait = (a: VisitRecord, b: VisitRecord) => (b.values.waited ?? 0) - (a.values.waited ?? 0);
   const longest = [...waiting].sort(byWait).slice(0, LONGEST);
   const longestTriage = [...untriaged].sort(byWait)[0];
@@ -97,7 +98,7 @@ export function HospitalDashboard() {
         <FigureCard glass label="In the waiting room" caption={`${here.length} in the department`} value={count(inRoom)} loading={loading} />
         <FigureCard glass label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} value={count(untriaged)} loading={loading} />
         <FigureCard glass label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} loading={loading} />
-        <FigureCard glass label="Past their time" caption="Waited longer than the level allows" value={count(late)} loading={loading} />
+        <FigureCard glass label="Reassessments overdue" caption={`${late.length} waiting past their level's time`} value={count(overdue)} loading={loading} />
       </FigureRow>
       <Grid columns={2} minColumnWidth="22rem">
         <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">
@@ -167,7 +168,7 @@ export function HospitalDashboard() {
               { id: "registrations", cells: { what: "Registrations to finish", patients: here.filter((visit) => visit.values.missing).length } },
               { id: "cards", cells: { what: "Health cards to check", patients: cardsToCheck } },
               { id: "armbands", cells: { what: "Armbands to print", patients: here.filter((visit) => !visit.values.armband).length } },
-              { id: "ambulance", cells: { what: "Arrived by ambulance tonight", patients: all.filter((visit) => visit.values.mode === "Ambulance").length } },
+              { id: "ambulance", cells: { what: "Arrived by ambulance tonight", patients: all.filter((visit) => visit.values.mode === "EMS").length } },
               { id: "left", cells: { what: "Left without being seen", patients: all.length - here.length } },
             ]}
           />

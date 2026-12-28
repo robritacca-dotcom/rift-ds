@@ -15,7 +15,7 @@ import { Stack } from "rift-ds/components/Stack/Stack";
 import { recordFacts, type PanelRecord, type RecordParts } from "@/components/demos/recordPanel";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { HOSPITAL_PATH, clockTime, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
-import { CardBadge, LevelBadge, StatusBadge, besideHref, cardLine, waitText } from "./shared";
+import { CardBadge, LevelBadge, StatusBadge, besideHref, cardLine, reassessText, waitText } from "./shared";
 
 type Size = "default" | "compact";
 
@@ -52,7 +52,7 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
             id: "visit",
             title: "This visit",
             body: recordFacts(size, [
-              { term: "Status", details: <StatusBadge status={visit.status} /> },
+              { term: "Status", details: visit.disposition ?? <StatusBadge status={visit.status} /> },
               { term: "Complaint", details: visit.complaint },
               { term: "Arrived", details: `${clockTime(visit.arrived)}, ${visit.mode.toLowerCase()}` },
               { term: waiting ? "Waiting" : "Waited", details: visit.status === "In care" ? "Seen" : waitText(visit.waited ?? 0) },
@@ -68,13 +68,16 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
                 ? recordFacts(size, [{ term: "Level", details: <LevelBadge level={null} /> }], false, "facts")
                 : recordFacts(size, [
                     { term: "Level", details: <LevelBadge level={visit.level} /> },
+                    ...(visit.overrideReason ? [{ term: "Calculated", details: `${visit.calculated}, overridden: ${visit.overrideReason.toLowerCase()}` }] : []),
                     { term: "Triaged", details: visit.triagedAt ? clockTime(visit.triagedAt) : "" },
+                    ...(reassessText(visit.reassessDue) ? [{ term: "Reassess", details: reassessText(visit.reassessDue) }] : []),
                     { term: "Heart rate", details: `${visit.heartRate} a minute` },
                     { term: "Blood pressure", details: `${visit.systolic}/${visit.diastolic}` },
                     { term: "Temperature", details: `${visit.temperature} °C` },
                     { term: "Breathing", details: `${visit.respRate} a minute` },
                     { term: "Oxygen", details: `${visit.oxygen}%` },
-                    { term: "Pain", details: `${visit.pain} of 10` },
+                    { term: "Pain", details: `${visit.pain} of 10${visit.pain ? `, ${visit.painSite?.toLowerCase()}, ${visit.painKind?.toLowerCase()}` : ""}` },
+                    { term: "Coma scale", details: String(visit.gcs) },
                   ], false, "facts"),
           },
           {

@@ -22,7 +22,8 @@ export type PatientRecord = { id: string; values: PatientValues };
 /** A wait as the desk reads it: "48 min", "1 h 12 min". */
 export const waitText = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`);
 
-const LEVEL_VARIANT = { 1: "error", 2: "warning", 3: "info", 4: "positive", 5: "neutral" } as const;
+/* The levels wear their usual colours: 1 blue, 2 red, 3 yellow, 4 green, 5 white. */
+const LEVEL_VARIANT = { 1: "info", 2: "error", 3: "warning", 4: "positive", 5: "neutral" } as const;
 /** A triage level by number and name, or that the nurse has not given one yet. */
 export function LevelBadge({ level }: { level: number | null }) {
   return level === null ? <Badge label="Not triaged" variant="neutral" /> : <Badge label={`${level} ${triageLevel(level).name}`} variant={LEVEL_VARIANT[level as keyof typeof LEVEL_VARIANT]} />;
@@ -49,6 +50,9 @@ export function Person({ name, line }: { name: string; line?: string }) {
 
 /** A patient's card as the desk shows it: the last three digits and the version, never the whole number. */
 export const cardLine = (patient: Pick<PatientValues, "healthNumber" | "version">) => maskedCard(patient.healthNumber, patient.version) || "No Ontario card";
+
+/** When a waiting patient is due another look: "Due in 12 min", or how far overdue. Empty for one not waiting, or watched without a break. */
+export const reassessText = (due: number | null | undefined) => (due === null || due === undefined ? "" : due < 0 ? `Overdue ${waitText(-due)}` : `Due in ${waitText(due)}`);
 
 /** The address that opens a record beside the page it is listed on. */
 export const besideHref = (pathname: string, kind: "visits" | "patients", id: string) => `${pathname}?open=${encodeURIComponent(`${kind}:${id}`)}`;

@@ -8,7 +8,8 @@
  *
  * The same patients stand on a board too, a column for the queue and one for
  * each level. Dragging a card out of the queue opens Triage with that level
- * picked, for the vital signs; dragging it between levels is a reassessment.
+ * picked, for the vital signs; dragging it between levels opens a reassessment
+ * on that level, for the nurse's reason.
  * Both are the app's own actions, so the board never writes anything itself.
  */
 
@@ -26,11 +27,11 @@ import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { TRIAGE_LEVELS, triageLevel } from "@/data/hospital-ledger";
+import { TRIAGE_LEVELS } from "@/data/hospital-ledger";
 import { clockTime } from "@/lib/demos/hospital/features";
 import { makeChange } from "./act";
 import styles from "./hospital.module.css";
-import { LevelBadge, Person, besideHref, useDepartment, waitText, type VisitRecord } from "./shared";
+import { LevelBadge, Person, besideHref, reassessText, useDepartment, waitText, type VisitRecord } from "./shared";
 
 const PATIENT: DataTableColumn = { key: "patientName", header: "Patient", rowHeader: true, width: "17rem", minWidth: 230, pin: "start", locked: true, cellText: "nowrap", render: (row) => <Person name={String(row.values.patientName)} line={String(row.values.who)} /> };
 const ARRIVED: DataTableColumn = { key: "arrived", header: "Arrived", width: "8.5rem", minWidth: 128, sortable: true, cellText: "nowrap", render: (row) => clockTime(String(row.values.arrived)) };
@@ -41,7 +42,7 @@ const QUEUE: DataTableColumn[] = [
   { key: "complaint", header: "Complaint", minWidth: 200, cellText: "truncate" },
   ARRIVED,
   { key: "waited", header: "Waited", align: "end", width: "8rem", minWidth: 120, sortable: true, type: "number", cellText: "nowrap", render: waited },
-  { key: "mode", header: "Arrived by", width: "8rem", minWidth: 120 },
+  { key: "mode", header: "Arrival", width: "8rem", minWidth: 120 },
   { key: "allergies", header: "Allergies", minWidth: 160, cellText: "truncate" },
 ];
 const TRIAGED: DataTableColumn[] = [
@@ -49,7 +50,7 @@ const TRIAGED: DataTableColumn[] = [
   { key: "level", header: "Level", width: "9.5rem", minWidth: 150, sortable: true, render: (row) => <LevelBadge level={row.values.level as number} /> },
   { key: "complaint", header: "Complaint", minWidth: 190, cellText: "truncate" },
   { key: "waited", header: "Waited", align: "end", width: "9rem", minWidth: 140, sortable: true, type: "number", cellText: "nowrap", render: (row) => (row.values.pastTarget ? <Badge label={waited(row)} variant="warning" icon="schedule" /> : waited(row)) },
-  { key: "target", header: "Seen within", align: "end", width: "8rem", minWidth: 120, cellText: "nowrap" },
+  { key: "reassess", header: "Reassess", width: "11rem", minWidth: 170, cellText: "nowrap", render: (row) => (Number(row.values.reassessDue) < 0 ? <Badge label={String(row.values.reassess)} variant="error" icon="alarm" /> : String(row.values.reassess)) },
   { key: "vitals", header: "Vital signs", minWidth: 260, cellText: "nowrap" },
 ];
 
@@ -74,14 +75,14 @@ export function HospitalTriage() {
     () =>
       (visit: VisitRecord): DataTableRow => {
         const patient = patientOf(visit)?.values;
-        const { heartRate, systolic, diastolic, temperature, oxygen, level } = visit.values;
+        const { heartRate, systolic, diastolic, temperature, oxygen } = visit.values;
         return {
           id: visit.id,
           values: {
             ...visit.values,
             who: patient ? `${patient.age}, ${patient.sex.toLowerCase()}` : "",
             allergies: patient?.allergies ?? "",
-            target: level === null ? "" : level === 1 ? "At once" : `${triageLevel(level).seenWithin} min`,
+            reassess: reassessText(visit.values.reassessDue),
             vitals: heartRate === null ? "" : `HR ${heartRate} · BP ${systolic}/${diastolic} · ${temperature} °C · O₂ ${oxygen}%`,
           },
         };
@@ -93,6 +94,7 @@ export function HospitalTriage() {
   const triage = useAppAction("triage", { label: "Triage" });
   const reassess = useAppAction("reassess", { label: "Reassess" });
   const move = useAppAction("move-patient", { label: "Move patient" });
+  const change = (action: string, id: string) => makeChange(connection, action, [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
   const left = (id: string) => makeChange(connection, "mark-left", [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
   const triagedTonight = (visits ?? []).filter((visit) => visit.values.level !== null);
   /* Everyone still waiting, as cards: the queue in order of arrival, each level by the longest wait. */
@@ -106,7 +108,7 @@ export function HospitalTriage() {
           columnId: values.level === null ? QUEUE_COLUMN : String(values.level),
           title: values.patientName,
           context: values.complaint,
-          tags: <Badge label={waitText(values.waited ?? 0)} variant={values.pastTarget ? "warning" : "neutral"} icon="schedule" />,
+          tags: (values.reassessDue ?? 0) < 0 ? <Badge label={`Reassess, ${waitText(-(values.reassessDue ?? 0))} over`} variant="error" icon="alarm" /> : <Badge label={`Waited ${waitText(values.waited ?? 0)}`} variant="neutral" icon="schedule" />,
           meta: `${patient ? `${patient.age}, ${patient.sex.toLowerCase()} · ` : ""}${clockTime(values.arrived)}`,
           href: besideHref(pathname, "visits", visit.id),
         };
@@ -119,7 +121,8 @@ export function HospitalTriage() {
     if (to === QUEUE_COLUMN) return setProblem("A patient who has been triaged does not go back to the queue. Reassess them to change their level.");
     setProblem(null);
     if (from === QUEUE_COLUMN) return triage.run({ records: [cardId], startWith: { level: to } });
-    void makeChange(connection, "reassess", [cardId], { level: to }).catch((failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
+    /* Between levels the nurse is giving a level of their own: the form opens on it, for the reason. */
+    reassess.run({ records: [cardId], startWith: { level: to } });
   };
   const table = { frameless: true, loading, columnMenu: true, resizableColumns: true, phoneLayout: "stack" as const, size: tableSize, onSizeChange: setTableSize, rowHref: (row: DataTableRow) => besideHref(pathname, "visits", row.id) };
   return (
@@ -129,7 +132,7 @@ export function HospitalTriage() {
       <FigureRow label="Key figures">
         <FigureCard label="Waiting for triage" caption={queue.length ? `Longest ${waitText(queue[0].values.waited ?? 0)}` : "Nobody is waiting"} value={String(queue.length)} loading={loading} />
         <FigureCard label="Waiting to be seen" caption="Triaged, not yet in care" value={String(seen.length)} loading={loading} />
-        <FigureCard label="Past their time" caption="Waited longer than the level allows" value={String(seen.filter((visit) => visit.values.pastTarget).length)} loading={loading} />
+        <FigureCard label="Reassessments overdue" caption="Due another look by their level" value={String(seen.filter((visit) => (visit.values.reassessDue ?? 0) < 0).length)} loading={loading} />
         <FigureCard label="Triaged tonight" caption={`${triagedTonight.filter((visit) => (visit.values.level ?? 9) <= 2).length} at level 1 or 2`} value={String(triagedTonight.length)} loading={loading} />
       </FigureRow>
       {view === "board" ? (
@@ -162,6 +165,7 @@ export function HospitalTriage() {
           rowActions={(row) => [
             { /* reach: action move-patient */ id: "move", label: "Move", icon: "transfer_within_a_station", onSelect: () => move.run({ records: [row.id] }) },
             { /* reach: action reassess */ id: "reassess", label: "Reassess", icon: "ecg_heart", onSelect: () => reassess.run({ records: [row.id] }) },
+            { /* reach: action reassess */ id: "no-change", label: "No change", icon: "alarm_on", onSelect: () => void change("reassess", row.id) },
             { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
           ]}
           toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search those waiting to be seen" }} />}

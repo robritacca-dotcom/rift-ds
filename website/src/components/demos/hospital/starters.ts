@@ -14,7 +14,7 @@ const PAGES: readonly (readonly [path: string, starters: readonly string[]])[] =
   ["/activity", ["What did Rift AI change?", "What can still be undone?", "Who was triaged last?"]],
   ["/permissions", ["What do you need to ask for?", "What is blocked?", "Which agents are connected?"]],
 ];
-const HOME = ["Who is past their time?", "Chart visits by triage level", "Check in a patient"];
+const HOME = ["Whose reassessment is overdue?", "Chart visits by triage level", "Check in a patient"];
 
 /** The three starters for a path, and the key their reveal is held by. */
 export function startersFor(pathname: string): { key: string; starters: { id: string; label: string }[] } {

@@ -4214,6 +4214,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps every column in view: the columns share the board's width however many there are, a card's content is clipped at its card, and the board never scrolls sideways. For a fixed, small set of columns in a narrow place. Without it the columns keep a readable width and the board scrolls.",
+            "defaultValue": "false"
+          },
+          {
             "name": "size",
             "type": "\"default\" | \"compact\"",
             "required": false,
@@ -28102,7 +28109,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "widgetsLayout",
-            "type": "\"scroll\" | \"fit\"",
+            "type": "\"fit\" | \"scroll\"",
             "required": false,
             "description": "How the widget slot takes its room: `fit` keeps the welcome to one\nviewport, the composer centred and the widgets below it (scrolling if\ntaller than the widget); `scroll` makes the welcome a page whose\nwidgets run on below the fold.",
             "values": [

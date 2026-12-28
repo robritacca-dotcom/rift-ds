@@ -139,7 +139,7 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
   },
   "move-patient": {
     records: [WAITING[0].id],
-    params: { area: "Rapid assessment" },
+    params: { to: "Rapid assessment" },
     after: async (h) => expect(await h.one("visits", WAITING[0].id)).toMatchObject({ area: "Rapid assessment", status: "In care" }),
   },
   "mark-left": {
@@ -148,7 +148,7 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
   },
   "change-complaint": {
     records: [QUEUE[2].id],
-    params: { complaint: "Sore throat" },
+    params: { to: "Sore throat" },
     after: async (h) => expect((await h.one("visits", QUEUE[2].id)).complaint).toBe("Sore throat"),
   },
 };
@@ -242,7 +242,13 @@ describe("honest: what cannot be done is refused, and nothing changes", () => {
   };
   test("someone already here is not checked in twice", () => refused("check-in", [], { patient: QUEUE[0].patient, complaint: "Fever", mode: "Walk-in" }, /already checked in/i));
   test("a visit already triaged is reassessed, not triaged again", () => refused("triage", [WAITING[0].id], { ...VITALS, level: "2" }, /already triaged|reassess/i));
-  test("a patient not yet triaged is not moved", () => refused("move-patient", [QUEUE[0].id], { area: "Acute care" }, /not triaged/i));
+  test("a patient not yet triaged is not moved", () => refused("move-patient", [QUEUE[0].id], { to: "Acute care" }, /not triaged/i));
+  test("a move with no area said asks for one, and never takes the area they are in", async () => {
+    const h = department();
+    const { said, preview } = await h.propose("move-patient", [WAITING[0].id], {});
+    expect(preview).toBeUndefined();
+    expect(JSON.stringify(said)).toMatch(/asked|Area/);
+  });
   test("a vital sign out of range is refused", () => refused("triage", [QUEUE[0].id], { ...VITALS, oxygen: 140, level: "2" }, /oxygen|100|at most/i));
   test("a health number that is not ten digits is refused", () => refused("register-patient", [], { name: "Test Person", born: "1990-01-01", sex: "Male", healthNumber: "12345" }, /ten digits/i));
   test("someone with no card has none to check", () => refused("check-card", ["H0083310"], {}, /no health card/i));
@@ -259,7 +265,12 @@ describe("the app and its pages agree", () => {
   test("every page on disk is a declared page, and every declared page is on disk", () => {
     const dir = resolve(__dirname, "../../app/demo/hospital");
     const walk = (at: string, path: string): string[] => [...(existsSync(resolve(at, "page.tsx")) ? [path] : []), ...readdirSync(at, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => walk(resolve(at, entry.name), `${path}/${entry.name}`))];
-    expect(walk(dir, HOSPITAL_PATH).sort()).toEqual(hospitalApp.pages.map((page) => page.path).sort());
+    /* A record's own page is declared with its kind (`page` on the entity), not as a row of the app's pages. */
+    expect(walk(dir, HOSPITAL_PATH).filter((path) => !path.includes("[")).sort()).toEqual(hospitalApp.pages.map((page) => page.path).sort());
+  });
+
+  test("every kind of record with a page of its own has that page on disk", () => {
+    for (const kind of ["visits", "patients"]) expect(existsSync(resolve(__dirname, `../../app/demo/hospital/${kind}/[id]/page.tsx`)), kind).toBe(true);
   });
 
   test("every starter fits a chip", () => {

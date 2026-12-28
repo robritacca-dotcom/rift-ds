@@ -841,6 +841,9 @@ describe('a choice that takes several', () => {
     const field = { label: 'Regions', options: { eu: 'Europe', na: 'North America' } };
     expect(writeValue(field, ['eu', 'na'])).toBe('Europe, North America');
     expect(writeValue(field, [])).toBe('None');
+    /* A field's own format is never handed an empty value: a rate not set yet is None, never "null%". */
+    expect(writeValue({ label: 'Rate', format: (value) => `${String(value)}%` }, null)).toBe('None');
+    expect(writeValue({ label: 'Rate', format: (value) => `${String(value)}%` }, 4)).toBe('4%');
   });
 });
 

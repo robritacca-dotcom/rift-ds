@@ -20,6 +20,7 @@ import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, use
 import "rift-ds/chat/chat.css";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
+import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { ConnectPanel } from "@/components/demos/ConnectPanel";
 import salesStyles from "@/components/demos/orders/orders.module.css";
@@ -35,7 +36,7 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { HOSPITAL_API, HOSPITAL_PATH, SIGNED_IN, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
 import { HospitalSearch } from "./HospitalSearch";
-import { PatientActions, VisitActions, recordAt, useRecordParts } from "./panel";
+import { PatientActions, VisitActions, recordAt, recordPath, useRecordParts } from "./panel";
 import { besideHref, useMentions } from "./shared";
 import { startersFor } from "./starters";
 
@@ -130,8 +131,16 @@ function Shell({ children }: { children: ReactNode }) {
     setBeside({ page: kind, id: rest.join(":") });
     router.replace(pathname);
   }, [asked, pathname, router, setBeside]);
-  const page = [...PAGES, ...SETTINGS].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0];
-  const trail = useMemo(() => [{ label: page.label, icon: page.icon }], [page]);
+  /* A visit's own page sits under Arrivals, where visits are listed. */
+  const onVisit = pathname.startsWith(`${HOSPITAL_PATH}/visits/`);
+  const page = onVisit ? PAGES[1] : ([...PAGES, ...SETTINGS].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0]);
+  /* A record's own page ends the trail with its name. */
+  const onRecord = pathname.match(/\/(visits|patients)\/([^/]+)$/);
+  const { records: everyVisit } = useAppRecords<VisitValues>("visits");
+  const { records: everyPatient } = useAppRecords<PatientValues>("patients");
+  const recordId = onRecord ? decodeURIComponent(onRecord[2]) : null;
+  const last = !onRecord ? null : onRecord[1] === "visits" ? (everyVisit?.find((row) => row.id === recordId)?.values.patientName ?? null) : (everyPatient?.find((row) => row.id === recordId)?.values.name ?? null);
+  const trail = useMemo(() => [{ label: page.label, icon: page.icon, ...(last ? { href: page.href } : {}) }, ...(last ? [{ label: last }] : [])], [page, last]);
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
   }, [open, returnFocusRef]);
@@ -257,6 +266,7 @@ function Shell({ children }: { children: ReactNode }) {
 function RecordPanel({ beside, steps, openRecord, place, onClose }: { beside: PanelRecord | null; /** Every record opened in the panel, in order, ending on the one in view. */ steps: readonly PanelRecord[]; openRecord: (href: string, how?: "open" | "into") => boolean; /** The page behind the panel: the trail's first level. */ place: { label: string; icon: string }; onClose: () => void }) {
   const density = useTemplateDensity();
   const pathname = usePathname();
+  const router = useRouter();
   const { records: visits } = useAppRecords<VisitValues>("visits");
   const { records: patients } = useAppRecords<PatientValues>("patients");
   const [shown, setShown] = useState(beside);
@@ -283,6 +293,7 @@ function RecordPanel({ beside, steps, openRecord, place, onClose }: { beside: Pa
         title={parts?.title ?? ""}
         description={parts?.description}
         closeLabel="Close panel"
+        actions={record ? <IconButton /* reach: tool open_page */ /* density: compact by design, beside the panel's compact close */ size="compact" variant="tertiary" tone="neutral" icon="open_in_full" label="Open the full page" onClick={() => router.push(recordPath(record.page, record.id))} /> : undefined}
         footer={!record ? undefined : record.page === "visits" ? <VisitActions key={record.id} id={record.id} /> : <PatientActions key={record.id} id={record.id} />}
       >
         {parts ? <RecordStack parts={parts} size={density} /> : null}

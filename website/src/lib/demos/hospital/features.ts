@@ -113,7 +113,7 @@ const time = (value: unknown) => {
 export const clockTime = (value: string) => time(value);
 
 const patients = defineEntity<PatientValues>("patients", {
-  page: (id) => `${HOSPITAL_PATH}/patients?beside=${encodeURIComponent(`patients:${id}`)}`,
+  page: (id) => `${HOSPITAL_PATH}/patients/${encodeURIComponent(id)}`,
   one: "patient",
   many: "patients",
   name: (row) => row.name,
@@ -141,7 +141,7 @@ const patients = defineEntity<PatientValues>("patients", {
 });
 
 const visits = defineEntity<VisitValues>("visits", {
-  page: (id) => `${HOSPITAL_PATH}/arrivals?beside=${encodeURIComponent(`visits:${id}`)}`,
+  page: (id) => `${HOSPITAL_PATH}/visits/${encodeURIComponent(id)}`,
   one: "visit",
   many: "visits",
   name: (row) => row.patientName,
@@ -359,7 +359,7 @@ export const triage = defineFeature({
   about: `The triage nurse's queue. A nurse takes the vital signs, and the department's rules calculate a level from the complaint and those vital signs, from 1 (resuscitation, seen at once) to 5 (non-urgent): ${TRIAGE_LEVELS.map((row) => `${row.level} ${row.name}, seen within ${row.seenWithin} minutes`).join("; ")}. The nurse may give another level with an override reason; that judgment is the nurse's alone. You record the vital signs a nurse gives you and let the rules calculate; you never suggest a level, an override, a diagnosis or a treatment, and you say so when asked for one. A patient waiting to be seen is reassessed at their level's interval: "Reassessment due in" is the minutes left, negative once overdue. "Waited" is minutes since arrival.`,
   prompts: [
     { say: "Who has waited longest for triage?" },
-    { say: "Move Fatima Al-Rashid to rapid assessment", action: "move-patient", records: [visitId(FIRST_VISIT + 7)], params: { area: "Rapid assessment" } },
+    { say: "Move Fatima Al-Rashid to rapid assessment", action: "move-patient", records: [visitId(FIRST_VISIT + 7)], params: { to: "Rapid assessment" } },
   ],
   actions: [
     visits.action({
@@ -413,10 +413,11 @@ export const triage = defineFeature({
       icon: "transfer_within_a_station",
       impact: "medium",
       single: true,
-      params: { area: { kind: "choice", label: "Area", description: "Where they go.", options: AREAS.map((value) => ({ value, label: value })) } },
+      /* Named apart from the record's own `area`, so a move with no area said asks for one, in place of taking the area they are already in. */
+      params: { to: { kind: "choice", label: "Area", description: "Where they go.", options: AREAS.map((value) => ({ value, label: value })) } },
       skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet" : null),
-      check: ({ records, params }) => (records[0]?.values.area === params.area ? `They are already in ${params.area.toLowerCase()}.` : null),
-      apply: (_visit, { area }) => ({ area, status: area === "Waiting room" ? "Waiting to be seen" : "In care" }),
+      check: ({ records, params }) => (records[0]?.values.area === params.to ? `They are already in ${params.to.toLowerCase()}.` : null),
+      apply: (_visit, { to }) => ({ area: to, status: to === "Waiting room" ? "Waiting to be seen" : "In care" }),
     }),
     visits.action({
       id: "mark-left",
@@ -438,9 +439,11 @@ export const triage = defineFeature({
       icon: "edit",
       impact: "low",
       single: true,
-      params: { complaint: COMPLAINT },
+      /* Named apart from the record's own `complaint`, so a change with none said asks which. */
+      params: { to: COMPLAINT },
       skip: gone,
-      apply: (_visit, { complaint }) => ({ complaint }),
+      check: ({ records, params }) => (records[0]?.values.complaint === params.to ? "That is already their complaint." : null),
+      apply: (_visit, { to }) => ({ complaint: to }),
     }),
   ],
 });

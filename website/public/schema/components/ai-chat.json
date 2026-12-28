@@ -525,7 +525,7 @@
         },
         {
           "name": "widgetsLayout",
-          "type": "\"scroll\" | \"fit\"",
+          "type": "\"fit\" | \"scroll\"",
           "typeKind": "enum",
           "values": [
             "fit",

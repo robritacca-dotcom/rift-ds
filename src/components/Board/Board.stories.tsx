@@ -69,6 +69,9 @@ export const Default: Story = {};
 
 export const Compact: Story = { args: { size: 'compact' } };
 
+/** Every column in view at any width: an even share each, a card's content clipped at its card, and no sideways scroll. */
+export const Fit: Story = { args: { fit: true } };
+
 /** An add button in each header but the last, and a column over its limit. */
 export const AddAndLimits: Story = {
   args: { onCardAdd: fn(), columns: COLUMNS.map((row) => (row.id === 'todo' ? { ...row, limit: 1 } : row)) },

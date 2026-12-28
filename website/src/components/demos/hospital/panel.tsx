@@ -28,6 +28,10 @@ export const recordAt = (href: string): PanelRecord | null => {
   return kind === "visits" || kind === "patients" ? { page: kind, id: rest.join(":") } : null;
 };
 
+/** A record's own page, and the list it is shown beside. */
+export const recordPath = (kind: string, id: string) => `${HOSPITAL_PATH}/${kind}/${encodeURIComponent(id)}`;
+export const listPath = (kind: string) => (kind === "patients" ? `${HOSPITAL_PATH}/patients` : `${HOSPITAL_PATH}/arrivals`);
+
 const fullDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** What the panel shows for the record open in it, or null while it is still arriving. */
@@ -83,6 +87,7 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
           {
             id: "patient",
             title: "Patient",
+            aside: true,
             body: recordFacts(size, [
               { term: "On file", details: <Link size={size} href={besideHref(pathname, "patients", visit.patient)}>{visit.patientName}</Link> },
               { term: "Age", details: patient ? `${patient.age}, ${patient.sex.toLowerCase()}` : "" },
@@ -126,6 +131,7 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
         {
           id: "visits",
           title: "Visits",
+          aside: true,
           body: recordFacts(size, [
             { term: "Registration", details: patient.missing ? `Missing ${patient.missing.toLowerCase()}` : "Complete" },
             { term: "Tonight", details: tonight ? <Link size={size} href={besideHref(pathname, "visits", tonight.id)}>{`${tonight.values.complaint}, ${tonight.values.status.toLowerCase()}`}</Link> : "Not in the department" },

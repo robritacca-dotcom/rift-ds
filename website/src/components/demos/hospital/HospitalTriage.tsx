@@ -108,7 +108,7 @@ export function HospitalTriage() {
           columnId: values.level === null ? QUEUE_COLUMN : String(values.level),
           title: values.patientName,
           context: values.complaint,
-          tags: (values.reassessDue ?? 0) < 0 ? <Badge label={`Reassess, ${waitText(-(values.reassessDue ?? 0))} over`} variant="error" icon="alarm" /> : <Badge label={`Waited ${waitText(values.waited ?? 0)}`} variant="neutral" icon="schedule" />,
+          tags: (values.reassessDue ?? 0) < 0 ? <Badge label={`${waitText(-(values.reassessDue ?? 0))} over`} variant="error" icon="alarm" /> : <Badge label={waitText(values.waited ?? 0)} variant="neutral" icon="schedule" />,
           meta: `${patient ? `${patient.age}, ${patient.sex.toLowerCase()} · ` : ""}${clockTime(values.arrived)}`,
           href: besideHref(pathname, "visits", visit.id),
         };
@@ -136,7 +136,7 @@ export function HospitalTriage() {
         <FigureCard label="Triaged tonight" caption={`${triagedTonight.filter((visit) => (visit.values.level ?? 9) <= 2).length} at level 1 or 2`} value={String(triagedTonight.length)} loading={loading} />
       </FigureRow>
       {view === "board" ? (
-        <Board /* reach: action triage, action reassess */ columns={BOARD_COLUMNS} cards={cards} onCardMove={moved} size={density} columnTitleAs="h2" aria-label="Patients waiting, by triage level" />
+        <Board /* reach: action triage, action reassess */ fit columns={BOARD_COLUMNS} cards={cards} onCardMove={moved} size={density} columnTitleAs="h2" aria-label="Patients waiting, by triage level" />
       ) : (
       <>
       <section className={styles.queue} aria-labelledby="triage-queue">

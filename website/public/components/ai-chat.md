@@ -80,7 +80,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.70.0. The same dat
 | artifactEmptyTitle | `string` | no | `'Nothing here yet'` | The artifact panel's empty-state heading. Defaults to "Nothing here yet". |
 | artifactEmptyDescription | `string` | no | `'What the chat makes for you, like a dashboard or a page, opens in this panel.'` | The artifact panel's empty-state description. Defaults to "What the chat makes for you, like a dashboard or a page, opens in this panel." |
 | widgets | `ReactNode` | no |  | Any content on the welcome screen, under the composer and its starters, laid out by `widgetsLayout`. It leaves with the first message. |
-| widgetsLayout | `"scroll" \| "fit"` | no | `'fit'` | How the widget slot takes its room: `fit` keeps the welcome to one viewport, the composer centred and the widgets below it (scrolling if taller than the widget); `scroll` makes the welcome a page whose widgets run on below the fold. |
+| widgetsLayout | `"fit" \| "scroll"` | no | `'fit'` | How the widget slot takes its room: `fit` keeps the welcome to one viewport, the composer centred and the widgets below it (scrolling if taller than the widget); `scroll` makes the welcome a page whose widgets run on below the fold. |
 | widgetsWidth | `"wide" \| "column"` | no | `'column'` | How wide the widget slot runs. `column` holds it to the composer's bounding box; `wide` lets it run past them, for a dashboard. |
 | disclaimer | `ReactNode` | no | `'Answers may be wrong.'` | The quiet line pinned to the widget's floor: what the chat is and where its policy lives. `false` drops it. |
 | startersLabel | `string` | no | `'Conversation starters'` | Accessible name of the welcome screen's conversation starters. Defaults to "Conversation starters". |

@@ -28,6 +28,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.70.0. The same dat
 | onCardAdd | `((columnId: string) => void)` | no |  | Called by the add button in a column's header, which shows only when this is set. |
 | selectedCardId | `string \| null` | no |  | The card open beside the board, marked as the current one. |
 | reorderable | `boolean` | no | `false` | Lets a card take a place within a column, not just a column: a line shows where it will land, and Alt with the up and down arrows steps it. |
+| fit | `boolean` | no | `false` | Keeps every column in view: the columns share the board's width however many there are, a card's content is clipped at its card, and the board never scrolls sideways. For a fixed, small set of columns in a narrow place. Without it the columns keep a readable width and the board scrolls. |
 | size | `"default" \| "compact"` | no | `'default'` | Density of the cards and the menus. |
 | columnTitleAs | `"h2" \| "h3" \| "h4"` | no | `'h3'` | The heading level of the column labels. |
 | linkComponent | `LinkComponent` | no |  | Renders a card's link in place of `<a>`, such as Next.js's `Link`. Defaults to the nearest LinkProvider's. |

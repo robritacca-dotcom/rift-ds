@@ -389,6 +389,14 @@ export interface ChatHandlerOptions {
   /** Turns the request's raw `path` into context, or null to drop it. The default accepts lowercase slug paths only. */
   sanitiseContext?: (value: unknown) => string | null;
   /**
+   * With an `app` and a `sanitiseContext` of the host's own, where the context
+   * is more than a path (a page that sends what is on its screen): the path
+   * within the app that context stands for, so the app still knows the page
+   * the person is on, which record it shows and where a page it opens leaves
+   * from. Left out, the context is the path.
+   */
+  appPath?: (context: string) => string | null;
+  /**
    * Cards the reply opens with, sent before the model is called and marked
    * `lead`, so they hold still under the thinking line: the record of a
    * change the reader just confirmed, worked out from the sanitised context.
@@ -641,6 +649,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
   const screenDefinitions: Anthropic.Messages.ToolUnion[] = ofScreen.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.input as unknown as Anthropic.Messages.Tool.InputSchema }));
   const screenBlocks: SystemBlocks = screen ? [{ type: 'text', text: screenRules(screen) }] : [];
   const screenPath = (context: string | null) => (screen?.pathOf ? screen.pathOf(context) : context);
+  /* The path within the app a request's context stands for: the context itself, unless the host says how to read one. */
+  const pathIn = (context: string | null) => (context && options.appPath ? options.appPath(context) : context);
   /* All of it comes with the app's server, so a chat without one carries none of it. */
   const ofApp = app ? app.chat.tools : [];
   const appToolByName = new Map(ofApp.map((tool) => [tool.name, tool]));
@@ -658,7 +668,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context, focus: toolContext.focus ?? null, said: toolContext.request.said as string[] | undefined });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: pathIn(toolContext.context), focus: toolContext.focus ?? null, said: toolContext.request.said as string[] | undefined });
       /* The action and its card share an id, so the card can say what the page did with it. */
       const id = crypto.randomUUID();
       return {
@@ -778,7 +788,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
     const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;
     const didPress = parsed.did && titleAt ? screenPressed(parsed.did, titleAt, parsed.controls ?? []) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: parsed.path, preview: pressed, focus: parsed.focus, controls: parsed.controls, screenPress: Boolean(didPress) }).catch((error: unknown) => {
+    const appLines = app && person ? await app.chat.lines(person, { path: pathIn(parsed.path), preview: pressed, focus: parsed.focus, controls: parsed.controls, screenPress: Boolean(didPress) }).catch((error: unknown) => {
       console.error('[chat] the app could not be read for this message, so the model was told nothing of the page or its records:', error);
       return null;
     }) : null;

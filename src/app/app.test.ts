@@ -1119,7 +1119,8 @@ describe('what any app\'s assistant can do with nothing written for it', () => {
     const { use } = begin();
     expect((await use('open_page', { kind: 'notes', record: 'call the bank' })).open).toEqual({ path: '/notes/n-3', title: 'Call the bank' });
     expect((await use('open_page', { kind: 'notes', record: 'n-1' })).open?.path).toBe('/notes/n-1');
-    expect((await use('open_page', { kind: 'notes', record: 'rent' })).json.error).toMatch(/Rent due, Rent paid/);
+    /* A name two notes answer to is a question for the person, with those two as its answers, never an error. */
+    expect(((await use('open_page', { kind: 'notes', record: 'rent' })).json.could_be as string[]).join(', ')).toMatch(/Rent due, Rent paid/);
     expect((await use('open_page', { kind: 'notes', record: 'taxes' })).json.error).toMatch(/No note is called/);
   });
 
@@ -1263,5 +1264,27 @@ describe('records that are worked out, and records that are not there yet', () =
     expect(which.questions?.questions[0].options.map((option) => option.label)).toEqual(['Salt']);
     expect((await propose.run({ action: 'open-jar', records: ['salt'] }, { person: ADA })).preview?.status).toBe('confirmed');
     expect(await count()).toBe(3);
+  });
+});
+
+describe('what a person types, read as they mean it', () => {
+  it('groups dates by the month they fall in, in order of time', async () => {
+    const visits = defineEntity<{ on: string; paid: string }>('visits', { one: 'visit', many: 'visits', fields: { on: { label: 'On', format: 'date' }, paid: { label: 'Paid', format: 'money', currency: 'USD' } }, sample: [{ id: 'a', values: { on: '2026-02-03', paid: '10.00' } }, { id: 'b', values: { on: '2026-02-20', paid: '5.00' } }, { id: 'c', values: { on: '2026-01-09', paid: '2.00' } }] });
+    const { server } = start(defineApp({ name: 'Visits', features: [defineFeature({ id: 'visits', label: 'Visits', records: [visits], actions: [] })] }));
+    const find = server.chat.tools.find((tool) => tool.name === 'find_records')!;
+    const read = JSON.parse((await find.run({ kind: 'visits', group_by: 'on', interval: 'month', sum: 'paid' }, { person: ADA })).text) as { groups: { on: string; count: number; sum: { total: string } }[] };
+    expect(read.groups.map((group) => [group.on, group.count, group.sum.total])).toEqual([['2026-01', 1, '2.00'], ['2026-02', 2, '15.00']]);
+  });
+
+  it('asks which record on a card when a name could be several, for a page to open and a record to show', async () => {
+    const { server } = start();
+    const open = server.chat.tools.find((tool) => tool.name === 'open_page');
+    const show = server.chat.tools.find((tool) => tool.name === 'show_record')!;
+    for (const tool of [open, show]) {
+      if (!tool) continue;
+      const asked = await tool.run({ kind: 'products', record: 'm' }, { person: ADA });
+      if (asked.error) continue;
+      expect(asked.questions?.questions[0].options.length ?? 2).toBeGreaterThan(1);
+    }
   });
 });

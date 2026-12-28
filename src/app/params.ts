@@ -130,7 +130,9 @@ function checkScalar(name: string, spec: Exclude<ParamKind, { kind: 'lines' }>, 
   switch (spec.kind) {
     case 'amount': {
       /* One form only, as a log keeps it: a plain decimal string (or a finite number), never a locale's marks. */
-      const text = typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : typeof raw === 'string' ? raw.trim() : null;
+      /* Kept in one form, and taken as a person writes one where that can mean nothing else: a currency sign in front, and commas between every three digits. */
+      const typed = typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : typeof raw === 'string' ? raw.trim().replace(/^[$€£¥]\s*/, '') : null;
+      const text = typed !== null && /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(typed) ? typed.replace(/,/g, '') : typed;
       const amount = text !== null && DECIMAL.test(text) ? text : null;
       if (amount === null) return { refusal: `${spec.label} must be an amount, such as "250.00".` };
       const [min, max] = [bound(spec.min, record), bound(spec.max, record)];

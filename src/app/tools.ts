@@ -301,6 +301,16 @@ function nextLine(server: AppServer, preview: AppPreview): string {
 /* The page a path is on, by the longest declared path it sits under. */
 const pageAt = (app: AppDefinition, path: string | null | undefined) => screenPageAt(app.pages, path);
 
+/* A name several records answer to is a question for the person, on a card with those records as its answers, never an error for the model to word. Two of one name are told apart by their ids. */
+function whichOne(entity: AppEntity, said: string, found: readonly ActionRecord[], tool: string): AppToolResult {
+  const names = found.map((row) => nameOf(entity, row));
+  const labelled = found.map((row, index) => ({ value: row.id, label: names.indexOf(names[index]) !== names.lastIndexOf(names[index]) ? `${names[index]} (${row.id})` : names[index] }));
+  return {
+    text: asText({ shown: false, could_be: labelled.slice(0, 6).map((option) => option.label), next: `Nothing was shown: "${said}" could be several, and the person is being asked which on a card. When they answer, call ${tool} again with the one they picked.` }),
+    questions: { questions: [{ id: 'record', prompt: `Which ${entity.one}?`.slice(0, PROMPT_CHARS), ...answers(labelled, false) }] },
+  };
+}
+
 /* Answers that fit the card, and whether the person may write their own: always when some were left off. */
 const answers = (all: readonly { value: string; label: string }[], open: boolean): Pick<AppQuestion, 'options' | 'other'> => {
   const fits = all.filter((option) => option.label.trim() && option.label.trim().length <= ANSWER_CHARS).slice(0, MOST_ANSWERS);
@@ -414,6 +424,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         min: { type: 'string', description: 'A field whose least value to give: the lowest amount, the earliest date.' },
         max: { type: 'string', description: 'A field whose greatest value to give: the highest amount, the latest date.' },
         group_by: { type: 'string', description: 'A field to group the matches by: each of its values with a count and the figures asked for, the most first. Alone, it lists the field\'s distinct values.' },
+        interval: { type: 'string', enum: ['day', 'week', 'month', 'year'], description: 'With group_by on a date field: groups by the week, month or year each date falls in, in order of time, so "by month" is one read.' },
         limit: { type: 'integer', minimum: 0, maximum: MOST_ROWS, description: 'How many to return. 10 when left out.' },
       },
     },
@@ -431,11 +442,24 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if (group) {
         /* Each value of the field, with how many hold it and the figures asked for: what a count by status, a total by region or a list of a field's values all are. */
         const groups = new Map<string, Record<string, unknown>[]>();
-        for (const row of found) for (const value of Array.isArray(row[group]) ? (row[group] as unknown[]) : [row[group]]) groups.set(String(value ?? 'None'), [...(groups.get(String(value ?? 'None')) ?? []), row]);
+        /* A date grouped by the week, month or year it falls in: the start of that span, so the groups sort as time does. */
+        const span = ['week', 'month', 'year'].includes(String(args.interval)) ? String(args.interval) : null;
+        const within = (value: unknown) => {
+          const text = String(value ?? '');
+          if (!span || !/^\d{4}-\d{2}-\d{2}/.test(text)) return value;
+          if (span === 'year') return text.slice(0, 4);
+          if (span === 'month') return text.slice(0, 7);
+          const day = new Date(`${text.slice(0, 10)}T00:00:00Z`);
+          day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+          return day.toISOString().slice(0, 10);
+        };
+        for (const row of found) for (const value of Array.isArray(row[group]) ? (row[group] as unknown[]) : [within(row[group])]) groups.set(String(value ?? 'None'), [...(groups.get(String(value ?? 'None')) ?? []), row]);
         const by = (Object.keys(asked)[0] as (typeof MEASURES)[number] | undefined) ?? null;
         const lines = [...groups].map(([value, rows]) => ({ [group]: value, count: rows.length, ...measured(rows, asked) }));
         const size = (line: (typeof lines)[number]) => (by && line[by] ? Number((line[by] as { total?: unknown; value?: unknown }).total ?? (line[by] as { value?: unknown }).value) : line.count);
-        lines.sort((a, b) => (size(b) - size(a)) * (args.order === 'asc' ? -1 : 1) || String(a[group]).localeCompare(String(b[group])));
+        /* Spans of time read in order of time; anything else, the most first. */
+        if (span) lines.sort((a, b) => String(a[group]).localeCompare(String(b[group])) * (args.order === 'desc' ? -1 : 1));
+        else lines.sort((a, b) => (size(b) - size(a)) * (args.order === 'asc' ? -1 : 1) || String(a[group]).localeCompare(String(b[group])));
         return { text: asText({ count: found.length, ...measured(found, asked), today: server.today(person), grouped_by: group, groups: lines.slice(0, limit || MOST_ROWS), ...(lines.length > (limit || MOST_ROWS) ? { more_groups: lines.length - (limit || MOST_ROWS) } : {}) }) };
       }
       if (args.sort) {
@@ -709,7 +733,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const exact = all.filter((row) => row.id.toLowerCase() === String(args.record).toLowerCase() || plainWords(nameOf(entity, row)) === said);
         const found = exact.length ? exact : all.filter((row) => said && plainWords(nameOf(entity, row)).includes(said));
         if (!found.length) return failed(`No ${entity.one} is called "${String(args.record)}". Look it up with find_records first.`);
-        if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
+        if (found.length > 1) return whichOne(entity, String(args.record), found, 'open_page');
         const name = nameOf(entity, found[0]);
         const to = { path: entity.page!(found[0].id, found[0].values), title: name };
         return { text: asText({ opened: name, next: 'Say in a few words that it is open. A card says so, with the way back.' }), open: to, receipt: receipt(to) };
@@ -742,7 +766,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const exact = all.filter((row) => row.id.toLowerCase() === String(args.record).toLowerCase() || plainWords(nameOf(entity, row)) === said);
       const found = exact.length ? exact : all.filter((row) => said && plainWords(nameOf(entity, row)).includes(said));
       if (!found.length) return failed(`No ${entity.one} is called "${String(args.record)}". Look it up with find_records first.`);
-      if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
+      if (found.length > 1) return whichOne(entity, String(args.record), found, 'show_record');
       const [record] = found;
       const title = nameOf(entity, record);
       const values = record.values as Record<string, unknown>;

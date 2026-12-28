@@ -14,7 +14,7 @@ import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/l
 import { connectApp } from "rift-ds/app/client";
 import { createShopBridge, shopVisitorOf } from "./shop/bridge";
 import { demoPreview, demoQuery, demoOverview, demoStart } from "./mcp";
-import { engineCard, pressMarks, stepsOf } from "./shop/chat-cards";
+import { engineCard, pressMarks, stepsOf, undoneCard } from "./shop/chat-cards";
 import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
 import { approvalKey } from "./engine/permissions";
@@ -318,6 +318,19 @@ describe("the engine's card in the Shop's chat", () => {
     const blocked = (await engineCard(server, person, { kind: "order-action", data: { action: "cancel", ids: paid.slice(2, 3) } }))!.data as AppPreview;
     expect(blocked.step.step).toBe("refuse");
     expect(pressMarks(blocked).pressed).toMatch(/Permissions/);
+  });
+
+  it("undoes a change asked back in words on the server, and says what went back on the engine's receipt", async () => {
+    const { server, person } = start();
+    const made = (await engineCard(server, person, { kind: "order-action", data: { action: "fulfil", ids: paid.slice(0, 1) } }))!.data as AppPreview;
+    const card = (await undoneCard(server, person, { kind: "undo-change", data: { change: made.id } }))!;
+    expect(card.kind).toBe("app-receipt");
+    expect(card.data).toMatchObject({ kind: "undone", title: `${paid[0]} marked fulfilled` });
+    expect((card.data as { facts: { label: string; value: string }[] }).facts.find((fact) => fact.label === "Status")?.value).toBe("Shipped → Placed");
+    expect(recordNow(paid[0], (await shopChatView(server, "visitor"))!.edits as FlatEdits)?.status).toBe("Placed");
+    /* Undone already, or a change the server never held: the Shop's own card stands. */
+    expect(await undoneCard(server, person, { kind: "undo-change", data: { change: made.id } })).toBeNull();
+    expect(await undoneCard(server, person, { kind: "undo-change", data: { change: "a-page-group" } })).toBeNull();
   });
 
   it("leaves any other card, and a change the server cannot hold, as the Shop drew it", async () => {

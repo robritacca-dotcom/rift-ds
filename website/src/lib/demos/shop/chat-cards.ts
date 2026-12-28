@@ -11,7 +11,7 @@
  * With no visitor (a page that could not reach the server), nothing here
  * runs, and the Shop's own cards go on as they did.
  */
-import { APP_CHANGE_CARD_KIND } from "rift-ds/chat";
+import { APP_CHANGE_CARD_KIND, APP_RECEIPT_CARD_KIND } from "rift-ds/chat";
 import type { AppPerson, AppPreview, AppServer } from "rift-ds/app/server";
 
 type Step = { action: string; ids: readonly string[]; params?: unknown };
@@ -38,6 +38,22 @@ export async function engineCard(server: AppServer, person: AppPerson, card: Car
     const held = steps.length === 1 ? await server.preview(person, { ...steps[0], source: "assistant" }) : await server.previewSequence(person, { steps, source: "assistant" });
     if ("nothing" in held) return null;
     return { kind: APP_CHANGE_CARD_KIND, data: await server.settle(person, held) };
+  } catch {
+    return null;
+  }
+}
+
+/** The Shop's own card for a change undone in words, as the engine's: the server takes the change back, and the card says what went back. Null where the change is not one the server holds, or can no longer be undone there: the Shop's own card stands, and undoes it the page's way. */
+export async function undoneCard(server: AppServer, person: AppPerson, card: Card): Promise<Card | null> {
+  const change = card.kind === "undo-change" ? (card.data as { change?: unknown } | null)?.change : null;
+  if (typeof change !== "string") return null;
+  try {
+    const entry = (await server.log(person, 50)).find((row) => row.id === change);
+    if (!entry || entry.undone || !entry.undoable) return null;
+    await server.undo(person, entry.id, { source: "assistant" });
+    /* Each fact, going back: what it moved to, then what it was. */
+    const facts = (entry.facts ?? []).map((fact) => ({ label: fact.label, value: fact.value.includes(" → ") ? fact.value.split(" → ").reverse().join(" → ") : fact.value }));
+    return { kind: APP_RECEIPT_CARD_KIND, data: { id: globalThis.crypto.randomUUID(), kind: "undone", title: entry.title, facts } };
   } catch {
     return null;
   }

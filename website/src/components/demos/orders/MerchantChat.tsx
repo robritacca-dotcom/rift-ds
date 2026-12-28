@@ -54,7 +54,6 @@ import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from "@/components/demos/permissionGate";
 import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
 import { CardAction, CardPresses, arrivedAt, createPressSlot, useSay, type Pressed } from "./cardPress";
-import { ChatReceipt } from "./ChatReceipt";
 import { ToActivityContext } from "./toActivity";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
@@ -233,13 +232,17 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
   ];
 
   return (
-    <ChatReceipt
-      text={undone ? `${name} change undone` : `${name} updated`}
+    /* The card the engine draws for a view it set itself (rift-ds/chat's receipt for several controls of one table): what each part read before and reads now, the read-out, and the ways on. */
+    <ActionCard
+      title={`${name} updated`}
+      receipt={`${name} updated`}
       /* A thread written before the change carried its settings has only its summary to say. */
       detail={change ? undefined : summary}
-      icon="table_view"
-      facts={facts}
-    >
+      icon="tune"
+      status={undone ? "undone" : "confirmed"}
+      confirmedLabel="Done"
+      facts={facts.length ? facts : undefined}
+      actions={<>
       {open && from && changes?.openPage && (
         <CardAction iconLeft="arrow_back" label={`Back to ${from.title}`} says={`Take me back to ${from.title}`} press={() => changes.goTo(from)} />
       )}
@@ -272,7 +275,8 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
           }}
         />
       )}
-    </ChatReceipt>
+      </>}
+    />
   );
 }
 

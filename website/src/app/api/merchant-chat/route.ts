@@ -42,7 +42,7 @@ import { randomUUID } from "node:crypto";
 import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitisePressed, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, permissionsFor, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
-import { engineCard, pressMarks } from "@/lib/demos/shop/chat-cards";
+import { engineCard, pressMarks, undoneCard } from "@/lib/demos/shop/chat-cards";
 import { shopChatView } from "@/lib/demos/shop/chat-view";
 import { shopPerson, shopServer } from "@/lib/demos/shop/server";
 import { visitorOf as shopVisitorOf } from "@/lib/demos/shop/visitor";
@@ -1453,7 +1453,7 @@ const onServer = (tool: ChatTool): ChatTool => ({
     const result = await tool.execute(args, context);
     const person = currentDemoViewer()?.person;
     if (typeof result === "string" || !result.card || !person) return result;
-    const card = await engineCard(shopServer, person, result.card);
+    const card = (await engineCard(shopServer, person, result.card)) ?? (await undoneCard(shopServer, person, result.card));
     return card ? { ...result, card: card as typeof result.card } : result;
   },
 });

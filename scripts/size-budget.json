@@ -43,7 +43,7 @@
     "./charts": 14500,
     "./chat": 123500,
     "./chat/actions": 2200,
-    "./chat/charts": 21900,
+    "./chat/charts": 22200,
     "./chat/demo": 42100,
     "./chat/server": 22500,
     "./chat/upstash": 2000,

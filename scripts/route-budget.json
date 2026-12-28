@@ -76,6 +76,9 @@
     "/components/app-sidebar": {
       "html": 53000
     },
+    "/components/composer": {
+      "html": 38000
+    },
     "/components/data-table": {
       "html": 86000
     },

@@ -88,7 +88,7 @@ export interface AppTool {
   destructive?: boolean;
   /** A few words on what it did, for the reasoning trace. */
   trace: (args: Record<string, unknown>) => string;
-  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[]; /** The path the person is on, as their page sent it with this message. */ path?: string | null; /** What the person points at on their page (rows ticked, a record open), as their page sent it. */ focus?: SentReaderFocusState | null }) => Promise<AppToolResult>;
+  run: (args: Record<string, unknown>, at: { person: AppPerson; agent?: AgentIdentity; /** The message is a press on a card, which asks for nothing new. */ pressed?: boolean; /** The controls on the person's screen as their page reported them with this message. */ controls?: readonly AppControlReading[]; /** The path the person is on, as their page sent it with this message. */ path?: string | null; /** What the person points at on their page (rows ticked, a record open), as their page sent it. */ focus?: SentReaderFocusState | null; /** What the person has said in this conversation, their own messages in order: what a value marked `said` is held to. */ said?: readonly string[] }) => Promise<AppToolResult>;
 }
 
 const OPERATORS = ['is', 'is_not', 'any_of', 'contains', 'above', 'below', 'at_least', 'at_most', 'between', 'empty', 'not_empty'] as const;
@@ -249,11 +249,6 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
  */
 async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean }, given: Record<string, unknown> = {}): Promise<AppQuestion[] | null> {
   const { app } = server;
-  const named = async (kind: string, check?: (id: string) => string | null) => {
-    const entity = app.entity(kind);
-    if (!entity) return [];
-    return (await server.read(person, kind)).filter((row) => !check?.(row.id)).map((row) => ({ value: row.id, label: nameOf(entity, row) }));
-  };
   const questions: AppQuestion[] = [];
   if (ask.record) {
     const entity = app.entity(action.entity)!;
@@ -270,6 +265,10 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   }
   /* The rest of the form, asked in the same set since they are being asked anyway. A choice the action has a usual answer for is shown with that answer picked and marked as suggested: a usual value is a visible suggestion, never a silent default. What the action can do without can be skipped. One a card cannot ask (a list of lines) is left to the form. */
   const usual = action.defaults(undefined, server.today(person)) as Record<string, unknown>;
+  /* The answers on offer now, where a choice follows the records: only those are shown. */
+  const kindsRead = new Map<string, readonly ActionRecord[]>();
+  if (action.offers) for (const kind of new Set([action.entity, ...action.reads])) kindsRead.set(kind, await server.read(person, kind));
+  const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person) }) ?? {};
   const unsaid = Object.entries(action.params ?? {}).filter(([name, kind]) => kind.kind !== 'lines' && !ask.params.includes(name) && isCleared(kind, given[name]));
   const suggested = unsaid.filter(([name, kind]) => !kind.optional && kind.kind === 'choice' && !kind.multiple && typeof usual[name] === 'string' && kind.options.some((option) => option.value === usual[name])).map(([name]) => name);
   const rest = unsaid.filter(([, kind]) => kind.optional).map(([name]) => name);
@@ -277,8 +276,13 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
     const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(suggested.includes(name) ? { defaultValue: String(usual[name]) } : {}) };
-    if (kind.kind === 'choice') questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const } : {}), ...answers(kind.options, Boolean(kind.other)) });
-    else if (kind.kind === 'record') questions.push({ ...base, ...answers(await named(kind.entity, kind.check), false) });
+    if (kind.kind === 'choice') questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const } : {}), ...answers(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, Boolean(kind.other)) });
+    else if (kind.kind === 'record') {
+      /* Only the records it takes, by their id and by what they hold. */
+      const entity = app.entity(kind.entity);
+      const rows = entity ? (await server.read(person, kind.entity)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)) : [];
+      questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: nameOf(entity!, row) })), false) });
+    }
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
     else questions.push({ ...base, options: [], other: true });
   }
@@ -377,7 +381,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       },
     },
     trace: (args) => `Worked out what ${app.action(String(args.action))?.label.toLowerCase() ?? 'the change'} would do`,
-    run: guarded(async (args, { person, agent: client, pressed, focus }) => {
+    run: guarded(async (args, { person, agent: client, pressed, focus, said }) => {
       /* A press already did what it does, so proposing again would make the change twice where its action is always allowed. */
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
       /* Which records: the ones named, or the ones a filter picks out or the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
@@ -397,39 +401,62 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (!theirs.length) return failed(`The person is pointing at no ${app.entity(aimedAt.entity)!.one} on their page, so nothing was proposed. Ask which they mean.`);
         aim = { ids: theirs.map((record) => record.id), by: 'pointed' };
       }
+      /* Words of the person's own (a name, a note, a category outside the list) are kept only when the person's own messages hold them: one the model thought up is left out, said to be left out, and asked for if the change needs it. */
+      const asked = (typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? { ...(args.params as Record<string, unknown>) } : {}) as Record<string, unknown>;
+      const notSaid: string[] = [];
+      if (!agent && aimedAt && said) {
+        const heard = plainWords(said.join('\n'));
+        for (const [name, kind] of Object.entries(aimedAt.params)) {
+          const value = asked[name];
+          if (typeof value !== 'string' || !value.trim()) continue;
+          const own = kind.kind === 'text' ? kind.said : kind.kind === 'choice' && kind.other?.said && !kind.options.some((option) => option.value === value || option.label.toLowerCase() === value.toLowerCase());
+          if (own && !heard.includes(plainWords(value))) {
+            delete asked[name];
+            notSaid.push(kind.label);
+          }
+        }
+      }
       const shownFirst = await server
         .preview(person, {
           action: String(args.action),
           ids: aim ? aim.ids : given,
-          params: args.params,
+          params: asked,
           source: agent ? 'agent' : 'assistant',
           ...(client ? { agent: client } : {}),
         })
         .catch(async (error: unknown) => {
           /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
           const action = app.action(String(args.action));
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, (typeof args.params === 'object' && args.params !== null ? args.params : {}) as Record<string, unknown>) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked) : null;
           if (!questions || !action) throw error;
           return { questions, action };
         });
       if ('questions' in shownFirst) {
         const { questions } = shownFirst;
+        /* What was heard, said back before the rest is asked, so the person sees nothing they gave was lost. */
+        const kept = Object.entries(shownFirst.action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${String(asked[name])}`] : []));
+        const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
           text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
           /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
-          questions: { questions, ...(questions.length > 1 ? { intro: questions.some((question) => question.optional) ? 'A few details first. Skip any you don’t have.' : 'A few details first.' } : {}) },
+          questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
         };
       }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
       if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
       const done = made.status === 'confirmed';
       const shown = agent || made.step.step !== 'refuse';
+      /* What a new record was made without: each detail its form has that nobody gave. */
+      const blank = aimedAt ? Object.entries(aimedAt.params).flatMap(([name, kind]) => (kind.optional && kind.kind !== 'lines' && isCleared(kind, asked[name]) ? [kind.label] : [])) : [];
       return {
         preview: made,
         text: asText({
           ...(done ? { made: true } : { proposed: true }),
           ...(agent ? { change_id: made.id } : {}),
           title: made.title,
+          /* What was left out, said so: a detail the person never gave, and what a new record was made without. Never told as if it were set. */
+          ...(notSaid.length ? { left_out: notSaid, because: 'The person did not say these, so they were not set. Say so; do not say they were set.' } : {}),
+          ...(aimedAt?.standalone && blank.length ? { not_set: blank, say_not_set: 'Say in a few words that these are not set yet.' } : {}),
           /* How far it reached, so the reply says what "all of them" came to and never leaves the person to find out from the card. */
           ...(aim ? { aimed_at: aim.by === 'filter' ? `the ${aim.ids.length} that match what was asked` : `the ${aim.ids.length} the person points at`, changes: made.ids.length, say: 'Say in the reply what was matched and how many it changes.' } : {}),
           /* Blocked, the reply is about that alone, so the change's figures stay out of it. */

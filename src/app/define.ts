@@ -202,6 +202,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
   check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | null;
+  /** For a choice whose answers depend on the records as they stand (the services not yet connected, the storefronts a product is not on): the values on offer now, by param. A choice it names is asked with only those, and a value outside them is refused with the ones there are. `all` reads the action's own kind and any it names in `reads`. */
+  offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string }) => Partial<Record<string, readonly string[]>>;
   /**
    * What the card lists for this change, in place of what the framework works out from the fields that moved. For a change whose point no field-by-field list shows: 69 orders cancelled read "Placed 40 · Picking 29 → Cancelled 69" and "Refund $4,180 across 31 orders", where the fields alone would say "Changed on each". Given the change, it returns the lines, or null for the framework's own.
    */
@@ -225,6 +227,7 @@ export interface AppAction {
   uses: readonly string[];
   usesWhen?: (params: ParamValues) => readonly string[];
   facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
+  offers?: (context: { all: (kind: string) => readonly ActionRecord[]; today: string }) => Partial<Record<string, readonly string[]>>;
   /** The feature it belongs to, by id. */
   feature: string;
   /** Where it sits on the Permissions and Activity pages: its feature's label, unless it names another. */
@@ -359,6 +362,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         uses: row.uses ?? [],
         ...(row.usesWhen ? { usesWhen: row.usesWhen as AppAction['usesWhen'] } : {}),
         ...(row.facts ? { facts: row.facts } : {}),
+        ...(row.offers ? { offers: row.offers as AppAction['offers'] } : {}),
         feature: '',
         category: row.category ?? '',
         params: row.params ?? {},
@@ -717,7 +721,18 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (kind.kind !== 'record' || given[name] === undefined || given[name] === null || given[name] === '') continue;
     const named = find(kind.entity, String(given[name]));
     if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.`);
+    /* What the record holds can rule it out: a payout cannot go to a credit card. */
+    const no = kind.takes?.(named.values, named.id);
+    if (no) return fail(`${kind.label} ${no}.`);
     given[name] = named.id;
+  }
+  /* A choice whose answers follow the records takes only the ones on offer now. */
+  const offered = action.offers?.({ all: (kind: string) => records[kind] ?? [], today }) ?? {};
+  for (const [name, values] of Object.entries(offered)) {
+    const [kind, value] = [action.params[name], given[name]];
+    if (!values || kind?.kind !== 'choice' || typeof value !== 'string' || !kind.options.some((option) => option.value === value) || values.includes(value)) continue;
+    const labels = kind.options.filter((option) => values.includes(option.value)).map((option) => option.label);
+    return fail(labels.length ? `${kind.label} can be ${labels.join(', ')}.` : `${kind.label}: none is left to pick.`);
   }
   const unnamed = !targets.length && !action.find && !action.standalone;
   const checked = paramsFor(action, targets[0], given, today);

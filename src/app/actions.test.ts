@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defineApp, defineEntity, defineFeature, type ChangeFact } from './index';
-import { createAppServer, createMemoryStore, createOverlayData, type AppPreview, type NothingToChange } from './server';
+import { appTools, createAppServer, createMemoryStore, createOverlayData, type AppPreview, type NothingToChange } from './server';
 
 const ADA = { id: 'ada', name: 'Ada' };
 type Product = { name: string; price: string; category: string };
@@ -106,5 +106,100 @@ describe('an action’s own facts and words', () => {
     const server = shop();
     const price = made(await server.preview(ADA, { action: 'adjust-price', ids: ['chair'], params: { percent: 10 }, source: 'page' }));
     expect(price.facts).toEqual([{ label: 'Price', value: '$524.00 → $576.40' }]);
+  });
+});
+
+/* The answers a change is asked for and what it may carry: only what the records allow, and only what the person said. */
+describe('what a change may be given', () => {
+  type Account = { name: string; kind: 'bank' | 'card' };
+  type Storefront = { name: string; service: string; into: string | null };
+  type Customer = { name: string; contact: string | null; segment: string | null; terms: string | null };
+  const SERVICES = [{ value: 'etsy', label: 'Etsy' }, { value: 'ebay', label: 'eBay' }, { value: 'shopify', label: 'Shopify' }];
+  const start = () => {
+    const accounts = defineEntity<Account>('accounts', { one: 'account', many: 'accounts', name: (row) => row.name });
+    const storefronts = defineEntity<Storefront>('storefronts', { one: 'storefront', many: 'storefronts', name: (row) => row.name });
+    const customers = defineEntity<Customer>('customers', { one: 'customer', many: 'customers', name: (row) => row.name, fields: { name: 'Name', contact: 'Contact', segment: 'Segment', terms: 'Terms' } });
+    const connect = storefronts.action({
+      id: 'add-storefront',
+      label: 'Connect a storefront',
+      description: 'Connects a storefront.',
+      done: 'connected',
+      icon: 'storefront',
+      impact: 'low',
+      reads: ['accounts'],
+      params: {
+        service: { kind: 'choice', label: 'Storefront', description: 'Which service.', options: SERVICES },
+        into: { kind: 'record', entity: 'accounts', label: 'Paid into', description: 'Where its sales are paid.', takes: (values: Record<string, unknown>) => (values.kind === 'card' ? 'is a credit card, and sales are paid into a bank account' : null) },
+      },
+      /* Only the services not yet connected. */
+      offers: ({ all }) => ({ service: SERVICES.map((one) => one.value).filter((value) => !all<Storefront>('storefronts').some((row) => row.values.service === value)) }),
+      create: ({ service, into }) => ({ name: SERVICES.find((one) => one.value === service)!.label, service, into }),
+    });
+    const add = customers.action({
+      id: 'add-customer',
+      label: 'Add customer',
+      description: 'Adds a customer.',
+      done: 'added',
+      icon: 'person_add',
+      impact: 'low',
+      params: {
+        name: { kind: 'text', label: 'Customer name', description: 'Who they are.', singleLine: true, said: true },
+        contact: { kind: 'text', label: 'Contact', description: 'Who to ask for.', singleLine: true, optional: true, said: true },
+        segment: { kind: 'choice', label: 'Segment', description: 'What kind of customer.', options: [{ value: 'Retail', label: 'Retail' }], other: { said: true }, optional: true },
+        terms: { kind: 'choice', label: 'Terms', description: 'How long they have to pay.', options: [{ value: 'Net 30', label: 'Net 30' }, { value: 'Net 60', label: 'Net 60' }], optional: true },
+      },
+      create: ({ name, contact, segment, terms }) => ({ name, contact: contact ?? null, segment: segment ?? null, terms: terms ?? null }),
+    });
+    const app = defineApp({ name: 'Shop', features: [defineFeature({ id: 'money', label: 'Money', records: [accounts, storefronts], actions: [connect] }), defineFeature({ id: 'customers', label: 'Customers', records: [customers], actions: [add] })] });
+    const store = createMemoryStore();
+    const seed = {
+      accounts: [{ id: 'chase', values: { name: 'Chase Checking', kind: 'bank' as const } }, { id: 'brex', values: { name: 'Brex Card', kind: 'card' as const } }],
+      storefronts: [{ id: 'ebay', values: { name: 'eBay', service: 'ebay', into: 'chase' } }],
+      customers: [],
+    };
+    const server = createAppServer({ app, data: createOverlayData(app, store, { seed }), store, person: () => ADA });
+    const propose = appTools(server, 'assistant').find((tool) => tool.name === 'propose_change')!;
+    return { server, propose };
+  };
+  const optionsOf = (result: Awaited<ReturnType<ReturnType<typeof start>['propose']['run']>>, id: string) => result.questions?.questions.find((question) => question.id === id)?.options.map((option) => option.value);
+
+  it('asks with only the answers the records allow, and refuses one outside them', async () => {
+    const { propose } = start();
+    const asked = await propose.run({ action: 'add-storefront' }, { person: ADA });
+    /* eBay is connected, so it is not offered; the card is no place to be paid, so it is not either. */
+    expect(optionsOf(asked, 'service')).toEqual(['etsy', 'shopify']);
+    expect(optionsOf(asked, 'into')).toEqual(['chase']);
+    const again = await propose.run({ action: 'add-storefront', params: { service: 'ebay', into: 'Chase Checking' } }, { person: ADA });
+    expect(again.error).toBe(true);
+    expect(again.text).toContain('Storefront can be Etsy, Shopify');
+    const card = await propose.run({ action: 'add-storefront', params: { service: 'etsy', into: 'Brex Card' } }, { person: ADA });
+    expect(card.text).toContain('Paid into is a credit card');
+    expect((await propose.run({ action: 'add-storefront', params: { service: 'etsy', into: 'chase' } }, { person: ADA })).preview?.status).toBe('confirmed');
+  });
+
+  it('keeps words of the person’s own only when they said them, and asks for the ones it needs', async () => {
+    const { propose } = start();
+    /* A name the person never gave is not a name: it is left out, and asked for. */
+    const invented = await propose.run({ action: 'add-customer', params: { name: 'Acme Trading Co', terms: 'Net 30' } }, { person: ADA, said: ['add a customer on net 30 terms'] });
+    expect(invented.preview).toBeUndefined();
+    expect(invented.questions?.questions.map((question) => question.id)).toEqual(['name', 'contact', 'segment']);
+    /* What was clear is said back before the rest is asked. */
+    expect(invented.questions?.intro).toBe('So far I have Terms Net 30. A few more details. Skip any you don’t have.');
+
+    /* Said, in any case and with a curly apostrophe or a straight one, it stands. A contact and a segment nobody said are left out, and said to be. */
+    const said = await propose.run({ action: 'add-customer', params: { name: "Bob's Burgers", contact: 'Bob Belcher', segment: 'Restaurants' } }, { person: ADA, said: ['Add a customer called bob’s burgers'] });
+    expect(said.preview?.params).toEqual({ name: "Bob's Burgers" });
+    expect(JSON.parse(said.text)).toMatchObject({ made: true, left_out: ['Contact', 'Segment'], not_set: ['Contact', 'Segment', 'Terms'] });
+    /* A value that is one of the list is not the person's own words, and needs no saying. */
+    const listed = await propose.run({ action: 'add-customer', params: { name: 'Wayne Retail', segment: 'Retail' } }, { person: ADA, said: ['add Wayne Retail'] });
+    expect(listed.preview?.params).toEqual({ name: 'Wayne Retail', segment: 'Retail' });
+  });
+
+  it('holds an outside agent to none of it: an agent’s own app asks its own person', async () => {
+    const { server } = start();
+    const tool = appTools(server, 'agent').find((one) => one.name === 'preview_change')!;
+    const agent = await server.connect(ADA, 'Helper');
+    const made = await tool.run({ action: 'add-customer', params: { name: 'Acme Trading Co' } }, { person: ADA, agent: { id: agent.id, name: 'Helper' }, said: [] });
+    expect(made.preview?.params).toEqual({ name: 'Acme Trading Co' });
   });
 });

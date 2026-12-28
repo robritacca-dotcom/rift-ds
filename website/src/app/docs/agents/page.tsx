@@ -602,6 +602,23 @@ export default function AgentsPage() {
           account?”. Only the records the action would take are offered as answers.
         </p>
         <p className={s.sectionNote}>
+          An action says more of itself where it needs to. <code>facts</code> lists what its card
+          shows for a change over many records, where the fields alone would read “Changed on
+          each”. <code>usesWhen</code> names other actions whose work it does with some values, so
+          an edit that sets a price waits where price changes wait. <code>offers</code> gives the
+          answers a choice has now, where they follow the records, and a record param&apos;s{" "}
+          <code>takes</code> rules a record out by what it holds. Mark a text param{" "}
+          <code>said</code> and the assistant may pass it only when the person&apos;s own messages
+          hold it: a name it thought up is left out, said to be left out, and asked for if the
+          change needs it.
+        </p>
+        <p className={s.sectionNote}>
+          Undo puts every record back as it was, and refuses when one has changed since. Where a
+          record&apos;s fields stand alone, give the action <code>undo: &apos;fields&apos;</code>:
+          each field that still stands as the change left it goes back, and one changed again since
+          is left and said to be.
+        </p>
+        <p className={s.sectionNote}>
           A card&apos;s way back acts first and then says so. Return and Undo do the thing at
           once, then send the press as the person&apos;s message with what it did, so the reply
           opens with the receipt and no tool does it twice. A card of your own does the same with{" "}

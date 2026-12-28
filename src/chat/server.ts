@@ -658,7 +658,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context, focus: toolContext.focus ?? null });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context, focus: toolContext.focus ?? null, said: toolContext.request.said as string[] | undefined });
       /* The action and its card share an id, so the card can say what the page did with it. */
       const id = crypto.randomUUID();
       return {
@@ -773,7 +773,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
-    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, person, request: { controls: parsed.controls ?? [] } };
+    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, person, request: { controls: parsed.controls ?? [], said: parsed.messages.filter((message) => message.role === 'user').map((message) => message.content) } };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
     /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
     const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;

@@ -2387,27 +2387,29 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   /* Every control the table draws, registered for an app's assistant (AppControls.tsx): the same setters its pager, menus and checkboxes call. */
   const controlId = appControlsIdProp ?? ((typeof caption === 'string' && headingSlug(caption)) || 'table');
   const tableName = typeof caption === 'string' && caption.trim() ? caption.trim() : 'Table';
+  /* What its controls are parts of: set together, they are one view of this table, with one receipt. */
+  const tableGroup = `${tableName} table`;
   const allColumnKeys = toolbarColumns.map((col) => col.key);
   const totalChoices = allColumnKeys.flatMap((key) => TOTALS.map((total) => `${key}:${total}`));
   useAppControl(
     pageSize !== undefined
-      ? { id: `${controlId}.page`, label: `${tableName} table: page`, does: 'Shows a page of the matching rows.', values: { kind: 'number', min: 1, max: pageCount }, value: String(Math.min(page, pageCount)), set: (value) => tableContext.setPage(Number(value)) }
+      ? { group: tableGroup, id: `${controlId}.page`, label: `${tableName} table: page`, does: 'Shows a page of the matching rows.', values: { kind: 'number', min: 1, max: pageCount }, value: String(Math.min(page, pageCount)), set: (value) => tableContext.setPage(Number(value)) }
       : null,
   );
   useAppControl(
     pageSize !== undefined && pageSizeOptions?.length
-      ? { id: `${controlId}.rows-per-page`, label: `${tableName} table: rows per page`, does: 'Sets how many rows a page shows.', values: pageSizeOptions.map(String), value: String(pageSize), set: (value) => applyView({ ...currentView, pageSize: Number(value) }) }
+      ? { group: tableGroup, id: `${controlId}.rows-per-page`, label: `${tableName} table: rows per page`, does: 'Sets how many rows a page shows.', values: pageSizeOptions.map(String), value: String(pageSize), set: (value) => applyView({ ...currentView, pageSize: Number(value) }) }
       : null,
   );
   useAppControl(
     groupingState.length
-      ? { id: `${controlId}.groups`, label: `${tableName} table: groups`, does: 'Opens or closes every group of rows.', values: ['open', 'closed'], value: collapsedGroups.length ? 'closed' : 'open', set: (value) => tableContext.setAllGroupsOpen(value === 'open') }
+      ? { group: tableGroup, id: `${controlId}.groups`, label: `${tableName} table: groups`, does: 'Opens or closes every group of rows.', values: ['open', 'closed'], value: collapsedGroups.length ? 'closed' : 'open', set: (value) => tableContext.setAllGroupsOpen(value === 'open') }
       : null,
   );
   useAppControl(
     totalsRow
       ? {
-          id: `${controlId}.totals`,
+          group: tableGroup, id: `${controlId}.totals`,
           label: `${tableName} table: totals row`,
           does: "Sets the totals row's calculation per column, as column:calculation (none clears one).",
           values: { kind: 'list', max: allColumnKeys.length, of: totalChoices },
@@ -2422,7 +2424,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   useAppControl(
     searchable || toolbar
       ? {
-          id: `${controlId}.search`,
+          group: tableGroup, id: `${controlId}.search`,
           label: `${tableName} table: search`,
           does: 'Shows only the rows that hold these words; none clears the search.',
           values: { kind: 'text', maxLength: 200 },
@@ -2434,11 +2436,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   useAppControl(
     sortableKeys.length
       ? {
-          id: `${controlId}.sort`,
+          group: tableGroup, id: `${controlId}.sort`,
           label: `${tableName} table: sort`,
           does: 'Orders the rows by these columns, first one first, as column:asc or column:desc; an empty value puts them back.',
           values: { kind: 'list', max: sortableKeys.length, of: sortableKeys.flatMap((key) => [`${key}:asc`, `${key}:desc`]) },
           value: currentSorts.map((entry) => `${entry.key}:${entry.direction}`).join(','),
+          /* As a person reads it: each column by its heading, with the way it runs. */
+          valueLabel: (value) => listItems(value).map((item) => `${toolbarColumns.find((col) => col.key === item.slice(0, item.lastIndexOf(':')))?.label ?? item} ${item.endsWith(':desc') ? '↓' : '↑'}`).join(', '),
           set: (value) => setSorts(listItems(value).map((item) => ({ key: item.slice(0, item.lastIndexOf(':')), direction: item.endsWith(':desc') ? ('desc' as const) : ('asc' as const) }))),
         }
       : null,
@@ -2446,7 +2450,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   useAppControl(
     toolbarColumns.some((col) => col.hideable)
       ? {
-          id: `${controlId}.hidden-columns`,
+          group: tableGroup, id: `${controlId}.hidden-columns`,
           label: `${tableName} table: hidden columns`,
           does: 'Hides these columns and shows every other; an empty value shows them all.',
           values: { kind: 'list', max: allColumnKeys.length, of: toolbarColumns.filter((col) => col.hideable).map((col) => col.key) },
@@ -2458,11 +2462,20 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   useAppControl(
     filterableColumns.length
       ? {
-          id: `${controlId}.filters`,
+          group: tableGroup, id: `${controlId}.filters`,
           label: `${tableName} table: filters`,
           does: `Shows only the rows that meet every condition, as a JSON list of {"column","operator","value"}; none clears them. Columns: ${filterableColumns.map((col) => `${col.key} (${col.kind}${col.options?.length ? `: ${col.options.slice(0, 10).map((option) => option.value).join(' | ')}` : ''})`).join(', ')}. Operators: ${[...new Set(filterableColumns.map((col) => col.kind))].map((kind) => `${kind} ${OPERATORS[kind].join(' | ')}`).join('; ')}. A list operator takes a list of values, between a pair, and the isEmpty and isChecked ones none.`.slice(0, 900),
           values: { kind: 'text', maxLength: 1500 },
           value: filters.length ? JSON.stringify(filters.map(({ column, operator, value }) => ({ column, operator, ...(value === undefined ? {} : { value }) }))) : '',
+          /* As a person reads it: each condition by its column's heading. */
+          valueLabel: (value) => {
+            try {
+              const asked = JSON.parse(value) as { column: string; operator: string; value?: unknown }[];
+              return asked.map((entry) => [toolbarColumns.find((col) => col.key === entry.column)?.label ?? entry.column, entry.operator, ...(entry.value === undefined ? [] : [Array.isArray(entry.value) ? entry.value.join(', ') : String(entry.value)])].join(' ')).join(', ');
+            } catch {
+              return value;
+            }
+          },
           set: (value) => {
             if (value.trim().toLowerCase() === 'none') return setFilters([]);
             let asked: unknown;
@@ -2485,7 +2498,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
       : null,
   );
   useAppControl({
-    id: `${controlId}.pin-end`,
+    group: tableGroup, id: `${controlId}.pin-end`,
     label: `${tableName} table: columns pinned to the end`,
     does: 'Pins these columns to the end edge, in order; an empty value unpins them.',
     values: { kind: 'list', max: allColumnKeys.length, of: allColumnKeys },
@@ -2493,7 +2506,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     set: (value) => applyView({ ...currentView, columnPinning: { start: currentView.columnPinning?.start ?? [], end: listItems(value) } }),
   });
   useAppControl({
-    id: `${controlId}.column-widths`,
+    group: tableGroup, id: `${controlId}.column-widths`,
     label: `${tableName} table: column widths`,
     does: 'Sets columns to a width in pixels, as column:pixels.',
     values: { kind: 'list', max: allColumnKeys.length },
@@ -2525,7 +2538,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   useAppControl(
     selectable
       ? {
-          id: `${controlId}.selection`,
+          group: tableGroup, id: `${controlId}.selection`,
           label: `${tableName} table: ticked rows`,
           does: manual ? 'Ticks these rows by id, all-matching for every match, or none.' : 'Ticks these rows by id, or none.',
           values: { kind: 'list', max: Math.max(1, rows.length) },

@@ -663,7 +663,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       const id = crypto.randomUUID();
       return {
         text: result.text,
-        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.card ? { card: result.card } : {}),
+        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart, ...(result.chartRows ? { rows: result.chartRows } : {}) } } } : result.card ? { card: result.card } : {}),
         ...(result.questions ? { questions: result.questions } : {}),
         ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
         ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),

@@ -92,6 +92,13 @@ export interface AppChangeCardCopy {
   sayClearControl: (label: string) => string;
   /** How an empty value reads on a control's receipt. */
   empty: string;
+  /** The receipt for several controls of one thing set together (a table's filter and sort), given what they are parts of: "Orders table updated". */
+  viewChanged: (group: string) => string;
+  /** What its one Undo says, as the person's message. */
+  sayUndoView: (group: string) => string;
+  /** The way from a chart to the rows it counts, given what they are called: its button, and what the press says. */
+  showRows: (noun: string) => string;
+  saysShowRows: (noun: string) => string;
   /**
    * What joined the settings one Undo named when several went back in one message.
    * @deprecated Not used: each control set has its own row and its own Undo.
@@ -152,6 +159,10 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   sayUndoControl: (label, before) => `Set ${label} back to ${before}`,
   sayClearControl: (label) => `Clear ${label}`,
   empty: 'None',
+  viewChanged: (group) => `${group} updated`,
+  sayUndoView: (group) => `Undo the changes to the ${group}`,
+  showRows: (noun) => `Show ${noun}`,
+  saysShowRows: (noun) => `Show me those ${noun}`,
   sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',

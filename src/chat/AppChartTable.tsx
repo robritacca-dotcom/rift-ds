@@ -6,6 +6,9 @@
  */
 
 import { MessageCard } from '../components/MessageCard/MessageCard';
+import type { AppChartRows } from '../app/tools';
+import type { AppChangeCardCopy } from './changeCard';
+import { ChartRowsButton } from './ChartRowsButton';
 import { Table } from '../components/Table/Table';
 import { chartValue, type ChartSpec } from '../app/chart';
 
@@ -15,12 +18,16 @@ const MOST_ROWS = 24;
 export interface AppChartTableProps {
   /** The chart, as the server planned it. */
   spec: ChartSpec;
+  /** The way to the rows it counts, where their kind is listed somewhere (`list.table` on the kind). */
+  rows?: AppChartRows;
+  /** Replacement words, over the English ones. */
+  copy?: Partial<AppChangeCardCopy>;
 }
 
-export function AppChartTable({ spec }: AppChartTableProps) {
+export function AppChartTable({ spec, rows: shown, copy }: AppChartTableProps) {
   const rows = spec.data.slice(0, MOST_ROWS);
   return (
-    <MessageCard title={spec.title} description={spec.subtitle}>
+    <MessageCard title={spec.title} description={spec.subtitle} actions={shown ? <ChartRowsButton rows={shown} copy={copy} /> : undefined}>
       <Table
         size="compact"
         caption={spec.title}

@@ -24,7 +24,7 @@ import { permissionOf } from '../chat/permissions';
 import { MAX_QUESTIONS } from '../chat/questions';
 import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
 import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceiptData, type ScreenTool } from '../chat/screen';
-import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
+import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition, type AppEntity } from './define';
 import { isCleared, type ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
@@ -49,9 +49,19 @@ export interface AppToolResult {
   card?: { [Kind in ChatCardKind]: { kind: Kind; data: ChatCardData[Kind] } }[ChatCardKind];
   /** A chart to draw in the reply, every figure worked out from the records. */
   chart?: ChartSpec;
+  /** Where the rows that chart counts are listed, and what to set there so the table shows only them (`list.table` on the kind). */
+  chartRows?: AppChartRows;
   /** What the change still needs, as questions the chat puts on a card with the answers the app takes, under `intro`. */
   questions?: { questions: AppQuestion[]; intro?: string };
   error?: boolean;
+}
+
+/** The way from a chart to the rows it counts: the page that lists them, what they are called, and the controls of its table to set. */
+export interface AppChartRows {
+  path: string;
+  title: string;
+  noun: string;
+  controls: { control: string; value: string }[];
 }
 
 /** A page opened or a control set, as the chat's card says it. */
@@ -586,6 +596,20 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   /* Any control on the person's screen, and several together: the screen's own tools (src/chat/screen.ts), the same a chat with no app has. */
   const ofScreen = (tool: ScreenTool): AppTool => ({ ...tool, readOnly: true, run: guarded(async (args, at) => tool.run(args, at)) });
   const [control, controlSeveral] = controlTools({ records: true }).map(ofScreen);
+  /* The rows a chart counts, on the page that lists their kind: its table's filters and search set to what the chart ran over. */
+  const rowsOf = (entity: AppEntity, spec: ChartSpec): AppChartRows | null => {
+    const list = entity.list;
+    if (!list?.table || !spec.rows.count) return null;
+    return {
+      path: list.path,
+      title: list.title,
+      noun: spec.rows.noun,
+      controls: [
+        { control: `${list.table}.filters`, value: spec.rows.filters.length ? JSON.stringify(spec.rows.filters) : 'none' },
+        { control: `${list.table}.search`, value: spec.rows.search || 'none' },
+      ],
+    };
+  };
   /* A chart of any kind of record, planned by the engine (chart.ts) from the records themselves: the model asks for measures and groups, and never writes a point. */
   const chart: AppTool = {
     name: 'draw_chart',
@@ -604,7 +628,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if ('error' in plan) return failed(`That can't be drawn: ${plan.error} The columns of ${entity.many}: ${entityChartColumns(entity, records).map((column) => `${column.key}${column.type ? ` (${column.type})` : column.options ? ' (a choice)' : ''}`).join(', ')}.`);
       return agent
         ? { text: asText({ chart: plan.spec, ...chartFacts(plan) }) }
-        : { chart: plan.spec, text: asText({ ...chartFacts(plan), next: 'The chart is drawn above your reply. Say in one or two sentences what it shows, with one or two figures copied from this result, and never list its points.' }) };
+        : { chart: plan.spec, ...(rowsOf(entity, plan.spec) ? { chartRows: rowsOf(entity, plan.spec)! } : {}), text: asText({ ...chartFacts(plan), next: 'The chart is drawn above your reply. Say in one or two sentences what it shows, with one or two figures copied from this result, and never list its points.' }) };
     }),
   };
   /* Undo in words, for the assistant: the latest change that still stands, or one named from recent_changes. The same undo the card and the Activity page press. */

@@ -24,7 +24,7 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 429100,
+    ".": 429600,
     "./app": 9100,
     "./app/chart": 10500,
     "./app/client": 37900,
@@ -43,9 +43,9 @@
     "./charts": 14500,
     "./chat": 123000,
     "./chat/actions": 2200,
-    "./chat/charts": 20300,
+    "./chat/charts": 21900,
     "./chat/demo": 42100,
-    "./chat/server": 22200,
+    "./chat/server": 22500,
     "./chat/upstash": 2000,
     "./code": 500,
     "./code/highlight": 700,

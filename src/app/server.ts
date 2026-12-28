@@ -126,6 +126,8 @@ interface HeldEntry extends ActionLogEntry {
   params: ParamValues;
   undoes?: string;
   kept?: number;
+  /** Where what it made or changed could be seen when it was made. */
+  opens?: AppPreview['opens'];
 }
 
 /** A log line as a page reads it. */
@@ -138,6 +140,8 @@ export interface AppLogEntry extends ActionLogEntry {
   undoes?: string;
   /** On an undo that took back part of a change: how many fields or records it left as they were, because they had been changed again since. */
   kept?: number;
+  /** Where what it made or changed can be seen, as its card's way there has it: the notice of the change offers it. Gone once the change is undone. */
+  opens?: AppPreview['opens'];
 }
 
 /** A change waiting on the person, as a card draws it. */
@@ -516,6 +520,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ...(undone.has(id) ? { undone: true } : {}),
       ...(undoes ? { undoes } : {}),
       ...(entry.kept ? { kept: entry.kept } : {}),
+      ...(entry.opens && !undone.has(id) ? { opens: entry.opens } : {}),
       category: action?.category ?? '',
       undoable: !undoes && !undone.has(id) && (entry.actions ?? [entry.action]).every((each) => typeof app.action(each)?.undo === 'string') && young(at),
     };
@@ -917,6 +922,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
           facts: current.steps ? current.steps.flatMap((each) => each.facts) : current.facts,
           params: current.params,
           ...(current.steps ? { actions: actionsOf(current) } : {}),
+          ...(await placeMade(person, current)),
         } satisfies HeldEntry,
         LOG_MAX
       );

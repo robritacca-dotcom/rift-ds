@@ -111,16 +111,26 @@ export const isSitePath = (path: string) => path.length <= 400 && SITE_PATH.test
  */
 export type ChatScreenPress =
   | { /** The id the page ran it under, which its receipt shares. */ id?: string; /** The path the page opened. */ open: string; /** The path they were on. */ from?: string }
-  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string };
+  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string }
+  | { id?: string; /** Several controls the page set together, as one view: each as one control's press has it. */ controls: { control: string; value: string; before?: string }[] };
 
 const PRESS_ID = /^[0-9a-f-]{36}$/i;
+/* The most controls one press sets: a table's whole view. */
+const MOST_PRESSED = 12;
 const CONTROL_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
 
 /** A press as the browser sent it, checked for shape alone: null for anything else. */
 export function sanitiseScreenPress(value: unknown): ChatScreenPress | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { id, open, from, control, value: set, before } = value as Record<string, unknown>;
+  const { id, open, from, control, value: set, before, controls } = value as Record<string, unknown>;
   const kept = typeof id === 'string' && PRESS_ID.test(id) ? { id } : {};
+  if (Array.isArray(controls)) {
+    const each = controls.slice(0, MOST_PRESSED).flatMap((entry) => {
+      const one = sanitiseScreenPress(entry);
+      return one && 'control' in one ? [{ control: one.control, value: one.value, ...(one.before !== undefined ? { before: one.before } : {}) }] : [];
+    });
+    return each.length ? { ...kept, controls: each } : null;
+  }
   if (typeof open === 'string' && isSitePath(open)) return { ...kept, open, ...(typeof from === 'string' && isSitePath(from) ? { from } : {}) };
   if (typeof control === 'string' && CONTROL_ID.test(control) && typeof set === 'string' && set.length <= MAX_CONTROL_VALUE)
     return { ...kept, control, value: set, ...(typeof before === 'string' && before.length <= MAX_CONTROL_VALUE ? { before } : {}) };
@@ -141,7 +151,12 @@ export function screenPressed(press: ChatScreenPress, titleAt: (path: string) =>
       receipt: { kind: 'page', title, path: press.open, ...(was && press.from ? { from: { title: was, path: press.from } } : {}) },
     };
   }
-  const label = controls.find((entry) => entry.id === press.control)?.label ?? press.control;
+  const labelOf = (id: string) => controls.find((entry) => entry.id === id)?.label ?? id;
+  if ('controls' in press) {
+    const items = press.controls.map((one) => ({ control: one.control, label: labelOf(one.control), before: one.before ?? '', value: one.value }));
+    return { note: `${opening} it set ${items.map((item) => `${item.label} to ${JSON.stringify(item.value)}`).join(', and ')}. ${closing}`, receipt: { kind: 'controls', items } };
+  }
+  const label = labelOf(press.control);
   return {
     note: `${opening} it set ${label} to ${JSON.stringify(press.value)}${press.before !== undefined ? `, from ${JSON.stringify(press.before)}` : ''}. ${closing}`,
     receipt: { kind: 'control', control: press.control, label, before: press.before ?? '', value: press.value },

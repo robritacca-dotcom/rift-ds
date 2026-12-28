@@ -121,8 +121,8 @@ export interface EntityInput<Values> {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown: its own page, or its list with it open, as "/invoices/INV-1". With it the assistant can take the person to any record by name, and is told which one they are on when the address is the record's own page. */
   page?: (id: string, values: Values) => string;
-  /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. */
-  list?: { path: string; title: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. `table` is the id of that page's table as its controls go by it (DataTable's `appControlsId`, or its caption's slug): with it a chart of the kind leads to the rows it counts, with the table's filters and search set to them. */
+  list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
 }
 
 /**
@@ -264,7 +264,7 @@ export interface AppEntity {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown, when it has a place of its own. */
   page?: (id: string, values: RecordValues) => string;
-  list?: { path: string; title: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
   sample: readonly ActionRecord[];
 }
 

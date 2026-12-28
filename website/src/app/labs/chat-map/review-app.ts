@@ -22,6 +22,8 @@ const orders = defineEntity<Order>("orders", {
     { id: "ORD-1019957", values: { status: "Placed", payment: "Paid", total: "240.00" } },
     { id: "ORD-1019958", values: { status: "Picking", payment: "Paid", total: "61.50" } },
     { id: "ORD-1019959", values: { status: "Placed", payment: "Paid", total: "18.00" } },
+    { id: "ORD-1019960", values: { status: "Placed", payment: "Paid", total: "310.00" } },
+    { id: "ORD-1019961", values: { status: "Placed", payment: "Paid", total: "44.00" } },
   ],
 });
 
@@ -74,12 +76,19 @@ export interface Review {
   steps?: AppPreview;
 }
 
-export function startReviewApp(): { connection: AppConnection; review: () => Promise<Review> } {
+export function startReviewApp(): { connection: AppConnection; review: () => Promise<Review>; /** Makes a change as the assistant would, at once, so the page's notice of it shows. */ land: () => Promise<void> } {
   const server = createAppServer({ app: reviewApp, data: createMemoryData(reviewApp), store: createMemoryStore(), person: () => PERSON });
   let made: Promise<Review> | undefined;
+  const connection = connectApp({ server, person: PERSON });
   const change = (made: AppPreview | { nothing: true }) => ("nothing" in made ? undefined : made);
   return {
-    connection: connectApp({ server, person: PERSON }),
+    connection,
+    land: async () => {
+      /* Whichever of the two it has not shipped; with both shipped, nothing is left to land. */
+      const next = change(await server.preview(PERSON, { action: "fulfil", ids: ["ORD-1019960", "ORD-1019961"], source: "assistant" }));
+      if (next) await server.settle(PERSON, next);
+      await connection.refresh();
+    },
     /* Made once: React runs an effect twice in development, and two runs would write the same records at once. */
     review: () => (made ??= (async () => {
       const asksOne = change(await server.preview(PERSON, { action: "refund", ids: ["ORD-1019956"], source: "assistant" }));

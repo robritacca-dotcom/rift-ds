@@ -33,6 +33,8 @@ export interface ChoiceOther {
   maxLength?: number;
   /** What is wrong with the text, completing "Category …" ("cannot hold a link"), or null when nothing is. */
   check?: (text: string) => string | null;
+  /** Words of the person's own: an assistant may pass it only when the person's own messages hold it. One it thought up is left out, and asked for if it is needed. */
+  said?: boolean;
 }
 
 interface ParamBase {
@@ -61,8 +63,10 @@ export type ParamKind =
       singleLine?: boolean;
       /** A rule of its own: what is wrong with the text, completing "Title …" ("cannot hold a link"), or null when nothing is. */
       check?: (text: string) => string | null;
+      /** Words of the person's own (a name, a note): an assistant may pass it only when the person's own messages hold it. One it thought up is left out, and asked for if it is needed. */
+      said?: boolean;
     })
-  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string; /** A rule of its own: what is wrong with the id, completing "Customer …" ("is not a customer"), or null when nothing is. */ check?: (id: string) => string | null })
+  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string; /** A rule of its own: what is wrong with the id, completing "Customer …" ("is not a customer"), or null when nothing is. */ check?: (id: string) => string | null; /** Why a record cannot be the one, from what it holds, completing "Paid into …" ("is a credit card"), or null when it can. Only the records it takes are offered as answers. */ takes?: (values: Values, id: string) => string | null })
   | (ParamBase & {
       kind: 'lines';
       /** The most lines a list may hold. */

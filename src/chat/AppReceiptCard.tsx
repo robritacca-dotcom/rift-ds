@@ -21,9 +21,12 @@ import { DEFAULT_APP_CHANGE_COPY, SET_CONTROL_ACTION, type AppChangeCardCopy } f
 import { useChatWidget } from './context';
 import { controlReceipts } from './controlReceipts';
 import { useAppConnection } from '../app/AppProvider';
+import type { AppControlResult } from '../behaviors/AppControls';
 
 /* A value short enough to say back in a message. */
 const SAYABLE = 60;
+/* The longest value one Undo of a whole view sends back: a table's filters, as the control holds them. */
+const MAX_UNDO_VALUE = 1500;
 
 export interface AppReceiptCardProps {
   /** What was done, as the server sent it, with the id its page action shares. */
@@ -95,6 +98,9 @@ function Several({ receipt, words, say }: { receipt: Extract<AppReceipt, { kind:
   const key = useCallback(() => read().map((did) => (did ? (did.ok ? 'y' : 'n') : '-')).join(''), [read]);
   useSyncExternalStore(controlReceipts.subscribe, key, () => '');
   const did = read();
+  /* Parts of one thing (a table's filter, sort and search): one view, so one receipt with one Undo. */
+  const group = did.every((one) => one?.ok && one.control.group) && did[0]?.ok ? did[0].control.group : undefined;
+  if (group && receipt.items.length > 1 && did.every((one) => one?.ok && one.control.group === group)) return <View receipt={receipt} did={did as Extract<AppControlResult, { ok: true }>[]} group={group} words={words} say={say} />;
   return (
     <ScreenReceiptStack label={words.controlsSet(receipt.items.length)}>
       {receipt.items.map((item, index) => (
@@ -102,4 +108,32 @@ function Several({ receipt, words, say }: { receipt: Extract<AppReceipt, { kind:
       ))}
     </ScreenReceiptStack>
   );
+}
+
+/* Several controls of one thing set together, as one view of it: what each part read before and reads now, and one Undo that puts every part back at once and then says so, so the reply opens with the receipt of that. */
+function View({ receipt, did, group, words, say }: { receipt: Extract<AppReceipt, { kind: 'controls' }> & { id: string }; did: Extract<AppControlResult, { ok: true }>[]; group: string; words: AppChangeCardCopy; say: Say }) {
+  const { act } = useChatWidget();
+  const [undone, setUndone] = useState(false);
+  /* A part goes by what its label says after the group's name: "Orders table: sort" is Sort. */
+  const part = (label: string) => {
+    const rest = label.startsWith(group) ? label.slice(group.length).replace(/^[:\s]+/, '') : label;
+    return rest ? rest[0].toUpperCase() + rest.slice(1) : label;
+  };
+  const moved = receipt.items.map((item, index) => ({ item, was: did[index] })).filter(({ item, was }) => was.before !== item.value);
+  const facts = moved.map(({ item, was }) => ({ label: part(item.label), value: `${was.beforeLabel || words.empty} → ${was.afterLabel || words.empty}` }));
+  const undo =
+    moved.length && !undone && moved.every(({ was }) => was.before.length <= MAX_UNDO_VALUE && !was.confirm)
+      ? () => {
+          const id = crypto.randomUUID();
+          /* Back in the reverse of the order they were set, each through its own registration. */
+          const back = [...moved].reverse().map(({ item, was }) => ({ control: item.control, value: was.before, before: item.value, ran: act({ name: SET_CONTROL_ACTION, input: { control: item.control, value: was.before } }) }));
+          back.forEach((one, index) => {
+            const set = controlReceipts.get(one.ran);
+            if (set) controlReceipts.set(`${id}:${index}`, set);
+          });
+          setUndone(true);
+          say(words.sayUndoView(group), { id, controls: back.map(({ control, value, before }) => ({ control, value, before })) });
+        }
+      : undefined;
+  return <ActionCard title={words.viewChanged(group)} icon="tune" status={undone ? 'undone' : 'confirmed'} confirmedLabel={words.made} undoneLabel={words.undone} undoLabel={words.undo} facts={facts.length ? facts : undefined} onUndo={undo} />;
 }

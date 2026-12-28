@@ -12,7 +12,10 @@ import { describe, expect, test } from "vitest";
 import parity from "@/data/demos/assistant-parity.json";
 
 const root = resolve(__dirname, "../../../..");
-const toolsIn = (route: string) => [...new Set([...readFileSync(resolve(root, route), "utf8").matchAll(/^\s*name: "([a-z_]+)",?$/gm)].map((match) => match[1]))].sort();
+const namesIn = (file: string) => [...readFileSync(resolve(root, file), "utf8").matchAll(/^\s*name: "([a-z_]+)",?$/gm)].map((match) => match[1]);
+/* A route's tools, with the ones it takes from a module beside it: the Shop's two table lookups are written in lib/order-ledger-tools.ts and passed in whole, so reading the route alone missed them. */
+const BESIDE: Readonly<Record<string, readonly string[]>> = { "website/src/app/api/merchant-chat/route.ts": ["website/src/lib/order-ledger-tools.ts"] };
+const toolsIn = (route: string) => [...new Set([route, ...(BESIDE[route] ?? [])].flatMap(namesIn))].sort();
 
 describe("a demo's assistant is the framework's", () => {
   const demos = Object.entries(parity).filter((entry): entry is [string, { route: string; tools: Record<string, { owed: boolean; why: string }> }] => typeof entry[1] === "object" && "tools" in entry[1]);
@@ -36,8 +39,8 @@ describe("a demo's assistant is the framework's", () => {
   test("the Family demo's route writes no tool of its own, and the Shop's list has not grown", () => {
     expect(Object.keys(parity.family.tools)).toEqual([]);
     expect(readFileSync(resolve(root, parity.family.route), "utf8")).toMatch(/app: familyServer/);
-    /* The ceiling: lower it in the change that moves a tool into the framework. It never goes up. */
-    expect(Object.keys(parity.shop.tools).length).toBeLessThanOrEqual(15);
+    /* The ceiling: lower it in the change that moves a tool into the framework. It never goes up (it read 15 until 2026-12-28, when two tools written outside the route were found and counted). */
+    expect(Object.keys(parity.shop.tools).length).toBeLessThanOrEqual(17);
   });
 
   /* The same rule for what a chat draws: a card kind a demo renders itself is listed, owed to the engine's own card or that demo's alone. */

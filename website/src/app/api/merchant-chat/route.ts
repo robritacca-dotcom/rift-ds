@@ -42,6 +42,10 @@ import { randomUUID } from "node:crypto";
 import { alsoLine, currentOrder, focusLine, isRealOrder, nextStepsLine, riftRecordLine, sanitisePressed, sanitiseTableContext } from "@/lib/merchant-chat-context";
 import { ORDER_ACTIONS, ORDER_ACTION_IDS, RIFT_ACTIONS, RIFT_ACTION_IDS, applyChange, permissionsFor, planAction, planOrderSequence, readoutFor, sanitiseEdits, sequenceReadouts, skippedText, type OrderActionId, type OrderEdits, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { guardrails } from "../chat/guardrails";
+import { engineCard, pressMarks, undoneCard } from "@/lib/demos/shop/chat-cards";
+import { shopChatView } from "@/lib/demos/shop/chat-view";
+import { shopPerson, shopServer } from "@/lib/demos/shop/server";
+import { visitorOf as shopVisitorOf } from "@/lib/demos/shop/visitor";
 import { normaliseCode, readStore } from "@/lib/demos/store";
 import { allDemoPages, demoById } from "@/data/demos";
 import { storeEdits } from "@/lib/demos/rift";
@@ -1442,6 +1446,18 @@ const pressNote = (context: string): string | null => {
   return `The reader typed none of this message: they pressed a button on a card, and these are its words. ${made}`;
 };
 
+/* A change one of the Shop's tools planned is held on the Shop's server for the visitor it knows, and its card is the engine's (lib/demos/shop/chat-cards.ts). What the tool tells the model is unchanged. */
+const onServer = (tool: ChatTool): ChatTool => ({
+  ...tool,
+  execute: async (args, context) => {
+    const result = await tool.execute(args, context);
+    const person = currentDemoViewer()?.person;
+    if (typeof result === "string" || !result.card || !person) return result;
+    const card = (await engineCard(shopServer, person, result.card)) ?? (await undoneCard(shopServer, person, result.card));
+    return card ? { ...result, card: card as typeof result.card } : result;
+  },
+});
+
 const handlerWith = (tools: ChatTool[], demo: string) => createChatHandler({
   apiKey: process.env.ANTHROPIC_API_KEY,
   enabled: process.env.CHAT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY),
@@ -1549,7 +1565,7 @@ const handlerWith = (tools: ChatTool[], demo: string) => createChatHandler({
   defaultModel: MERCHANT_DEFAULT_MODEL,
   budgetModel: MERCHANT_BUDGET_MODEL,
   latestMessageNote: pressNote,
-  tools: tools.map(onceForPress),
+  tools: tools.map(onceForPress).map(onServer),
   screen: screenOf(demo),
   /* The package's ask_user tool, with this page's own guidance: a question
      about which orders, period or reading is meant ends in answers to pick,
@@ -1585,8 +1601,12 @@ const demoHandler = (demo: string) => {
 export async function POST(request: Request): Promise<Response> {
   let context: Record<string, unknown> = {};
   let messages: SaidMessage[] = [];
+  let sentBody: Record<string, unknown> = {};
+  let change: unknown = null;
   try {
-    const { path, messages: sentMessages } = (await request.clone().json()) as { path?: unknown; messages?: unknown };
+    sentBody = (await request.clone().json()) as Record<string, unknown>;
+    const { path, messages: sentMessages } = sentBody as { path?: unknown; messages?: unknown };
+    change = sentBody.change;
     messages = saidMessages(sentMessages);
     if (typeof path === "string" && path.length <= MAX_EDITS_BODY) context = JSON.parse(path);
   } catch {
@@ -1609,6 +1629,17 @@ export async function POST(request: Request): Promise<Response> {
     } catch {
       /* A store that has gone: the page's own edits. */
     }
+  }
+  /* The Shop's visitor: their records and what they let Rift AI do are read from the Shop's own server (lib/demos/shop/chat-view.ts), never taken from the page. One the server does not know goes by what their page sent. */
+  const visitor = demo === "rift" ? shopVisitorOf(request) : null;
+  const kept = await shopChatView(shopServer, visitor, sent.assistant);
+  if (kept && visitor) {
+    const person = shopPerson(visitor);
+    /* A press on the engine's card comes as the change's id: what it did is read from the server and told to the model in the marks a press has always had here, so a typed "yes" is still never one. */
+    const press = typeof change === "string" && /^[0-9a-f-]{36}$/i.test(change) ? await shopServer.look(person, change).then(pressMarks, (): ReturnType<typeof pressMarks> => ({})) : ({} as ReturnType<typeof pressMarks>);
+    const marked = Object.keys(press).length ? new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify({ ...sentBody, path: JSON.stringify({ ...context, ...press }) }) }) : request;
+    const pressed = sent.pressed || Boolean(press.confirmation || press.pressed);
+    return withDemoViewer({ ...sent, pressed, messages, said: kept.assistant.always ?? [], assistant: kept.assistant, person }, () => withLedgerEdits(kept.edits, () => handler(marked)));
   }
   const edits = sanitiseEdits(context.edits, isRealOrder);
   return viewing(sent.assistant, () => withLedgerEdits(edits, () => handler(request)));

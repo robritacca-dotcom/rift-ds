@@ -154,6 +154,8 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
             rows={loading ? [] : rows}
             loading={loading}
             caption={drawn.caption}
+            /* Its controls go by the table's own id (lib/demos/tables.ts), not by its caption's words: "customers.filters", as the Orders table's are "orders.filters", so anything that knows a table knows its controls. */
+            appControlsId={id}
             /* A row opens its record beside the table (RiftRecords.tsx). */
             rowHref={ROLLUP_HREFS[id]}
             rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: () => start(action, [idOf(row.id)]) }))}

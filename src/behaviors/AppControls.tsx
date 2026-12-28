@@ -33,6 +33,8 @@ export interface AppControl {
   id: string;
   /** Its name, written for an assistant and read back to a person in a receipt or a toast: "Orders table: page". The library's own are English for now. */
   label: string;
+  /** What it is a part of, where several controls together are one view of one thing: "Orders table". Several of one group set together are one receipt with one Undo, each named by what its label says after the group's name. */
+  group?: string;
   /** What setting it does, in a sentence, for a model. */
   does: string;
   /** What it accepts. */
@@ -53,6 +55,8 @@ export interface AppControl {
 export interface AppControlSnapshot {
   id: string;
   label: string;
+  /** What it is a part of (`group` on the control). */
+  group?: string;
   does: string;
   values: AppControlValues;
   /** The values in a line, for a model, each choice with the name the screen gives it when that differs. */
@@ -111,6 +115,7 @@ export function useAppControl(control: AppControl | null) {
 const snapshotOf = (control: AppControl): AppControlSnapshot => ({
   id: control.id,
   label: control.label,
+  ...(control.group ? { group: control.group } : {}),
   does: control.does,
   values: control.values,
   accepts: describeControlValues(control.values, control.valueLabel),

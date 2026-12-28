@@ -91,6 +91,10 @@ A request can also leave out something the action needs. "Add customer" does not
 
 The record is asked for in the same set as whatever no record could answer (an amount, where it goes), and only the records the action would take are offered: an account at another bank is never a choice for a payment out of one. A name that matches nothing changes nothing: the reply says what did not match and what there is, and a usual answer or the person themself never stands in for it. A change asked for with nothing said about what to change (a limit to lower, with no figure) asks for what it could change.
 
+Words of the person's own are kept only when the person said them. A name, a note or a category outside the list that the assistant passes is held to the person's own messages; one it thought up is left out, said to be left out, and asked for if the change needs it. What a new record was made without is said too, never told as if it were set.
+
+A change to all that match is aimed by the conditions, never by a list the model wrote. "Cancel every unpaid order" names the conditions, or the rows the person ticked, and the app works out which records those are from its store. The reply says how many it reached, and a filter too wide to be meant is refused, never cut short.
+
 ### 9. A model never writes a figure
 
 Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number. On `rift-ds/app` this comes with the build: the assistant and a connected agent have `draw_chart` over any kind of record you declare, planned from the records themselves.

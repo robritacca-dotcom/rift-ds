@@ -96,9 +96,12 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>The Rift demo</h2>
           <p className={styles.body}>
             The Rift demo&apos;s orders, products, customers, storefronts,
-            bank accounts, reports and calendar plans are fictional, and no bank is connected. Until you connect an
-            agent, the changes you make to them are kept only in your
-            browser tab, and your messages to its assistant go to Anthropic and are not
+            bank accounts, reports and calendar plans are fictional, and no bank is connected. Looking around keeps nothing. From your first change, the site keeps a Shop of your own, so your
+            changes are still there when you come back: it sets a cookie holding a random id that says nothing
+            about you, and under it keeps your changes (as listed below for a store) and what you let the
+            assistant and each agent do. Your Shop is deleted a day after its last use, and Reset demo gives
+            you a new one at once.
+            Your messages to its assistant go to Anthropic and are not
             stored. With your messages it sends the page you are on, the changes made on it, the record you have open (an order, a customer, a product, a
             storefront, an account or a report), the plan or day open on the calendar, the title of anything else open beside the page,
             the latest lines of your Activity list (what waits for your answer, what was changed, turned down

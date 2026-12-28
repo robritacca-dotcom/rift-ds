@@ -362,6 +362,8 @@ interface AppChangeCardCopy {
   made: string;
   /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
   askChange: (title: string) => string;
+  /** The same question where the action says what it would do in its own words (`wording.ask` on the action): given the assistant's name and those words, "Allow Rift AI to refund ORD-1019956?". */
+  askChangeAs: (assistant: string, what: string) => string;
   /** Under it, beside what the change does: what Always allow would stop. */
   askChangeDetail: (action: string) => string;
   /** The answer that makes this one, and leaves the next to ask again. */
@@ -417,6 +419,13 @@ interface AppChangeCardCopy {
   sayClearControl: (label: string) => string;
   /** How an empty value reads on a control's receipt. */
   empty: string;
+  /** The receipt for several controls of one thing set together (a table's filter and sort), given what they are parts of: "Orders table updated". */
+  viewChanged: (group: string) => string;
+  /** What its one Undo says, as the person's message. */
+  sayUndoView: (group: string) => string;
+  /** The way from a chart to the rows it counts, given what they are called: its button, and what the press says. */
+  showRows: (noun: string) => string;
+  saysShowRows: (noun: string) => string;
   /**
    * What joined the settings one Undo named when several went back in one message.
    * @deprecated Not used: each control set has its own row and its own Undo.
@@ -430,6 +439,10 @@ interface AppChangeCardCopy {
   open: (title: string) => string;
   /** What that press says, as the person's message. */
   sayOpen: (title: string) => string;
+  /** The way from a made change's card to its line on the Activity page, as its button reads. */
+  activity: string;
+  /** What that press says, as the person's message. */
+  sayActivity: string;
 }
 ```
 
@@ -890,7 +903,8 @@ the receipt of it.
 ```ts
 type ChatScreenPress =
   | { /** The id the page ran it under, which its receipt shares. */ id?: string; /** The path the page opened. */ open: string; /** The path they were on. */ from?: string }
-  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string };
+  | { id?: string; /** The control the page set, by its id. */ control: string; /** What it reads now. */ value: string; /** What it read before the press. */ before?: string }
+  | { id?: string; /** Several controls the page set together, as one view: each as one control's press has it. */ controls: { control: string; value: string; before?: string }[] };
 ```
 
 ### ChatSelection

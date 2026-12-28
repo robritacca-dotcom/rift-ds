@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoApply, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { demoApply, demoPreview, demoQuery, startOnStore, demoUndo } from "./mcp";
 import { readReport } from "./report-settings";
 import { ledgerRows } from "@/data/order-ledger";
 import { pageChange, pageUndo, storeEdits } from "./rift";
@@ -44,7 +44,7 @@ const GIVEN: Partial<Record<RecordActionId, { records: string[]; params?: Record
 };
 
 const open = async () => {
-  const store = read(await demoStart({ demo: "rift", agent_name: "Test agent" })).body.store as string;
+  const store = read(await startOnStore({ demo: "rift", agent_name: "Test agent" })).body.store as string;
   await allowEverything(store, "Test agent");
   return store;
 };
@@ -92,7 +92,7 @@ describe("a change that is also another action's", () => {
   });
 
   it("asks first where that action does, though its own is always allowed", async () => {
-    const store = read(await demoStart({ demo: "rift", agent_name: "Test agent" })).body.store as string;
+    const store = read(await startOnStore({ demo: "rift", agent_name: "Test agent" })).body.store as string;
     const { body } = read(await demoPreview({ store, action: "edit-storefront", record_ids: ["eBay"], params: { into: "Bank of America Savings" }, agent_name: "Test agent" } as never));
     expect(read(await demoApply({ store, plan_id: body.plan_id, agent_name: "Test agent" })).body).toMatchObject({ applied: false, needs_approval: true });
     const asks = Object.values((await readStore(store)).asks ?? {});

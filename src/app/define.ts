@@ -68,14 +68,27 @@ export interface ChangeFact {
   value: string;
 }
 
+/** What a change is, for the action to word and to list: the records it changes as they stood before, what it writes, and the checked params. */
+export interface ChangeContext {
+  /** The records it changes, as they were before. None for an action that makes one. */
+  records: readonly ActionRecord[];
+  /** Everything it writes, in order: the edits, and whatever else changes with them. */
+  changes: readonly RecordChange[];
+  params: ParamValues;
+  /** The locale figures are written in. */
+  locale: string;
+}
+
 /** An action's card in its own words, where its label set beside the record's name reads wrongly. */
 export interface ActionWording {
   /** The card's title, given the record's name or how many: "Move money from Family Account". */
-  title?: (name: string) => string;
-  /** What was done, given the same: "Money moved from Family Account". */
-  done?: (name: string) => string;
+  title?: (name: string, change: ChangeContext) => string;
+  /** What was done, given the same: "Money moved from Family Account". With the change itself it can say a sum too: "69 orders cancelled, $4,180 refunded". It is the log's line and the toast's. */
+  done?: (name: string, change: ChangeContext) => string;
   /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
   record?: string;
+  /** What the assistant asks to be allowed, said as the thing it would do, to follow "Allow Rift AI to": "refund ORD-1019956", "cancel 3 orders". Its card then asks "Allow Rift AI to refund ORD-1019956?". Left out, the card asks to allow the change by its title. */
+  ask?: (name: string, change: ChangeContext) => string;
 }
 
 /** How a field is named and written wherever a change is shown. A plain string is its label. */
@@ -108,10 +121,14 @@ export interface EntityInput<Values> {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown: its own page, or its list with it open, as "/invoices/INV-1". With it the assistant can take the person to any record by name, and is told which one they are on when the address is the record's own page. */
   page?: (id: string, values: Values) => string;
+  /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. `table` is the id of that page's table as its controls go by it (DataTable's `appControlsId`, or its caption's slug): with it a chart of the kind leads to the rows it counts, with the table's filters and search set to them. */
+  list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
 }
 
-/** How a change is taken back: by undoing it, or not at all, for the reason given. */
-export type ActionUndo = 'revert' | { irreversible: string };
+/**
+ * How a change is taken back. `revert` puts every record back as it was, and refuses when any of them has changed since: right where the fields of a change depend on each other (a balance and the payment that moved it). `fields` puts back each field that still stands as the change left it and leaves the ones changed again since, so an order cancelled and then noted is uncancelled with its note kept: right where a record's fields stand alone. Or it cannot be undone, with why.
+ */
+export type ActionUndo = 'revert' | 'fields' | { irreversible: string };
 
 /** What a wider change is worked out from. */
 export interface AlsoContext<Values, Params> {
@@ -163,6 +180,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   undo?: ActionUndo;
   /** Other actions whose work it also does, so blocking one of them blocks this. */
   uses?: readonly string[];
+  /** Other actions whose work it does only with some values: an edit that sets a price is also a price change, and one that does not is not. Given the params the caller gave, checked (never the ones filled in from the record), it names those actions, and the change then goes by their permissions as well as its own: blocked if one is blocked, asked first if one asks. */
+  usesWhen?: (params: ParamsOf<Spec>) => readonly string[];
   /** Where it sits on the Permissions and Activity pages. Its feature's label when left out. */
   category?: string;
   /** What it takes beyond the records: an amount, a date, a choice. */
@@ -187,6 +206,12 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
   check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | null;
+  /** For a choice whose answers depend on the records as they stand (the services not yet connected, the storefronts a product is not on): the values on offer now, by param. A choice it names is asked with only those, and a value outside them is refused with the ones there are. `all` reads the action's own kind and any it names in `reads`. */
+  offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string }) => Partial<Record<string, readonly string[]>>;
+  /**
+   * What the card lists for this change, in place of what the framework works out from the fields that moved. For a change whose point no field-by-field list shows: 69 orders cancelled read "Placed 40 · Picking 29 → Cancelled 69" and "Refund $4,180 across 31 orders", where the fields alone would say "Changed on each". Given the change, it returns the lines, or null for the framework's own.
+   */
+  facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
 }
 
 /** An action as the app holds it, every default filled in. */
@@ -204,6 +229,9 @@ export interface AppAction {
   details?: string;
   undo: ActionUndo;
   uses: readonly string[];
+  usesWhen?: (params: ParamValues) => readonly string[];
+  facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
+  offers?: (context: { all: (kind: string) => readonly ActionRecord[]; today: string }) => Partial<Record<string, readonly string[]>>;
   /** The feature it belongs to, by id. */
   feature: string;
   /** Where it sits on the Permissions and Activity pages: its feature's label, unless it names another. */
@@ -236,6 +264,7 @@ export interface AppEntity {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown, when it has a place of its own. */
   page?: (id: string, values: RecordValues) => string;
+  list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
   sample: readonly ActionRecord[];
 }
 
@@ -294,6 +323,8 @@ export interface AppDefinition {
   assistant: string;
   /** Where its Permissions page is, as "/permissions": the card for something blocked leads there. */
   permissionsPath?: string;
+  /** Where its Activity page is, as "/activity": the card of a change that was made leads to its line there. */
+  activityPath?: string;
   features: readonly AppFeature[];
   /** Every page the assistant can open: each feature with a `path`, then the pages the app declared. */
   pages: readonly AppPage[];
@@ -319,6 +350,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     fields,
     ...(input.nextId ? { nextId: input.nextId } : {}),
     ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
+    ...(input.list ? { list: input.list } : {}),
     action: (given) => {
       const row = given as unknown as EntityActionInput<RecordValues>;
       const { effect } = row;
@@ -336,6 +368,9 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         ...(row.details ? { details: row.details } : {}),
         undo: row.undo ?? 'revert',
         uses: row.uses ?? [],
+        ...(row.usesWhen ? { usesWhen: row.usesWhen as AppAction['usesWhen'] } : {}),
+        ...(row.facts ? { facts: row.facts } : {}),
+        ...(row.offers ? { offers: row.offers as AppAction['offers'] } : {}),
         feature: '',
         category: row.category ?? '',
         params: row.params ?? {},
@@ -431,7 +466,7 @@ function unnamedReads(action: AppAction, entities: readonly AppEntity[]): { chan
 }
 
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
-export function defineApp({ name, assistant = 'Assistant', permissionsPath, features, pages: declared = [] }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[]; /** The pages beyond each feature's own: sub-pages, a dashboard, settings. Every page a person can reach belongs here, or the assistant cannot take them to it. */ pages?: readonly AppPage[] }): AppDefinition {
+export function defineApp({ name, assistant = 'Assistant', permissionsPath, activityPath, features, pages: declared = [] }: { name: string; assistant?: string; permissionsPath?: string; /** Where the app's Activity page is: a made change's card leads to its line there. */ activityPath?: string; features: readonly AppFeature[]; /** The pages beyond each feature's own: sub-pages, a dashboard, settings. Every page a person can reach belongs here, or the assistant cannot take them to it. */ pages?: readonly AppPage[] }): AppDefinition {
   const pages: AppPage[] = [...features.flatMap((feature) => (feature.path ? [{ id: feature.id, label: feature.label, path: feature.path, ...(feature.about ? { about: feature.about } : {}), ...(feature.icon ? { icon: feature.icon } : {}) }] : [])), ...declared];
   const entities = features.flatMap((feature) => feature.records);
   const actions = features.flatMap((feature) => feature.actions);
@@ -442,6 +477,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
   if (byAction.size !== actions.length) problems.push('two actions share an id');
   if (new Set(features.map((feature) => feature.id)).size !== features.length) problems.push('two features share an id');
   if (permissionsPath !== undefined && !SITE_PATH.test(permissionsPath)) problems.push('`permissionsPath` needs a path on this site, as "/permissions"');
+  if (activityPath !== undefined && !SITE_PATH.test(activityPath)) problems.push('`activityPath` needs a path on this site, as "/activity"');
   if (new Set(pages.map((page) => page.id)).size !== pages.length) problems.push('two pages share an id, or a page shares one with a feature');
   for (const page of declared) {
     if (!ID.test(page.id)) problems.push(`the page "${page.id}" needs a lowercase id, words joined by hyphens`);
@@ -480,7 +516,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
     }
   }
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
-  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, pages, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
+  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), ...(activityPath ? { activityPath } : {}), features, pages, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }
 
 /* ============================================
@@ -624,6 +660,10 @@ export interface ChangePlan {
   done: string;
   effect?: string;
   facts: ChangeFact[];
+  /** The other actions whose work this change does with the values it was given (`usesWhen`), whose permissions it goes by too. */
+  uses?: string[];
+  /** What the assistant asks to be allowed, in the action's own words (`wording.ask`). */
+  ask?: string;
 }
 
 /** The kinds of record planning an action reads, its own first. */
@@ -693,7 +733,18 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (kind.kind !== 'record' || given[name] === undefined || given[name] === null || given[name] === '') continue;
     const named = find(kind.entity, String(given[name]));
     if (!named) return fail(`${kind.label}: no ${app.entity(kind.entity)!.one} is named ${String(given[name])}.`);
+    /* What the record holds can rule it out: a payout cannot go to a credit card. */
+    const no = kind.takes?.(named.values, named.id);
+    if (no) return fail(`${kind.label} ${no}.`);
     given[name] = named.id;
+  }
+  /* A choice whose answers follow the records takes only the ones on offer now. */
+  const offered = action.offers?.({ all: (kind: string) => records[kind] ?? [], today }) ?? {};
+  for (const [name, values] of Object.entries(offered)) {
+    const [kind, value] = [action.params[name], given[name]];
+    if (!values || kind?.kind !== 'choice' || typeof value !== 'string' || !kind.options.some((option) => option.value === value) || values.includes(value)) continue;
+    const labels = kind.options.filter((option) => values.includes(option.value)).map((option) => option.label);
+    return fail(labels.length ? `${kind.label} can be ${labels.join(', ')}.` : `${kind.label}: none is left to pick.`);
   }
   const unnamed = !targets.length && !action.find && !action.standalone;
   const checked = paramsFor(action, targets[0], given, today);
@@ -794,6 +845,11 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
 
   const shown = takes.filter((target) => ids.includes(target.id));
   const named = shown.length === 1 ? nameOf(entity, shown[0]) : counted(entity, shown.length, locale);
+  const change: ChangeContext = { records: shown, changes: real, params, locale };
+  /* The action's own lines where it gives some; the framework's, from the fields that moved, where it gives none. */
+  const ownFacts = action.facts?.(change);
+  /* Whose work it also does, from what was asked for alone: a price the record already had is no price change. */
+  const used = [...new Set(action.usesWhen?.(Object.fromEntries(Object.entries(params).filter(([name]) => name in given))) ?? [])];
   return {
     ok: true,
     plan: {
@@ -803,10 +859,12 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       params: targets.length > 1 ? given : params,
       skipped,
       changes: real,
-      title: action.standalone ? action.label : (action.wording?.title?.(named) ?? `${action.label}: ${named}`),
-      done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named) ?? `${named} ${action.done}`),
+      title: action.standalone ? action.label : (action.wording?.title?.(named, change) ?? `${action.label}: ${named}`),
+      done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named, change) ?? `${named} ${action.done}`),
       ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
-      facts: changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
+      ...(used.length ? { uses: used } : {}),
+      ...(!action.standalone && action.wording?.ask ? { ask: action.wording.ask(named, change) } : {}),
+      facts: ownFacts?.length ? [...ownFacts] : changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
     },
   };
 }

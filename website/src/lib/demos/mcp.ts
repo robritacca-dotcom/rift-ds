@@ -34,6 +34,11 @@ import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, upda
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
 import { FAMILY_LISTING, familyTools, isFamilyCode } from "./family/bridge";
 import { HOSPITAL_LISTING, hospitalTools, isHospitalCode } from "./hospital/bridge";
+import { isShopCode, openShop, shopEditsFor, shopTools } from "./shop/bridge";
+import { withLedgerEdits } from "@/lib/order-ledger-tools";
+
+/* A demo served on the framework (rift-ds/app), by its code: the Family demo, the Hospital demo, and a Shop joined by a SHOP- code. Each answers the demo tools through the one bridge (app-bridge.ts). */
+const appToolsFor = (code: unknown) => (isFamilyCode(code) ? familyTools : isHospitalCode(code) ? hospitalTools : isShopCode(code) ? shopTools : null);
 
 const mcpRequest = new AsyncLocalStorage<Request>();
 
@@ -121,10 +126,29 @@ export const demoList = () =>
     next: "demo_start opens a store for a demo (or joins one by its code, which the person sees on the page's Connect panel).",
   }));
 
-export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
+/**
+ * demo_start, as the site serves it. The Shop is an app on the framework: one an agent opens is opened there, and the
+ * link it is handed makes the person's browser that Shop's. Anything else (a code to join, another demo) goes on to the
+ * demos' own stores.
+ */
+export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) => {
+  const shop = !input.code && (input.demo ? input.demo === "rift" : DEMOS.find((row) => row.listed)?.id === "rift");
+  if (!shop) return startOnStore(input);
+  return guarded("start", undefined, async () => {
+    const demo = demoById("rift")!;
+    const code = await openShop();
+    const { joined: _joined, ...started } = await shopTools.start(code, agentName(input.agent_name), originOf());
+    return { ...started, page: pageLink(demo.pages[0].path, code), next: "Give the person the page link to open: it shows the demo with this store, live. Then demo_overview." };
+  });
+};
+
+/**
+ * demo_start on the demos' own stores (lib/demos/store.ts). No agent opens the Shop this way any more; it stays for the
+ * tests of the Shop's own engine, which the Shop's chat still runs on, until that engine is deleted (plans/master-plan.md).
+ */
+export const startOnStore = (input: { demo?: string; code?: string; agent_name?: string }) =>
   guarded(input.code ? "poll" : "start", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
-    if (isFamilyCode(input.code)) return familyTools.start(input.code!, agentName(input.agent_name), originOf());
-    if (isHospitalCode(input.code)) return hospitalTools.start(input.code!, agentName(input.agent_name), originOf());
+    if (appToolsFor(input.code)) return appToolsFor(input.code)!.start(input.code!, agentName(input.agent_name), originOf());
     if (input.demo === FAMILY_LISTING.id) throw new DemoStoreError(FAMILY_LISTING.joins);
     if (input.demo === HOSPITAL_LISTING.id) throw new DemoStoreError(HOSPITAL_LISTING.joins);
     if (input.code) {
@@ -153,8 +177,7 @@ export const demoStart = (input: { demo?: string; code?: string; agent_name?: st
 
 export const demoOverview = (input: { store: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.overview(input.store, agentName(input.agent_name), originOf());
-    if (isHospitalCode(input.store)) return hospitalTools.overview(input.store, agentName(input.agent_name), originOf());
+    if (appToolsFor(input.store)) return appToolsFor(input.store)!.overview(input.store, agentName(input.agent_name), originOf());
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { record, log, edits } = await app.store.describe(code, agent.settings);
@@ -218,8 +241,16 @@ type QueryArgs = { store: string; agent_name?: string; table?: string; filters?:
 
 export const demoQuery = (input: QueryArgs) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.query({ ...input, agent_name: agentName(input.agent_name) });
-    if (isHospitalCode(input.store)) return hospitalTools.query({ ...input, agent_name: agentName(input.agent_name) });
+/* The Shop's reads are its own engine's, over what the visitor has changed as its server keeps it: every figure, list, chart, report, the calendar and the payments, as they always read. */
+    if (isShopCode(input.store)) {
+      const app = demoApp("rift")!;
+      const edits = await shopEditsFor(input.store, agentName(input.agent_name)).catch((error: unknown) => {
+        throw new DemoStoreError(error instanceof Error ? error.message : "That code does not open a Shop.");
+      });
+      const table = input.payments ? "accounts" : (input.table ?? undefined);
+      return withLedgerEdits(edits as never, () => queryAs(app, edits, table, input));
+    }
+        if (appToolsFor(input.store)) return appToolsFor(input.store)!.query({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const { edits, record } = await app.store.describe(code, agent.settings);
@@ -297,8 +328,7 @@ function queryAs(app: DemoApp, edits: unknown, table: string | undefined, input:
 
 export const demoShow = (input: { store: string; table?: string; filters?: TableChange["filters"]; search?: string; sorts?: TableChange["sorts"]; grouping?: string[]; columns?: string[]; pinned_columns?: string[]; density?: TableChange["density"]; reset?: boolean; controls?: unknown; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.show(input as never);
-    if (isHospitalCode(input.store)) return hospitalTools.show(input as never);
+    if (appToolsFor(input.store)) return appToolsFor(input.store)!.show(input as never);
     const { code, app } = storeOf(input.store);
     const agent = await agentOn(code, agentName(input.agent_name));
     const table = input.table ?? app.tables.ids[0];
@@ -354,8 +384,7 @@ async function awaitReply(code: string, asked: { requested: boolean; id: string;
 
 export const demoPreview = (input: { store: string; action?: string; steps?: SequenceTargets[]; agent_name?: string; record_ids?: string[]; params?: Record<string, unknown> } & Targets) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.preview({ ...input, agent_name: agentName(input.agent_name) });
-    if (isHospitalCode(input.store)) return hospitalTools.preview({ ...input, agent_name: agentName(input.agent_name) });
+    if (appToolsFor(input.store)) return appToolsFor(input.store)!.preview({ ...input, agent_name: agentName(input.agent_name) });
     /* Several changes in order, planned and applied as one. */
     const { code, app } = storeOf(input.store);
     /* A demo with no actions yet says so in its own words (its store's refusal), rather than listing none. */
@@ -372,8 +401,7 @@ const APPROVAL_WAIT_MS = 8_000;
 
 export const demoApply = (input: { store: string; plan_id: string; agent_name?: string }, confirmed = false) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.apply({ ...input, agent_name: agentName(input.agent_name) });
-    if (isHospitalCode(input.store)) return hospitalTools.apply({ ...input, agent_name: agentName(input.agent_name) });
+    if (appToolsFor(input.store)) return appToolsFor(input.store)!.apply({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     const apply = async () => (await app.store.apply(code, input.plan_id, agentName(input.agent_name), confirmed)) as { needs_approval?: boolean; ask_id?: string };
     let answer = await apply();
@@ -415,7 +443,7 @@ export const demoMakesAtOnce = async ({ store, plan_id, agent_name }: { store: s
 export const demoAsksInClient = async ({ store, plan_id, agent_name }: { store: string; plan_id: string; agent_name?: string }): Promise<boolean> => {
   try {
     /* A family household's change is asked on the person's own page, where the app puts it: never in the agent's client. */
-    if (isFamilyCode(store) || isHospitalCode(store)) return false;
+    if (appToolsFor(store)) return false;
     const { code, app } = storeOf(store);
     return (await app.store.asksInClient?.(code, plan_id, agentName(agent_name))) ?? true;
   } catch {
@@ -448,8 +476,7 @@ export function confirmsNatively(envelope: Record<string, unknown> | undefined):
 
 export const demoUndo = (input: { store: string; change_id?: string; agent_name?: string }) =>
   guarded("agent", input.store, async () => {
-    if (isFamilyCode(input.store)) return familyTools.undo({ ...input, agent_name: agentName(input.agent_name) });
-    if (isHospitalCode(input.store)) return hospitalTools.undo({ ...input, agent_name: agentName(input.agent_name) });
+    if (appToolsFor(input.store)) return appToolsFor(input.store)!.undo({ ...input, agent_name: agentName(input.agent_name) });
     const { code, app } = storeOf(input.store);
     return app.store.undo(code, agentName(input.agent_name), input.change_id);
   }, agentName(input.agent_name));

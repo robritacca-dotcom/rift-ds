@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { connectApp, type AppConnection } from './connection';
 import type { ActionRecord } from './define';
 import type { AppState } from './server';
+import type { RecordsChanged } from './store';
 
 const ConnectionContext = createContext<AppConnection | null>(null);
 let shared: AppConnection | null = null;
@@ -62,6 +63,31 @@ export function useApp(): AppConnection & { state: AppState | null; error: strin
 }
 
 const zero = () => 0;
+
+/**
+ * How the person's records differ from where everyone's start, by kind, read again whenever a change lands: for a page that holds the starting records itself and lays these over them, so it never fetches them all (`createOverlayData` on the server). Null until first read.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppChanged(): { changed: Record<string, RecordsChanged> | null; error: string | null } {
+  const connection = useAppConnection();
+  const version = useSyncExternalStore(connection.subscribe, connection.getVersion, zero);
+  const [held, setHeld] = useState<{ changed: Record<string, RecordsChanged> | null; error: string | null }>({ changed: null, error: null });
+  useEffect(() => {
+    let current = true;
+    connection.changed().then(
+      (changed) => {
+        if (current) setHeld({ changed, error: null });
+      },
+      (failure: unknown) => {
+        if (current) setHeld((was) => ({ changed: was.changed, error: failure instanceof Error ? failure.message : 'These could not be read.' }));
+      }
+    );
+    return () => {
+      current = false;
+    };
+  }, [connection, version]);
+  return held;
+}
 
 /** Every record of a kind the person may see, read again after each change. `records` is null until the first read. */
 // eslint-disable-next-line react-refresh/only-export-components

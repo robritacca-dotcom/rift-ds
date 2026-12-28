@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { AppProvider, type AppConnection } from "rift-ds/app/client";
+import { AppLive, AppProvider, type AppConnection } from "rift-ds/app/client";
 import type { AppPreview } from "rift-ds/app/server";
 import { AppControlsProvider } from "rift-ds/behaviors/AppControls";
 import { ChatProvider, OPEN_PAGE_ACTION, controlReceipts, useChatWidget, type ChatTransport } from "rift-ds/chat";
@@ -17,6 +17,7 @@ import { ThemeToggle } from "rift-ds/components/ThemeToggle/ThemeToggle";
 import { HiddenBackground } from "@/components/BlurBackground/BlurBackground";
 import { ChatReceipt } from "@/components/demos/orders/ChatReceipt";
 import { startSampleApp } from "@/lib/sample-app";
+import { startReviewApp, type Review } from "./review-app";
 import styles from "./ChatMap.module.css";
 
 /* All content here is fictional set dressing. */
@@ -60,6 +61,10 @@ const Compact = (props: { label: string; iconLeft?: string; variant?: "primary" 
 const SET = { ok: true as const, control: { id: "appearance.theme", label: "Theme", does: "", values: [], accepts: "", value: "plum", settable: true, confirm: false }, confirm: false };
 controlReceipts.set("map-theme", { ...SET, before: "mono", beforeLabel: "Smoke", afterLabel: "Signal", afterSwatch: "#E0542E" });
 controlReceipts.set("map-pair:0", { ...SET, before: "mono", beforeLabel: "Smoke", afterLabel: "Signal", afterSwatch: "#E0542E" });
+/* A table's filter and sort set together: parts of one thing, so one receipt. */
+const VIEW = { ...SET, control: { ...SET.control, group: "Orders table" } };
+controlReceipts.set("map-view:0", { ...VIEW, control: { ...VIEW.control, id: "orders.filters", label: "Orders table: filters" }, before: "", beforeLabel: "", afterLabel: "Payment is Paid" });
+controlReceipts.set("map-view:1", { ...VIEW, control: { ...VIEW.control, id: "orders.sort", label: "Orders table: sort" }, before: "", beforeLabel: "", afterLabel: "Total ↓" });
 controlReceipts.set("map-pair:1", { ...SET, control: { ...SET.control, id: "appearance.density", label: "Density" }, before: "default", beforeLabel: "Comfortable", afterLabel: "Compact" });
 
 const ACCOUNT_FORM: QuestionCardQuestion[] = [
@@ -512,6 +517,98 @@ async function makeLive(connection: AppConnection): Promise<Live> {
   return { asks, made, blocked, refused };
 }
 
+/* The review rows: the Shop's card features on the framework's own card, over an app of their own so they are drawn for real. */
+const REVIEW: readonly { name: string; said: string; note: string; card: (renderers: Renderers, review: Review, more: { charts: MapChart[]; land: () => void }) => ReactNode }[] = [
+  {
+    name: "A table's view changed, with one Undo",
+    said: "“Show only paid orders, biggest first”",
+    note: "Several controls of one table set together are one card: what each part read before and reads now, and one Undo that puts them all back. Controls of different things (a theme and a density) stay stacked rows, each with its own Undo. The Shop's own card for this is under The screen, below.",
+    card: (renderers) =>
+      renderers["app-receipt"]?.({
+        id: "map-view",
+        kind: "controls",
+        items: [
+          { control: "orders.filters", label: "Orders table: filters", before: "", value: '[{"column":"payment","operator":"is","value":"Paid"}]' },
+          { control: "orders.sort", label: "Orders table: sort", before: "", value: "total:desc" },
+        ],
+      }),
+  },
+  {
+    name: "A chart, with the way to its rows",
+    said: "“Chart revenue by month this year”",
+    note: "Show orders opens the page that lists them, with its table's filters and search set to what the chart counted. It shows where the kind of record names its table (list.table).",
+    card: (_renderers, _review, { charts }) => (charts[0] ? chartRenderers["app-chart"]?.({ spec: charts[0].spec, rows: { path: "/demo/orders", title: "Orders", noun: "orders", controls: [] } }) : null),
+  },
+  {
+    name: "The notice when a change lands",
+    said: "A change made by the assistant or an agent, on any page",
+    note: "The framework's notice already had Undo. It now also leads to what changed, when that is on another page. Press the button to land a change and see it at the foot of the screen; Go to Orders would leave this lab.",
+    card: (_renderers, _review, { land }) => <Button size="compact" tone="neutral" variant="secondary" iconLeft="play_arrow" label="Land a change" onClick={land} />,
+  },
+  {
+    name: "The question, in the action's own words",
+    said: "“Refund order 1019956”",
+    note: "Was: Allow “Refund: ORD-1019956”? The action now gives the words and the card names the assistant, as the Shop's does.",
+    card: (renderers, review) => (review.asksOne ? renderers["app-change"]?.(review.asksOne) : null),
+  },
+  {
+    name: "The same, for several records",
+    said: "“Refund these three orders”",
+    note: "The count takes the name's place. The facts are the framework's own; an action can list its own (facts), as the Shop's cancel does.",
+    card: (renderers, review) => (review.asksSeveral ? renderers["app-change"]?.(review.asksSeveral) : null),
+  },
+  {
+    name: "Made, with the way to its records and to Activity",
+    said: "“Mark these three fulfilled”, made at once",
+    note: "“Go to Orders” where the engine said “Open …”: several records lead to the page that lists them. Activity shows where the app has an Activity page. Four things in the foot wrap at the chat's resting width.",
+    card: (renderers, review) => (review.madeSeveral ? renderers["app-change"]?.(review.madeSeveral) : null),
+  },
+  {
+    name: "Several changes, each with its first facts",
+    said: "“Mark it fulfilled, then refund it”",
+    note: "A step shows at most three facts, as the Shop's does.",
+    card: (renderers, review) => (review.steps ? renderers["app-change"]?.(review.steps) : null),
+  },
+];
+
+function ReviewRows({ charts }: { charts: MapChart[] }) {
+  const { renderers } = useChatWidget();
+  const [app] = useState(() => startReviewApp());
+  const [review, setReview] = useState<Review>({});
+  useEffect(() => {
+    let current = true;
+    void app
+      .review()
+      .then((made) => current && setReview(made))
+      .catch((error: unknown) => console.error("[chat-map] the review app did not start:", error));
+    return () => {
+      current = false;
+    };
+  }, [app]);
+  return (
+    <AppProvider connection={app.connection}>
+      <section id="review" className={styles.section} aria-label="For review: the Shop's card features on the engine">
+        <h2>For review: the Shop&apos;s card features on the engine</h2>
+        <p className={styles.line}>
+          Stage 5 of the Shop&apos;s move onto the framework. Each card is the framework&apos;s own, drawn over a small app in this page, so it is what
+          every chat would show. Nothing here is live in a chat yet.
+        </p>
+        {REVIEW.map((row) => (
+          <div key={row.name} className={styles.row}>
+            <div className={styles.meta}>
+              <h3>{row.name}</h3>
+              <p className={styles.said}>{row.said}</p>
+              <p className={styles.said}>{row.note}</p>
+            </div>
+            <div className={styles.card}>{row.card(renderers, review, { charts, land: () => void app.land() })}</div>
+          </div>
+        ))}
+      </section>
+      <AppLive />
+    </AppProvider>
+  );
+}
+
 function Rows({ charts }: { charts: MapChart[] }) {
   const { renderers } = useChatWidget();
   const [connection] = useState(() => startSampleApp().connection);
@@ -649,6 +746,7 @@ export function ChatMap({ charts }: { charts: MapChart[] }) {
       </header>
       <AppControlsProvider>
         <ChatProvider transport={silent} pageActions={PAGE_ACTIONS} followups={false} feedback={false}>
+          <ReviewRows charts={charts} />
           <Rows charts={charts} />
         </ChatProvider>
       </AppControlsProvider>

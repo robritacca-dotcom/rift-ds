@@ -14,7 +14,7 @@ import type { ActionPermission } from '../chat/permissions';
 import type { ActionRecord } from './define';
 import type { AppActionForm, AppActor, AppLogEntry, AppPreview, AppServer, AppState, NothingToChange } from './server';
 import type { ParamValues } from './params';
-import type { AppPerson } from './store';
+import type { AppPerson, RecordsChanged } from './store';
 
 /** Where the app's route is mounted. */
 export const APP_ENDPOINT = '/api/app';
@@ -30,11 +30,15 @@ export interface AppConnection {
   onChange: (listener: (entry: AppLogEntry) => void) => () => void;
   refresh: () => Promise<void>;
   records: (kind: string) => Promise<readonly ActionRecord[]>;
+  /** How the person's records differ from where everyone's start, by kind, for a page that holds the starting records itself (`createOverlayData` on the server). */
+  changed: () => Promise<Record<string, RecordsChanged>>;
   /** Moves on whenever the records may have changed. */
   getVersion: () => number;
   form: (action: string, ids?: readonly string[]) => Promise<AppActionForm>;
   /** Works a change out and writes nothing. `scripted`: asked for by a chat playing a script, so it is held to what the assistant may do. */
-  preview: (action: string, ids?: readonly string[], params?: ParamValues, options?: { scripted?: boolean }) => Promise<AppPreview | NothingToChange>;
+  preview: (action: string, ids?: readonly string[], params?: ParamValues, options?: { scripted?: boolean; /** The id the change goes by, a UUID the page made, where it must find the change again in the log. */ id?: string }) => Promise<AppPreview | NothingToChange>;
+  /** Several changes as they stand, by id: the ones still kept. For a page reading what each line of its log changed. */
+  lookMany: (previews: readonly string[]) => Promise<AppPreview[]>;
   /** A change as it was last seen here, without asking the server. */
   peek: (preview: string) => AppPreview | undefined;
   look: (preview: string) => Promise<AppPreview>;
@@ -173,14 +177,22 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
       const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
       return body.records;
     },
+    changed: async () => {
+      if (local) {
+        if (!local.server.changed) throw new AppCallError('not-found', 'These records are not kept as changes to a starting set.');
+        return local.server.changed(localPerson());
+      }
+      return ((await readReply(await fetch(`${endpoint}?changed`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { changed: Record<string, RecordsChanged> }).changed;
+    },
     form: async (action, ids = []) => (await post({ op: 'form', action, ids })) as AppActionForm,
     preview: async (action, ids = [], params = {}, options = {}) => {
-      const made = (await post({ op: 'preview', action, ids, params, ...(options.scripted ? { scripted: true } : {}) })) as AppPreview | NothingToChange;
+      const made = (await post({ op: 'preview', action, ids, params, ...(options.scripted ? { scripted: true } : {}), ...(options.id ? { id: options.id } : {}) })) as AppPreview | NothingToChange;
       if (!('nothing' in made)) previews.set(made.id, made);
       return made;
     },
     peek: (preview) => previews.get(preview),
     look: async (preview) => keep(await post({ op: 'look', preview })),
+    lookMany: async (asked) => (asked.length ? ((await post({ op: 'look', previews: asked })) as { previews: AppPreview[] }).previews : []),
     answer: (preview, answer) => change({ op: 'answer', preview, answer }),
     confirm: (preview) => change({ op: 'confirm', preview }),
     dismiss: (preview) => change({ op: 'dismiss', preview }),

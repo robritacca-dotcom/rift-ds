@@ -41,8 +41,9 @@ import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
 import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
 import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
 import { deferComponent } from "rift-ds/behaviors/deferComponent";
-import { showRowsSays, type ChartSpec } from "@/lib/demos/engine/chart";
-import type { AppChartCardProps } from "rift-ds/chat/charts";
+import { usePathname } from "next/navigation";
+import type { ChartSpec } from "@/lib/demos/engine/chart";
+import type { AppChartCardProps, ChartRowsButtonProps } from "rift-ds/chat/charts";
 import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
 import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
@@ -54,7 +55,6 @@ import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from "@/components/demos/permissionGate";
 import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
 import { CardAction, CardPresses, arrivedAt, createPressSlot, useSay, type Pressed } from "./cardPress";
-import { ChatReceipt } from "./ChatReceipt";
 import { ToActivityContext } from "./toActivity";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
@@ -233,13 +233,17 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
   ];
 
   return (
-    <ChatReceipt
-      text={undone ? `${name} change undone` : `${name} updated`}
+    /* The card the engine draws for a view it set itself (rift-ds/chat's receipt for several controls of one table): what each part read before and reads now, the read-out, and the ways on. */
+    <ActionCard
+      title={`${name} updated`}
+      receipt={`${name} updated`}
       /* A thread written before the change carried its settings has only its summary to say. */
       detail={change ? undefined : summary}
-      icon="table_view"
-      facts={facts}
-    >
+      icon="tune"
+      status={undone ? "undone" : "confirmed"}
+      confirmedLabel="Done"
+      facts={facts.length ? facts : undefined}
+      actions={<>
       {open && from && changes?.openPage && (
         <CardAction iconLeft="arrow_back" label={`Back to ${from.title}`} says={`Take me back to ${from.title}`} press={() => changes.goTo(from)} />
       )}
@@ -272,7 +276,8 @@ function TableReceipt({ id, before: sent, open, from, change, summary }: { id: s
           }}
         />
       )}
-    </ChatReceipt>
+      </>}
+    />
   );
 }
 
@@ -665,6 +670,7 @@ export function useChatChanges() {
 
 /* The chart card is the engine's (rift-ds/chat/charts), and loads with the first one drawn: a chat that draws none never pays for the charts. */
 const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-ds/chat/charts").then((module) => module.AppChartCard));
+const deferredRowsButton = deferComponent<ChartRowsButtonProps>(() => import("rift-ds/chat/charts").then((module) => module.ChartRowsButton));
 
 /**
  * A chart the assistant drew (draw_chart): the engine's chart card, with the way
@@ -672,28 +678,20 @@ const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-d
  * figure, so nothing here works one out.
  */
 function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; shown?: boolean }) {
-  const changes = useChanges();
+  const pathname = usePathname();
+  /* The way to the rows it counts is the engine's own (rift-ds/chat/charts): the table's page, with the table's filters and search set to what the chart ran over, by the controls the table registers under its id. */
+  const rows = {
+    path: open?.path ?? pathname,
+    title: open?.title ?? "",
+    noun: spec.rows.noun,
+    controls: [
+      { control: `${spec.rows.table}.filters`, value: spec.rows.filters.length ? JSON.stringify(spec.rows.filters) : "none" },
+      { control: `${spec.rows.table}.search`, value: spec.rows.search || "none" },
+    ],
+  };
   return (
     <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
-    <deferredChartCard.Component
-      spec={spec}
-      actions={
-        shown && changes ? (
-          <CardAction
-            iconLeft="table_view"
-            label={`Show ${spec.rows.noun}`}
-            says={showRowsSays(spec.rows.noun)}
-            press={async () => {
-              /* The table is behind the chat: make room for what was asked to be shown. */
-              changes.clear();
-              const { went, receipt } = changes.showRows(spec.rows, open);
-              if (went && open) await arrivedAt(open.path);
-              return { did: `The ${open?.title ?? "page's"} table shows the ${spec.rows.noun} behind the chart now, and it is on their screen.`, card: receipt };
-            }}
-          />
-        ) : undefined
-      }
-    />
+      <deferredChartCard.Component spec={spec} actions={shown ? <deferredRowsButton.Component rows={rows} /> : undefined} />
     </React.Suspense>
   );
 }
@@ -745,7 +743,7 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
   const readOnScreen = useAppContextReader();
   /* The before of a change applied on another page, kept once that page has drawn the table. */
   const befores = React.useRef(new Map<string, TableView>());
-  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo } = useOrderEdits();
+  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo, settled } = useOrderEdits();
   /* The latest changes and undos, each named in words, so "undo the price change" can be matched to the one it means. */
   const loggedChanges = React.useCallback(() => {
     const events = getEvents();
@@ -835,6 +833,8 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
       },
     });
     return async function* merchantTransport(messages, signal) {
+      /* The chat reads the reader's records from the store their changes go to, so a change still on its way is waited for. */
+      await settled();
       /* Only the newest message can be the agent's, and only with the words the page was handed. */
       const latest = messages.at(-1);
       said.splice(0, said.length, ...messages.flatMap((message) => (message.role === "user" ? [message.content] : [])));
@@ -926,7 +926,7 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
         }
       }
     };
-  }, [bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [settled, bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
 
   const whereNow = React.useCallback((): OpenTarget => ({ title: pageTitle?.() ?? "the page", path: window.location.pathname }), [pageTitle]);
   const changes = React.useMemo(

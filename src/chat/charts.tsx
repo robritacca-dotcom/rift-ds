@@ -19,6 +19,8 @@ import { Skeleton } from '../components/Skeleton/Skeleton';
 import type { ChartKind, ChartSpec } from '../app/chart';
 import type { AppChartDrawingProps } from './AppChartDrawing';
 import { APP_CHART_CARD_KIND } from './changeCard';
+import type { AppChartRows } from '../app/tools';
+import { ChartRowsButton } from './ChartRowsButton';
 import type { ChatCardRenderers } from './context';
 
 const drawing = deferComponent<AppChartDrawingProps>(() => import('./AppChartDrawing').then((module) => module.AppChartDrawing));
@@ -68,8 +70,13 @@ export function AppChartCard({ spec, actions }: AppChartCardProps) {
 /** The chart card, drawn. Spread it into ChatProvider's `renderers`. */
 // eslint-disable-next-line react-refresh/only-export-components -- a map of renderers, as deferredAppChange's is
 export const chartRenderers: ChatCardRenderers = {
-  [APP_CHART_CARD_KIND]: (data) => <AppChartCard spec={(data as { spec: ChartSpec }).spec} />,
+  [APP_CHART_CARD_KIND]: (data) => {
+    const { spec, rows } = data as { spec: ChartSpec; rows?: AppChartRows };
+    return <AppChartCard spec={spec} actions={rows ? <ChartRowsButton rows={rows} /> : undefined} />;
+  },
 };
 
 export { AppChartDrawing, type AppChartDrawingProps } from './AppChartDrawing';
+export { ChartRowsButton, type ChartRowsButtonProps } from './ChartRowsButton';
+export type { AppChartRows } from '../app/tools';
 export type { ChartSpec } from '../app/chart';

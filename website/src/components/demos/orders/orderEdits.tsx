@@ -67,6 +67,8 @@ type EditsValue = {
    */
   takeUnshownChanges: () => string[];
   reset: () => void;
+  /** Resolves once the store, where there is one, has answered every change sent to it: what a chat request waits for. */
+  settled: () => Promise<void>;
   cards: Record<string, CardState>;
   setCard: (id: string, state: CardState) => void;
 };
@@ -78,9 +80,11 @@ type EditsValue = {
  */
 export interface OrderEditsStore {
   /** Sends a change the page made, under the id the page gave it. */
-  change: (entry: { id: string; action: RiftActionId; ids: string[]; /** What the action was given beyond its records. */ params?: ParamValues; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean; /** The sequence it is a step of. */ group?: string }) => void;
+  change: (entry: { id: string; action: RiftActionId; ids: string[]; /** What the action was given beyond its records. */ params?: ParamValues; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean; /** How the person let Rift AI use it, on its card: this once, or from now on. */ approved?: "once" | "always"; /** The sequence it is a step of. */ group?: string }) => void;
   /** Sends an undo of the change with this id. */
   undo: (id: string, source: ChangeLogEntry["source"]) => void;
+  /** Resolves once every change and undo sent so far has been answered: a chat request waits for it, since the chat reads the visitor's records from the same store. A store that answers at once has none. */
+  settled?: () => Promise<void>;
   /** Calls back with the store's state now and every time it moves (its edits, the chat's log, and the changes themselves, in order); returns the unsubscribe. */
   subscribe: (listener: (state: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] }) => void) => () => void;
 }
@@ -174,7 +178,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
       setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, at: Date.now(), ...(approved ? { approved } : {}), ...(group ? { group } : {}) }]);
       /* Drawn at once, and sent: the store's next state confirms it, or replaces it with what it holds. */
       setEdits(applied.edits);
-      store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(group ? { group } : {}) });
+      store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(approved ? { approved } : {}), ...(group ? { group } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
       const undo = () => {
         /* Drawn at once and sent, like the change itself, so it holds when the store cannot be reached. */
@@ -204,6 +208,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
     [setEdits, setEvents],
   );
 
+  const settled = React.useCallback(() => storeRef.current?.settled?.() ?? Promise.resolve(), []);
   const reset = React.useCallback(() => {
     logRef.current = [];
     setEvents([]);
@@ -221,8 +226,8 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
   const setCard = React.useCallback((id: string, state: CardState) => setCards((current) => ({ ...current, [id]: state.status === "cancelled" ? { ...state, at: Date.now() } : state })), []);
 
   const value = React.useMemo(
-    () => ({ edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, cards, setCard }),
-    [edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, cards, setCard],
+    () => ({ edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, settled, cards, setCard }),
+    [edits, getEdits, plan, valuesOf, run, getLog, getEvents, events, undoChange, markConfirmation, takeConfirmation, markUndo, takeUndo, takeUnshownChanges, reset, settled, cards, setCard],
   );
   return <EditsContext.Provider value={value}>{children}</EditsContext.Provider>;
 }

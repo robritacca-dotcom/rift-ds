@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { arrivedAt } from './arrived';
-import { OPEN_PAGE_ACTION } from './changeCard';
+import { OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
 import { useChatWidget } from './context';
+import { controlReceipts } from './controlReceipts';
 import type { ChatScreenPress } from './screen';
 
 /* A press made while the reply that carried the card still arrives waits for it to end, so no press goes unsaid.
@@ -29,6 +30,9 @@ export function useSay(id?: string) {
   };
 }
 
+/* A control asked to hold nothing, however that was said: clearing one that was already clear moves nothing. */
+const cleared = (value: string) => value === '' || value === '[]' || value.trim().toLowerCase() === 'none';
+
 /**
  * A card's way to a page, as every one in a chat works: the page opens at
  * once, and once it is the one in front the press is said as the person's
@@ -40,14 +44,22 @@ export function useGoTo() {
   const say = useSay();
   const going = useRef(false);
   return useCallback(
-    async (to: { path: string }, words: string) => {
+    async (to: { path: string; /** Controls of that page to set once it is in front, so it shows what the press was about: the records a change touched. */ controls?: readonly { control: string; value: string }[] }, words: string) => {
       if (going.current) return;
       going.current = true;
       try {
         const here = `${window.location.pathname}${window.location.search}`;
+        const there = here.split(/[?#]/)[0] === to.path.split(/[?#]/)[0];
         const id = act({ name: OPEN_PAGE_ACTION, input: { path: to.path } });
         await arrivedAt(to.path);
-        say(words, { id, open: to.path, from: here });
+        const sets = (to.controls ?? []).map((one) => ({ ...one, done: controlReceipts.get(act({ name: SET_CONTROL_ACTION, input: { control: one.control, value: one.value } })) }));
+        /* Already on that page, nothing was opened: what the press did is what it set there, said as one view, so the reply's receipt has its one Undo. */
+        const moved = sets.flatMap((one) => (one.done?.ok && one.done.before !== one.value && !(cleared(one.done.before) && cleared(one.value)) ? [{ control: one.control, value: one.value, before: one.done.before, done: one.done }] : []));
+        if (there && moved.length) {
+          const view = globalThis.crypto.randomUUID();
+          moved.forEach((one, index) => controlReceipts.set(`${view}:${index}`, one.done));
+          say(words, { id: view, controls: moved.map(({ control, value, before }) => ({ control, value, before })) });
+        } else say(words, { id, open: to.path, from: here });
       } finally {
         going.current = false;
       }

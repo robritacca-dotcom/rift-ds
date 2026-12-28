@@ -20,6 +20,7 @@ import { ActionReadout } from '../components/ActionReadout/ActionReadout';
 import { Button } from '../components/Button/Button';
 import { Dialog } from '../components/Dialog/Dialog';
 import { ToastProvider, useToast } from '../components/Toast/Toast';
+import { arrivedAt } from '../chat/arrived';
 import { useApp, useAppChange, useAppConnection } from './AppProvider';
 
 export interface AppLiveProps {
@@ -29,6 +30,8 @@ export interface AppLiveProps {
   regionLabel?: string;
   /** The notice's way back. */
   undoLabel?: string;
+  /** The notice's way to what a change made or changed, where it is on another page, given that page's or record's name. */
+  showLabel?: (title: string) => string;
   /** The answer that lets an agent use an action for this one change. */
   onceLabel?: string;
   /** The answer that lets it from now on. */
@@ -74,6 +77,7 @@ export function AppLive({ notices = true, regionLabel = 'Changes', ...words }: A
 function Live({
   notices,
   undoLabel = 'Undo',
+  showLabel = (title) => `Go to ${title}`,
   onceLabel = 'Allow once',
   alwaysLabel = 'Always allow',
   refuseLabel = "Don't allow",
@@ -128,24 +132,46 @@ function Live({
     if (!notices) return;
     /* Undone, the first notice has nothing left to offer. */
     if (entry.undoes) dismiss(entry.undoes);
+    /* The way to what changed, when it is somewhere other than the page in front. */
+    const away = entry.opens && typeof window !== 'undefined' && entry.opens.path.split(/[?#]/)[0] !== window.location.pathname ? entry.opens : undefined;
     toast({
       id: entry.id,
       variant: 'positive',
       description: `${entry.title}.`,
       holdWhileAway: true,
-      action: entry.undoable ? (
-        <Button
-          variant="secondary"
-          tone="neutral"
-          size="compact"
-          iconLeft="undo"
-          label={undoLabel}
-          onClick={() => {
-            dismiss(entry.id);
-            void undo(entry.id).catch((error: Error) => toast({ variant: 'info', description: error.message }));
-          }}
-        />
-      ) : undefined,
+      action:
+        entry.undoable || away ? (
+          <>
+            {away ? (
+              <Button
+                variant="secondary"
+                tone="neutral"
+                size="compact"
+                iconLeft="arrow_forward"
+                label={showLabel(away.title)}
+                href={away.path}
+                onClick={() => {
+                  dismiss(entry.id);
+                  /* Once that page is in front, its table shows what changed. */
+                  void arrivedAt(away.path).then(() => away.controls?.forEach((one) => controls?.set(one.control, one.value)));
+                }}
+              />
+            ) : null}
+            {entry.undoable ? (
+              <Button
+                variant="secondary"
+                tone="neutral"
+                size="compact"
+                iconLeft="undo"
+                label={undoLabel}
+                onClick={() => {
+                  dismiss(entry.id);
+                  void undo(entry.id).catch((error: Error) => toast({ variant: 'info', description: error.message }));
+                }}
+              />
+            ) : null}
+          </>
+        ) : undefined,
     });
   });
 

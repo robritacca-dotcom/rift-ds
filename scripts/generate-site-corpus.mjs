@@ -172,6 +172,10 @@ const CHARS_PER_TOKEN = 2.85;
  * The budget stays where it was, so the freed room is headroom.
  * RECENT_RELEASES went from 12 to 10 on 2026-12-23, on the same rule, when
  * the 1.62.0 entry took it about 130 tokens over.
+ * It went from 10 to 7 on 2026-12-28, when the Shop's move onto the
+ * framework was written into the blueprints and the privacy page.
+ * It went from 7 to 5 the same day, when the Shop's move, the Hospital demo
+ * and the dashboard block's assistant came together about 480 tokens over.
  */
 const TOKEN_BUDGET = 173_000;
 
@@ -1543,7 +1547,7 @@ ${groups.join('\n\n')}`;
 }
 
 /** How many of the newest releases the corpus carries in full; older ones keep their version, date and title. */
-const RECENT_RELEASES = 10;
+const RECENT_RELEASES = 5;
 
 function sectionReleases() {
   const data = JSON.parse(read(join(repoRoot, 'website', 'src', 'data', 'release-log.json')));

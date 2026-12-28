@@ -382,7 +382,11 @@
   color: inherit;
 }
 
+/* One action or two (Show, Undo): side by side with a gap, wrapping when the toast is short of room. */
 .ds-toast__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-200);
   margin-block-start: var(--gap-200);
 }
 

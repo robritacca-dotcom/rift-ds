@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataTableView } from "rift-ds/components/DataTable/DataTable";
 import { modelTable } from "@/lib/model-tables";
 import { NO_TABLE_CHANGE, nextView, type TableChange } from "./engine/table-change";
-import { demoShow, demoStart } from "./mcp";
+import { demoShow, startOnStore } from "./mcp";
 import { showInput } from "./mcp-input";
 import { readStore } from "./store";
 import { SET_TABLE_SCHEMA, askedView, resetViewOf } from "./table-capabilities";
@@ -26,7 +26,7 @@ const agentArgs = (asked: Partial<TableChange>) => Object.fromEntries(Object.ent
 
 let store = "";
 beforeAll(async () => {
-  store = read((await demoStart({ demo: "rift", agent_name: "Test agent" })) as Result).body.store;
+  store = read((await startOnStore({ demo: "rift", agent_name: "Test agent" })) as Result).body.store;
 });
 
 const show = async (table: string, args: Record<string, unknown>) => read((await demoShow(showInput.parse({ store, table, agent_name: "Test agent", ...args }) as never)) as Result);

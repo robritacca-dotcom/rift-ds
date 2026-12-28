@@ -9,12 +9,12 @@
  * after its last use (store.ts). It is on with the demos' own switch and
  * behind their guardrails.
  */
-import { createAppServer, type AppPerson } from "rift-ds/app/server";
+import { createAppServer, createOverlayData, type AppPerson } from "rift-ds/app/server";
 import type { ActionRecord } from "rift-ds/app";
 import { HOSPITAL_NOW, HOSPITAL_TODAY } from "@/data/hospital-ledger";
 import { demosEnabled } from "@/lib/demos/guardrails";
 import { DERIVED_PATIENT_FIELDS, DERIVED_VISIT_FIELDS, HOSPITAL_SEED, SIGNED_IN, hospitalApp, patientFacts, visitFacts, type PatientValues, type VisitValues } from "./features";
-import { hospitalStore, overlayData, withHistory } from "./store";
+import { DAY, hospitalStore, withHistory } from "./store";
 import { visitorOf } from "./visitor";
 
 const KEEP = "hospital-demo";
@@ -95,7 +95,8 @@ export const personOf = (visitor: string): AppPerson => ({ id: `${SIGNED_IN.id}$
 export function createHospitalServer({ keep, history = Boolean(keep), person }: { keep?: string; /** Whether Activity opens on the department's sample history; off for a test, which counts its own lines. */ history?: boolean; person?: (request: Request) => AppPerson | null } = {}) {
   const kept = hospitalStore(keep);
   const store = history ? withHistory(kept, (key) => historyLines(key.slice("log:".length))) : kept;
-  const data = overlayData(hospitalApp, SEED, kept);
+  /* The department's records: the seeded evening, apart from the framework, with what this visitor changed kept as a patch for a day. */
+  const data = createOverlayData(hospitalApp, kept, { seed: SEED, ttlSeconds: DAY });
   return createAppServer({
     app: hospitalApp,
     undoFor: 86_400_000,

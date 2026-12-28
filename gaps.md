@@ -34,7 +34,7 @@ Branch `feat/family-demo`, started 2026-12-26 from `origin/main` at `3d4757be9`.
 
 `website/src/components/templates/InstitutionMarks/InstitutionMarks.tsx` has three invented institutions (`regal`, `albion`, `wealthclear`). A household that banks in four or five places needs more, and a credit union and a card issuer among them.
 
-### 5. A demo on `rift-ds/app` has nowhere to keep a visitor's records (closed for this demo, see below)
+### 5. A demo on `rift-ds/app` has nowhere to keep a visitor's records (closed in the framework 2026-12-28: `createOverlayData`, which this demo now uses)
 
 `createMemoryData` and `createMemoryStore` are one household for everyone on a server and are lost on a restart. Fine on a laptop; wrong on the live site, where the Rift demo gives each visitor a store (Upstash, a day). Until there is a per-visitor data adapter the family demo is off in production (`FAMILY_DEMO=on` turns it on), and its three routes (`/api/demos/family/app`, `/chat`, `/mcp`) are not yet on /privacy.
 

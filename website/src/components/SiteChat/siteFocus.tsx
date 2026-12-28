@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { readPageControls, ReaderFocusProvider, useReaderFocus, type ChatSelection, type ReaderFocus } from "rift-ds/chat";
+import { readPageControls, readerFocusLabel, ReaderFocusProvider, useReaderFocus, type ChatSelection, type ReaderFocus } from "rift-ds/chat";
 import { readBrand } from "@/lib/theme/brand";
 
 /**
@@ -85,22 +85,17 @@ export function siteContextString(path: string | null, focus: SiteFocus | null, 
 const propOf = (focus: SiteFocus) =>
   focus.kind === "cell" && focus.source?.startsWith("props:") && focus.row ? `${focus.source.slice("props:".length)}.${focus.row.replace(/\*$/, "")}` : null;
 
-/* The highlight's first words, for a note or a chip. */
-const wordsOf = (focus: SiteFocus) => (focus.text.length > 48 ? `${focus.text.slice(0, 47).trimEnd()}…` : focus.text);
+/* The engine's own words for a highlight (rift-ds/chat's readerFocusLabel), which every chat shares. */
+const engineLabel = (focus: SiteFocus) => readerFocusLabel({ kind: "text", selection: focus, range: focus.range, place: {} });
 
-/** What the sent chip calls a highlight: the prop it names, the section, or its first words (the chip's icon says which kind). */
+/** What the sent chip calls a highlight: the prop it names, the one thing this site adds, or the engine's own label. */
 export function focusLabel(focus: SiteFocus): string {
-  const prop = propOf(focus) ?? (focus.kind === "cell" && focus.source?.startsWith("props:") ? `${focus.source.slice("props:".length)}.${focus.text}` : null);
-  if (prop) return prop;
-  return focus.kind === "heading" ? `${focus.text} section` : wordsOf(focus);
+  return (propOf(focus) ?? (focus.kind === "cell" && focus.source?.startsWith("props:") ? `${focus.source.slice("props:".length)}.${focus.text}` : null)) ?? engineLabel(focus).label;
 }
 
-/** The note's line, the highlighted words alone in quotes: a heading reads as its section, code as code, everything else as the default `Looking at “…”`. */
+/** The note's line, as the engine words it; a prop goes by the default `Looking at “…”`. */
 export function focusNote(focus: SiteFocus): string | undefined {
-  if (focus.kind === "heading") return `Looking at the “${focus.text}” section`;
-  if (focus.kind === "code") return `Looking at the code “${wordsOf(focus)}”`;
-  return undefined;
+  return focus.source?.startsWith("props:") ? undefined : engineLabel(focus).note;
 }
 
-export const focusIcon = (focus: SiteFocus) =>
-  focus.kind === "code" ? "code" : focus.kind === "heading" ? "segment" : focus.source?.startsWith("props:") ? "tune" : focus.kind === "cell" ? "table_rows" : "format_quote";
+export const focusIcon = (focus: SiteFocus) => (focus.source?.startsWith("props:") ? "tune" : engineLabel(focus).icon);

@@ -62,7 +62,9 @@ import { RiftRecordPanel } from "./RiftRecords";
 import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/demos/orders/orders.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
-import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
+import { type useDemoStore, type AgentAsk } from "@/lib/demos/client";
+import { useShopAgents } from "@/lib/demos/shop/agents";
+import { createShopStore, type ShopStore } from "@/lib/demos/shop/client";
 import { RIFT_ACTIONS, countOf, planOrderSequence, readoutFor, sequenceSteps, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { settingsFrom } from "@/lib/demos/app";
 import type { RecordEvent } from "@/lib/demos/engine/records";
@@ -249,6 +251,8 @@ type RiftRecord = { page: RiftRecordPage; id: string };
 
 type DemoValue = RecordPanelState<RiftRecord> & {
   demo: Store;
+  /** The Shop on the framework's store, which keeps what the visitor changes (lib/demos/shop/client.ts), and where a change it would not make is said. */
+  shop: ShopStore;
   bridge: React.RefObject<TableBridge | null>;
   /** An order the search asked the Orders page to show, applied once its table is there. */
   pendingOrder: string | null;
@@ -305,9 +309,23 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const tableFor = useCallback((id: string) => (id === "orders" ? bridge.current : (tables.current.get(id) ?? null)), []);
   /* The chat's hold on the tables besides Orders: one object, so the chat's transport is not rebuilt. */
   const otherTables = useMemo(() => ({ get: (id: string) => tables.current.get(id) ?? null, drawn: () => [...tables.current.entries()] }), []);
-  const demo = useDemoStore(DEMO.id);
-  const code = demo.code;
-  const storeCode = useCallback(() => code, [code]);
+  /* The visitor's own Shop, kept on the server from their first change. The page follows it once it has answered; where it cannot be reached the page carries on by itself and keeps nothing. */
+  const [shop] = React.useState(() => createShopStore());
+  const [kept, setKept] = React.useState(false);
+  useEffect(() => {
+    /* The home page's frame plays a recording and must keep nothing. */
+    if (inReel()) return;
+    let current = true;
+    void shop.start().then((answered) => current && setKept(answered));
+    return () => {
+      current = false;
+    };
+  }, [shop]);
+  /* An outside agent on that Shop: the pairing, its mark, what it waits on and what it asks the page to show (lib/demos/shop/agents.ts). A page it asks for is opened by the demo's own way, set below. */
+  const openForAgent = useRef<(path: string) => void>(() => {});
+  const demo: Store = useShopAgents(shop, useCallback((path: string) => openForAgent.current(path), []));
+  /* The chat is given no store's code: it reads the visitor's changes from the page, which holds what the Shop keeps. */
+  const storeCode = useCallback(() => null, []);
   /* The page in front, for the chat's context: read when a message goes, from the path. */
   const pathname = usePathname();
   const pageTitle = useCallback(() => placeOf(pathname).page.title, [pathname]);
@@ -339,6 +357,9 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
     },
     [pathname, router, setPendingRun, openRecord],
   );
+  useEffect(() => {
+    openForAgent.current = (path) => void openPage(path);
+  }, [openPage]);
   /* The edits live below this, in OrderEditsProvider, which hands up the way to read them: a customer a person added is known by its name only there. */
   const heldEdits = useRef<() => FlatEdits>(() => ({}));
   const holdEdits = useCallback((read: () => FlatEdits) => {
@@ -372,16 +393,17 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
   const value = useMemo(
-    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
-    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
+    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, shop, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
+    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, shop, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
       <OpenRecordContext.Provider value={openRecord}>
       {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
       <AppControlsProvider>
-      <DemoAppProvider demo={DEMO.id} handle={demo}>
-      <OrderEditsProvider store={demo.store ?? undefined}>
+      {/* Permissions, the agents and Activity read the Shop's own server once it has answered. */}
+      <DemoAppProvider demo={DEMO.id} handle={demo} ownServer connection={kept ? shop.pages : undefined}>
+      <OrderEditsProvider store={kept ? shop : undefined}>
         <HoldEdits hold={holdEdits} />
         <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
           <RiftActivityHost>
@@ -432,9 +454,7 @@ function RiftActivityHost({ children }: { children: React.ReactNode }) {
 /** How the demo connects an agent, from the bar or the Permissions page: opening a store carries the page's own order changes into it, and what the reader let Rift AI do. */
 export function useRiftConnect() {
   const { demo } = useDemo();
-  const { getEvents } = useOrderEdits();
-  const { permissions } = useDemoPermissions()!;
-  return { onOpen: () => void demo.open(getEvents(), permissions()), howItWorks: pageOf("how-it-works").path };
+  return { onOpen: () => void demo.open([]), howItWorks: pageOf("how-it-works").path };
 }
 
 /** What an agent waits to be allowed would do to the orders, in the actions' own words. */
@@ -460,11 +480,14 @@ function useRiftAskReadout() {
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge, tableFor, openPage, showChange } = useDemo();
+  const { demo, shop, bridge, tableFor, openPage, showChange } = useDemo();
   const { show: showOrderToast } = useOrderChangeToast();
   const { connection, onRemote } = demo;
   const { undoChange } = useOrderEdits();
   const { toast } = useToast();
+
+  /* A change the visitor's Shop would not make (a pause, a limit, a change gone stale) is said, and the page is put back to what is kept. */
+  useEffect(() => shop.onRefused((notice) => toast({ title: "That change was not kept", description: notice, variant: "warning" })), [shop, toast]);
 
   /* The page lost its store, or a link's store could not be followed: said once, since the MCP button alone would only change its glyph. */
   useEffect(() => {
@@ -476,7 +499,9 @@ function AgentEffects() {
   useEffect(
     () =>
       onRemote((batch) => {
-        const who = batch[0].client ?? "Your agent";
+        /* Rift AI's, made on a card of the chat, lands the same way an agent's does. */
+        const mine = batch[0].source === "chat";
+        const who = mine ? "Rift AI" : (batch[0].client ?? "Your agent");
         const say = (entry: (typeof batch)[number]) => `${countOf(entry.action, entry.count)} ${RIFT_ACTIONS[entry.action].done}`;
         const made = batch.filter((entry) => !entry.undone);
         const undid = batch.filter((entry) => entry.undone);
@@ -484,7 +509,7 @@ function AgentEffects() {
         const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
         /* The same toast Rift AI's changes land with, worded as the Activity page words them (riftActivity.tsx). An undo of its own has no line there, so it is said here. */
         showOrderToast({
-          source: "mcp",
+          source: mine ? "chat" : "mcp",
           changes: undid.length ? undefined : made.flatMap((entry) => entry.id ?? []),
           description,
           variant: made.length ? "positive" : "info",
@@ -548,7 +573,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
   const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, beside: openBeside, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
+  const { demo, shop, bridge, tables, openPage, beside: openBeside, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -562,6 +587,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     resetEdits();
     permissions.reset();
     demo.reset();
+    void shop.reset();
     needs.reset();
     setSeenAt(0);
     clearReportViews();

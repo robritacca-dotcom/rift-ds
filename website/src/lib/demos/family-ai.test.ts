@@ -1051,8 +1051,11 @@ describe("by code: an agent joins a household through the site's shared demo too
     const { familyCodeFor, familyTools } = await import("./family/bridge");
     await expect(familyTools.overview("FAM-ZZZZZZ", "Claude", "")).rejects.toThrow(/does not open a Family household/);
     const code = await familyCodeFor("cccccccccccccccccccccccc");
-    await expect(familyTools.query({ store: code, table: "accounts", group_by: "kind" })).rejects.toThrow(/grouped figure/);
-    await expect(familyTools.preview({ store: code, steps: [{ action: "lock-card" }, { action: "unlock-card" }] })).rejects.toThrow(/one change at a time/);
+    /* A grouped figure is answered, a group a line. */
+    const grouped = await familyTools.query({ store: code, table: "accounts", group_by: "kind" });
+    expect(grouped.groups?.reduce((sum, group) => sum + Number(group.count), 0)).toBe(grouped.matching);
+    /* Several changes are held as one; a step missing its record says which, in the app's own words. */
+    await expect(familyTools.preview({ store: code, steps: [{ action: "lock-card" }, { action: "unlock-card" }] })).rejects.toThrow(/Change 1 \(Lock card\)/);
     await expect(familyTools.preview({ store: code, action: "move-money", record_ids: ["kurt-chequing"], params: { to: "family", amount: "50.00" } })).resolves.toMatchObject({ plan_id: null });
   });
 

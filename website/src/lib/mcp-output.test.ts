@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MCP_OUTPUT, structured } from "./mcp-output";
 import { listComponents, lookupComponent, lookupTokens, themeNames } from "./site-tools";
 import { checkCode } from "./check-code";
-import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo } from "./demos/mcp";
+import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, startOnStore, demoUndo } from "./demos/mcp";
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTIONS } from "./order-actions";
 
@@ -52,7 +52,7 @@ describe("the demo tools' answers fit their output schemas, and say the same in 
   /* A whole visit in one test, eleven calls over two years of orders: a busy CI runner needs more than the default five seconds. */
   it("from start to undo, and a refusal", async () => {
     sent("demo_list", (await demoList()) as Result);
-    const { store } = sent("demo_start", (await demoStart({ demo: "rift" })) as Result) as { store: string };
+    const { store } = sent("demo_start", (await startOnStore({ demo: "rift" })) as Result) as { store: string };
     sent("demo_overview", (await demoOverview({ store })) as Result);
     sent("demo_query", (await demoQuery({ store, list_orders: true, limit: 2 } as never)) as Result);
     sent("demo_query", (await demoQuery({ store, group_by: "status" } as never)) as Result);

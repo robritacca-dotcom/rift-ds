@@ -34,6 +34,11 @@ const isPermission = (value: unknown): value is ActionPermission => value === 'b
 const isAnswer = (value: unknown): value is 'once' | 'always' | 'no' => value === 'once' || value === 'always' || value === 'no';
 
 /** The route's handler, for both GET and POST. */
+/* The most records one change from a page names: what a change aimed by a filter may take, too. */
+const MOST_IDS = 5_000;
+/* The most changes read back in one call: the log a page is sent. */
+const MOST_LOOKED = 200;
+
 export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: AppHandlerOptions = {}): (request: Request) => Promise<Response> {
   return async (request) => {
     try {
@@ -41,7 +46,10 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
       if (!person) return reply({ error: 'Sign in first.', code: 'signed-out' }, 401);
 
       if (request.method === 'GET') {
-        const kind = new URL(request.url).searchParams.get('records');
+        const asked = new URL(request.url).searchParams;
+        /* Only what this person changed, for a page that holds the starting records itself. */
+        if (asked.has('changed')) return server.changed ? reply({ changed: await server.changed(person) }) : reply({ error: 'These records are not kept as changes to a starting set.', code: 'not-found' }, 404);
+        const kind = asked.get('records');
         if (kind === null) return reply(await server.state(person));
         if (!server.app.entity(kind)) return reply({ error: `There are no records called "${kind}".`, code: 'not-found' }, 404);
         const entity = server.app.entity(kind)!;
@@ -71,15 +79,21 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
         case 'preview': {
           const shown = await server.preview(person, {
             action: text('action'),
-            ids: Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(0, 500) : [],
+            ids: Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(0, MOST_IDS) : [],
             params: body.params,
             source: body.scripted === true ? 'assistant' : 'page',
+            ...(typeof body.id === 'string' ? { id: body.id } : {}),
           });
           return reply('nothing' in shown ? shown : await server.settle(person, shown));
         }
         case 'form':
           return reply(await server.form(person, text('action'), Array.isArray(body.ids) ? body.ids.map(String).slice(0, 500) : []));
         case 'look':
+          /* Several at once, for a page reading what each line of its log changed: the ones still kept, in the order asked. */
+          if (Array.isArray(body.previews)) {
+            const asked = body.previews.filter((id): id is string => typeof id === 'string').slice(0, MOST_LOOKED);
+            return reply({ previews: (await Promise.all(asked.map((id) => server.look(person, id).catch(() => null)))).filter(Boolean) });
+          }
           return reply(await server.look(person, text('preview')));
         case 'answer':
           if (!isAnswer(body.answer)) break;

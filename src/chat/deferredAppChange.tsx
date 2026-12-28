@@ -60,7 +60,7 @@ export const appRenderers = (copy?: Partial<AppChangeCardCopy>): ChatCardRendere
   /* A chart's figures, as a table. A host that passes `chartRenderers` (rift-ds/chat/charts) draws the chart in its place. */
   [APP_CHART_CARD_KIND]: (data) => (
     <Suspense fallback={null}>
-      <DeferredAppChartTable.Component spec={(data as AppChartTableProps).spec} />
+      <DeferredAppChartTable.Component spec={(data as AppChartTableProps).spec} rows={(data as AppChartTableProps).rows} copy={copy} />
     </Suspense>
   ),
 });

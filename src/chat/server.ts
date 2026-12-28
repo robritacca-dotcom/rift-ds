@@ -92,6 +92,8 @@ export interface ChatToolContext {
   context: string | null;
   /** What the reader points at (ReaderFocusProvider), checked for shape alone: ids and words from the browser, so look a row up before relying on it. Null or absent for the page as a whole. */
   focus?: SentReaderFocusState | null;
+  /** The person the request is for, as the app's server named them (`app`): what a tool of your own reads their records by. Null with no app, or when nobody is signed in. */
+  person?: AppPerson | null;
   /** A scratch object for this one request, shared by every tool call in it: for a tool whose effect a later call in the same reply must see, such as a filter set before an action on the filtered rows. */
   request: Record<string, unknown>;
 }
@@ -656,12 +658,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const args = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
     const own = person ? appToolByName.get(name) : undefined;
     if (own && person) {
-      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context });
+      const result = await own.run(args, { person, pressed, controls: (toolContext.request.controls as AppControlReading[] | undefined) ?? [], path: toolContext.context, focus: toolContext.focus ?? null, said: toolContext.request.said as string[] | undefined });
       /* The action and its card share an id, so the card can say what the page did with it. */
       const id = crypto.randomUUID();
       return {
         text: result.text,
-        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.record ? { card: { kind: APP_RECORD_CARD_KIND, data: result.record } } : result.card ? { card: result.card } : {}),
+        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart, ...(result.chartRows ? { rows: result.chartRows } : {}) } } } : result.record ? { card: { kind: APP_RECORD_CARD_KIND, data: result.record } } : result.card ? { card: result.card } : {}),
         ...(result.questions ? { questions: result.questions } : {}),
         ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
         ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),
@@ -771,7 +773,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       typeof options.system === 'function' ? options.system({ path: parsed.path }) : options.system
     );
     /* One per request: every tool call in the reply shares its scratch object. */
-    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, request: { controls: parsed.controls ?? [] } };
+    const toolContext: ChatToolContext = { context: parsed.path, focus: parsed.focus, person, request: { controls: parsed.controls ?? [], said: parsed.messages.filter((message) => message.role === 'user').map((message) => message.content) } };
     const trailing = parsed.path ? contextBlock(parsed.path, { messages: parsed.messages }) : null;
     /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
     const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;

@@ -560,6 +560,14 @@ export default function AgentsPage() {
           the agent asks for, once, with a notice naming the agent. An agent that asks while the
           person has the app closed is told nobody is there.
         </p>
+        <p className={s.sectionNote}>
+          The MCP route takes a key in a header, which some agents can send and others cannot.
+          For those, <code>createAppPairing</code> joins an agent by a short code: the person
+          reads it off their page, gives it to their agent, and your own connector passes it with
+          each call. A code names one person&apos;s records, and an agent that joins by it is
+          connected in the app under its own name, with permissions of its own, like one that came
+          with a key.
+        </p>
 
         <h3 className={s.propsHeading}>Cards, charts and undo</h3>
         <p className={s.sectionNote}>
@@ -569,6 +577,20 @@ export default function AgentsPage() {
           or what the control reads now with Undo. A change that is asked for without its record or a required answer ends the
           reply on a question, offering only the answers your action takes. Asked in words, the
           assistant undoes the latest change, and asked what changed, it lists the latest ones.
+        </p>
+        <p className={s.sectionNote}>
+          It answers from the records and never from memory: it finds, counts and totals one kind
+          at a time, and groups by any field, so “how many of each status” and
+          “the total by region” are one lookup with the figures worked out for it. A
+          change to everything that matches (“cancel every unpaid order”) is aimed by
+          the same conditions, or at what the person has ticked or open on their page, so a change
+          to hundreds of records never rests on a list of ids the model wrote out. The reply says
+          how many it reached.
+        </p>
+        <p className={s.sectionNote}>
+          A tool of your own, passed in <code>tools</code> beside <code>app</code>, is told who
+          the request is for: <code>context.person</code> is the person your server named, so it
+          reads their records the way the framework&apos;s own tools do.
         </p>
         <p className={s.sectionNote}>
           The question asks for the whole form at once: what the action needs first, then a choice
@@ -585,7 +607,24 @@ export default function AgentsPage() {
           for an action on the account money leaves, give the action <code>wording</code>: its{" "}
           <code>title</code> and <code>done</code> lines, each handed the record&apos;s name, and
           the <code>record</code> question to ask when none was named, such as “From which
-          account?”. Only the records the action would take are offered as answers.
+          account?”, and <code>ask</code>, the card&apos;s own question. Only the records the action would take are offered as answers.
+        </p>
+        <p className={s.sectionNote}>
+          An action says more of itself where it needs to. <code>facts</code> lists what its card
+          shows for a change over many records, where the fields alone would read “Changed on
+          each”. <code>usesWhen</code> names other actions whose work it does with some values, so
+          an edit that sets a price waits where price changes wait. <code>offers</code> gives the
+          answers a choice has now, where they follow the records, and a record param&apos;s{" "}
+          <code>takes</code> rules a record out by what it holds. Mark a text param{" "}
+          <code>said</code> and the assistant may pass it only when the person&apos;s own messages
+          hold it: a name it thought up is left out, said to be left out, and asked for if the
+          change needs it.
+        </p>
+        <p className={s.sectionNote}>
+          Undo puts every record back as it was, and refuses when one has changed since. Where a
+          record&apos;s fields stand alone, give the action <code>undo: &apos;fields&apos;</code>:
+          each field that still stands as the change left it goes back, and one changed again since
+          is left and said to be.
         </p>
         <p className={s.sectionNote}>
           A card&apos;s way back acts first and then says so. Return and Undo do the thing at
@@ -641,7 +680,7 @@ export default function AgentsPage() {
           <Link href="/blocks/permissions/preview" className={s.inlineLink}>Permissions page</Link>{" "}
           and an <Link href="/blocks/activity/preview" className={s.inlineLink}>Activity page</Link>.
           Name the first in <code>defineApp</code> as <code>permissionsPath</code>, so the chat can
-          link to it.{" "}
+          link to it, and the second as <code>activityPath</code>.{" "}
           <Link href={`/components/${chatWidget.slug}#actions`} className={s.inlineLink}>AI chat</Link>{" "}
           has the cards, and a live app to try them in.
         </p>
@@ -676,6 +715,14 @@ export default function AgentsPage() {
           <code>read</code> decides what exists for a person: leave a record out and neither the
           assistant nor an agent acting for them can see it. A store is five small functions, so your
           own database can be one.
+        </p>
+        <p className={s.sectionNote}>
+          With no database yet, or for a demo, <code>createOverlayData(app, store, {"{ seed }"})</code>{" "}
+          is the data layer: your sample records stay a module of your own, and what each person
+          changes is kept in the store as a patch over them, only the fields that moved. A person who
+          changes nothing costs nothing, nobody&apos;s changes reach the samples or anyone else, and
+          another set of sample records is another <code>seed</code>. Give two sets on one store a{" "}
+          <code>name</code> each and they never meet.
         </p>
         <Table
           bordered

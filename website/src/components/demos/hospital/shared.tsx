@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { useAppRecords } from "rift-ds/app/client";
 import { Avatar } from "rift-ds/components/Avatar/Avatar";
 import { Badge } from "rift-ds/components/Badge/Badge";
+import { filterMentionItems, type MentionItem, type MentionSource } from "rift-ds/components/Mention/mentions";
 import { Under } from "@/components/demos/Under";
 import { CARD_STATUS, maskedCard, triageLevel, type CardStatus } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
@@ -67,4 +68,16 @@ export function useDepartment() {
     const byId = new Map((patients ?? []).map((record) => [record.id, record]));
     return { visits: visits as VisitRecord[] | null | undefined, patients: patients as PatientRecord[] | null | undefined, patientOf: (visit: VisitRecord) => byId.get(visit.values.patient), loading: !visits || !patients, error: error ?? patientError ?? null };
   }, [visits, patients, error, patientError]);
+}
+
+/* The department's records behind an @ in the composer: tonight's visits first, then everyone on file. */
+export function useMentions(): MentionSource[] {
+  const visits = useAppRecords<VisitValues>("visits").records;
+  const patients = useAppRecords<PatientValues>("patients").records;
+  return useMemo(() => {
+    const here = new Set((visits ?? []).map((row) => row.values.patient));
+    const items = (patients ?? []).map((record): MentionItem => ({ id: `patients:${record.id}`, label: record.values.name, description: here.has(record.id) ? "Here tonight" : "Patient", icon: "person" }));
+    const opening = items.filter((item) => item.description === "Here tonight").slice(0, 6);
+    return [{ trigger: "@", label: "Patients", items, search: (query: string) => (query.trim() ? filterMentionItems(items, query).slice(0, 30) : opening), button: { label: "Add a patient" } }];
+  }, [visits, patients]);
 }

@@ -20,7 +20,6 @@ import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, use
 import "rift-ds/chat/chat.css";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
-import { filterMentionItems, type MentionItem, type MentionSource } from "rift-ds/components/Mention/mentions";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { ConnectPanel } from "@/components/demos/ConnectPanel";
 import salesStyles from "@/components/demos/orders/orders.module.css";
@@ -37,7 +36,7 @@ import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { HOSPITAL_API, HOSPITAL_PATH, SIGNED_IN, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
 import { HospitalSearch } from "./HospitalSearch";
 import { PatientActions, VisitActions, recordAt, useRecordParts } from "./panel";
-import { besideHref } from "./shared";
+import { besideHref, useMentions } from "./shared";
 import { startersFor } from "./starters";
 
 /** The name over every demo, in each one's rail. */
@@ -88,18 +87,6 @@ const WIDGET = {
 };
 
 const pageAt = () => "dashboard";
-
-/* The department's records behind an @ in the composer: tonight's visits first, then everyone on file. */
-function useMentions(): MentionSource[] {
-  const visits = useAppRecords<VisitValues>("visits").records;
-  const patients = useAppRecords<PatientValues>("patients").records;
-  return useMemo(() => {
-    const here = new Set((visits ?? []).map((row) => row.values.patient));
-    const items = (patients ?? []).map((record): MentionItem => ({ id: `patients:${record.id}`, label: record.values.name, description: here.has(record.id) ? "Here tonight" : "Patient", icon: "person" }));
-    const opening = items.filter((item) => item.description === "Here tonight").slice(0, 6);
-    return [{ trigger: "@", label: "Patients", items, search: (query: string) => (query.trim() ? filterMentionItems(items, query).slice(0, 30) : opening), button: { label: "Add a patient" } }];
-  }, [visits, patients]);
-}
 
 export function HospitalFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();

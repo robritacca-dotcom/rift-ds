@@ -292,13 +292,15 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean }, given: Record<string, unknown> = {}): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[] }, given: Record<string, unknown> = {}): Promise<AppQuestion[] | null> {
   const { app } = server;
   const questions: AppQuestion[] = [];
   if (ask.record) {
     const entity = app.entity(action.entity)!;
     /* Only the records the action would take: one it would leave alone (an account at another bank, for a payment out of one) is never offered. */
     const taken = (await server.read(person, action.entity)).filter((row) => {
+      /* Several were named for an action that takes one: only those are offered. */
+      if (ask.among && !ask.among.includes(row.id)) return false;
       try {
         return !action.skip(row.values, given as never);
       } catch {
@@ -480,7 +482,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           const action = app.action(String(args.action));
           const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked) : null;
           if (!questions || !action) throw error;
-          return { questions, action };
+          return { questions, action, ...(error instanceof AppError && error.ask?.among ? { oneAtATime: error.message } : {}) };
         });
       if ('questions' in shownFirst) {
         const { questions } = shownFirst;
@@ -488,9 +490,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const kept = Object.entries(shownFirst.action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${String(asked[name])}`] : []));
         const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
-          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
+          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { one_at_a_time: shownFirst.oneAtATime } : {}), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
           /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
-          questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
+          questions: { questions, ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { intro: `${shownFirst.oneAtATime} Which one first?` } : questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
         };
       }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
@@ -902,7 +904,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 /** How the app's own assistant behaves, ahead of any words of the host's. */
 export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
-- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
+- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.

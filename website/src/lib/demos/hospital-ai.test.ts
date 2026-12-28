@@ -134,6 +134,14 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
     params: { ...VITALS },
     after: async (h) => expect(await h.one("visits", QUEUE[0].id)).toMatchObject({ level: calculatedLevel(QUEUE[0].complaint, VITALS), calculated: calculatedLevel(QUEUE[0].complaint, VITALS), overrideReason: null, status: "Waiting to be seen", triagedAt: HOSPITAL_NOW, heartRate: 96, temperature: 37.1 }),
   },
+  "give-level": {
+    /* A level stated at the door, for several at once: no vital signs, so nothing is calculated, and each joins those waiting to be seen. */
+    records: [QUEUE[0].id, QUEUE[1].id],
+    params: { level: "2" },
+    after: async (h) => {
+      for (const visit of [QUEUE[0], QUEUE[1]]) expect(await h.one("visits", visit.id)).toMatchObject({ level: 2, calculated: null, overrideReason: null, heartRate: null, status: "Waiting to be seen", triagedAt: HOSPITAL_NOW });
+    },
+  },
   reassess: {
     records: [WAITING[0].id],
     params: { level: "3", pain: 8, overrideReason: "Patient appears sicker" },
@@ -196,6 +204,22 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     const made = await h.make("triage", [QUEUE[1].id], { ...VITALS, pain: 9 });
     expect(made.status).toBe("confirmed");
     expect((await h.one("visits", QUEUE[1].id)).level).toBe(calculatedLevel(QUEUE[1].complaint, { ...VITALS, pain: 9 }));
+  });
+
+  test("a level the nurse states at the door stands until the vital signs are taken, and then the rules calculate", async () => {
+    const h = department();
+    const { preview } = await h.propose("give-level", QUEUE.map((visit) => visit.id), { level: "2" });
+    /* The level is still the nurse's to allow: nothing moves until the card is answered. */
+    expect(preview?.status).toBe("open");
+    expect((await h.one("visits", QUEUE[0].id)).level).toBeNull();
+    await h.make("give-level", QUEUE.map((visit) => visit.id), { level: "2" });
+    for (const visit of QUEUE) expect(await h.one("visits", visit.id)).toMatchObject({ level: 2, calculated: null, status: "Waiting to be seen" });
+    /* Looked at again with nothing new: the level stands, with nothing to override. */
+    await h.make("reassess", [QUEUE[0].id], {});
+    expect(await h.one("visits", QUEUE[0].id)).toMatchObject({ level: 2, calculated: null, overrideReason: null });
+    /* Their vital signs taken: the level is the rules' own from then on. */
+    await h.make("reassess", [QUEUE[1].id], { ...VITALS });
+    expect(await h.one("visits", QUEUE[1].id)).toMatchObject({ level: calculatedLevel(QUEUE[1].complaint, VITALS), calculated: calculatedLevel(QUEUE[1].complaint, VITALS) });
   });
 
   test("a level other than the calculated one needs the nurse's reason", async () => {

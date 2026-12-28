@@ -61,12 +61,12 @@ const BOARD_COLUMNS = [
   { id: QUEUE_COLUMN, label: QUEUE_LABEL, emptyLabel: "Nobody is waiting" },
   ...TRIAGE_LEVELS.map((row) => ({ id: String(row.level), label: `${row.level} ${row.name}`, emptyLabel: "Nobody at this level" })),
 ];
-const VIEWS = [{ value: "table", label: "Table", icon: "table_rows" }, { value: "board", label: "Board", icon: "view_kanban" }];
+const VIEWS = [{ value: "board", label: "Board", icon: "view_kanban" }, { value: "table", label: "Table", icon: "table_rows" }];
 
 export function HospitalTriage() {
   const density = useTemplateDensity();
-  const [view, setView] = useState<"table" | "board">("table");
-  useAppControl({ id: "triage.view", label: "Triage: view", does: "Shows the patients waiting as two tables or as a board with a column for each triage level.", values: ["table", "board"], value: view, set: (next) => setView(next === "board" ? "board" : "table") });
+  const [view, setView] = useState<"table" | "board">("board");
+  useAppControl({ id: "triage.view", label: "Triage: view", does: "Shows the patients waiting as a board with a column for each triage level, or as a table grouped by level.", values: ["board", "table"], value: view, set: (next) => setView(next === "board" ? "board" : "table") });
   const [tableSize, setTableSize] = useTemplateTableSize();
   const pathname = usePathname();
   const connection = useAppConnection();
@@ -95,6 +95,7 @@ export function HospitalTriage() {
   const seen = useMemo(() => (visits ?? []).filter((visit) => visit.values.status === "Waiting to be seen").sort((a, b) => (a.values.level ?? 9) - (b.values.level ?? 9) || (b.values.waited ?? 0) - (a.values.waited ?? 0)), [visits]);
   const triage = useAppAction("triage", { label: "Triage" });
   const reassess = useAppAction("reassess", { label: "Reassess" });
+  const giveLevel = useAppAction("give-level", { label: "Give a level" });
   const move = useAppAction("move-patient", { label: "Move patient" });
   const left = (id: string) => makeChange(connection, "mark-left", [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
   const triagedTonight = (visits ?? []).filter((visit) => visit.values.level !== null);
@@ -182,6 +183,7 @@ export function HospitalTriage() {
             row.values.level === null
               ? [
                   { /* reach: action triage */ id: "triage", label: "Triage", icon: "monitor_heart", onSelect: () => triage.run({ records: [row.id] }) },
+                  { /* reach: action give-level */ id: "level", label: "Give a level", icon: "low_priority", onSelect: () => giveLevel.run({ records: [row.id] }) },
                   { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
                 ]
               : [
@@ -196,6 +198,7 @@ export function HospitalTriage() {
         />
       )}
       {triage.dialog}
+      {giveLevel.dialog}
       {reassess.dialog}
       {move.dialog}
     </>

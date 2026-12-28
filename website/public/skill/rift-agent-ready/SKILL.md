@@ -95,6 +95,8 @@ Words of the person's own are kept only when the person said them. A name, a not
 
 A change to all that match is aimed by the conditions, never by a list the model wrote. "Cancel every unpaid order" names the conditions, or the rows the person ticked, and the app works out which records those are from its store. The reply says how many it reached, and a filter too wide to be meant is refused, never cut short.
 
+A change asked of more records than its action takes is still a question, never a refusal. An action that takes one record at a time, asked of several, asks which to start with among the ones named. And a move a view offers for one record (a card dragged to another column, a row dragged into another group) is asked for in words for many: give it an action that takes many, or its one-at-a-time form is all an assistant can offer.
+
 ### 9. A model never writes a figure
 
 Counts, totals and charts are worked out by code, from the rows the person sees and by the page's own rules. The model asks for a measure and a grouping. It never supplies a number. On `rift-ds/app` this comes with the build: the assistant and a connected agent have `draw_chart` over any kind of record you declare, planned from the records themselves.

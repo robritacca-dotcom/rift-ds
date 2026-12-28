@@ -697,6 +697,8 @@ export interface ChangeAsk {
   params: string[];
   /** No record was named, and the action acts on one. */
   record?: boolean;
+  /** The records to pick from, when several were named for an action that takes one at a time: the one to start with is asked for among these. */
+  among?: string[];
 }
 
 /**
@@ -746,6 +748,8 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     const labels = kind.options.filter((option) => values.includes(option.value)).map((option) => option.label);
     return fail(labels.length ? `${kind.label} can be ${labels.join(', ')}.` : `${kind.label}: none is left to pick.`);
   }
+  /* One at a time, asked of several: which to start with is a question for the person, among the ones named, never a refusal. Asked before anything else, since every other answer is one record's own. */
+  if (action.single && targets.length > 1) return { ...fail(`${action.label} takes one ${entity.one} at a time.`), ask: { params: [], record: true, among: targets.map((target) => target.id) } };
   const unnamed = !targets.length && !action.find && !action.standalone;
   const checked = paramsFor(action, targets[0], given, today);
   /* Only what was left out is asked for: a value given wrongly is a problem to put right in words. With no record named, the record is asked for first, with whatever no record could answer (an amount, where it goes) beside it in the same set; what the record's own fields may answer waits for the record. */
@@ -757,7 +761,6 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     const found = new Set(action.find(own, params, today));
     targets = own.filter((record) => found.has(record.id));
   } else if (!targets.length && !action.standalone) return { ...fail(`Name the ${entity.one} to change.`), ask: { params: [], record: true } };
-  if (action.single && targets.length > 1) return fail(`${action.label} takes one ${entity.one} at a time.`);
 
   /* Each record is changed by its own params: what was left out is that record's own, and a bound is its own too. */
   const its = new Map<string, ParamValues>();

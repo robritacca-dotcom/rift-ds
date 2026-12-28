@@ -279,6 +279,16 @@ describe('permission', () => {
     /* An amount given before the pot is named is not held to a pot's bound, and never fails: only the pot is left to ask. */
     const unplaced = await propose.run({ action: 'pay-out', params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
     expect(unplaced.questions?.questions.map(({ id }) => id)).toEqual(['record']);
+    /* Asked of several when it takes one at a time: never a refusal in words. The person is asked which first, among the ones named, and told why. */
+    const several = await propose.run({ action: 'pay-out', records: ['main', 'spare'], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
+    expect(several.error).toBeUndefined();
+    expect(several.questions?.questions.map(({ id }) => id)).toEqual(['record']);
+    expect(several.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
+    expect(several.questions?.intro).toBe('Pay out takes one pot at a time. Which one first?');
+    expect(several.text).toContain('one_at_a_time');
+    /* Aimed by a filter, the same: every pot that matches is offered, and none it would leave alone. */
+    const filtered = await propose.run({ action: 'pay-out', where: [{ field: 'balance', op: 'above', value: '10.00' }], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
+    expect(filtered.questions?.questions[0].options.map(({ value }) => value)).toEqual(['main', 'spare']);
     /* Named, the bound is the pot's own. */
     const over = await propose.run({ action: 'pay-out', records: ['main'], params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
     expect(over.text).toContain('at most');

@@ -243,6 +243,8 @@ function FamilyAssistant() {
           <div className={home.greeting}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" />
             <Composer /* reach: control chat.message */
+              /* On the scene (dark mode, with a background picked) the shell is glass, so the sky shows through it; on a plain page it is the solid shell. */
+              glass={backgroundsShown && sceneOn}
               size={size}
               className={home.column}
               placeholder="Ask anything"

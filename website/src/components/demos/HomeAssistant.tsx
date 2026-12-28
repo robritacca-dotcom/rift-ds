@@ -119,6 +119,8 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
           <div className={hasLeft ? styles.greeting : `${styles.greeting} ${arrivalParts}`}>
             <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
             <Composer /* reach: control chat.message */
+              /* On the scene (dark mode, with a background picked) the shell is glass, so the sky shows through it; on a plain page it is the solid shell. */
+              glass={backgroundsShown && sceneOn}
               ref={field}
               size={density}
               className={styles.column}

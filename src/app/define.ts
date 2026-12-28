@@ -504,8 +504,9 @@ const DECIMAL = /^-?\d+(\.\d+)?$/;
 
 /** A field's value as a person reads it. */
 export function writeValue(field: EntityField, value: unknown, locale = 'en-US'): string {
-  if (typeof field.format === 'function') return field.format(value);
+  /* Nothing is "None" however the field writes a value, so a field's own format is never handed an empty one. */
   if (value === null || value === undefined || value === '') return 'None';
+  if (typeof field.format === 'function') return field.format(value);
   if (field.options && Array.isArray(value)) return value.length ? value.map((one) => field.options![String(one)] ?? String(one)).join(', ') : 'None';
   if (field.options && String(value) in field.options) return field.options[String(value)];
   if (field.format === 'money' && DECIMAL.test(String(value))) return field.currency ? formatMoney(String(value), { currency: field.currency, locale }) : String(value);

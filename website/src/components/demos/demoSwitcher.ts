@@ -13,6 +13,7 @@ import type { EntitySwitcherProps } from "rift-ds/components/EntitySwitcher/Enti
 const DEMO_ROWS = [
   { id: "shop", name: "Shop", description: "A small business", icon: "storefront", href: "/demo/dashboard" },
   { id: "family", name: "Family", description: "A family's bank", icon: "savings", href: "/demo/family" },
+  { id: "hospital", name: "Hospital", description: "An emergency department", icon: "emergency", href: "/demo/hospital" },
 ] as const;
 
 export type DemoRowId = (typeof DEMO_ROWS)[number]["id"];

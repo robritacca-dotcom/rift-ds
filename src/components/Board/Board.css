@@ -61,6 +61,16 @@
   }
 }
 
+/* Fit: every column stays in view at any width, each an even share, with what does not fit clipped at its card. */
+.ds-board--fit .ds-board__scroller {
+  overflow-x: clip;
+}
+
+.ds-board--fit .ds-board__column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Where the card would land if it were let go now. */
 .ds-board__column[data-over] {
   border-color: var(--color-input-border-selected);
@@ -116,6 +126,8 @@
   /* No scrollbar: its strip would make a long column's cards narrower than
      its neighbours'. The fade at the foot says there are more. */
   overflow-y: auto;
+  /* A card's content is clipped to its card: a mark wider than the column must never give the column a sideways scroll of its own. */
+  overflow-x: clip;
   scrollbar-width: none;
   list-style: none;
 }
@@ -156,6 +168,8 @@
 .ds-board__card {
   position: relative;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--gap-200);
@@ -213,6 +227,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--gap-100);
+  min-width: 0;
+}
+
+/* A mark too long for the card ends at the card's edge, never past it. */
+.ds-board__tags > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ds-board__title {

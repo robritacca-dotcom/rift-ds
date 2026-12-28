@@ -153,6 +153,39 @@ export default function PrivacyPage() {
         </div>
 
         <div className={`${styles.section} animate-in animate-delay-3`}>
+          <h2 className={styles.sectionTitle}>The Hospital demo</h2>
+          <p className={styles.body}>
+            The Hospital demo, reached from the Rift demo&apos;s switcher, is
+            the front desk of an emergency department at a hospital that does
+            not exist. Its patients, health numbers, phone numbers, addresses
+            and visits are made up, no health card is checked with anyone, and
+            nothing you do there reaches a hospital or a person.
+          </p>
+          <p className={styles.body}>
+            It keeps a department for you the way the Family demo keeps a
+            household: one cookie of its own, a random identifier that says
+            nothing about you, and under it the records you changed, the list
+            of changes, what you have allowed the assistant and each agent to
+            do, the agents you connected, by name, and a change that is
+            waiting for your answer. The words you type that it keeps are the
+            ones a change takes: a new patient&apos;s name, date of birth,
+            health number and version code, and a patient&apos;s phone,
+            address, family doctor, emergency contact and allergies. Please
+            make all of these up: never enter a real person&apos;s details or
+            a real health number. A department is deleted a day after it was
+            last used; the cookie lasts thirty days and by then points at
+            nothing. Reset demo, in its Settings, gives you a new one at once.
+          </p>
+          <p className={styles.body}>
+            Your messages to its assistant go to Anthropic and are not stored,
+            with the same page, open record, ticked rows, highlighted text and
+            on-screen controls the Family demo sends. A connected agent reads
+            and acts in your department alone, by the same code or key, and
+            each request is counted against the same limits.
+          </p>
+        </div>
+
+        <div className={`${styles.section} animate-in animate-delay-3`}>
           <h2 className={styles.sectionTitle}>The Family demo</h2>
           <p className={styles.body}>
             The Family demo, reached from the Rift demo&apos;s switcher, is a

@@ -4214,6 +4214,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "description": "Keeps every column in view: the columns share the board's width however many there are, a card's content is clipped at its card, and the board never scrolls sideways. For a fixed, small set of columns in a narrow place. Without it the columns keep a readable width and the board scrolls.",
+            "defaultValue": "false"
+          },
+          {
             "name": "size",
             "type": "\"default\" | \"compact\"",
             "required": false,
@@ -8504,6 +8511,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "type": "((order: string[]) => void)",
             "required": false,
             "description": "Fires with the full row order after a row moves."
+          },
+          {
+            "name": "onRowGroupChange",
+            "type": "((move: { rowId: string; group: string; order: string[]; }) => void)",
+            "required": false,
+            "description": "Lets a row of a grouped table be dragged, or moved with Alt+Up and Alt+Down, with `reorderableRows`: within its group it takes its new place (`onRowOrderChange`), and moved in among another group's rows it fires this with that group's value and the order it would have. The host owns the move: change the row's value in the grouped column to make it, or leave it to refuse. Without this, a grouped table's rows hold their place, since the grouping owns the order."
           },
           {
             "name": "columnLabels",
@@ -28102,7 +28115,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
           },
           {
             "name": "widgetsLayout",
-            "type": "\"scroll\" | \"fit\"",
+            "type": "\"fit\" | \"scroll\"",
             "required": false,
             "description": "How the widget slot takes its room: `fit` keeps the welcome to one\nviewport, the composer centred and the widgets below it (scrolling if\ntaller than the widget); `scroll` makes the welcome a page whose\nwidgets run on below the fold.",
             "values": [

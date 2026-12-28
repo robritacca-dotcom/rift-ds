@@ -11,13 +11,16 @@ import type { AppPreview } from '../app/server';
 import type { AppChangeCardProps } from './AppChangeCard';
 import type { AppReceiptCardProps } from './AppReceiptCard';
 import type { AppChartTableProps } from './AppChartTable';
-import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, type AppChangeCardCopy } from './changeCard';
+import type { AppRecordCardProps } from './AppRecordCard';
+import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, APP_RECORD_CARD_KIND, type AppChangeCardCopy } from './changeCard';
 import type { ChatCardKind } from './ChatCards';
 import type { ChatCardRenderers } from './context';
 
 const DeferredAppChange = deferComponent<AppChangeCardProps>(() => import('./AppChangeCard').then((module) => module.AppChangeCard));
 
 const DeferredAppReceipt = deferComponent<AppReceiptCardProps>(() => import('./AppReceiptCard').then((module) => module.AppReceiptCard));
+
+const DeferredAppRecord = deferComponent<AppRecordCardProps>(() => import('./AppRecordCard').then((module) => module.AppRecordCard));
 
 const DeferredAppChartTable = deferComponent<AppChartTableProps>(() => import('./AppChartTable').then((module) => module.AppChartTable));
 
@@ -46,6 +49,12 @@ export const appRenderers = (copy?: Partial<AppChangeCardCopy>): ChatCardRendere
   [APP_RECEIPT_CARD_KIND]: (data) => (
     <Suspense fallback={null}>
       <DeferredAppReceipt.Component receipt={data as AppReceiptCardProps['receipt']} copy={copy} />
+    </Suspense>
+  ),
+  /* One record, asked about by name. A host's renderer of this kind draws a kind of record its own way. */
+  [APP_RECORD_CARD_KIND]: (data) => (
+    <Suspense fallback={null}>
+      <DeferredAppRecord.Component record={data as AppRecordCardProps['record']} />
     </Suspense>
   ),
   /* A chart's figures, as a table. A host that passes `chartRenderers` (rift-ds/chat/charts) draws the chart in its place. */

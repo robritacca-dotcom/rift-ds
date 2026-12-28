@@ -891,6 +891,10 @@ type DataTableOwnProps<R extends DataTableRow = DataTableRow> = {
   defaultRowOrder?: string[];
   /** Fires with the full row order after a row moves. */
   onRowOrderChange?: (order: string[]) => void;
+  /**
+   * Lets a row of a grouped table be dragged, or moved with Alt+Up and Alt+Down, with `reorderableRows`: within its group it takes its new place (`onRowOrderChange`), and moved in among another group's rows it fires this with that group's value and the order it would have. The host owns the move: change the row's value in the grouped column to make it, or leave it to refuse. Without this, a grouped table's rows hold their place, since the grouping owns the order.
+   */
+  onRowGroupChange?: (move: { rowId: string; group: string; order: string[] }) => void;
   /** The column and row controls' words, merged over their English defaults. */
   columnLabels?: Partial<DataTableColumnLabels>;
   /** Draws a vertical line between columns, as well as the lines between rows. A frameless table draws none. */
@@ -1110,6 +1114,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   rowOrder,
   defaultRowOrder,
   onRowOrderChange,
+  onRowGroupChange,
   columnLabels,
   columnDividers = false,
   frameless: framelessProp = false,
@@ -1672,7 +1677,8 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
 
   const rowGrips = reorderableRows;
   // A sort or a grouping owns the order, so the row grips step aside.
-  const sortOwnsOrder = currentSorts.length > 0 || Boolean(groupKey);
+  /* A sort owns the order, and so does a grouping, unless the host takes a move between groups (`onRowGroupChange`). */
+  const sortOwnsOrder = currentSorts.length > 0 || (Boolean(groupKey) && !onRowGroupChange);
   const utilityKeys = [
     ...(rowGrips ? ['ds-data-table-grip'] : []),
     ...(selectable ? ['ds-data-table-select'] : []),
@@ -2012,8 +2018,14 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     const without = fullIds.filter((rowId) => rowId !== id);
     const targetAt = without.indexOf(targetId);
     without.splice(to > from ? targetAt + 1 : targetAt, 0, id);
-    setRowOrder(without);
     const row = visibleRows[from];
+    /* In among another group's rows: the move is the host's to make, by the value that group stands for. */
+    if (groupKey && onRowGroupChange && groupOf(visibleRows[to]) !== groupOf(row)) {
+      onRowGroupChange({ rowId: id, group: groupOf(visibleRows[to]), order: without });
+      setPendingFocus({ row: id, col: 'ds-data-table-grip' });
+      return;
+    }
+    setRowOrder(without);
     announce(labels.movedRow(rowName(row), without.indexOf(id) + 1, without.length));
     setPendingFocus({ row: id, col: 'ds-data-table-grip' });
   };

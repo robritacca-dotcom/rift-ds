@@ -24,7 +24,7 @@ import { permissionOf } from '../chat/permissions';
 import { MAX_QUESTIONS } from '../chat/questions';
 import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
 import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceiptData, type ScreenTool } from '../chat/screen';
-import { compareValues, nameOf, plainWords, type ActionRecord, type AppDefinition } from './define';
+import { compareValues, nameOf, plainWords, writeValue, type ActionRecord, type AppDefinition } from './define';
 import { isCleared, type ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
@@ -49,9 +49,26 @@ export interface AppToolResult {
   card?: { [Kind in ChatCardKind]: { kind: Kind; data: ChatCardData[Kind] } }[ChatCardKind];
   /** A chart to draw in the reply, every figure worked out from the records. */
   chart?: ChartSpec;
+  /** One record to show on a card: what is on file for it, and the way to its page. */
+  record?: AppRecordCard;
   /** What the change still needs, as questions the chat puts on a card with the answers the app takes, under `intro`. */
   questions?: { questions: AppQuestion[]; intro?: string };
   error?: boolean;
+}
+
+/** One record, as the chat's card shows it. A host that draws a kind of record its own way reads `entity` and `id` and takes the rest or leaves it. */
+export interface AppRecordCard {
+  /** The kind of record, by its id: "patients". */
+  entity: string;
+  /** What one of the kind is called: "patient". */
+  one: string;
+  id: string;
+  /** What a person calls it. */
+  title: string;
+  /** Every field it has a value for, as a person reads it, in the order the app declares them. */
+  facts: { label: string; value: string }[];
+  /** Its own page, for a kind that has one. */
+  opens?: { path: string; title: string };
 }
 
 /** A page opened or a control set, as the chat's card says it. */
@@ -480,6 +497,41 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     }),
   };
 
+  /* One record on a card, for a question about it: every field it has a value for, as the app writes it, and the way to its page. */
+  const show: AppTool = {
+    name: 'show_record',
+    title: 'Show a record',
+    description: `Shows one record on a card in the reply: what is on file for it, with the way to its page. Use it whenever the person asks about one particular record by name (who or what it is, its details, how it stands). The kinds: ${app.entities.map((entity) => entity.id).join(', ')}. It returns the record too, so answer from it in a sentence or two and do not repeat the card's fields.`,
+    readOnly: true,
+    input: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['kind', 'record'],
+      properties: { kind: { type: 'string', enum: app.entities.map((entity) => entity.id) }, record: { type: 'string', description: "The record's name or id" } },
+    },
+    trace: (args) => `Looked at ${String(args.record)}`,
+    run: guarded(async (args, { person }) => {
+      const entity = app.entity(String(args.kind));
+      if (!entity) return failed(`Name the kind of record: ${app.entities.map((row) => row.id).join(', ')}.`);
+      const said = plainWords(args.record);
+      const all = await server.read(person, entity.id);
+      const exact = all.filter((row) => row.id.toLowerCase() === String(args.record).toLowerCase() || plainWords(nameOf(entity, row)) === said);
+      const found = exact.length ? exact : all.filter((row) => said && plainWords(nameOf(entity, row)).includes(said));
+      if (!found.length) return failed(`No ${entity.one} is called "${String(args.record)}". Look it up with find_records first.`);
+      if (found.length > 1) return failed(`"${String(args.record)}" could be ${found.slice(0, 6).map((row) => nameOf(entity, row)).join(', ')}. Ask which one.`);
+      const [record] = found;
+      const title = nameOf(entity, record);
+      const values = record.values as Record<string, unknown>;
+      const facts = Object.entries(entity.fields)
+        .filter(([key, field]) => !field.hidden && values[key] !== null && values[key] !== undefined && values[key] !== '')
+        .map(([key, field]) => ({ label: field.label, value: writeValue(field, values[key], server.locale) }));
+      return {
+        text: asText({ shown: title, kind: entity.one, id: record.id, record: Object.fromEntries(facts.map((fact) => [fact.label, fact.value])), next: 'A card shows this. Answer what was asked in a sentence or two; do not list the fields again.' }),
+        record: { entity: entity.id, one: entity.one, id: record.id, title, facts, ...(entity.page ? { opens: { path: entity.page(record.id, record.values), title } } : {}) },
+      };
+    }),
+  };
+
   /* Any control on the person's screen, and several together: the screen's own tools (src/chat/screen.ts), the same a chat with no app has. */
   const ofScreen = (tool: ScreenTool): AppTool => ({ ...tool, readOnly: true, run: guarded(async (args, at) => tool.run(args, at)) });
   const [control, controlSeveral] = controlTools({ records: true }).map(ofScreen);
@@ -526,7 +578,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       return { receipt: { kind: 'undone', title: entry.title, facts }, text: asText({ undone: true, what: entry.title, next: 'It is undone, and a card says so with what went back. Say so in one short sentence.' }) };
     }),
   };
-  if (!agent) return [find, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart];
+  if (!agent) return [find, show, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart];
 
   /* The same two for an outside agent. It has no page of its own, so each is done on the person's: their page does it within a few seconds, and says which agent asked. */
   const AWAY = 'The person does not have the app open right now, so there is no page to show it on. Their records and changes are all still yours to read and make.';
@@ -686,6 +738,7 @@ export const ASSISTANT_RULES = `You can read the app's records, chart them, prop
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
 - When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
+- When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.
 - When asked what changed, or who changed something, call recent_changes with show true.
 - When asked to undo, reverse or take back a change that was made, call undo_change, with no id for the latest one. Never say a change is undone without it.
 - When asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown, call draw_chart. A plain question for a figure is answered in words. To change a chart you just drew, call it again with the whole ask and the change.

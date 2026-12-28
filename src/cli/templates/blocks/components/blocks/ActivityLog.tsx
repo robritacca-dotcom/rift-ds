@@ -92,6 +92,8 @@ export interface ActivityLogProps {
   entries: readonly ActivityLogEntry[];
   /** Today, as YYYY-MM-DD, in `timeZone`. */
   today: string;
+  /** Writes today's changes as how long ago ("5 min ago"). Turn it off where `today` is not the wall clock's day, as in an app set on a day of its own, and each gets its time instead. On when left out. */
+  relative?: boolean;
   /** The zone each change's day and time are read in, as "America/New_York". Left out, days are UTC and times are the browser's. */
   timeZone?: string;
   /** The people and the parts of the app the filters offer. */
@@ -122,7 +124,7 @@ export interface ActivityLogProps {
   onOpenIdChange?: (id: string | null) => void;
 }
 
-export function ActivityLog({ entries: all, today, timeZone, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange, needsYou = false, tab: tabProp, onTabChange, panelOf, actionsOf }: ActivityLogProps) {
+export function ActivityLog({ entries: all, today, relative = true, timeZone, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange, needsYou = false, tab: tabProp, onTabChange, panelOf, actionsOf }: ActivityLogProps) {
   const waiting = all.filter((entry) => entry.waiting);
   const [ownTab, setOwnTab] = useState<ActivityLogTab>('all');
   const tab = needsYou ? (tabProp ?? ownTab) : 'all';
@@ -162,7 +164,8 @@ export function ActivityLog({ entries: all, today, timeZone, people = [], catego
   /* How long ago today, the time yesterday, and the day before that; opening a line gives the date and time in full. */
   const whenOf = (entry: ActionLogEntry) => {
     const day = dayOf(entry);
-    if (day === today) return formatRelative(Date.parse(entry.at), { style: 'short', locale });
+    /* How long ago only means something against the wall's clock: an app set on a day of its own gives the time (`relative` off). */
+    if (day === today) return relative ? formatRelative(Date.parse(entry.at), { style: 'short', locale }) : time(entry.at, { timeStyle: 'short' });
     return day === addDays(today, -1) ? time(entry.at, { timeStyle: 'short' }) : date(day, { month: 'short', day: 'numeric' });
   };
   const counts = new Map<string, number>();

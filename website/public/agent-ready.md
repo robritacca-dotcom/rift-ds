@@ -167,7 +167,7 @@ Before you call a part done, answer these:
 
 ## In this repository
 
-How Rift DS holds its own demos (`/demo` and `/demo/family`) to these rules. This part is not in the copy projects are given.
+How Rift DS holds its own demos (`/demo`, `/demo/family` and `/demo/hospital`) to these rules. This part is not in the copy projects are given.
 
 **A demo is a first-class consumer, never a one-off.** A demo is built the way a project outside this repo would build it: on `rift-ds/app`, with the scaffolds' shape, and nothing generic written by hand. The only code a demo owns is what is about its own business: its records, its actions, its pages' layout, its words. Anything else its assistant, its pages or its agents can do (opening a page, setting a control, the composer's context, a card, a chart, a report, a search) comes from the framework. When a demo needs something generic the framework lacks, the work is to add it to the framework, its scaffold, this file and `/docs/agents` in the same change, and then use it in the demo. That is how each demo makes the next one better, and how a project outside gets what the demos have.
 

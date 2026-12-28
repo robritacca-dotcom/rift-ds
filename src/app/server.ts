@@ -36,7 +36,7 @@ import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 export { createMemoryData, createMemoryStore, type AppData, type AppPerson, type AppStore, type MemoryOptions, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
-export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppTool, type AppToolResult } from './tools';
+export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppRecordCard, type AppTool, type AppToolResult } from './tools';
 
 /** Whose permissions: the app's own assistant, or one connected agent by its id. Each has its own. */
 export type AppActor = 'assistant' | (string & {});
@@ -230,6 +230,8 @@ export interface AppState {
   shows: readonly AppShow[];
   /** The time zone this person's "today" is read in. */
   timeZone?: string;
+  /** Today for this person, as YYYY-MM-DD, by the app's own clock (`now`): what a page dates its log and its periods from, so an app whose clock is not the wall's still reads in step. */
+  today?: string;
   /** The agents connected, and the ones disconnected since. */
   agents: readonly AppAgent[];
 }
@@ -997,6 +999,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       shows,
       agents,
       timeZone: zoneOf(person),
+      today: today(person),
     };
   };
 

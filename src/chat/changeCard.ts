@@ -4,6 +4,8 @@ export const APP_CHANGE_CARD_KIND = 'app-change';
 export const APP_RECEIPT_CARD_KIND = 'app-receipt';
 /** The card for a chart of the app's records. ChatProvider draws its figures as a table; `chartRenderers` (rift-ds/chat/charts, which needs recharts) draws the chart itself. */
 export const APP_CHART_CARD_KIND = 'app-chart';
+/** The card for one record, shown when the person asks about it: what is on file, and the way to its page. A host's renderer of this kind draws a kind of record its own way. */
+export const APP_RECORD_CARD_KIND = 'app-record';
 /** The page action that opens a page of the app: the provider follows it with the app's own router. */
 export const OPEN_PAGE_ACTION = 'app-open-page';
 /** The page action that sets a control on the reader's screen: the provider runs it through the control's own registration. */

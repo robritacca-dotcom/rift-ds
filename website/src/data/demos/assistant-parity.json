@@ -4,6 +4,10 @@
     "route": "website/src/app/api/demos/family/chat/route.ts",
     "tools": {}
   },
+  "hospital": {
+    "route": "website/src/app/api/demos/hospital/chat/route.ts",
+    "tools": {}
+  },
   "shop": {
     "route": "website/src/app/api/merchant-chat/route.ts",
     "tools": {

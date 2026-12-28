@@ -1,0 +1,21 @@
+# The Hospital demo's assistant, Rift AI, through the real route (/api/demos/hospital/chat). See README.md.
+description: Rift AI through /api/demos/hospital/chat, from the desk
+
+prompts:
+  - '{{description}}'
+
+providers:
+  - id: file://provider.mjs
+    label: hospital-rift-ai-route
+
+# One run per case, on Haiku (provider.mjs), the owner's budget rule: the replies are sampled, so read a failure before calling it a regression.
+evaluateOptions:
+  repeat: 1
+  maxConcurrency: 2
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+tests: file://cases.mjs

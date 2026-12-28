@@ -11,33 +11,23 @@
 
 import { useMemo, useState } from "react";
 import { AppActionButton, useAppRecords } from "rift-ds/app/client";
-import { ChatWelcome, useChatWidget } from "rift-ds/chat";
-import { VisuallyHidden } from "rift-ds/behaviors/VisuallyHidden";
 import { Button } from "rift-ds/components/Button/Button";
 import { AreaChart } from "rift-ds/components/Chart/AreaChart";
-import { Composer } from "rift-ds/components/Composer/Composer";
 import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
-import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
-import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { Meter } from "rift-ds/components/Meter/Meter";
 import { Panel } from "rift-ds/components/Panel/Panel";
-import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
 import { Text } from "rift-ds/components/Text/Text";
-import BrandMark from "@/components/BrandMark/BrandMark";
+import { AssistantHome } from "@/components/demos/AssistantHome";
 import { FigureRow } from "@/components/demos/FigureCards";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
-import home from "@/components/demos/HomeAssistant.module.css";
 import { Under } from "@/components/demos/Under";
 import { usePhone } from "@/components/demos/usePhone";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { FAMILY_TODAY, MEMBERS } from "@/data/family-ledger";
-import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
-import { backgroundEntry, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
-import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
 import { SIGNED_IN, FAMILY_PATH, type AccountValues, type HomeValues, type MonthValues, type TransactionValues } from "@/lib/demos/family/features";
 import { startersFor } from "./starters";
 import { useFamilyMentions } from "./familyMentions";
@@ -58,6 +48,7 @@ const HOME_STARTERS = startersFor(FAMILY_PATH).starters;
 
 export function FamilyHome() {
   const size = useTemplateDensity();
+  const mentions = useFamilyMentions();
   const { records: accounts } = useAppRecords<AccountValues>("accounts");
   const { records: rows } = useAppRecords<TransactionValues>("transactions");
   const { records: homes } = useAppRecords<HomeValues>("home");
@@ -88,7 +79,7 @@ export function FamilyHome() {
 
   return (
     <>
-      <FamilyAssistant />
+      <AssistantHome title="Dashboard" tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" starters={HOME_STARTERS} mentions={mentions} scene="sky" />
       <ConnectAccount open={connecting} onOpenChange={setConnecting} connected={accounts ?? []} />
       <Stack as="section" gap="500" aria-labelledby="home-money">
         <Stack direction="row" justify="between" align="center" gap="300" wrap>
@@ -215,69 +206,6 @@ export function FamilyHome() {
 
 /* "2026-03" as an axis reads it: "Mar 26". */
 const monthLabel = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", year: "2-digit", timeZone: "UTC" });
-
-/** Rift AI's greeting over a composer and the starters, as the Shop's Dashboard opens (HomeAssistant.tsx): a second door to the one conversation. */
-function FamilyAssistant() {
-  const size = useTemplateDensity();
-  const { open, view, setOpen, setView, send, draft, setDraft, streaming, stop, chosenModel, setChosenModel } = useChatWidget();
-  const [preview, setPreview] = useState<string | null>(null);
-  const mentions = useFamilyMentions();
-  const backgroundsShown = useBackgroundsShown();
-  const sceneOn = useSiteBackground() !== NO_BACKGROUND;
-  const ask = (value: string, typed = false) => {
-    setView("full");
-    setOpen(true);
-    /* The panel mounts a beat after it opens; the message goes once it has. */
-    window.setTimeout(() => {
-      if (send(value) && typed) setDraft("");
-    }, 200);
-  };
-  const away = open && view === "panel";
-  return (
-    <>
-      <VisuallyHidden as="div">
-        <h1>Dashboard</h1>
-      </VisuallyHidden>
-      <section className={home.assistant} aria-label="Ask Rift AI" hidden={away} inert={away}>
-        <PageBackdrop className={home.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
-          <div className={home.greeting}>
-            <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" />
-            <Composer /* reach: control chat.message */
-              /* On the scene (dark mode, with a background picked) the shell is glass, so the sky shows through it; on a plain page it is the solid shell. */
-              glass={backgroundsShown && sceneOn}
-              size={size}
-              className={home.column}
-              placeholder="Ask anything"
-              placeholderPreview={preview}
-              value={draft}
-              onValueChange={setDraft}
-              onSubmit={(value) => ask(value, true)}
-              streaming={streaming}
-              mentions={mentions}
-              /* The composer opens the page, so the list has the page under it to open over. */
-              mentionPlacement="bottom"
-              onStop={stop}
-              actions={<ModelPicker /* reach: control chat.model */ size={size} models={MERCHANT_CHAT_MODELS.map(({ value, label, description }) => ({ value, label, description }))} value={chosenModel ?? MERCHANT_DEFAULT_MODEL} onValueChange={setChosenModel} />}
-            />
-            <PromptSuggestions /* reach: control chat.message */ className={home.starters} size={size} layout="scroll" aria-label="Conversation starters" suggestions={HOME_STARTERS.slice(0, 3)} onValueChange={(id) => ask(HOME_STARTERS.find((starter) => starter.id === id)?.label ?? id)} onPreviewChange={(starter) => setPreview(starter?.label ?? null)} />
-          </div>
-        </PageBackdrop>
-      </section>
-    </>
-  );
-}
-
-/* Sky behind the Family home, where the Shop has the prism (owner, 2026-12-26), tuned as the site tunes it behind a page's title. It does not carry the prism's mark: that mark is what gives the Shop's prism the accent spectrum under Smoke, and the sky stays in the theme's own tones. */
-function HomeScene() {
-  const entry = backgroundEntry("sky")!;
-  const { module } = useShaderSceneModule(true);
-  return (
-    <>
-      {module && <module.ShaderScene className={home.scene} scene={entry.scene!} params={entry.page?.params} passes={{ ...entry.page?.passes, fadeTop: { on: false }, fadeBottom: { on: false } }} aria-hidden="true" />}
-      <span className={`blur-shimmer ${home.loader}`} data-loading="true" aria-hidden="true" />
-    </>
-  );
-}
 
 /** Transactions as rows: when, who (under the mark of the bank the account is held at, with the account named beneath), what it was filed under, and the amount. `short` keeps the three columns a narrow place has room for; `account` off is for an account's own page, where every row is that account's. */
 export function TransactionsTable({ rows, size, loading, account = true, short = false, scroll = false }: { rows: readonly TransactionRecord[]; size: "default" | "compact"; loading?: boolean; account?: boolean; short?: boolean; /** The table scrolls in the box it is put in, its header held. */ scroll?: boolean }) {

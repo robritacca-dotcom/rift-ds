@@ -100,6 +100,8 @@ type BoardOwnProps = {
   selectedCardId?: string | null;
   /** Lets a card take a place within a column, not just a column: a line shows where it will land, and Alt with the up and down arrows steps it. */
   reorderable?: boolean;
+  /** Keeps every column in view: the columns share the board's width however many there are, a card's content is clipped at its card, and the board never scrolls sideways. For a fixed, small set of columns in a narrow place. Without it the columns keep a readable width and the board scrolls. */
+  fit?: boolean;
   /** Density of the cards and the menus. */
   size?: 'default' | 'compact';
   /** The heading level of the column labels. */
@@ -155,6 +157,7 @@ export function Board({
   onCardAdd,
   selectedCardId,
   reorderable = false,
+  fit = false,
   size = 'default',
   columnTitleAs: ColumnTitle = 'h3',
   linkComponent,
@@ -477,7 +480,7 @@ export function Board({
   };
 
   return (
-    <div {...rest} ref={setRoot} className={['ds-board', `ds-board--${size}`, className].filter(Boolean).join(' ')}>
+    <div {...rest} ref={setRoot} className={['ds-board', `ds-board--${size}`, fit && 'ds-board--fit', className].filter(Boolean).join(' ')}>
       <div ref={scrollerRef} className="ds-board__scroller">
         {columns.map((column, at) => {
           const held = inColumn(column.id);

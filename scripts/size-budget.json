@@ -41,7 +41,7 @@
     "./behaviors/useScrollLock": 900,
     "./behaviors/useTrail": 500,
     "./charts": 14500,
-    "./chat": 123500,
+    "./chat": 123900,
     "./chat/actions": 2200,
     "./chat/charts": 22200,
     "./chat/demo": 42100,

@@ -22,7 +22,7 @@
 import { defineApp, defineEntity, defineFeature, type ActionRecord, type EntityField } from "rift-ds/app";
 import type { ParamKind, ParamSpec, ParamValues } from "rift-ds/app";
 import { ledgerRows } from "@/data/order-ledger";
-import { demoById } from "@/data/demos";
+import { allDemoPages, demoById } from "@/data/demos";
 import { RIFT_ACTIONS, type RiftActionId } from "@/lib/order-actions";
 import { CATALOGUE_FIELDS, CATALOGUE_KINDS, PLAN_SUBJECT, catalogueIds, kindOfId, planSubject, seededRecord, slugOf, type CatalogueKind, type RiftEntity } from "../rift-catalogue";
 import { FEATURE_OF, KIND_WORDS } from "../rift-record-actions";
@@ -42,15 +42,25 @@ const fieldsOf = (spec: ParamSpec): Record<string, EntityField> => ({
   listed: { label: "Listed", hidden: true },
 });
 
+/* The Shop's pages, as its registry row lists them: where each kind of record is listed, and where Activity is. */
+const PAGES = allDemoPages(demoById(SHOP)!);
+const pageOf = (id: string) => PAGES.find((page) => page.id === id);
+/* The page a kind is listed on, which a change to several of them leads to. Plans are on the calendar. */
+const listOf = (kind: RiftEntity) => {
+  const page = pageOf(kind === "plans" ? "calendar" : kind);
+  return page ? { list: { path: page.path, title: page.title } } : {};
+};
+
 const orders = defineEntity<Values>("orders", {
   one: "order",
   many: "orders",
+  ...listOf("orders"),
   name: (_values, id) => id,
   fields: { status: "Status", payment: "Payment", shippedOn: { label: "Shipped on", format: "date" }, refund: { label: "Refunded", ...USD } },
 });
 
 const catalogue = Object.fromEntries(
-  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], name: (values, id) => String(values.name ?? id), fields: fieldsOf(CATALOGUE_FIELDS[kind]) })])
+  CATALOGUE_KINDS.map((kind) => [kind, defineEntity<Values>(kind, { ...KIND_WORDS[kind], ...listOf(kind), name: (values, id) => String(values.name ?? id), fields: fieldsOf(CATALOGUE_FIELDS[kind]) })])
 ) as Record<CatalogueKind, Kind>;
 
 const ENTITIES: Readonly<Record<RiftEntity, Kind>> = { orders, ...catalogue };
@@ -91,6 +101,8 @@ const actionsOf = (kind: RiftEntity) =>
         destructive: row.risk === "destructive",
         impact: row.impact,
         ...(row.effect ? { effect: row.effect } : {}),
+        /* What its card asks to be allowed, from the words its yes would say: "Yes, refund ORD-1019956" asks "Allow Rift AI to refund ORD-1019956?". */
+        wording: { ask: (name: string) => row.confirm(name).replace(/^Yes, /, "") },
         ...(row.uses ? { uses: row.uses } : {}),
         /* An edit that sets a price is a price change too: the row says which other actions its values make it. */
         ...(row.also ? { usesWhen: (params: ParamValues) => row.also!(params) } : {}),
@@ -110,7 +122,11 @@ const feature = (id: string, kinds: readonly RiftEntity[]) =>
 export const shopApp = defineApp({
   name: demoById(SHOP)!.label,
   assistant: "Rift AI",
+  ...(pageOf("permissions") ? { permissionsPath: pageOf("permissions")!.path } : {}),
+  ...(pageOf("activity") ? { activityPath: pageOf("activity")!.path } : {}),
   features: [feature("orders", ["orders"]), ...CATALOGUE_KINDS.map((kind) => feature(FEATURE_OF[kind], [kind]))],
+  /* Every page a person can reach, so the assistant can take them to any of them. */
+  pages: PAGES.map((page) => ({ id: page.id, label: page.title, path: page.path, about: page.description, icon: page.icon })),
 });
 
 /** Where each kind of record starts: the Shop's own seed, made when the kind is first read. */

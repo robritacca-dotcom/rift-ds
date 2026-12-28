@@ -114,6 +114,20 @@ describe("the Shop declared on the framework", () => {
     expect(await step("cancel", placedAndPaid)).toEqual({ step: "refuse", by: "refund" });
   });
 
+  it("words its question as the Shop does, and leads from a made change to its records and to Activity", async () => {
+    const { server, tool } = start();
+    const others = ledgerRows().filter((row) => row.values.status === "Placed" && row.values.payment === "Paid").slice(1, 3).map((row) => row.id);
+    /* "Allow Rift AI to refund ORD-…?", from the words its yes would say. */
+    const one = (await tool("propose_change").run({ action: "refund", records: [placedAndPaid] }, { person: OWNER })).preview!;
+    expect(one.ask).toBe(`refund ${placedAndPaid}`);
+    const several = (await tool("propose_change").run({ action: "refund", records: others }, { person: OWNER })).preview!;
+    expect(several.ask).toBe("refund 2 orders");
+    /* Made, several orders lead to the page that lists them, and the card to its line in Activity. */
+    const made = await server.confirm(OWNER, several.id);
+    expect(made.opens).toMatchObject({ path: "/demo/orders", title: "Orders" });
+    expect(made.activity?.path).toBe(`/demo/activity?change=${several.id}`);
+  });
+
   it("leaves alone a record an action does not apply to, and says why", async () => {
     const { tool, make } = start();
     await make("cancel", placedAndPaid);

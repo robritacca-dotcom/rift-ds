@@ -27,6 +27,9 @@ import { useTurnAwaiting } from './awaiting';
 import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 import { useGoTo, useSay } from './useSay';
 
+/* How many facts one step of several shows. */
+const STEP_FACTS = 3;
+
 export interface AppChangeCardProps {
   /** The change, as it stood when the card was sent. */
   change: AppPreview;
@@ -53,7 +56,8 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const stopped = (id: string) => permissions?.find((row) => row.id === id)?.permission === 'blocked';
   /* Read from the settings as they are now, so unblocked, the card becomes the change. */
   const blocked = sent.source === 'assistant' && change.status === 'open' && (permission ? permission === 'blocked' : sent.step.step === 'refuse');
-  const steps = sent.steps?.map((step) => ({ title: step.title, facts: [...step.facts], ...((permissions ? stopped(step.action) : step.blocked) ? { blocked: true } : {}) }));
+  /* A step shows its first few facts: a card of several changes is read for what each is, and each one's whole list is on its own card when asked for alone. */
+  const steps = sent.steps?.map((step) => ({ title: step.title, facts: step.facts.slice(0, STEP_FACTS), ...((permissions ? stopped(step.action) : step.blocked) ? { blocked: true } : {}) }));
   const role = sent.status === 'confirmed' ? 'record' : blocked ? 'blocked' : 'confirmation';
   const waiting = role === 'confirmation' && change.status === 'open' && !problem;
   useTurnAwaiting(waiting, `${role}:${sent.id}`);
@@ -107,7 +111,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
   const detail = [change.effect, change.irreversible ? words.irreversible(change.irreversible) : null, always ? words.askChangeDetail(sent.label) : null, skipped.length ? `Left as they are: ${skipped.join(', ')}.` : null].filter(Boolean).join(' ');
   return (
     <ActionCard
-      title={status === 'proposed' && sent.source === 'assistant' ? (steps ? words.askChanges(steps.length) : words.askChange(change.title)) : change.title}
+      title={status === 'proposed' && sent.source === 'assistant' ? (steps ? words.askChanges(steps.length) : change.ask ? words.askChangeAs(app.state?.assistant ?? 'Assistant', change.ask) : words.askChange(change.title)) : change.title}
       receipt={role === 'record' ? change.done : change.title}
       detail={problem ?? (status === 'proposed' ? detail || undefined : undefined)}
       facts={!steps && (status === 'proposed' || status === 'confirmed') ? [...change.facts] : undefined}
@@ -139,7 +143,14 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
       onConfirm={problem || change.status !== 'open' ? undefined : () => void press(() => app.confirm(sent.id), () => say(words.say.confirm(change.title)))}
       onDismiss={change.status !== 'open' ? undefined : () => void press(() => app.dismiss(sent.id), () => say(words.say.dismiss))}
       /* The way to what it made or changed: there at once, then said, as every way to a page is. */
-      actions={status === 'confirmed' && change.opens ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label={words.open(change.opens.title)} onClick={() => void goTo(change.opens!, words.sayOpen(change.opens!.title))} /> : undefined}
+      actions={
+        status === 'confirmed' && (change.opens || change.activity) ? (
+          <>
+            {change.opens ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label={words.open(change.opens.title)} onClick={() => void goTo(change.opens!, words.sayOpen(change.opens!.title))} /> : null}
+            {change.activity ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="history" label={words.activity} onClick={() => void goTo(change.activity!, words.sayActivity)} /> : null}
+          </>
+        ) : undefined
+      }
       onUndo={role === 'record' && entry?.undoable ? () => void press(() => app.undo(entry.id), () => say(words.say.undo)) : undefined}
     />
   );

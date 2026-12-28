@@ -607,7 +607,7 @@ export default function AgentsPage() {
           for an action on the account money leaves, give the action <code>wording</code>: its{" "}
           <code>title</code> and <code>done</code> lines, each handed the record&apos;s name, and
           the <code>record</code> question to ask when none was named, such as “From which
-          account?”. Only the records the action would take are offered as answers.
+          account?”, and <code>ask</code>, the card&apos;s own question. Only the records the action would take are offered as answers.
         </p>
         <p className={s.sectionNote}>
           An action says more of itself where it needs to. <code>facts</code> lists what its card
@@ -680,7 +680,7 @@ export default function AgentsPage() {
           <Link href="/blocks/permissions/preview" className={s.inlineLink}>Permissions page</Link>{" "}
           and an <Link href="/blocks/activity/preview" className={s.inlineLink}>Activity page</Link>.
           Name the first in <code>defineApp</code> as <code>permissionsPath</code>, so the chat can
-          link to it.{" "}
+          link to it, and the second as <code>activityPath</code>.{" "}
           <Link href={`/components/${chatWidget.slug}#actions`} className={s.inlineLink}>AI chat</Link>{" "}
           has the cards, and a live app to try them in.
         </p>

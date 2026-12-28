@@ -1193,6 +1193,7 @@ export const familyApp = defineApp({
   name: "Rift",
   assistant: "Rift AI",
   permissionsPath: `${FAMILY_PATH}/permissions`,
+  activityPath: `${FAMILY_PATH}/activity`,
   features: [money_, people, debts, expenses, reports],
   pages: FAMILY_PAGES,
 });

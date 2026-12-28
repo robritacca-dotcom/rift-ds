@@ -88,6 +88,8 @@ interface HeldPreview {
   steps?: HeldStep[];
   /** The other actions whose work it does with the values it was given, whose permissions it goes by too. */
   uses?: string[];
+  /** What the assistant asks to be allowed, in the action's own words. */
+  ask?: string;
   /** Writing has begun, so a retry after a crash looks for what it left. */
   started?: boolean;
   /** An agent asked to make it and is waiting on the person. */
@@ -171,8 +173,12 @@ export interface AppPreview {
   steps?: readonly { action: string; label: string; title: string; facts: readonly ChangeFact[]; /** The records this step changes. */ ids: readonly string[]; /** The params this step was worked out with. */ params: ParamValues; blocked?: boolean }[];
   /** Its line in the log, once made. */
   entry?: AppLogEntry;
-  /** Where what it made or changed can be seen, once made: the one record it made, or the one it changed, when that kind has a place of its own. The card offers the way there. */
-  opens?: { path: string; title: string };
+  /** Where what it made or changed can be seen, once made: the one record it made, or the one it changed, when that kind has a place of its own; or, for several of one kind, the page that lists them, with what to set there so it shows only those. The card offers the way there. */
+  opens?: { path: string; title: string; controls?: readonly { control: string; value: string }[] };
+  /** What the assistant asks to be allowed, in the action's own words: "refund ORD-1019956". The card asks "Allow Rift AI to refund ORD-1019956?". */
+  ask?: string;
+  /** Its line on the app's Activity page, once made, where the app has one (`activityPath`). */
+  activity?: { path: string };
 }
 
 /** One action on the Permissions page. */
@@ -610,6 +616,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
       skipped,
       ids,
       params: preview.params,
+      ...(preview.ask && !preview.steps ? { ask: preview.ask } : {}),
+      ...(made && app.activityPath ? { activity: { path: `${app.activityPath}?change=${encodeURIComponent(id)}` } } : {}),
       ...(typeof never === 'object' ? { irreversible: never.irreversible } : {}),
       ...(made ? { entry: publicEntry(made, undone) } : {}),
       ...(made && !undone.has(id) ? await placeMade(person, preview) : {}),
@@ -617,12 +625,20 @@ export function createAppServer(options: AppServerOptions): AppServer {
   };
 
   /* The one record a change made, or failing that the one it changed, where its kind has a place of its own: where the card's way there leads. A removed record has none, and one since removed has none either. */
-  const placeMade = async (person: AppPerson, preview: HeldPreview): Promise<{ opens?: { path: string; title: string } }> => {
+  const placeMade = async (person: AppPerson, preview: HeldPreview): Promise<{ opens?: AppPreview['opens'] }> => {
     const all = preview.steps ? preview.steps.flatMap((step) => step.changes) : preview.changes;
     const placed = all.filter((change) => change.kind !== 'remove' && app.entity(change.entity)?.page);
     const made = placed.filter((change) => change.kind === 'create');
     const one = made.length === 1 ? made[0] : !made.length && placed.length === 1 ? placed[0] : undefined;
-    if (!one) return {};
+    if (!one) {
+      /* Several of one kind that is listed somewhere: the way is to that list, showing only them. */
+      const still = all.filter((change) => change.kind !== 'remove');
+      const kinds = [...new Set(still.map((change) => change.entity))];
+      const list = kinds.length === 1 ? app.entity(kinds[0])?.list : undefined;
+      if (!list || still.length < 2) return {};
+      const controls = list.show?.([...new Set(still.map((change) => change.id))]) ?? [];
+      return { opens: { path: list.path, title: list.title, ...(controls.length ? { controls } : {}) } };
+    }
     const entity = app.entity(one.entity)!;
     /* As it stands now: an edit holds only the fields it moved. */
     const [record] = await pick(person, one.entity, [one.id]);
@@ -666,6 +682,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       facts: plan.facts,
       changes: plan.changes,
       ...(plan.uses ? { uses: plan.uses } : {}),
+      ...(plan.ask ? { ask: plan.ask } : {}),
       at: new Date(now()).toISOString(),
     };
     await save(made);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { arrivedAt } from './arrived';
-import { OPEN_PAGE_ACTION } from './changeCard';
+import { OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
 import { useChatWidget } from './context';
 import type { ChatScreenPress } from './screen';
 
@@ -40,13 +40,14 @@ export function useGoTo() {
   const say = useSay();
   const going = useRef(false);
   return useCallback(
-    async (to: { path: string }, words: string) => {
+    async (to: { path: string; /** Controls of that page to set once it is in front, so it shows what the press was about: the records a change touched. */ controls?: readonly { control: string; value: string }[] }, words: string) => {
       if (going.current) return;
       going.current = true;
       try {
         const here = `${window.location.pathname}${window.location.search}`;
         const id = act({ name: OPEN_PAGE_ACTION, input: { path: to.path } });
         await arrivedAt(to.path);
+        for (const one of to.controls ?? []) act({ name: SET_CONTROL_ACTION, input: { control: one.control, value: one.value } });
         say(words, { id, open: to.path, from: here });
       } finally {
         going.current = false;

@@ -362,6 +362,8 @@ interface AppChangeCardCopy {
   made: string;
   /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
   askChange: (title: string) => string;
+  /** The same question where the action says what it would do in its own words (`wording.ask` on the action): given the assistant's name and those words, "Allow Rift AI to refund ORD-1019956?". */
+  askChangeAs: (assistant: string, what: string) => string;
   /** Under it, beside what the change does: what Always allow would stop. */
   askChangeDetail: (action: string) => string;
   /** The answer that makes this one, and leaves the next to ask again. */
@@ -430,6 +432,10 @@ interface AppChangeCardCopy {
   open: (title: string) => string;
   /** What that press says, as the person's message. */
   sayOpen: (title: string) => string;
+  /** The way from a made change's card to its line on the Activity page, as its button reads. */
+  activity: string;
+  /** What that press says, as the person's message. */
+  sayActivity: string;
 }
 ```
 

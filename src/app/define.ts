@@ -87,6 +87,8 @@ export interface ActionWording {
   done?: (name: string, change: ChangeContext) => string;
   /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
   record?: string;
+  /** What the assistant asks to be allowed, said as the thing it would do, to follow "Allow Rift AI to": "refund ORD-1019956", "cancel 3 orders". Its card then asks "Allow Rift AI to refund ORD-1019956?". Left out, the card asks to allow the change by its title. */
+  ask?: (name: string, change: ChangeContext) => string;
 }
 
 /** How a field is named and written wherever a change is shown. A plain string is its label. */
@@ -119,6 +121,8 @@ export interface EntityInput<Values> {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown: its own page, or its list with it open, as "/invoices/INV-1". With it the assistant can take the person to any record by name, and is told which one they are on when the address is the record's own page. */
   page?: (id: string, values: Values) => string;
+  /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. */
+  list?: { path: string; title: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
 }
 
 /**
@@ -260,6 +264,7 @@ export interface AppEntity {
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown, when it has a place of its own. */
   page?: (id: string, values: RecordValues) => string;
+  list?: { path: string; title: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
   sample: readonly ActionRecord[];
 }
 
@@ -318,6 +323,8 @@ export interface AppDefinition {
   assistant: string;
   /** Where its Permissions page is, as "/permissions": the card for something blocked leads there. */
   permissionsPath?: string;
+  /** Where its Activity page is, as "/activity": the card of a change that was made leads to its line there. */
+  activityPath?: string;
   features: readonly AppFeature[];
   /** Every page the assistant can open: each feature with a `path`, then the pages the app declared. */
   pages: readonly AppPage[];
@@ -343,6 +350,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     fields,
     ...(input.nextId ? { nextId: input.nextId } : {}),
     ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
+    ...(input.list ? { list: input.list } : {}),
     action: (given) => {
       const row = given as unknown as EntityActionInput<RecordValues>;
       const { effect } = row;
@@ -458,7 +466,7 @@ function unnamedReads(action: AppAction, entities: readonly AppEntity[]): { chan
 }
 
 /** Declares the app from its features, checked as it is defined: every problem found, in one error. */
-export function defineApp({ name, assistant = 'Assistant', permissionsPath, features, pages: declared = [] }: { name: string; assistant?: string; permissionsPath?: string; features: readonly AppFeature[]; /** The pages beyond each feature's own: sub-pages, a dashboard, settings. Every page a person can reach belongs here, or the assistant cannot take them to it. */ pages?: readonly AppPage[] }): AppDefinition {
+export function defineApp({ name, assistant = 'Assistant', permissionsPath, activityPath, features, pages: declared = [] }: { name: string; assistant?: string; permissionsPath?: string; /** Where the app's Activity page is: a made change's card leads to its line there. */ activityPath?: string; features: readonly AppFeature[]; /** The pages beyond each feature's own: sub-pages, a dashboard, settings. Every page a person can reach belongs here, or the assistant cannot take them to it. */ pages?: readonly AppPage[] }): AppDefinition {
   const pages: AppPage[] = [...features.flatMap((feature) => (feature.path ? [{ id: feature.id, label: feature.label, path: feature.path, ...(feature.about ? { about: feature.about } : {}), ...(feature.icon ? { icon: feature.icon } : {}) }] : [])), ...declared];
   const entities = features.flatMap((feature) => feature.records);
   const actions = features.flatMap((feature) => feature.actions);
@@ -469,6 +477,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
   if (byAction.size !== actions.length) problems.push('two actions share an id');
   if (new Set(features.map((feature) => feature.id)).size !== features.length) problems.push('two features share an id');
   if (permissionsPath !== undefined && !SITE_PATH.test(permissionsPath)) problems.push('`permissionsPath` needs a path on this site, as "/permissions"');
+  if (activityPath !== undefined && !SITE_PATH.test(activityPath)) problems.push('`activityPath` needs a path on this site, as "/activity"');
   if (new Set(pages.map((page) => page.id)).size !== pages.length) problems.push('two pages share an id, or a page shares one with a feature');
   for (const page of declared) {
     if (!ID.test(page.id)) problems.push(`the page "${page.id}" needs a lowercase id, words joined by hyphens`);
@@ -507,7 +516,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, feat
     }
   }
   if (problems.length) throw new Error(`The app ${problems.length === 1 ? 'has a problem' : `has ${problems.length} problems`}: ${problems.join('; ')}.`);
-  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), features, pages, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
+  return { name, assistant, ...(permissionsPath ? { permissionsPath } : {}), ...(activityPath ? { activityPath } : {}), features, pages, entities, actions, entity: (id) => byEntity.get(id), action: (id) => byAction.get(id) };
 }
 
 /* ============================================
@@ -652,6 +661,8 @@ export interface ChangePlan {
   facts: ChangeFact[];
   /** The other actions whose work this change does with the values it was given (`usesWhen`), whose permissions it goes by too. */
   uses?: string[];
+  /** What the assistant asks to be allowed, in the action's own words (`wording.ask`). */
+  ask?: string;
 }
 
 /** The kinds of record planning an action reads, its own first. */
@@ -851,6 +862,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named, change) ?? `${named} ${action.done}`),
       ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
       ...(used.length ? { uses: used } : {}),
+      ...(!action.standalone && action.wording?.ask ? { ask: action.wording.ask(named, change) } : {}),
       facts: ownFacts?.length ? [...ownFacts] : changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
     },
   };

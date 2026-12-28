@@ -35,6 +35,8 @@ export interface AppChangeCardCopy {
   made: string;
   /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
   askChange: (title: string) => string;
+  /** The same question where the action says what it would do in its own words (`wording.ask` on the action): given the assistant's name and those words, "Allow Rift AI to refund ORD-1019956?". */
+  askChangeAs: (assistant: string, what: string) => string;
   /** Under it, beside what the change does: what Always allow would stop. */
   askChangeDetail: (action: string) => string;
   /** The answer that makes this one, and leaves the next to ask again. */
@@ -103,6 +105,10 @@ export interface AppChangeCardCopy {
   open: (title: string) => string;
   /** What that press says, as the person's message. */
   sayOpen: (title: string) => string;
+  /** The way from a made change's card to its line on the Activity page, as its button reads. */
+  activity: string;
+  /** What that press says, as the person's message. */
+  sayActivity: string;
 }
 
 export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
@@ -115,6 +121,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   openPermissions: 'Open Permissions',
   made: 'Done',
   askChange: (title) => `Allow “${title}”?`,
+  askChangeAs: (assistant, what) => `Allow ${/^assistant$/i.test(assistant) ? 'the assistant' : assistant} to ${what}?`,
   askChangeDetail: (action) => `Always allow stops it asking for ${action}.`,
   once: 'Allow once',
   always: 'Always allow',
@@ -148,6 +155,8 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',
-  open: (title) => `Open ${title}`,
+  open: (title) => `Go to ${title}`,
   sayOpen: (title) => `Take me to ${title}`,
+  activity: 'Activity',
+  sayActivity: 'Show me that change in Activity',
 };

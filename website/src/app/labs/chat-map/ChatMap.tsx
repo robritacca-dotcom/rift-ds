@@ -17,6 +17,7 @@ import { ThemeToggle } from "rift-ds/components/ThemeToggle/ThemeToggle";
 import { HiddenBackground } from "@/components/BlurBackground/BlurBackground";
 import { ChatReceipt } from "@/components/demos/orders/ChatReceipt";
 import { startSampleApp } from "@/lib/sample-app";
+import { startReviewApp, type Review } from "./review-app";
 import styles from "./ChatMap.module.css";
 
 /* All content here is fictional set dressing. */
@@ -512,6 +513,71 @@ async function makeLive(connection: AppConnection): Promise<Live> {
   return { asks, made, blocked, refused };
 }
 
+/* The review rows: the Shop's card features on the framework's own card, over an app of their own so they are drawn for real. */
+const REVIEW: readonly { name: string; said: string; note: string; card: (renderers: Renderers, review: Review) => ReactNode }[] = [
+  {
+    name: "The question, in the action's own words",
+    said: "“Refund order 1019956”",
+    note: "Was: Allow “Refund: ORD-1019956”? The action now gives the words and the card names the assistant, as the Shop's does.",
+    card: (renderers, review) => (review.asksOne ? renderers["app-change"]?.(review.asksOne) : null),
+  },
+  {
+    name: "The same, for several records",
+    said: "“Refund these three orders”",
+    note: "The count takes the name's place. The facts are the framework's own; an action can list its own (facts), as the Shop's cancel does.",
+    card: (renderers, review) => (review.asksSeveral ? renderers["app-change"]?.(review.asksSeveral) : null),
+  },
+  {
+    name: "Made, with the way to its records and to Activity",
+    said: "“Mark these three fulfilled”, made at once",
+    note: "“Go to Orders” where the engine said “Open …”: several records lead to the page that lists them. Activity shows where the app has an Activity page. Four things in the foot wrap at the chat's resting width.",
+    card: (renderers, review) => (review.madeSeveral ? renderers["app-change"]?.(review.madeSeveral) : null),
+  },
+  {
+    name: "Several changes, each with its first facts",
+    said: "“Mark it fulfilled, then refund it”",
+    note: "A step shows at most three facts, as the Shop's does.",
+    card: (renderers, review) => (review.steps ? renderers["app-change"]?.(review.steps) : null),
+  },
+];
+
+function ReviewRows() {
+  const { renderers } = useChatWidget();
+  const [app] = useState(() => startReviewApp());
+  const [review, setReview] = useState<Review>({});
+  useEffect(() => {
+    let current = true;
+    void app
+      .review()
+      .then((made) => current && setReview(made))
+      .catch((error: unknown) => console.error("[chat-map] the review app did not start:", error));
+    return () => {
+      current = false;
+    };
+  }, [app]);
+  return (
+    <AppProvider connection={app.connection}>
+      <section id="review" className={styles.section} aria-label="For review: the Shop's card features on the engine">
+        <h2>For review: the Shop&apos;s card features on the engine</h2>
+        <p className={styles.line}>
+          Stage 5 of the Shop&apos;s move onto the framework. Each card is the framework&apos;s own, drawn over a small app in this page, so it is what
+          every chat would show. Nothing here is live in a chat yet.
+        </p>
+        {REVIEW.map((row) => (
+          <div key={row.name} className={styles.row}>
+            <div className={styles.meta}>
+              <h3>{row.name}</h3>
+              <p className={styles.said}>{row.said}</p>
+              <p className={styles.said}>{row.note}</p>
+            </div>
+            <div className={styles.card}>{row.card(renderers, review)}</div>
+          </div>
+        ))}
+      </section>
+    </AppProvider>
+  );
+}
+
 function Rows({ charts }: { charts: MapChart[] }) {
   const { renderers } = useChatWidget();
   const [connection] = useState(() => startSampleApp().connection);
@@ -649,6 +715,7 @@ export function ChatMap({ charts }: { charts: MapChart[] }) {
       </header>
       <AppControlsProvider>
         <ChatProvider transport={silent} pageActions={PAGE_ACTIONS} followups={false} feedback={false}>
+          <ReviewRows />
           <Rows charts={charts} />
         </ChatProvider>
       </AppControlsProvider>

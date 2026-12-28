@@ -171,6 +171,8 @@ export function HospitalTriage() {
           rows={waiting.map(asRow)}
           defaultGrouping={["stage"]}
           reorderableRows
+          /* The grip hangs outside the table's start edge, so the patients line up with the page's title and figures. */
+          outerControl
           rowOrder={waiting.map((visit) => visit.id)}
           onRowOrderChange={setOrder}
           onRowGroupChange={regrouped}

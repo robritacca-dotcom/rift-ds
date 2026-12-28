@@ -6,10 +6,3 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-
-/* Two tables on one page, each under its own heading, a section apart. */
-.queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-500);
-}

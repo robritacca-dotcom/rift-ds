@@ -106,7 +106,9 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
     params: { name: "Noor Haddad", born: "1998-02-14", sex: "Female", healthNumber: "9000 123 456", version: "ab" },
     after: async (h) => {
       const made = (await h.find("patients", { search: "Noor Haddad" })).records[0];
-      expect(made).toMatchObject({ name: "Noor Haddad", healthNumber: "9000123456", version: "AB", cardStatus: "not-checked", registration: "Incomplete" });
+      /* The assistant reads the card by its last three digits, never the whole number. */
+      expect(made).toMatchObject({ name: "Noor Haddad", card: "•••• ••• 456 AB", version: "AB", cardStatus: "not-checked", registration: "Incomplete" });
+      expect(made.healthNumber).toBeUndefined();
     },
   },
   "update-details": {
@@ -136,6 +138,10 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
     records: [WAITING[0].id],
     params: { level: "3", pain: 8, overrideReason: "Patient appears sicker" },
     after: async (h) => expect(await h.one("visits", WAITING[0].id)).toMatchObject({ level: 3, calculated: WAITING[0].calculated, overrideReason: "Patient appears sicker", pain: 8, heartRate: WAITING[0].vitals!.heartRate, reassessedAt: HOSPITAL_NOW }),
+  },
+  "return-to-triage": {
+    records: [WAITING[0].id],
+    after: async (h) => expect(await h.one("visits", WAITING[0].id)).toMatchObject({ level: null, calculated: null, heartRate: null, status: "Waiting for triage", reassessDue: null }),
   },
   "move-patient": {
     records: [WAITING[0].id],

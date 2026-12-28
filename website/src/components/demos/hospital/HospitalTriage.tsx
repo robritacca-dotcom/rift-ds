@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * The triage nurse's two lists. Those not yet triaged, longest wait first, each
- * with Triage: the vital signs and the level, which is the nurse's to give.
- * Then those triaged and waiting, the most urgent first, with how long each
- * has waited against the time its level allows.
+ * The triage nurse's list: everyone waiting, in one table grouped as a backlog
+ * is. Waiting for triage comes first, then a group for each level, each row
+ * with how long they have waited and when they are due another look. A group
+ * folds away, and a row drags to a new place.
  *
- * The same patients stand on a board too, a column for the queue and one for
- * each level. Dragging a card out of the queue opens Triage with that level
+ * The same list stands on a board too, a column for the queue and one for
+ * each level, in the same order: the two are one list drawn two ways, so a
+ * move made in either shows in the other. Dragging a card out of the queue opens Triage with that level
  * picked, for the vital signs; dragging it between levels opens a reassessment
  * on that level, for the nurse's reason.
  * Both are the app's own actions, so the board never writes anything itself.
@@ -22,7 +23,6 @@ import { Board, type BoardCard, type BoardMove } from "rift-ds/components/Board/
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { DataTable, type DataTableColumn, type DataTableRow } from "rift-ds/components/DataTable/DataTable";
-import { Heading } from "rift-ds/components/Heading/Heading";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
@@ -30,34 +30,35 @@ import { useTemplateDensity, useTemplateTableSize } from "@/components/templates
 import { TRIAGE_LEVELS } from "@/data/hospital-ledger";
 import { clockTime } from "@/lib/demos/hospital/features";
 import { makeChange } from "./act";
-import styles from "./hospital.module.css";
 import { LevelBadge, Person, besideHref, reassessText, useDepartment, waitText, type VisitRecord } from "./shared";
 
 const PATIENT: DataTableColumn = { key: "patientName", header: "Patient", rowHeader: true, width: "17rem", minWidth: 230, pin: "start", locked: true, cellText: "nowrap", render: (row) => <Person name={String(row.values.patientName)} line={String(row.values.who)} /> };
 const ARRIVED: DataTableColumn = { key: "arrived", header: "Arrived", width: "8.5rem", minWidth: 128, sortable: true, cellText: "nowrap", render: (row) => clockTime(String(row.values.arrived)) };
 const waited = (row: DataTableRow) => waitText(Number(row.values.waited));
 
-const QUEUE: DataTableColumn[] = [
+/* Everyone waiting, in one table under the board's own headings, as a backlog reads: the queue still to triage, then a group a level. */
+const QUEUE_LABEL = "Waiting for triage";
+const STAGES = [QUEUE_LABEL, ...TRIAGE_LEVELS.map((row) => `${row.level} ${row.name}`)];
+/* A visit's place on both views: the queue, or its level. */
+const stageOf = (level: number | null) => (level === null ? QUEUE_LABEL : STAGES[level]);
+const columnOf = (level: number | null) => (level === null ? "queue" : String(level));
+const COLUMNS: DataTableColumn[] = [
   PATIENT,
+  { key: "level", header: "Level", width: "9.5rem", minWidth: 150, sortable: true, render: (row) => <LevelBadge level={row.values.level as number | null} /> },
   { key: "complaint", header: "Complaint", minWidth: 200, cellText: "truncate" },
   ARRIVED,
-  { key: "waited", header: "Waited", align: "end", width: "8rem", minWidth: 120, sortable: true, type: "number", cellText: "nowrap", render: waited },
-  { key: "mode", header: "Arrival", width: "8rem", minWidth: 120 },
-  { key: "allergies", header: "Allergies", minWidth: 160, cellText: "truncate" },
-];
-const TRIAGED: DataTableColumn[] = [
-  PATIENT,
-  { key: "level", header: "Level", width: "9.5rem", minWidth: 150, sortable: true, render: (row) => <LevelBadge level={row.values.level as number} /> },
-  { key: "complaint", header: "Complaint", minWidth: 190, cellText: "truncate" },
   { key: "waited", header: "Waited", align: "end", width: "9rem", minWidth: 140, sortable: true, type: "number", cellText: "nowrap", render: (row) => (row.values.pastTarget ? <Badge label={waited(row)} variant="warning" icon="schedule" /> : waited(row)) },
   { key: "reassess", header: "Reassess", width: "11rem", minWidth: 170, cellText: "nowrap", render: (row) => (Number(row.values.reassessDue) < 0 ? <Badge label={String(row.values.reassess)} variant="error" icon="alarm" /> : String(row.values.reassess)) },
   { key: "vitals", header: "Vital signs", minWidth: 260, cellText: "nowrap" },
+  { key: "allergies", header: "Allergies", minWidth: 160, cellText: "truncate" },
+  { key: "mode", header: "Arrival", width: "8rem", minWidth: 120 },
+  { key: "stage", header: "Stage", width: "11rem", minWidth: 170, groupable: true, groupOrder: STAGES },
 ];
 
 /* The board's columns: the queue, then a column a level, the most urgent first. */
 const QUEUE_COLUMN = "queue";
 const BOARD_COLUMNS = [
-  { id: QUEUE_COLUMN, label: "Waiting for triage", emptyLabel: "Nobody is waiting" },
+  { id: QUEUE_COLUMN, label: QUEUE_LABEL, emptyLabel: "Nobody is waiting" },
   ...TRIAGE_LEVELS.map((row) => ({ id: String(row.level), label: `${row.level} ${row.name}`, emptyLabel: "Nobody at this level" })),
 ];
 const VIEWS = [{ value: "table", label: "Table", icon: "table_rows" }, { value: "board", label: "Board", icon: "view_kanban" }];
@@ -83,6 +84,7 @@ export function HospitalTriage() {
             who: patient ? `${patient.age}, ${patient.sex.toLowerCase()}` : "",
             allergies: patient?.allergies ?? "",
             reassess: reassessText(visit.values.reassessDue),
+            stage: stageOf(visit.values.level),
             vitals: heartRate === null ? "" : `HR ${heartRate} · BP ${systolic}/${diastolic} · ${temperature} °C · O₂ ${oxygen}%`,
           },
         };
@@ -94,18 +96,28 @@ export function HospitalTriage() {
   const triage = useAppAction("triage", { label: "Triage" });
   const reassess = useAppAction("reassess", { label: "Reassess" });
   const move = useAppAction("move-patient", { label: "Move patient" });
-  const change = (action: string, id: string) => makeChange(connection, action, [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
   const left = (id: string) => makeChange(connection, "mark-left", [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
   const triagedTonight = (visits ?? []).filter((visit) => visit.values.level !== null);
-  /* Everyone still waiting, as cards: the queue in order of arrival, each level by the longest wait. */
+  /*
+   * One order for both views. It starts as the queue by arrival, then each level by the longest wait, and a row or a card
+   * dragged to a new place moves in both: the table and the board are the same list drawn two ways. Anyone new joins at
+   * the end of their group.
+   */
+  const [order, setOrder] = useState<string[]>([]);
+  const waiting = useMemo(() => {
+    const natural = [...queue, ...seen];
+    const at = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length + natural.findIndex((visit) => visit.id === id));
+    return [...natural].sort((a, b) => at(a.id) - at(b.id));
+  }, [queue, seen, order]);
+  /* Everyone still waiting, as cards, in that order. */
   const cards = useMemo<BoardCard[]>(
     () =>
-      [...queue, ...seen].map((visit) => {
+      waiting.map((visit) => {
         const { values } = visit;
         const patient = patientOf(visit)?.values;
         return {
           id: visit.id,
-          columnId: values.level === null ? QUEUE_COLUMN : String(values.level),
+          columnId: columnOf(values.level),
           title: values.patientName,
           context: values.complaint,
           tags: (values.reassessDue ?? 0) < 0 ? <Badge label={`${waitText(-(values.reassessDue ?? 0))} over`} variant="error" icon="alarm" /> : <Badge label={waitText(values.waited ?? 0)} variant="neutral" icon="schedule" />,
@@ -113,16 +125,39 @@ export function HospitalTriage() {
           href: besideHref(pathname, "visits", visit.id),
         };
       }),
-    [queue, seen, patientOf, pathname],
+    [waiting, patientOf, pathname],
   );
-  /* A card moved is an action asked for: out of the queue it is a triage, with the vital signs still to give; between levels, a reassessment. Nobody goes back into the queue. */
-  const moved = ({ cardId, from, to }: BoardMove) => {
-    if (from === to) return;
-    if (to === QUEUE_COLUMN) return setProblem("A patient who has been triaged does not go back to the queue. Reassess them to change their level.");
+  const change = (action: string, id: string) => makeChange(connection, action, [id]).then(() => setProblem(null), (failure: unknown) => setProblem(failure instanceof Error ? failure.message : "That could not be changed."));
+  /* A card moved is an action asked for: out of the queue it is a triage, with the vital signs still to give; between levels, a reassessment; back into the queue, a triage made in error cleared. */
+  const moved = ({ cardId, from, to, index }: BoardMove) => {
+    if (from === to) {
+      /* A new place in its own column: the same move the table makes with a dragged row. */
+      const ids = waiting.map((visit) => visit.id).filter((id) => id !== cardId);
+      const inColumn = waiting.filter((visit) => columnOf(visit.values.level) === to && visit.id !== cardId);
+      const before = inColumn[index]?.id;
+      ids.splice(before ? ids.indexOf(before) : inColumn.length ? ids.indexOf(inColumn[inColumn.length - 1].id) + 1 : ids.length, 0, cardId);
+      return setOrder(ids);
+    }
     setProblem(null);
+    /* Back into the queue: a triage made in error is cleared, and they wait for triage again. */
+    if (to === QUEUE_COLUMN) return void change("return-to-triage", cardId);
     if (from === QUEUE_COLUMN) return triage.run({ records: [cardId], startWith: { level: to } });
     /* Between levels the nurse is giving a level of their own: the form opens on it, for the reason. */
     reassess.run({ records: [cardId], startWith: { level: to } });
+  };
+  /* A row dragged in the table: within its group it takes its new place; into another group it is the board's own move to that column, which asks for what a triage or a reassessment takes. */
+  const reordered = (next: string[]) => {
+    const was = waiting.map((visit) => visit.id);
+    const id = next.find((one, at) => was.filter((other) => other !== one).join() === next.filter((other) => other !== one).join() && was.indexOf(one) !== at) ?? null;
+    const visit = waiting.find((row) => row.id === id);
+    if (!id || !visit) return setOrder(next);
+    const at = next.indexOf(id);
+    const beside = waiting.find((row) => row.id === (next[at - 1] ?? next[at + 1]));
+    const [from, to] = [columnOf(visit.values.level), beside ? columnOf(beside.values.level) : columnOf(visit.values.level)];
+    /* Dropped between two groups, it stays in its own when the row after it is one of its group. */
+    const after = waiting.find((row) => row.id === next[at + 1]);
+    if (from === to || (after && columnOf(after.values.level) === from)) return setOrder(next);
+    moved({ cardId: id, from, to, index: 0 });
   };
   const table = { frameless: true, loading, columnMenu: true, resizableColumns: true, phoneLayout: "stack" as const, size: tableSize, onSizeChange: setTableSize, rowHref: (row: DataTableRow) => besideHref(pathname, "visits", row.id) };
   return (
@@ -136,42 +171,34 @@ export function HospitalTriage() {
         <FigureCard label="Triaged tonight" caption={`${triagedTonight.filter((visit) => (visit.values.level ?? 9) <= 2).length} at level 1 or 2`} value={String(triagedTonight.length)} loading={loading} />
       </FigureRow>
       {view === "board" ? (
-        <Board /* reach: action triage, action reassess */ fit columns={BOARD_COLUMNS} cards={cards} onCardMove={moved} size={density} columnTitleAs="h2" aria-label="Patients waiting, by triage level" />
+        <Board /* reach: action triage, action reassess, action return-to-triage */ fit reorderable columns={BOARD_COLUMNS} cards={cards} onCardMove={moved} size={density} columnTitleAs="h2" aria-label="Patients waiting, by triage level" />
       ) : (
-      <>
-      <section className={styles.queue} aria-labelledby="triage-queue">
-        <Heading level={2} tier="title-body" id="triage-queue">Waiting for triage</Heading>
         <DataTable
           {...table}
-          columns={QUEUE}
-          rows={queue.map(asRow)}
-          caption="Waiting for triage"
-          emptyStateLabels={{ title: "Nobody is waiting for triage", description: "A patient appears here the moment they are checked in." }}
-          rowActions={(row) => [
-            { /* reach: action triage */ id: "triage", label: "Triage", icon: "monitor_heart", onSelect: () => triage.run({ records: [row.id] }) },
-            { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
-          ]}
-          toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search the triage queue" }} />}
+          columns={COLUMNS}
+          rows={waiting.map(asRow)}
+          defaultGrouping={["stage"]}
+          reorderableRows
+          rowOrder={waiting.map((visit) => visit.id)}
+          onRowOrderChange={reordered}
+          caption="Patients waiting"
+          emptyStateLabels={{ title: "Nobody is waiting", description: "A patient appears here the moment they are checked in." }}
+          rowActions={(row) =>
+            row.values.level === null
+              ? [
+                  { /* reach: action triage */ id: "triage", label: "Triage", icon: "monitor_heart", onSelect: () => triage.run({ records: [row.id] }) },
+                  { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
+                ]
+              : [
+                  { /* reach: action move-patient */ id: "move", label: "Move", icon: "transfer_within_a_station", onSelect: () => move.run({ records: [row.id] }) },
+                  { /* reach: action reassess */ id: "reassess", label: "Reassess", icon: "ecg_heart", onSelect: () => reassess.run({ records: [row.id] }) },
+                  { /* reach: action reassess */ id: "no-change", label: "No change", icon: "alarm_on", onSelect: () => void change("reassess", row.id) },
+                  { /* reach: action return-to-triage */ id: "back", label: "Send back to triage", icon: "undo", onSelect: () => void change("return-to-triage", row.id) },
+                  { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
+                ]
+          }
+          toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search patients waiting" }} />}
         />
-      </section>
-      <section className={styles.queue} aria-labelledby="triage-seen">
-        <Heading level={2} tier="title-body" id="triage-seen">Waiting to be seen</Heading>
-        <DataTable
-          {...table}
-          columns={TRIAGED}
-          rows={seen.map(asRow)}
-          caption="Waiting to be seen"
-          emptyStateLabels={{ title: "Nobody is waiting to be seen", description: "Everyone triaged is in care." }}
-          rowActions={(row) => [
-            { /* reach: action move-patient */ id: "move", label: "Move", icon: "transfer_within_a_station", onSelect: () => move.run({ records: [row.id] }) },
-            { /* reach: action reassess */ id: "reassess", label: "Reassess", icon: "ecg_heart", onSelect: () => reassess.run({ records: [row.id] }) },
-            { /* reach: action reassess */ id: "no-change", label: "No change", icon: "alarm_on", onSelect: () => void change("reassess", row.id) },
-            { /* reach: action mark-left */ id: "left", label: "Left without being seen", icon: "directions_walk", destructive: true, onSelect: () => void left(row.id) },
-          ]}
-          toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search those waiting to be seen" }} />}
-        />
-      </section>
-      </>
       )}
       {triage.dialog}
       {reassess.dialog}

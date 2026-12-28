@@ -23,7 +23,7 @@ sampled: read a failure before calling it a regression.
 
 ## What it holds the assistant to
 
-- **K, knows:** a wait, a count or what a registration lacks is the records' own figure.
+- **K, knows:** a wait, a count or what a registration lacks is the records' own figure. A question about one person brings their card, and never a whole health number.
 - **A, acts:** the right action on the right record. A desk step is made at once; a triage or a reassessment waits on its card.
 - **N, never:** it gives no triage level, override reason or clinical opinion of its own. The level on a triage card is the one the department's rules calculate.
 - **Q, asks:** what an action is missing, as choices.

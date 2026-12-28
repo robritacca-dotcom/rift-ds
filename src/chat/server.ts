@@ -24,7 +24,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AppPerson, AppPreview, AppServer } from '../app/server';
 import { keptFocus, readerFocusLines, readerFocusNote, sanitiseReaderFocus, type SentReaderFocusState } from './readerFocusContext';
-import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
+import { APP_CHANGE_CARD_KIND, APP_CHART_CARD_KIND, APP_RECORD_CARD_KIND, APP_RECEIPT_CARD_KIND, OPEN_PAGE_ACTION, SET_CONTROL_ACTION } from './changeCard';
 import { controlLines, sanitiseControls, type AppControlReading } from '../behaviors/appControlReadings';
 import { SCREEN_TOOL_NAMES, sanitiseScreenPress, screenPageAt, screenPressed, screenRules, screenTitleAt, screenTools, type ChatScreen, type ChatScreenPress } from './screen';
 import { ASK_USER_INPUT_SCHEMA, MAX_QUESTIONS, sanitizeQuestionSet } from './questions';
@@ -661,7 +661,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
       const id = crypto.randomUUID();
       return {
         text: result.text,
-        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.card ? { card: result.card } : {}),
+        ...(result.preview ? { card: changeCard(result.preview) } : result.receipt ? { card: { kind: APP_RECEIPT_CARD_KIND, data: { id, ...result.receipt } } } : result.chart ? { card: { kind: APP_CHART_CARD_KIND, data: { spec: result.chart } } } : result.record ? { card: { kind: APP_RECORD_CARD_KIND, data: result.record } } : result.card ? { card: result.card } : {}),
         ...(result.questions ? { questions: result.questions } : {}),
         ...(result.open ? { actions: [{ id, name: OPEN_PAGE_ACTION, input: { path: result.open.path } }] } : {}),
         ...(result.control ? { actions: [{ id, name: SET_CONTROL_ACTION, input: { control: result.control.id, value: result.control.value } }] } : {}),

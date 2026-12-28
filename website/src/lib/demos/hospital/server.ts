@@ -63,7 +63,7 @@ const WHO: readonly { person: string; source: "page" | "assistant" | "agent"; cl
   { person: "Rosa Delgado", source: "agent", client: "Claude", permission: "once" },
 ];
 /* The desk work Rift AI and an agent do at once; a triage or a reassessment is always the nurse's own, or allowed once. */
-const ASKS_FIRST = new Set(["triage", "reassess"]);
+const ASKS_FIRST = new Set(["triage", "reassess", "return-to-triage"]);
 
 /** The department's history as log lines, newest first: a fixed pattern, not chance, so every start draws the same one. */
 function historyLines(team: string): Record<string, unknown>[] {

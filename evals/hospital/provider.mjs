@@ -32,6 +32,7 @@ export default class HospitalChatProvider {
       else if (event.type === 'card') {
         const data = event.card.data ?? {};
         if (event.card.kind === 'app-change') cards.push({ kind: 'change', action: data.action, status: data.status, ids: data.ids ?? [], facts: Object.fromEntries((data.facts ?? []).map((fact) => [fact.label, fact.value])) });
+        else if (event.card.kind === 'app-record') cards.push({ kind: 'record', entity: data.entity, id: data.id, facts: Object.fromEntries((data.facts ?? []).map((fact) => [fact.label, fact.value])) });
         else if (event.card.kind === 'app-receipt') cards.push({ kind: data.kind, opens: data.path ?? null, sets: data.control ?? null, value: data.value ?? null });
         else cards.push({ kind: event.card.kind });
       }

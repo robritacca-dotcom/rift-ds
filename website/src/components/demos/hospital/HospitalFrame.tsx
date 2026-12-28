@@ -16,7 +16,7 @@ import { AppLive, AppProvider, connectApp, useApp, useAppRecords, useAppChatCont
 import { AppControlsProvider, useAppControl } from "rift-ds/behaviors/AppControls";
 import { LinkProvider } from "rift-ds/behaviors/LinkProvider";
 import { chartRenderers } from "rift-ds/chat/charts";
-import { ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord } from "rift-ds/chat";
+import { APP_RECORD_CARD_KIND, ChatLauncher, ChatProvider, ReaderFocusProvider, useChatAgentState, useChatWidget, useReaderRecord, type AppRecordCardProps } from "rift-ds/chat";
 import "rift-ds/chat/chat.css";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { Drawer } from "rift-ds/components/Drawer/Drawer";
@@ -36,6 +36,7 @@ import { useTemplateDensity, useTemplateLayout } from "@/components/templates/Te
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { HOSPITAL_API, HOSPITAL_PATH, SIGNED_IN, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
 import { HospitalSearch } from "./HospitalSearch";
+import { HospitalRecordCard } from "./PatientCard";
 import { PatientActions, VisitActions, recordAt, recordPath, useRecordParts } from "./panel";
 import { besideHref, useMentions } from "./shared";
 import { startersFor } from "./starters";
@@ -71,6 +72,9 @@ const SECTIONS = [
   { category: "Settings", items: SETTINGS, placement: "end" as const },
 ];
 
+/* The chat's cards beyond the engine's own: its charts drawn, and a patient or a visit asked about by name on the Hospital's own patient card. */
+const RENDERERS = { ...chartRenderers, [APP_RECORD_CARD_KIND]: (data: unknown) => <HospitalRecordCard record={data as AppRecordCardProps["record"]} /> };
+
 /* Whether this browser asked to connect an agent, so the code is shown again on a later visit. */
 const PAIRED = "rift-hospital-mcp";
 
@@ -95,7 +99,7 @@ export function HospitalFrame({ children }: { children: ReactNode }) {
     <AppProvider connection={connection}>
       <AppControlsProvider>
         <ReaderFocusProvider page={pathname}>
-          <ChatProvider endpoint={`${HOSPITAL_API}/chat`} followups={false} feedback={false} renderers={chartRenderers}>
+          <ChatProvider endpoint={`${HOSPITAL_API}/chat`} followups={false} feedback={false} renderers={RENDERERS}>
             <Shell>{children}</Shell>
             <AppLive />
           </ChatProvider>

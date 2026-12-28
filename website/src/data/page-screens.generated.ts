@@ -1093,6 +1093,10 @@ export const chatPanel: { label: string; path: string; parts: { label: string; p
       "path": "/components/contribution-graph"
     },
     {
+      "label": "Description list",
+      "path": "/components/description-list"
+    },
+    {
       "label": "Document chip (Deprecated)",
       "path": "/components/document-chip"
     },

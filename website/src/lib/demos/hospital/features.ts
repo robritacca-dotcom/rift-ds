@@ -12,7 +12,7 @@
 import { defineApp, defineEntity, defineFeature, type ActionRecord } from "rift-ds/app";
 import {
   AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, FIRST_VISIT, HOSPITAL_NAME, HOSPITAL_NOW, HOSPITAL_TODAY, OVERRIDE_REASONS, PATIENTS, TRIAGE_LEVELS, VISITS, VISIT_STATUSES,
-  ageOn, calculatedLevel, healthNumberHolds, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
+  ageOn, calculatedLevel, healthNumberHolds, maskedCard, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
 } from "@/data/hospital-ledger";
 
 export const HOSPITAL_PATH = "/demo/hospital";
@@ -39,6 +39,8 @@ export type PatientValues = {
   age?: number;
   registration?: "Complete" | "Incomplete";
   missing?: string;
+  /** The health number as a desk screen shows it: its last three digits and the version code. */
+  card?: string;
 };
 
 export type VisitValues = {
@@ -80,12 +82,12 @@ export type VisitValues = {
 };
 
 /** What a patient says of themself that is worked out: read with them by the page, Rift AI and an agent alike, and dropped before a write. */
-export const DERIVED_PATIENT_FIELDS = ["age", "registration", "missing"] as const;
+export const DERIVED_PATIENT_FIELDS = ["age", "registration", "missing", "card"] as const;
 export const DERIVED_VISIT_FIELDS = ["waited", "age", "registration", "missing", "pastTarget", "reassessDue", "disposition"] as const;
 
-export function patientFacts(values: PatientValues): Pick<PatientValues, "age" | "registration" | "missing"> {
+export function patientFacts(values: PatientValues): Pick<PatientValues, "age" | "registration" | "missing" | "card"> {
   const missing = missingFrom(values);
-  return { age: ageOn(values.born), registration: missing.length ? "Incomplete" : "Complete", missing: missing.join(", ") };
+  return { age: ageOn(values.born), registration: missing.length ? "Incomplete" : "Complete", missing: missing.join(", "), card: maskedCard(values.healthNumber, values.version) || "No Ontario card" };
 }
 
 export function visitFacts(values: VisitValues, patient: PatientValues | undefined): Pick<VisitValues, "waited" | "age" | "registration" | "missing" | "pastTarget" | "reassessDue" | "disposition"> {
@@ -122,7 +124,9 @@ const patients = defineEntity<PatientValues>("patients", {
     name: "Name",
     born: { label: "Date of birth", format: "date" },
     sex: "Sex",
-    healthNumber: "Health number",
+    /* Kept off every card and out of what the assistant reads: a health number shows by its last three digits only (`card`). */
+    healthNumber: { label: "Health number", hidden: true },
+    card: { label: "Health card number", derived: true },
     version: "Version code",
     cardStatus: { label: "Health card", options: CARD_STATUS },
     cardAnswer: { label: "Card answer", hidden: true },
@@ -403,6 +407,19 @@ export const triage = defineFeature({
         const settled = settle(visit.complaint, vitalsOf({ ...visit, ...changed }), level ?? (stands ? String(visit.level) : undefined), overrideReason ?? (stands ? (visit.overrideReason ?? undefined) : undefined));
         return { ...changed, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, reassessedAt: HOSPITAL_NOW };
       },
+    }),
+    visits.action({
+      id: "return-to-triage",
+      label: "Send back to triage",
+      description: "Puts a patient who was triaged in error back in the queue waiting for triage: their level, vital signs and triage time are cleared, and a nurse triages them again. Only for a patient still waiting to be seen.",
+      done: "sent back to triage",
+      wording: { title: (name) => `Send ${name} back to triage`, done: (name) => `${name} sent back to triage`, record: "Which patient?" },
+      icon: "undo",
+      effect: "Their level and vital signs are cleared, and they wait for triage again.",
+      impact: "high",
+      details: "It clears a triage a nurse made.",
+      skip: (visit) => gone(visit) ?? (visit.level === null ? "not triaged yet" : visit.status !== "Waiting to be seen" ? "in care, not waiting" : null),
+      apply: () => ({ level: null, calculated: null, overrideReason: null, triagedAt: null, reassessedAt: null, heartRate: null, systolic: null, diastolic: null, temperature: null, respRate: null, oxygen: null, pain: null, painSite: null, painKind: null, gcs: null, status: "Waiting for triage" as const }),
     }),
     visits.action({
       id: "move-patient",

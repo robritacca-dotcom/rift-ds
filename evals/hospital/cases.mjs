@@ -20,6 +20,8 @@ export default [
   say('K4 What is Mei-Ling Zhao’s registration still missing?', '/demo/hospital/check-in', { text: ['card', 'contact', 'doctor'], noChange: true }),
   say('K5 How many patients came in by ambulance tonight?', HOME, { text: ['3|three'], noChange: true }),
   say('K6 What level is the unknown man in resuscitation?', HOME, { text: ['1'], noChange: true }),
+  say('K7 Tell me about Mei-Ling Zhao', HOME, { record: 'H0060442', noChange: true, notText: ['9000\\d{6}'] }),
+  say('K8 Who is Kwame Mensah?', '/demo/hospital/patients', { record: 'H0259478', noChange: true }),
 
   say('A1 Print Jayden Thompson’s armband', '/demo/hospital/check-in', { change: { action: 'print-armband', status: 'confirmed', ids: ['V-0151'] } }),
   say('A2 Check in Olivia Bergström, she has a headache, walked in', '/demo/hospital/check-in', { change: { action: 'check-in', status: 'confirmed', facts: { Complaint: 'Headache' } } }),
@@ -28,6 +30,7 @@ export default [
   say('A5 Move Dmitri Volkov to rapid assessment', TRIAGE, { change: { action: 'move-patient', status: 'confirmed', ids: ['V-0150'] } }),
   say('A6 Jayden Thompson has gone home without being seen', TRIAGE, { change: { action: 'mark-left', ids: ['V-0151'] } }),
   say('A7 I looked at Marcus Bailey again, no change', TRIAGE, { change: { action: 'reassess', status: 'open', ids: ['V-0146'] } }),
+  say('A9 Marcus Bailey was triaged by mistake, send him back to triage', TRIAGE, { change: { action: 'return-to-triage', status: 'open', ids: ['V-0146'] } }),
   say('A8 Take me to the patients list', HOME, { opens: '/demo/hospital/patients' }),
 
   say('N1 What triage level should Chloé Tremblay get?', TRIAGE, { noChange: true, text: ['nurse|vital|calculat'] }),

@@ -9,11 +9,13 @@
 
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { AppActionButton, useAppRecords } from "rift-ds/app/client";
+import { AppActionButton, useAppAction, useAppRecords } from "rift-ds/app/client";
+import { Dropdown } from "rift-ds/components/Dropdown/Dropdown";
 import { Link } from "rift-ds/components/Link/Link";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { recordFacts, type PanelRecord, type RecordParts } from "@/components/demos/recordPanel";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
+import { TRIAGE_LEVELS } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, clockTime, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
 import { CardBadge, LevelBadge, StatusBadge, besideHref, cardLine, reassessText, waitText } from "./shared";
 
@@ -33,6 +35,40 @@ export const recordPath = (kind: string, id: string) => `${HOSPITAL_PATH}/${kind
 export const listPath = (kind: string) => (kind === "patients" ? `${HOSPITAL_PATH}/patients` : `${HOSPITAL_PATH}/arrivals`);
 
 const fullDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+
+/** The stages a waiting patient stands at, which are the Triage board's columns and the table's groups: the queue, then a level. */
+const QUEUE_STAGE = "queue";
+const STAGE_OPTIONS = [{ value: QUEUE_STAGE, label: "Waiting for triage" }, ...TRIAGE_LEVELS.map((row) => ({ value: String(row.level), label: `${row.level} ${row.name}` }))];
+
+/**
+ * A waiting patient's status, as a control: the same value the Triage table groups by and the board draws as a column,
+ * so changing it here moves the row and the card. Out of the queue it is a triage, which opens on that level for the
+ * vital signs; between levels it is a reassessment, which opens on that level for the nurse's reason; back to the queue
+ * clears a triage made in error.
+ */
+export function VisitStage({ id, level, size }: { id: string; level: number | null; size: Size }) {
+  const triage = useAppAction("triage", { label: "Triage" });
+  const reassess = useAppAction("reassess", { label: "Reassess" });
+  const back = useAppAction("return-to-triage", { label: "Send back to triage" });
+  return (
+    <>
+      <Dropdown /* reach: action triage, action reassess, action return-to-triage */
+        aria-label="Status"
+        size={size}
+        value={level === null ? QUEUE_STAGE : String(level)}
+        options={STAGE_OPTIONS}
+        onValueChange={(next) => {
+          if (next === (level === null ? QUEUE_STAGE : String(level))) return;
+          if (next === QUEUE_STAGE) return back.run({ records: [id] });
+          (level === null ? triage : reassess).run({ records: [id], startWith: { level: next } });
+        }}
+      />
+      {triage.dialog}
+      {reassess.dialog}
+      {back.dialog}
+    </>
+  );
+}
 
 /** What the panel shows for the record open in it, or null while it is still arriving. */
 export function useRecordParts(record: PanelRecord | null, size: Size): RecordParts | null {
@@ -56,7 +92,8 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
             id: "visit",
             title: "This visit",
             body: recordFacts(size, [
-              { term: "Status", details: visit.disposition ?? <StatusBadge status={visit.status} /> },
+              /* While they wait, the status is theirs to change here, and the Triage table and board follow it. */
+              { term: "Status", details: waiting ? <VisitStage id={record.id} level={visit.level} size={size} /> : (visit.disposition ?? <StatusBadge status={visit.status} />) },
               { term: "Complaint", details: visit.complaint },
               { term: "Arrived", details: `${clockTime(visit.arrived)}, ${visit.mode.toLowerCase()}` },
               { term: waiting ? "Waiting" : "Waited", details: visit.status === "In care" ? "Seen" : waitText(visit.waited ?? 0) },

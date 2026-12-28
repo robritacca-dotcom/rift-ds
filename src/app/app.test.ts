@@ -904,6 +904,22 @@ describe('today is the person\'s own date', () => {
     expect(await lent()).toMatchObject({ lent: day, due: day });
   });
 
+  it('shows one record on a card when asked about it by name, and says so when no name fits', async () => {
+    const { server } = start(shop, {});
+    const show = server.chat.tools.find((tool) => tool.name === 'show_record')!;
+    const [first] = await server.read(ADA, 'products');
+    const name = shop.entity('products')!.name(first.values, first.id);
+    const shown = await show.run({ kind: 'products', record: name }, { person: ADA });
+    expect(shown.record).toMatchObject({ entity: 'products', id: first.id, title: name });
+    expect(shown.record!.facts.length).toBeGreaterThan(0);
+    expect(shown.record!.facts.every((fact) => fact.value !== 'None')).toBe(true);
+    const missing = await show.run({ kind: 'products', record: 'no such thing at all' }, { person: ADA });
+    expect(missing.record).toBeUndefined();
+    expect(missing.text).toMatch(/No product is called/);
+    /* An outside agent reads records with find_records; a card is the chat's. */
+    expect(appTools(server, 'agent').some((tool) => tool.name === 'show_record')).toBe(false);
+  });
+
   it('tells the page its own day, so an app whose clock is not the wall\'s dates its log in step', async () => {
     const { server } = start(app, { now: () => Date.parse('2027-01-13T00:40:00Z'), timeZone: 'America/Toronto' });
     expect((await server.state(ADA)).today).toBe('2027-01-12');

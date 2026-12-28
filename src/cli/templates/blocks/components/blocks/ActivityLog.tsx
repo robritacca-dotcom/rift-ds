@@ -122,6 +122,9 @@ export interface ActivityLogProps {
   onOpenIdChange?: (id: string | null) => void;
 }
 
+/** A day, in ms: how near the wall's clock a change must be for "5 min ago" to be true of it. */
+const DAY_MS = 86_400_000;
+
 export function ActivityLog({ entries: all, today, timeZone, people = [], categories = [], markOf, assistantName = 'Assistant', size = 'compact', locale = 'en-US', narrow = false, loading = false, openId: openIdProp, onOpenIdChange, needsYou = false, tab: tabProp, onTabChange, panelOf, actionsOf }: ActivityLogProps) {
   const waiting = all.filter((entry) => entry.waiting);
   const [ownTab, setOwnTab] = useState<ActivityLogTab>('all');
@@ -162,7 +165,8 @@ export function ActivityLog({ entries: all, today, timeZone, people = [], catego
   /* How long ago today, the time yesterday, and the day before that; opening a line gives the date and time in full. */
   const whenOf = (entry: ActionLogEntry) => {
     const day = dayOf(entry);
-    if (day === today) return formatRelative(Date.parse(entry.at), { style: 'short', locale });
+    /* How long ago only means something against the wall's clock: an app set on a day of its own (its `today` is not the wall's) gives the time. */
+    if (day === today) return Math.abs(Date.now() - Date.parse(entry.at)) < DAY_MS ? formatRelative(Date.parse(entry.at), { style: 'short', locale }) : time(entry.at, { timeStyle: 'short' });
     return day === addDays(today, -1) ? time(entry.at, { timeStyle: 'short' }) : date(day, { month: 'short', day: 'numeric' });
   };
   const counts = new Map<string, number>();

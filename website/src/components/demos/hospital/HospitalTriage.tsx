@@ -145,19 +145,11 @@ export function HospitalTriage() {
     /* Between levels the nurse is giving a level of their own: the form opens on it, for the reason. */
     reassess.run({ records: [cardId], startWith: { level: to } });
   };
-  /* A row dragged in the table: within its group it takes its new place; into another group it is the board's own move to that column, which asks for what a triage or a reassessment takes. */
-  const reordered = (next: string[]) => {
-    const was = waiting.map((visit) => visit.id);
-    const id = next.find((one, at) => was.filter((other) => other !== one).join() === next.filter((other) => other !== one).join() && was.indexOf(one) !== at) ?? null;
-    const visit = waiting.find((row) => row.id === id);
-    if (!id || !visit) return setOrder(next);
-    const at = next.indexOf(id);
-    const beside = waiting.find((row) => row.id === (next[at - 1] ?? next[at + 1]));
-    const [from, to] = [columnOf(visit.values.level), beside ? columnOf(beside.values.level) : columnOf(visit.values.level)];
-    /* Dropped between two groups, it stays in its own when the row after it is one of its group. */
-    const after = waiting.find((row) => row.id === next[at + 1]);
-    if (from === to || (after && columnOf(after.values.level) === from)) return setOrder(next);
-    moved({ cardId: id, from, to, index: 0 });
+  /* A row moved in among another group's rows is the board's own move to that column, which asks for what a triage or a reassessment takes. */
+  const regrouped = ({ rowId, group }: { rowId: string; group: string }) => {
+    const visit = waiting.find((row) => row.id === rowId);
+    const to = STAGES.indexOf(group);
+    if (visit && to !== -1) moved({ cardId: rowId, from: columnOf(visit.values.level), to: to === 0 ? QUEUE_COLUMN : String(to), index: 0 });
   };
   const table = { frameless: true, loading, columnMenu: true, resizableColumns: true, phoneLayout: "stack" as const, size: tableSize, onSizeChange: setTableSize, rowHref: (row: DataTableRow) => besideHref(pathname, "visits", row.id) };
   return (
@@ -180,7 +172,8 @@ export function HospitalTriage() {
           defaultGrouping={["stage"]}
           reorderableRows
           rowOrder={waiting.map((visit) => visit.id)}
-          onRowOrderChange={reordered}
+          onRowOrderChange={setOrder}
+          onRowGroupChange={regrouped}
           caption="Patients waiting"
           emptyStateLabels={{ title: "Nobody is waiting", description: "A patient appears here the moment they are checked in." }}
           rowActions={(row) =>

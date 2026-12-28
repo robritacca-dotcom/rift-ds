@@ -8513,6 +8513,12 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "description": "Fires with the full row order after a row moves."
           },
           {
+            "name": "onRowGroupChange",
+            "type": "((move: { rowId: string; group: string; order: string[]; }) => void)",
+            "required": false,
+            "description": "Lets a row of a grouped table be dragged, or moved with Alt+Up and Alt+Down, with `reorderableRows`: within its group it takes its new place (`onRowOrderChange`), and moved in among another group's rows it fires this with that group's value and the order it would have. The host owns the move: change the row's value in the grouped column to make it, or leave it to refuse. Without this, a grouped table's rows hold their place, since the grouping owns the order."
+          },
+          {
             "name": "columnLabels",
             "type": "Partial<DataTableColumnLabels>",
             "required": false,

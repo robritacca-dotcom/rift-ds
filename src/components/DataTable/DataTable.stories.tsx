@@ -1063,6 +1063,43 @@ export const StickyHeaderAndFooter: Story = {
   },
 };
 
+/** A grouped table whose rows move: within a group a row takes a new place, and moved in among another group's rows the host changes its status, so it joins that group. Alt+Up and Alt+Down on a row's grip do the same as a drag. */
+export const GroupedReorder: Story = {
+  render: function GroupedReorderStory() {
+    const [data, setData] = useState(rows);
+    const [order, setOrder] = useState<string[]>([]);
+    return (
+      <DataTable
+        columns={columns.map((col) => (col.key === 'name' ? { ...col, rowHeader: true } : col.key === 'status' ? { ...col, groupable: true } : col))}
+        rows={data}
+        caption="Orders"
+        defaultGrouping={['status']}
+        reorderableRows
+        rowOrder={order}
+        onRowOrderChange={setOrder}
+        onRowGroupChange={({ rowId, group, order: next }) => {
+          const status = data.find((row) => String(row.values.status) === group)?.values.status ?? group;
+          setData((current) => current.map((row) => (row.id === rowId ? { ...row, values: { ...row.values, status } } : row)));
+          setOrder(next);
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /* The first row of the second group, moved up one, lands in the first group. */
+    const groupsOf = () => canvas.getAllByRole('button', { name: /rows?, expanded/ }).map((button) => button.getAttribute('aria-label'));
+    const [first, second] = groupsOf();
+    /* In a grid the grip's cell takes the keys, as every cell does. */
+    const grips = [...canvasElement.querySelectorAll<HTMLElement>('tbody tr[data-row] [data-col="ds-data-table-grip"]')];
+    const firstCount = Number(first!.match(/, (\d+) rows?/)![1]);
+    grips[firstCount].focus();
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await waitFor(() => expect(groupsOf()[0]).toBe(first!.replace(`, ${firstCount} row`, `, ${firstCount + 1} row`)));
+    await expect(groupsOf()[1]).not.toBe(second);
+  },
+};
+
 /** Grouped by status: each group a body led by its group row (the value, the count, the column totals), folding on its chevron; `totalsRow` adds a footer whose cells each pick a calculation. */
 export const Grouped: Story = {
   args: {

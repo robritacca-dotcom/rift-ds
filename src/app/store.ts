@@ -57,6 +57,18 @@ export interface AppData {
   write: (changes: readonly RecordChange[], context: WriteContext) => Promise<void> | void;
   /** A few records of a kind, by id, where the adapter can fetch them without reading the table: the server asks for these wherever it needs only the ones a change names. Left out, it reads the kind and picks them. */
   get?: (entity: string, ids: readonly string[], person: AppPerson) => Promise<readonly ActionRecord[]> | readonly ActionRecord[];
+  /** How a person's records of a kind differ from where everyone's start, where the adapter keeps them that way (`createOverlayData`): a page that holds the starting records itself reads only this, however many there are. */
+  changed?: (entity: string, person: AppPerson) => Promise<RecordsChanged> | RecordsChanged;
+}
+
+/** How one person's records of a kind differ from the records everyone starts from. */
+export interface RecordsChanged {
+  /** The fields that differ, by record: a starting record's moved fields, or the whole of one this person made. */
+  set: Record<string, RecordValues>;
+  /** The records this person made, by id: each is whole in `set`. */
+  made: string[];
+  /** The starting records this person removed, by id. */
+  gone: string[];
 }
 
 const clone = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
@@ -192,6 +204,17 @@ export function createOverlayData(app: AppDefinition, store: AppStore, { seed, n
       }
       for (const [id, entry] of Object.entries(patch)) if (entry?.made && !base.has(id)) records.push({ id, values: entry.set });
       return records;
+    },
+    changed: async (entity, person) => {
+      const out: RecordsChanged = { set: {}, made: [], gone: [] };
+      for (const [id, entry] of Object.entries(await patchOf(entity, person))) {
+        if (entry === null) out.gone.push(id);
+        else {
+          out.set[id] = entry.set;
+          if (entry.made) out.made.push(id);
+        }
+      }
+      return out;
     },
     get: async (entity, ids, person) => {
       const [base, patch] = [seedOf(entity), await patchOf(entity, person)];

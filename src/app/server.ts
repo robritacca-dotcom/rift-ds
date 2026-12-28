@@ -32,10 +32,10 @@ import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParam
 import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
 import { packChanges, unpackChanges, type PackedChanges } from './pack';
-import type { AppData, AppPerson, AppStore, WriteContext } from './store';
+import type { AppData, AppPerson, AppStore, RecordsChanged, WriteContext } from './store';
 
 export { createAppPairing, type AppPairing, type AppPairingOptions } from './pairing';
-export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type WriteContext } from './store';
+export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type RecordsChanged, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
 export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppTool, type AppToolResult } from './tools';
@@ -347,6 +347,8 @@ export interface AppServer {
   read: (person: AppPerson, entity: string) => Promise<readonly ActionRecord[]>;
   /** A few records of a kind by id, fetched alone where the data layer can (`AppData.get`), so naming three records of twenty thousand never reads the table. A server written by hand may leave it out; the kind is then read and picked from. */
   pick?: (person: AppPerson, entity: string, ids: readonly string[]) => Promise<readonly ActionRecord[]>;
+  /** How the person's records differ from where everyone's start, by kind, where the data adapter keeps them that way: what a page that holds the starting records reads in place of every record. */
+  changed?: (person: AppPerson) => Promise<Record<string, RecordsChanged>>;
   state: (person: AppPerson) => Promise<AppState>;
   log: (person: AppPerson, count?: number) => Promise<AppLogEntry[]>;
   setPermission: (person: AppPerson, actor: AppActor, action: string, permission: ActionPermission) => Promise<void>;
@@ -1114,6 +1116,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     whoseKey,
     read,
     pick,
+    ...(data.changed ? { changed: async (person: AppPerson) => Object.fromEntries(await Promise.all(app.entities.map(async (entity) => [entity.id, await data.changed!(entity.id, person)] as const))) } : {}),
     state,
     log,
     setPermission,

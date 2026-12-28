@@ -4,7 +4,7 @@
  *
  * Hand-written: src/app has no generated barrel.
  */
-export { AppProvider, useApp, useAppChange, useAppConnection, useAppRecords, type AppProviderProps } from './AppProvider';
+export { AppProvider, useApp, useAppChange, useAppChanged, useAppConnection, useAppRecords, type AppProviderProps } from './AppProvider';
 export { AppActionButton, type AppActionButtonProps } from './AppActionButton';
 export { useAppAction, type AppActionHandle, type UseAppActionOptions } from './useAppAction';
 export { pageAt, useAppChatContext, useAppPage } from './useAppPage';

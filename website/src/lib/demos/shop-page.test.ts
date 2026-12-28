@@ -1,0 +1,99 @@
+/**
+ * The Shop's page on the framework's store, proven before the page moves:
+ * for every action, what the served route says one visitor changed is what
+ * the page's own engine writes for the same record and the same values. So
+ * the page can lay the store's answer over the ledger it already holds, in
+ * place of the edits it keeps itself, and draw the same thing. No model runs.
+ */
+import { describe, expect, it } from "vitest";
+import { createAppHandler, createMemoryStore, type AppPreview, type RecordsChanged } from "rift-ds/app/server";
+import { ledgerRows } from "@/data/order-ledger";
+import { demoVisitors } from "@/lib/demos/app-visitor";
+import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
+import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
+import { createShopServer, shopPerson } from "./shop/server";
+
+type Values = Record<string, unknown>;
+const { visitorOf, withVisitor } = demoVisitors("rift_shop_test");
+const paid = ledgerRows().filter((row) => row.values.status === "Placed" && row.values.payment === "Paid").map((row) => row.id);
+
+/* The served Shop, whole: the route's own handler over a store of this test's, each caller named by their cookie. */
+function served() {
+  const server = createShopServer({ store: createMemoryStore(), whoIs: (request) => (visitorOf(request) ? shopPerson(visitorOf(request)!) : null) });
+  const handler = createAppHandler(server);
+  const visit = () => {
+    let cookie = "";
+    const call = async (method: "GET" | "POST", query = "", body?: unknown) => {
+      const { request, setCookie } = withVisitor(new Request(`http://shop.test/${query}`, { method, headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }));
+      if (setCookie) cookie = setCookie.split(";")[0];
+      return (await handler(request)).json();
+    };
+    return {
+      /* As the page makes one: shown first, then the person's own press on it. */
+      change: async (action: string, ids: string[], params: Values = {}) => {
+        const shown = (await call("POST", "", { op: "preview", action, ids, params })) as AppPreview;
+        return shown.status === "open" ? ((await call("POST", "", { op: "confirm", preview: shown.id })) as AppPreview) : shown;
+      },
+      undo: (entry: string) => call("POST", "", { op: "undo", entry }),
+      changed: async () => ((await call("GET", "?changed")) as { changed: Record<string, RecordsChanged> }).changed,
+    };
+  };
+  return { visit };
+}
+
+/* The store's answer as the page holds edits: one map, by record, across every kind. */
+const flat = (changed: Record<string, RecordsChanged>): FlatEdits => Object.assign({}, ...Object.values(changed).map((kind) => kind.set));
+/* What the page's own engine writes for the same change, over the edits it had. */
+const pageWrites = (action: RiftActionId, ids: string[], params: Values, edits: OrderEdits) =>
+  applyChange(planAction(action, ids.flatMap((id) => { const values = recordNow(id, edits as FlatEdits); return values ? [{ id, values }] : []; }), params), seededValues, edits).edits;
+
+const CASES: readonly { action: RiftActionId; ids: string[]; params?: Values }[] = [
+  { action: "fulfil", ids: paid.slice(0, 3) },
+  { action: "refund", ids: paid.slice(3, 5) },
+  { action: "cancel", ids: paid.slice(5, 9) },
+  { action: "edit-product", ids: ["task-chair"], params: { category: "Office supplies" } },
+  { action: "adjust-price", ids: ["work-boots"], params: { percent: 5 } },
+  { action: "sell-on", ids: ["air-compressor"], params: { storefront: "instagram" } },
+  { action: "delete-product", ids: ["work-boots"] },
+  { action: "add-customer", ids: ["own-customer-1"], params: { name: "Bluebird Bakery", contact: "Ada Lin", terms: "Net 30" } },
+  { action: "edit-customer", ids: ["zenith-industries-ltd"], params: { terms: "Net 60" } },
+  { action: "add-storefront", ids: ["etsy"] },
+  { action: "edit-storefront", ids: ["ebay"], params: { status: "Paused" } },
+  { action: "route-sales", ids: ["ebay"], params: { into: "Bank of America Savings" } },
+  { action: "add-account", ids: ["paypal-business"] },
+  { action: "edit-plan", ids: ["plan-1"], params: { date: "2026-11-12" } },
+];
+
+describe("the Shop's page on the framework's store", () => {
+  it("is told, for every change, the edits its own engine writes", async () => {
+    const shop = served().visit();
+    let edits: OrderEdits = {};
+    for (const { action, ids, params = {} } of CASES) {
+      const made = await shop.change(action, ids, params);
+      expect(made.status, `${action}: ${JSON.stringify(made).slice(0, 200)}`).toBe("confirmed");
+      edits = pageWrites(action, ids, params, edits);
+      const got = flat(await shop.changed());
+      /* The record each leaves, laid over the ledger: the store keeps only the fields that moved, where the page's engine also writes the ones it set to what they were. */
+      for (const id of new Set([...Object.keys(got), ...Object.keys(edits)])) expect(recordNow(id, got), `${action} ${id}`).toEqual(recordNow(id, edits as FlatEdits));
+    }
+  });
+
+  it("takes a change back to the edits the page had", async () => {
+    const shop = served().visit();
+    const first = await shop.change("fulfil", paid.slice(0, 2));
+    const before = flat(await shop.changed());
+    const second = await shop.change("refund", paid.slice(0, 1));
+    await shop.undo(second.id);
+    expect(flat(await shop.changed())).toEqual(before);
+    await shop.undo(first.id);
+    expect(flat(await shop.changed())).toEqual({});
+  });
+
+  it("keeps each visitor's Shop apart, and nothing for one who only looks", async () => {
+    const { visit } = served();
+    const [one, other] = [visit(), visit()];
+    await one.change("fulfil", paid.slice(0, 1));
+    expect(Object.keys(flat(await one.changed()))).toEqual(paid.slice(0, 1));
+    expect(flat(await other.changed())).toEqual({});
+  });
+});

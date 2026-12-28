@@ -41,7 +41,10 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
       if (!person) return reply({ error: 'Sign in first.', code: 'signed-out' }, 401);
 
       if (request.method === 'GET') {
-        const kind = new URL(request.url).searchParams.get('records');
+        const asked = new URL(request.url).searchParams;
+        /* Only what this person changed, for a page that holds the starting records itself. */
+        if (asked.has('changed')) return server.changed ? reply({ changed: await server.changed(person) }) : reply({ error: 'These records are not kept as changes to a starting set.', code: 'not-found' }, 404);
+        const kind = asked.get('records');
         if (kind === null) return reply(await server.state(person));
         if (!server.app.entity(kind)) return reply({ error: `There are no records called "${kind}".`, code: 'not-found' }, 404);
         const entity = server.app.entity(kind)!;

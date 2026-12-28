@@ -14,7 +14,7 @@ import type { ActionPermission } from '../chat/permissions';
 import type { ActionRecord } from './define';
 import type { AppActionForm, AppActor, AppLogEntry, AppPreview, AppServer, AppState, NothingToChange } from './server';
 import type { ParamValues } from './params';
-import type { AppPerson } from './store';
+import type { AppPerson, RecordsChanged } from './store';
 
 /** Where the app's route is mounted. */
 export const APP_ENDPOINT = '/api/app';
@@ -30,6 +30,8 @@ export interface AppConnection {
   onChange: (listener: (entry: AppLogEntry) => void) => () => void;
   refresh: () => Promise<void>;
   records: (kind: string) => Promise<readonly ActionRecord[]>;
+  /** How the person's records differ from where everyone's start, by kind, for a page that holds the starting records itself (`createOverlayData` on the server). */
+  changed: () => Promise<Record<string, RecordsChanged>>;
   /** Moves on whenever the records may have changed. */
   getVersion: () => number;
   form: (action: string, ids?: readonly string[]) => Promise<AppActionForm>;
@@ -172,6 +174,13 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
       }
       const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
       return body.records;
+    },
+    changed: async () => {
+      if (local) {
+        if (!local.server.changed) throw new AppCallError('not-found', 'These records are not kept as changes to a starting set.');
+        return local.server.changed(localPerson());
+      }
+      return ((await readReply(await fetch(`${endpoint}?changed`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { changed: Record<string, RecordsChanged> }).changed;
     },
     form: async (action, ids = []) => (await post({ op: 'form', action, ids })) as AppActionForm,
     preview: async (action, ids = [], params = {}, options = {}) => {

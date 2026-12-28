@@ -43,6 +43,17 @@ describe('createOverlayData', () => {
     expect(seed.orders[7].values.status).toBe('Placed');
   });
 
+  it('says how a person’s records differ from the seed, for a page that holds the seed itself', async () => {
+    const data = createOverlayData(app, createMemoryStore(), { seed: { orders: big() } });
+    await data.write(
+      [edit('ORD-7', { status: 'Placed' }, { status: 'Cancelled' }), { kind: 'remove', entity: 'orders', id: 'ORD-8', values: { status: 'Placed', total: '8.00', note: null } }, { kind: 'create', entity: 'orders', id: 'ORD-NEW', values: { status: 'Placed', total: '1.00', note: null } }],
+      { ...write, person: ADA }
+    );
+    /* A few fields, however many records there are. */
+    expect(await data.changed!('orders', ADA)).toEqual({ set: { 'ORD-7': { status: 'Cancelled' }, 'ORD-NEW': { status: 'Placed', total: '1.00', note: null } }, made: ['ORD-NEW'], gone: ['ORD-8'] });
+    expect(await data.changed!('orders', BO)).toEqual({ set: {}, made: [], gone: [] });
+  });
+
   it('keeps one person’s changes from another, and one set of records from another on the same store', async () => {
     const store = createMemoryStore();
     const shop = createOverlayData(app, store, { seed: { orders: big() }, name: 'shop' });

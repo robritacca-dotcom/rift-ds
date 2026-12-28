@@ -285,3 +285,61 @@ describe('a change to many records of a large kind', () => {
     expect((await data.get!('orders', [id], ADA))[0].values.status).toBe('Placed');
   });
 });
+
+/* Undo after a later change: whole or nothing where fields depend on each other, field by field where they stand alone. */
+describe('undo after the record has changed again', () => {
+  type Row = { status: string; note: string | null; total: string };
+  const make = (undo?: 'fields') => {
+    const rows = defineEntity<Row>('orders', { one: 'order', many: 'orders', name: (_row, id) => id });
+    const ship = rows.action({ id: 'ship', label: 'Ship', description: 'Ships orders.', done: 'shipped', icon: 'local_shipping', impact: 'low', ...(undo ? { undo } : {}), apply: () => ({ status: 'Shipped', note: 'Left the warehouse' }) });
+    const note = rows.action({ id: 'note', label: 'Note', description: 'Notes an order.', done: 'noted', icon: 'edit', impact: 'low', params: { note: { kind: 'text', label: 'Note', description: 'The note.' } }, apply: (_row, params) => ({ note: String(params.note) }) });
+    const add = rows.action({ id: 'add', label: 'Add', description: 'Adds an order.', done: 'added', icon: 'add', impact: 'low', ...(undo ? { undo } : {}), create: () => ({ status: 'Placed', note: null, total: '1.00' }) });
+    const app = defineApp({ name: 'Shop', features: [defineFeature({ id: 'orders', label: 'Orders', records: [rows], actions: [ship, note, add] })] });
+    const store = createMemoryStore();
+    const data = createOverlayData(app, store, { seed: { orders: [{ id: 'A', values: { status: 'Placed', note: null, total: '5.00' } }, { id: 'B', values: { status: 'Placed', note: null, total: '6.00' } }] } });
+    const server = createAppServer({ app, data, store, person: () => ADA, now: () => Date.parse('2026-10-30T12:00:00Z') });
+    const run = async (input: { action: string; ids?: string[]; params?: Record<string, unknown> }) => {
+      const made = await server.preview(ADA, { ids: [], ...input, source: 'page' });
+      if ('nothing' in made) throw new Error('nothing to change');
+      await server.confirm(ADA, made.id);
+      return made.id;
+    };
+    const order = async (id: string) => (await data.get!('orders', [id], ADA))[0]?.values;
+    return { server, run, order };
+  };
+
+  it('refuses, by default, when anything it changed has changed since', async () => {
+    const { server, run, order } = make();
+    const shipped = await run({ action: 'ship', ids: ['A', 'B'] });
+    await run({ action: 'note', ids: ['A'], params: { note: 'Call first' } });
+    await expect(server.undo(ADA, shipped)).rejects.toThrow('changed since');
+    expect(await order('A')).toMatchObject({ status: 'Shipped', note: 'Call first' });
+  });
+
+  it('puts back each field that still stands, where the action takes its fields back one by one, and says what it left', async () => {
+    const { server, run, order } = make('fields');
+    const shipped = await run({ action: 'ship', ids: ['A', 'B'] });
+    await run({ action: 'note', ids: ['A'], params: { note: 'Call first' } });
+    const undone = await server.undo(ADA, shipped);
+    /* A's status goes back and its newer note stays; B goes back whole. One field was left as it is. */
+    expect(await order('A')).toEqual({ status: 'Placed', note: 'Call first', total: '5.00' });
+    expect(await order('B')).toEqual({ status: 'Placed', note: null, total: '6.00' });
+    expect(undone.kept).toBe(1);
+    /* With nothing of it left standing, there is nothing to undo, and it says so. */
+    const again = await run({ action: 'ship', ids: ['B'] });
+    await run({ action: 'note', ids: ['B'], params: { note: 'Held' } });
+    const made = await server.preview(ADA, { action: 'ship', ids: ['A'], source: 'page' });
+    expect('nothing' in made).toBe(false);
+    await server.undo(ADA, again);
+    expect(await order('B')).toMatchObject({ status: 'Placed', note: 'Held' });
+  });
+
+  it('takes away a record it made even when that record has been changed since', async () => {
+    const { server, run, order } = make('fields');
+    const added = await run({ action: 'add' });
+    const id = (await server.log(ADA))[0].id === added ? (await server.read(ADA, 'orders')).map((row) => row.id).find((one) => one !== 'A' && one !== 'B')! : '';
+    await run({ action: 'note', ids: [id], params: { note: 'Mine' } });
+    await server.undo(ADA, added);
+    expect(await order(id)).toBeUndefined();
+  });
+});

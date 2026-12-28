@@ -23,6 +23,7 @@ export {
   type AppFeature,
   type AppPrompt,
   type ChangeAsk,
+  type ChangeContext,
   type ChangeFact,
   type ChangePlan,
   type ChangePlanInput,

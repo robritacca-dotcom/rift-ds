@@ -68,12 +68,23 @@ export interface ChangeFact {
   value: string;
 }
 
+/** What a change is, for the action to word and to list: the records it changes as they stood before, what it writes, and the checked params. */
+export interface ChangeContext {
+  /** The records it changes, as they were before. None for an action that makes one. */
+  records: readonly ActionRecord[];
+  /** Everything it writes, in order: the edits, and whatever else changes with them. */
+  changes: readonly RecordChange[];
+  params: ParamValues;
+  /** The locale figures are written in. */
+  locale: string;
+}
+
 /** An action's card in its own words, where its label set beside the record's name reads wrongly. */
 export interface ActionWording {
   /** The card's title, given the record's name or how many: "Move money from Family Account". */
-  title?: (name: string) => string;
-  /** What was done, given the same: "Money moved from Family Account". */
-  done?: (name: string) => string;
+  title?: (name: string, change: ChangeContext) => string;
+  /** What was done, given the same: "Money moved from Family Account". With the change itself it can say a sum too: "69 orders cancelled, $4,180 refunded". It is the log's line and the toast's. */
+  done?: (name: string, change: ChangeContext) => string;
   /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
   record?: string;
 }
@@ -110,8 +121,10 @@ export interface EntityInput<Values> {
   page?: (id: string, values: Values) => string;
 }
 
-/** How a change is taken back: by undoing it, or not at all, for the reason given. */
-export type ActionUndo = 'revert' | { irreversible: string };
+/**
+ * How a change is taken back. `revert` puts every record back as it was, and refuses when any of them has changed since: right where the fields of a change depend on each other (a balance and the payment that moved it). `fields` puts back each field that still stands as the change left it and leaves the ones changed again since, so an order cancelled and then noted is uncancelled with its note kept: right where a record's fields stand alone. Or it cannot be undone, with why.
+ */
+export type ActionUndo = 'revert' | 'fields' | { irreversible: string };
 
 /** What a wider change is worked out from. */
 export interface AlsoContext<Values, Params> {
@@ -163,6 +176,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   undo?: ActionUndo;
   /** Other actions whose work it also does, so blocking one of them blocks this. */
   uses?: readonly string[];
+  /** Other actions whose work it does only with some values: an edit that sets a price is also a price change, and one that does not is not. Given the params the caller gave, checked (never the ones filled in from the record), it names those actions, and the change then goes by their permissions as well as its own: blocked if one is blocked, asked first if one asks. */
+  usesWhen?: (params: ParamsOf<Spec>) => readonly string[];
   /** Where it sits on the Permissions and Activity pages. Its feature's label when left out. */
   category?: string;
   /** What it takes beyond the records: an amount, a date, a choice. */
@@ -187,6 +202,10 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
   check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | null;
+  /**
+   * What the card lists for this change, in place of what the framework works out from the fields that moved. For a change whose point no field-by-field list shows: 69 orders cancelled read "Placed 40 · Picking 29 → Cancelled 69" and "Refund $4,180 across 31 orders", where the fields alone would say "Changed on each". Given the change, it returns the lines, or null for the framework's own.
+   */
+  facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
 }
 
 /** An action as the app holds it, every default filled in. */
@@ -204,6 +223,8 @@ export interface AppAction {
   details?: string;
   undo: ActionUndo;
   uses: readonly string[];
+  usesWhen?: (params: ParamValues) => readonly string[];
+  facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
   /** The feature it belongs to, by id. */
   feature: string;
   /** Where it sits on the Permissions and Activity pages: its feature's label, unless it names another. */
@@ -336,6 +357,8 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         ...(row.details ? { details: row.details } : {}),
         undo: row.undo ?? 'revert',
         uses: row.uses ?? [],
+        ...(row.usesWhen ? { usesWhen: row.usesWhen as AppAction['usesWhen'] } : {}),
+        ...(row.facts ? { facts: row.facts } : {}),
         feature: '',
         category: row.category ?? '',
         params: row.params ?? {},
@@ -623,6 +646,8 @@ export interface ChangePlan {
   done: string;
   effect?: string;
   facts: ChangeFact[];
+  /** The other actions whose work this change does with the values it was given (`usesWhen`), whose permissions it goes by too. */
+  uses?: string[];
 }
 
 /** The kinds of record planning an action reads, its own first. */
@@ -793,6 +818,11 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
 
   const shown = takes.filter((target) => ids.includes(target.id));
   const named = shown.length === 1 ? nameOf(entity, shown[0]) : counted(entity, shown.length, locale);
+  const change: ChangeContext = { records: shown, changes: real, params, locale };
+  /* The action's own lines where it gives some; the framework's, from the fields that moved, where it gives none. */
+  const ownFacts = action.facts?.(change);
+  /* Whose work it also does, from what was asked for alone: a price the record already had is no price change. */
+  const used = [...new Set(action.usesWhen?.(Object.fromEntries(Object.entries(params).filter(([name]) => name in given))) ?? [])];
   return {
     ok: true,
     plan: {
@@ -802,10 +832,11 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
       params: targets.length > 1 ? given : params,
       skipped,
       changes: real,
-      title: action.standalone ? action.label : (action.wording?.title?.(named) ?? `${action.label}: ${named}`),
-      done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named) ?? `${named} ${action.done}`),
+      title: action.standalone ? action.label : (action.wording?.title?.(named, change) ?? `${action.label}: ${named}`),
+      done: action.standalone ? `${capital(entity.one)} ${action.done}` : (action.wording?.done?.(named, change) ?? `${named} ${action.done}`),
       ...(action.effect ? { effect: action.effect(action.standalone ? 1 : shown.length) } : {}),
-      facts: changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
+      ...(used.length ? { uses: used } : {}),
+      facts: ownFacts?.length ? [...ownFacts] : changeFacts(app, action, real, locale, (kind, id) => { const record = (records[kind] ?? []).find((row) => row.id === id); return record && nameOf(app.entity(kind)!, record); }),
     },
   };
 }

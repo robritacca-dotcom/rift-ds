@@ -596,7 +596,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if (!entry) return failed(typeof args.change === 'string' && args.change ? 'No change has that id. Read recent_changes for the ids.' : 'There is no change left that can be undone.');
       if (entry.undone) return failed(`${entry.title} was already undone.`);
       if (!entry.undoable) return failed(`${entry.title} can no longer be undone.`);
-      await server.undo(person, entry.id, { source: 'assistant' });
+      const back = await server.undo(person, entry.id, { source: 'assistant' });
+      /* Taken back in part: what had been changed again since stays as it is, and the reply says so. */
+      if (back.kept) return { receipt: { kind: 'undone', title: entry.title, facts: [] }, text: asText({ undone: true, in_part: true, what: entry.title, left_as_is: back.kept, next: `Most of it is undone. ${back.kept} ${back.kept === 1 ? 'part of it had' : 'parts of it had'} been changed again since and ${back.kept === 1 ? 'was' : 'were'} left as ${back.kept === 1 ? 'it is' : 'they are'}. Say both in one or two short sentences.` }) };
       /* Each fact, going back: what it moved to, then what it was. */
       const facts = (entry.facts ?? []).map((fact) => ({ label: fact.label, value: fact.value.includes(' → ') ? fact.value.split(' → ').reverse().join(' → ') : fact.value }));
       return { receipt: { kind: 'undone', title: entry.title, facts }, text: asText({ undone: true, what: entry.title, next: 'It is undone, and a card says so with what went back. Say so in one short sentence.' }) };
@@ -683,7 +685,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     trace: () => 'Undid a change',
     run: guarded(async (args, { person, agent: client }) => {
       const entry = await server.undo(person, String(args.change_id), { source: 'agent', ...(client ? { agent: client } : {}) });
-      return { text: asText({ undone: true, what: entry.title }) };
+      return { text: asText({ undone: true, what: entry.title, ...(entry.kept ? { in_part: true, left_as_is: entry.kept } : {}) }) };
     }),
   };
   return [overview, find, propose, proposeSeveral, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent, chart];

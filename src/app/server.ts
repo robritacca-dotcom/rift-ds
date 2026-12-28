@@ -28,7 +28,7 @@
 import { TIME_ZONE_HEADER, dayIn, knownTimeZone } from '../behaviors/timeZone';
 import type { SentReaderFocusState } from '../chat/readerFocusContext';
 import { actionBlockedBy, nextActionStep, permissionOf, startingPermission, type ActionLogEntry, type ActionPermission, type ActionPermissions, type ActionStep } from '../chat/permissions';
-import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeAsk, type ChangeFact, type RecordChange } from './define';
+import { nameOf, paramsFor, planChange, planReads, reverseChanges, startingParams, sameValue, type ActionRecord, type AppAction, type AppDefinition, type ChangeAsk, type ChangeFact, type RecordChange, type RecordValues } from './define';
 import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
 import { packChanges, unpackChanges, type PackedChanges } from './pack';
@@ -85,6 +85,8 @@ interface HeldPreview {
   dismissed?: boolean;
   /** Several changes made together, in order, under one answer: each worked out over the records as the ones before it leave them. `action`, `ids` and `params` are then the first one's, and `changes` what they come to together. */
   steps?: HeldStep[];
+  /** The other actions whose work it does with the values it was given, whose permissions it goes by too. */
+  uses?: string[];
   /** Writing has begun, so a retry after a crash looks for what it left. */
   started?: boolean;
   /** An agent asked to make it and is waiting on the person. */
@@ -108,6 +110,7 @@ interface HeldStep {
   done: string;
   facts: ChangeFact[];
   changes: RecordChange[];
+  uses?: string[];
 }
 
 /** A log line as the store keeps it: what a reader sees, and what an undo needs. */
@@ -119,6 +122,7 @@ interface HeldEntry extends ActionLogEntry {
   changes?: RecordChange[];
   params: ParamValues;
   undoes?: string;
+  kept?: number;
 }
 
 /** A log line as a page reads it. */
@@ -129,6 +133,8 @@ export interface AppLogEntry extends ActionLogEntry {
   undoable: boolean;
   /** The line it took back, on an undo. */
   undoes?: string;
+  /** On an undo that took back part of a change: how many fields or records it left as they were, because they had been changed again since. */
+  kept?: number;
 }
 
 /** A change waiting on the person, as a card draws it. */
@@ -502,8 +508,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ...(facts ? { facts } : {}),
       ...(undone.has(id) ? { undone: true } : {}),
       ...(undoes ? { undoes } : {}),
+      ...(entry.kept ? { kept: entry.kept } : {}),
       category: action?.category ?? '',
-      undoable: !undoes && !undone.has(id) && (entry.actions ?? [entry.action]).every((each) => app.action(each)?.undo === 'revert') && young(at),
+      undoable: !undoes && !undone.has(id) && (entry.actions ?? [entry.action]).every((each) => typeof app.action(each)?.undo === 'string') && young(at),
     };
   };
   const undoneIn = (entries: readonly HeldEntry[]) => new Set(entries.flatMap((entry) => (entry.undoes ? [entry.undoes] : [])));
@@ -568,7 +575,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return each.find((step) => step.step === 'refuse') ?? each.find((step) => step.step === 'ask') ?? each.find((step) => step.step === 'confirm') ?? each[0];
   };
   /* Every action a held change makes: its own, or each step's. */
-  const actionsOf = (preview: Pick<HeldPreview, 'action' | 'steps'>) => (preview.steps ? [...new Set(preview.steps.map((step) => step.action))] : [preview.action]);
+  /* The actions a change goes by: its own, and any whose work it does with the values it was given (`usesWhen`), so an edit that sets a price waits where price changes wait. Of several, each step's. */
+  const withUsed = (id: string, uses: readonly string[] | undefined) => [id, ...(uses ?? []).filter((used) => app.action(used))];
+  const actionsOf = (preview: Pick<HeldPreview, 'action' | 'steps' | 'uses'>) => [...new Set(preview.steps ? preview.steps.flatMap((step) => withUsed(step.action, step.uses)) : withUsed(preview.action, preview.uses))];
 
   const show = async (person: AppPerson, preview: HeldPreview): Promise<AppPreview> => {
     const action = app.action(preview.action)!;
@@ -655,6 +664,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       ...(plan.effect ? { effect: plan.effect } : {}),
       facts: plan.facts,
       changes: plan.changes,
+      ...(plan.uses ? { uses: plan.uses } : {}),
       at: new Date(now()).toISOString(),
     };
     await save(made);
@@ -717,7 +727,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       for (const [reason, count] of Object.entries(plan.skipped)) skipped[reason] = (skipped[reason] ?? 0) + count;
       /* One that changes nothing is left out, and the rest still stand. */
       if (!plan.changes.length) continue;
-      steps.push({ action: plan.action, ids: plan.ids, params: plan.params, title: plan.title, done: plan.done, facts: plan.facts, changes: plan.changes });
+      steps.push({ action: plan.action, ids: plan.ids, params: plan.params, title: plan.title, done: plan.done, facts: plan.facts, changes: plan.changes, ...(plan.uses ? { uses: plan.uses } : {}) });
       after(tables, plan.changes);
     }
     if (!steps.length) return { nothing: true, skipped };
@@ -814,6 +824,32 @@ export function createAppServer(options: AppServerOptions): AppServer {
     return is('before') ? 'before' : is('after') ? 'after' : 'moved';
   };
 
+  /** What of an undo can still be written, field by field: each field that stands as the change left it goes back, one changed again since is left (and counted), and one already back is passed over. A record the change made is taken away if it is still there; one it took away is put back if it is not. */
+  const stillStanding = async (person: AppPerson, back: readonly RecordChange[]): Promise<{ changes: RecordChange[]; left: number }> => {
+    const kinds = [...new Set(back.map((change) => change.entity))];
+    const tables = new Map(await Promise.all(kinds.map(async (kind) => [kind, new Map((await pick(person, kind, [...new Set(back.filter((change) => change.entity === kind).map((change) => change.id))])).map((record) => [record.id, record.values]))] as const)));
+    const changes: RecordChange[] = [];
+    let left = 0;
+    for (const change of back) {
+      const row = tables.get(change.entity)?.get(change.id);
+      if (change.kind === 'remove') {
+        if (row) changes.push({ ...change, values: row });
+      } else if (change.kind === 'create') {
+        if (row) left += 1;
+        else changes.push(change);
+      } else if (!row) left += 1;
+      else {
+        const [before, after]: [RecordValues, RecordValues] = [{}, {}];
+        for (const key of Object.keys(change.before)) {
+          if (sameValue(row[key] ?? null, change.before[key] ?? null)) [before[key], after[key]] = [change.before[key], change.after[key]];
+          else if (!sameValue(row[key] ?? null, change.after[key] ?? null)) left += 1;
+        }
+        if (Object.keys(before).length) changes.push({ ...change, before, after });
+      }
+    }
+    return { changes, left };
+  };
+
   const write = async (action: AppAction, changes: readonly RecordChange[], context: WriteContext) => {
     const own = handlers[action.id];
     await (own ? own(changes, context) : data.write(changes, context));
@@ -896,8 +932,15 @@ export function createAppServer(options: AppServerOptions): AppServer {
       if (!made.length) throw new AppError('closed', 'This change was made too long ago to undo.');
       const back = reverseChanges(made);
       const now_ = await standing(person, back);
-      if (now_ === 'moved') throw new AppError('stale', 'These records have changed since, so this can no longer be undone by itself.');
-      if (now_ === 'before') await write(action, back, { person, action: action.id, params: entry.params, key: mine, undo: true });
+      /* Some of it has changed since. Where every action in it takes its fields back one by one, what still stands as the change left it is put back and the rest is left; otherwise it is all or nothing. */
+      let kept = 0;
+      if (now_ === 'moved') {
+        if (!all.every((each) => each.undo === 'fields')) throw new AppError('stale', 'These records have changed since, so this can no longer be undone by itself.');
+        const still = await stillStanding(person, back);
+        if (!still.changes.length) throw new AppError('stale', 'Everything this changed has been changed again since, so there is nothing of it left to undo.');
+        kept = still.left;
+        await write(action, still.changes, { person, action: action.id, params: entry.params, key: mine, undo: true });
+      } else if (now_ === 'before') await write(action, back, { person, action: action.id, params: entry.params, key: mine, undo: true });
       await store.push(
         keys.log(teamOf(person)),
         {
@@ -911,6 +954,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
           ...(by.source === 'page' ? {} : { client: by.agent?.name ?? app.assistant }),
           /* An undo is never itself undone, so its records are not kept. */
           params: entry.params,
+          ...(kept ? { kept } : {}),
           undoes: id,
         } satisfies HeldEntry,
         LOG_MAX

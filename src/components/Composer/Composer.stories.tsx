@@ -453,6 +453,62 @@ export const WithActions: Story = {
   },
 };
 
+/**
+ * A bar too narrow for its buttons folds them behind one tools button, and the
+ * tools open as a menu: one thing to a row, never two side by side. Each source
+ * is a row with its icon and its name, and what the host passed as `actions`
+ * (a model picker here) fills a row of its own. The fold is only ever for want
+ * of room, so the same bar given the room unfolds.
+ */
+export const FoldedToolsMenu: Story = {
+  args: {
+    placeholder: 'Ask anything',
+    mentions: [
+      { trigger: '@', label: 'People', items: [{ id: 'mira', label: 'Mira Castellan', icon: 'person' }], button: { label: 'Mention a person' } },
+      { trigger: '/', label: 'Skills', items: [{ id: 'summarise', label: 'Summarise', icon: 'bolt' }], button: { label: 'Use a skill' } },
+    ],
+    actions: <ModelPicker models={[{ value: 'a', label: 'Sonnet 5.5' }]} placement="top" />,
+  },
+  decorators: [
+    (Story) => (
+      <div data-testid="narrow" style={{ width: '220px', paddingTop: '200px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tools = await canvas.findByRole('button', { name: 'Tools' });
+    await userEvent.click(tools);
+    const panel = await canvas.findByRole('dialog', { name: 'Tools' });
+
+    /* A source's row carries its name in words, not only as an accessible name. */
+    const person = within(panel).getByRole('button', { name: 'Mention a person' });
+    await expect(person).toHaveTextContent('Mention a person');
+    await expect(within(panel).getByRole('button', { name: 'Use a skill' })).toHaveTextContent('Use a skill');
+
+    /* One thing to a row: every row starts lower than the one before it, and each is as wide as the panel's content. */
+    const rows = [...panel.children] as HTMLElement[];
+    await expect(rows).toHaveLength(3);
+    const boxes = rows.map((row) => row.getBoundingClientRect());
+    for (let at = 1; at < boxes.length; at += 1) {
+      await expect(boxes[at].top).toBeGreaterThanOrEqual(boxes[at - 1].bottom);
+      await expect(Math.round(boxes[at].width)).toBe(Math.round(boxes[0].width));
+    }
+
+    /* Given the room, the bar unfolds: the sources' buttons are back in it and the tools button is gone. Then it folds again for want of it. Crossed several times over, because the first crossings can be unfolded by a font arriving or by the one retry of a new measure: by the last, it is the width alone that does it. */
+    await userEvent.keyboard('{Escape}');
+    const narrow = canvas.getByTestId('narrow');
+    for (let crossing = 0; crossing < 4; crossing += 1) {
+      narrow.style.width = '';
+      await waitFor(() => expect(canvas.queryByRole('button', { name: 'Tools' })).not.toBeInTheDocument());
+      await expect(canvas.getByRole('button', { name: 'Use a skill' })).toBeVisible();
+      narrow.style.width = '220px';
+      await canvas.findByRole('button', { name: 'Tools' });
+    }
+  },
+};
+
 /** Past `maxRows` the textarea stops growing and scrolls internally. */
 export const MaxRows: Story = {
   args: {

@@ -298,9 +298,9 @@ export const SourceButtons: Story = {
 
 /**
  * A bar too narrow for its buttons folds them behind one tools button, and the
- * send button stays inside the shell. The tools panel holds each source's
- * button and `actions` as they stood, and a source's list opens from the tools
- * button.
+ * send button stays inside the shell. The tools panel is a menu, a row for each
+ * source and for `actions` (Composer's FoldedToolsMenu story holds the rows),
+ * and a source's list opens from the tools button.
  */
 export const SourceButtonsFolded: Story = {
   parameters: { layout: 'padded' },

@@ -2524,6 +2524,43 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
     set: (value) => applyView({ ...currentView, columnPinning: { start: currentView.columnPinning?.start ?? [], end: listItems(value) } }),
   });
   useAppControl({
+    group: tableGroup, id: `${controlId}.pin-start`,
+    label: `${tableName} table: columns pinned to the start`,
+    does: 'Pins these columns to the start edge, in order; an empty value unpins them.',
+    values: { kind: 'list', max: allColumnKeys.length, of: allColumnKeys },
+    value: (currentView.columnPinning?.start ?? []).join(','),
+    set: (value) => applyView({ ...currentView, columnPinning: { start: listItems(value), end: currentView.columnPinning?.end ?? [] } }),
+  });
+  useAppControl({
+    group: tableGroup, id: `${controlId}.column-order`,
+    label: `${tableName} table: column order`,
+    does: 'Puts the columns in this order, the ones left out after them as they were; an empty value puts them back as the table sets them.',
+    values: { kind: 'list', max: allColumnKeys.length, of: allColumnKeys },
+    value: (currentView.columnOrder ?? []).join(','),
+    set: (value) => applyView({ ...currentView, columnOrder: listItems(value) }),
+  });
+  const groupableKeys = columns.filter((col) => col.groupable).map((col) => col.key);
+  useAppControl(
+    groupableKeys.length
+      ? {
+          group: tableGroup, id: `${controlId}.grouping`,
+          label: `${tableName} table: grouped by`,
+          does: 'Groups the rows under each value of this column, with a count; none ungroups them.',
+          values: ['none', ...groupableKeys],
+          value: groupingState.find((key) => groupableKeys.includes(key)) ?? 'none',
+          set: (value) => setGroupingState(value === 'none' || !groupableKeys.includes(value) ? [] : [value]),
+        }
+      : null,
+  );
+  useAppControl({
+    group: tableGroup, id: `${controlId}.density`,
+    label: `${tableName} table: row density`,
+    does: "Draws the table's rows at the default height or compact.",
+    values: ['default', 'compact'],
+    value: size,
+    set: (value) => setSize(value === 'compact' ? 'compact' : 'default'),
+  });
+  useAppControl({
     group: tableGroup, id: `${controlId}.column-widths`,
     label: `${tableName} table: column widths`,
     does: 'Sets columns to a width in pixels, as column:pixels.',

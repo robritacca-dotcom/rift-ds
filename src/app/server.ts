@@ -755,7 +755,8 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const skipped: Record<string, number> = {};
     for (const [index, step] of input.steps.entries()) {
       const planned = planChange(app, { action: step.action, ids: step.ids, params: step.params, records: tables, today: today(person), locale });
-      if (!planned.ok) throw new AppError('invalid', `Change ${index + 1} (${actions[index].label}): ${planned.problems.join(' ')}`, input.steps.length === 1 ? planned.ask : undefined);
+      /* What a step still needs is handed back with which step it is, so the person is asked for it and the rest is kept. */
+      if (!planned.ok) throw new AppError('invalid', `Change ${index + 1} (${actions[index].label}): ${planned.problems.join(' ')}`, planned.ask ? { ...planned.ask, step: index } : undefined);
       const { plan } = planned;
       for (const [reason, count] of Object.entries(plan.skipped)) skipped[reason] = (skipped[reason] ?? 0) + count;
       /* One that changes nothing is left out, and the rest still stand. */
@@ -848,8 +849,16 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const kinds = [...new Set(changes.map((change) => change.entity))];
     /* Only the records the change names, never their whole kind. */
     const tables = new Map(await Promise.all(kinds.map(async (kind) => [kind, new Map((await pick(person, kind, [...new Set(changes.filter((change) => change.entity === kind).map((change) => change.id))])).map((record) => [record.id, record.values]))] as const)));
+    /* A record changed more than once in the one change (emptied, then closed) is held to how it stood before the first and after the last, never to a state in between that nothing ever kept. */
+    const of = (change: RecordChange) => `${change.entity}\u0000${change.id}`;
+    const first = new Map<string, RecordChange>();
+    const last = new Map<string, RecordChange>();
+    for (const change of changes) {
+      if (!first.has(of(change))) first.set(of(change), change);
+      last.set(of(change), change);
+    }
     const is = (side: 'before' | 'after') =>
-      changes.every((change) => {
+      [...(side === 'before' ? first : last).values()].every((change) => {
         const row = tables.get(change.entity)?.get(change.id);
         if (change.kind === 'edit') return row !== undefined && Object.entries(change[side]).every(([key, value]) => sameValue(row[key] ?? null, value));
         return (change.kind === 'create') === (side === 'after') ? row !== undefined : row === undefined;

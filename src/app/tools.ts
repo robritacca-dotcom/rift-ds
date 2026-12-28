@@ -174,18 +174,18 @@ export function appGuide(app: AppDefinition): string {
 const asText = (value: unknown) => JSON.stringify(value);
 const failed = (message: string): AppToolResult => ({ text: asText({ error: message }), error: true });
 
-function matches(record: Record<string, unknown>, filter: { field?: unknown; op?: unknown; value?: unknown }): boolean {
+function matches(record: Record<string, unknown>, filter: { field?: unknown; op?: unknown; value?: unknown }, /** Every way a wanted value is written: a field with words for its stored values is asked for by either. */ forms: (wanted: unknown) => unknown[] = (wanted) => [wanted]): boolean {
   const value = record[String(filter.field)];
   const wanted = filter.value;
   /* As a person types them: "Mia's" finds "Mia’s". */
-  const same = () => plainWords(value) === plainWords(wanted);
+  const same = (one: unknown = wanted) => forms(one).some((form) => plainWords(value) === plainWords(form));
   switch (filter.op) {
     case 'is':
       return same();
     case 'is_not':
       return !same();
     case 'any_of':
-      return (Array.isArray(wanted) ? wanted : [wanted]).some((one) => plainWords(value) === plainWords(one));
+      return (Array.isArray(wanted) ? wanted : [wanted]).some((one) => same(one));
     case 'contains':
       return plainWords(value).includes(plainWords(wanted));
     case 'empty':
@@ -235,18 +235,37 @@ function shownIn(entity: AppEntity, records: readonly ActionRecord[], controls: 
 }
 
 /** The records of a kind that a search and some conditions pick out, as the assistant reads them, or the problem with what was asked: one matcher for finding records and for aiming a change, so both mean the same records. */
-async function matching(server: AppServer, person: AppPerson, kind: string, asked: { where?: unknown; search?: unknown }, also: readonly string[] = []): Promise<{ rows: Record<string, unknown>[]; fields: Set<string> } | { problem: string }> {
+async function matching(server: AppServer, person: AppPerson, kind: string, asked: { where?: unknown; search?: unknown }, also: readonly string[] = []): Promise<{ rows: Record<string, unknown>[]; fields: Set<string>; /** Why nothing matched, when a condition asks for a value its field never holds: what it does hold. */ hint?: string } | { problem: string }> {
   const { app } = server;
   const entity = app.entity(kind)!;
   const all = (await server.read(person, kind)).map((record) => readable(app, kind, record));
-  const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.keys(entity.fields), 'id', 'name']);
+  /* Only what the assistant reads: a hidden field is not one to filter by, or to name in a refusal. */
+  const fields = new Set([...all.flatMap((row) => Object.keys(row)), ...Object.entries(entity.fields).filter(([, field]) => !field.hidden).map(([key]) => key), 'id', 'name']);
   const where = (Array.isArray(asked.where) ? asked.where : []) as Condition[];
   const unknown = where.map((filter) => String(filter?.op)).filter((op) => !(OPERATORS as readonly string[]).includes(op));
   if (unknown.length) return { problem: `There is no condition called ${unknown.join(', ')}. The conditions are ${OPERATORS.join(', ')}.` };
   const wrong = [...where.map((filter) => String(filter?.field)), ...also].filter((field) => all.length && !fields.has(field));
   if (wrong.length) return { problem: `${entity.many} have no field called ${wrong.join(', ')}. The fields are ${[...fields].join(', ')}.` };
-  const search = plainWords(asked.search);
-  return { rows: all.filter((row) => (!search || Object.values(row).some((value) => typeof value !== 'object' && plainWords(value).includes(search))) && where.every((filter) => matches(row, filter))), fields };
+  /* The words as one phrase in a field first; where no record holds them so, every word wherever it is found: "kowalczyk chest" finds the row with one in its name and the other in its complaint. */
+  const phrase = plainWords(asked.search);
+  const texts = (row: Record<string, unknown>) => Object.values(row).filter((value) => typeof value !== 'object').map(plainWords);
+  const words = phrase && all.some((row) => texts(row).some((text) => text.includes(phrase))) ? [phrase] : phrase.split(' ').filter(Boolean);
+  /* A stored value and the words for it are one answer: "Emergent" for 2, "paid" for Paid. */
+  const formsOf = (field: string) => (wanted: unknown) => {
+    const options = entity.fields[field]?.options;
+    const said = plainWords(wanted);
+    return options ? [wanted, ...Object.entries(options).flatMap(([key, label]) => (plainWords(key) === said || plainWords(label) === said ? [key, label] : []))] : [wanted];
+  };
+  const rows = all.filter((row) => (!words.length || words.every((word) => texts(row).some((text) => text.includes(word)))) && where.every((filter) => matches(row, filter, formsOf(String(filter?.field)))));
+  if (rows.length || !all.length) return { rows, fields };
+  /* Nothing matched: a condition that asks a field for a value it never holds says what it does hold, when that is few enough to say. */
+  const hints = where.flatMap((filter) => {
+    if (!['is', 'any_of'].includes(String(filter?.op))) return [];
+    const field = String(filter.field);
+    const held = [...new Set(all.map((row) => row[field]).filter((value) => value !== null && value !== undefined && value !== '' && typeof value !== 'object').map(String))];
+    return held.length && held.length <= 12 && !all.some((row) => matches(row, filter, formsOf(field))) ? [`No ${entity.one} has ${field} ${JSON.stringify(filter.value)}: it holds ${held.join(', ')}.`] : [];
+  });
+  return { rows, fields, ...(hints.length ? { hint: hints.join(' ') } : {}) };
 }
 
 const isAmount = (value: unknown) => /^-?\d+(\.\d+)?$/.test(String(value ?? ''));
@@ -414,7 +433,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const by = String(args.sort);
         found.sort((a, b) => compareValues(a[by], b[by]) * (args.order === 'desc' ? -1 : 1));
       }
-      return { text: asText({ count: found.length, ...measured(found, asked), today: server.today(person), records: found.slice(0, limit) }) };
+      return { text: asText({ count: found.length, ...(picked.hint ? { note: picked.hint } : {}), ...measured(found, asked), today: server.today(person), records: found.slice(0, limit) }) };
     }),
   };
 
@@ -425,7 +444,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     if (aimedAt && !aimedAt.standalone && !given.length && (args.where || args.search)) {
       const picked = await matching(server, person, aimedAt.entity, args);
       if ('problem' in picked) return stop(picked.problem);
-      if (!picked.rows.length) return stop(`No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
+      if (!picked.rows.length) return stop(picked.hint ? `${picked.hint} Nothing was proposed: try again with one of those.` : `No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
       if (picked.rows.length > MOST_AIMED) return stop(`That matches ${picked.rows.length.toLocaleString('en-US')} ${app.entity(aimedAt.entity)!.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Narrow it and say what you narrowed it to.`);
       return { aim: { ids: picked.rows.map((row) => String(row.id)), by: 'filter' } };
     } else if (aimedAt && !aimedAt.standalone && !given.length && args.pointed === true) {
@@ -594,22 +613,46 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
             required: ['action'],
             properties: {
               action: { type: 'string', enum: app.actions.map((action) => action.id) },
-              records: { type: 'array', items: { type: 'string' }, maxItems: 500, description: 'The ids (or exact names) of the records it acts on.' },
-              params: { type: 'object', description: "The action's params by name." },
+              records: { type: 'array', items: { type: 'string' }, maxItems: 500, description: 'The ids (or names) of the records it acts on. Empty when `where`, `search` or `pointed` says which.' },
+              where: { ...WHERE_SCHEMA, description: 'Aims this change at every record its conditions pick out, as propose_change does, in place of `records`.' },
+              search: { type: 'string', description: 'With or without `where`: only the records these words are found in.' },
+              pointed: { type: 'boolean', description: 'True to aim this change at what the person points at on their page.' },
+              params: { type: 'object', description: "The action's params by name. Leave out what the person did not say: they are asked for it on a card." },
             },
           },
         },
       },
     },
     trace: (args) => `Worked out ${Array.isArray(args.changes) ? args.changes.length : 'the'} changes in order`,
-    run: guarded(async (args, { person, agent: client, pressed }) => {
+    run: guarded(async (args, { person, agent: client, pressed, focus, controls: onScreen }) => {
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
-      const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown }[];
-      const shownFirst = await server.previewSequence(person, {
-        steps: asked.map((change) => ({ action: String(change.action), ids: Array.isArray(change.records) ? change.records.map(String) : [], params: change.params })),
-        source: agent ? 'agent' : 'assistant',
-        ...(client ? { agent: client } : {}),
-      });
+      const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown; where?: unknown; search?: unknown; pointed?: unknown }[];
+      /* Each change is aimed as one by itself is: by the records named, by what a filter picks out, or by what the person points at. */
+      const steps: { action: string; ids: string[]; params: unknown }[] = [];
+      for (const change of asked) {
+        const given = Array.isArray(change.records) ? change.records.map(String) : [];
+        const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen });
+        if ('stop' in aimed) return aimed.stop;
+        steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: change.params });
+      }
+      const shownFirst = await server
+        .previewSequence(person, { steps, source: agent ? 'agent' : 'assistant', ...(client ? { agent: client } : {}) })
+        .catch(async (error: unknown) => {
+          /* One of them is missing something only the person can say: they are asked for it on a card, as for one change, and the rest waits with it. An agent asks in its own app. */
+          const at = error instanceof AppError ? error.ask?.step : undefined;
+          const action = at === undefined ? undefined : app.action(steps[at].action);
+          const params = (at === undefined || typeof steps[at].params !== 'object' || steps[at].params === null ? {} : steps[at].params) as Record<string, unknown>;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, params, steps[at!].ids) : null;
+          if (!questions || !action) throw error;
+          return { questions, action };
+        });
+      if ('questions' in shownFirst) {
+        const { questions, action } = shownFirst;
+        return {
+          text: asText({ proposed: false, for: action.label, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_changes again with every change as before and what they said, and leave out anything they skipped.' }),
+          questions: { questions, intro: `For ${action.label.toLowerCase()}, one thing first.` },
+        };
+      }
       return severalResult(person, shownFirst);
     }),
   };
@@ -626,7 +669,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* The latest few as a readout in the reply, so "what just changed?" is shown as well as said. An agent has no reply to draw in. */
       const shown = args.show === true ? entries.slice(0, RECENT_SHOWN) : [];
       return {
-        text: asText({ changes: entries.map(({ id, title, at, person: by, source, client, undone, facts }) => ({ id, what: title, at, for: by, through: client ?? source, ...(undone ? { undone: true } : {}), moved: facts?.map((fact) => `${fact.label}: ${fact.value}`) })), ...(!agent && shown.length ? { next: `A card lists the latest ${shown.length === 1 ? 'one' : shown.length}. Say what changed in a sentence or two, and do not repeat the card.` } : {}) }),
+        text: asText({ changes: entries.map(({ id, title, at, person: by, source, client, undone, undoable, undoes, facts }) => ({ id, what: title, at, for: by, through: client ?? source, ...(undone ? { undone: true } : undoable && !undoes ? { can_undo: true } : {}), moved: facts?.map((fact) => `${fact.label}: ${fact.value}`) })), ...(!agent && shown.length ? { next: `A card lists the latest ${shown.length === 1 ? 'one' : shown.length}. Say what changed in a sentence or two, and do not repeat the card.` } : {}) }),
         ...(!agent && shown.length ? { card: { kind: 'chat-readout', data: { title: shown.length === 1 ? 'The latest change' : `The latest ${shown.length} changes`, icon: 'history', steps: shown.map((entry) => ({ title: `${entry.title}${entry.undone ? ' (undone)' : ''}`, facts: [...(entry.facts ?? [])] })) } } } : {}),
       };
     }),
@@ -841,12 +884,15 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   const undo: AppTool = {
     name: 'undo_change',
     title: 'Undo a change',
-    description: 'Takes back one change, named by its change_id from apply_change or recent_changes. Safe to repeat: it never undoes a second one.',
+    description: 'Takes back one change: the one named by its change_id from apply_change or recent_changes, or the latest that can still be undone when none is given. Named, it is safe to repeat: it never undoes a second one.',
     readOnly: false,
-    input: { type: 'object', additionalProperties: false, required: ['change_id'], properties: { change_id: { type: 'string' } } },
+    input: { type: 'object', additionalProperties: false, properties: { change_id: { type: 'string', description: 'Leave it out for the latest change that still stands.' } } },
     trace: () => 'Undid a change',
     run: guarded(async (args, { person, agent: client }) => {
-      const entry = await server.undo(person, String(args.change_id), { source: 'agent', ...(client ? { agent: client } : {}) });
+      /* None named: the latest that still stands, as the assistant's undo finds it. A line that records an undo is never the one meant. */
+      const named = typeof args.change_id === 'string' && args.change_id ? args.change_id : (await server.log(person, MOST_ROWS)).find((row) => row.undoable && !row.undone && !row.undoes)?.id;
+      if (!named) return failed('There is no change left that can be undone.');
+      const entry = await server.undo(person, named, { source: 'agent', ...(client ? { agent: client } : {}) });
       return { text: asText({ undone: true, what: entry.title, ...(entry.kept ? { in_part: true, left_as_is: entry.kept } : {}) }) };
     }),
   };

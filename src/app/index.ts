@@ -22,6 +22,7 @@ export {
   type AppEntity,
   type AppFeature,
   type AppPrompt,
+  type ActionProblem,
   type ChangeAsk,
   type ChangeContext,
   type ChangeFact,

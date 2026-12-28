@@ -55,10 +55,12 @@ function conditions(filters: unknown): Json[] {
     const field = String(filter.column ?? "");
     const one = Array.isArray(filter.value) && filter.value.length === 1 ? filter.value[0] : filter.value;
     if (asked === "between" && Array.isArray(filter.value) && filter.value.length === 2) return [{ field, op: "at_least", value: filter.value[0] }, { field, op: "at_most", value: filter.value[1] }];
-    if (asked === "isanyof" && !Array.isArray(one)) return [{ field, op: "is", value: one }];
+    /* Any of several values, as the Shop's tables say it or as the app does. */
+    if (["isanyof", "anyof", "any_of", "in"].includes(asked) && Array.isArray(filter.value) && filter.value.length > 1) return [{ field, op: "any_of", value: filter.value }];
+    if (["isanyof", "anyof", "any_of", "in"].includes(asked) && !Array.isArray(one)) return [{ field, op: "is", value: one }];
     if (asked === "isnoneof" && !Array.isArray(one)) return [{ field, op: "is_not", value: one }];
     const op = OPERATORS[asked.replace(/_/g, "")] ?? OPERATORS[asked];
-    if (!op || Array.isArray(one)) throw new DemoStoreError(`This demo's filters take one value each, with one of these operators: is, is_not, contains, above, below, at_least, at_most, empty, not_empty (or between, with two values). "${String(filter.operator)}" on ${field} is not one.`);
+    if (!op || Array.isArray(one)) throw new DemoStoreError(`This demo's filters take one value each, with one of these operators: is, is_not, contains, above, below, at_least, at_most, empty, not_empty (or between, with two values; or any_of, with a list). "${String(filter.operator)}" on ${field} is not one.`);
     return [{ field, op, value: one }];
   });
 }
@@ -82,14 +84,15 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
   const joined = (code: string, name: string | undefined) => guarded(() => pairing.join(code, name));
   const call = (code: string, name: string | undefined, tool: string, args: Json) => guarded(() => pairing.call(code, name, tool, args));
   const HOW =
-  `How the demo tools read this demo. demo_query: table is a kind of record from \`about\` (${kinds.slice(0, 3).join(", ")}${kinds.length > 3 ? " and the rest" : ""}; ${kinds[0]} when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between), search for words in any field, sort_by with order, and metric sum with metric_column for a total over every match; it has no group_by, chart, report, calendar or payments here. demo_preview: action, record_ids (ids or exact names) and params, as \`about\` lists each action; one change at a time, no steps. demo_apply: the plan_id. demo_undo: a change_id. demo_show: table is a page's id from \`pages\` and opens it on the person's screen, and controls sets any control \`page.controls\` lists, by its id; both need the person to have the demo open, and a table's search, sort, filters and hidden columns are controls here (as ${kinds[0]}.search), so its search, filters, sorts, grouping and columns fields are not read.`;
+  `How the demo tools read this demo. demo_query: table is a kind of record from \`about\` (${kinds.slice(0, 3).join(", ")}${kinds.length > 3 ? " and the rest" : ""}; ${kinds[0]} when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between with two values, or any_of with a list), search for words in any field, sort_by with order, metric count, sum, average, min or max with metric_column, group_by for one figure a group, and chart for a drawn one; it has no report, calendar or payments here. demo_preview: action and params as \`about\` lists each action, aimed by record_ids (ids or names), by filters and search for every record that matches (filters: [] for all of them), or by selected true for the rows the person has ticked; or steps, two to eight changes held as one, each aimed the same way. demo_apply: the plan_id. demo_undo: a change_id, or none for the latest change that still stands. demo_show: table is a page's id from \`pages\` and opens it on the person's screen, and controls sets any control \`page.controls\` lists, by its id as listed there; both need the person to have the demo open, and a table's search, sort, filters and hidden columns are controls here, so its search, filters, sorts, grouping and columns fields are not read.`;
 
 
   /* Which records a change is for, as the demo tools let an agent say it: by ids (record_ids, or order_ids for orders), by filters and a search, or the ones the person has ticked, read from what their page last reported. */
   const aimOf = async (code: string, name: string | undefined, input: Json): Promise<Json> => {
     const ids = [...(Array.isArray(input.record_ids) ? input.record_ids : []), ...(Array.isArray(input.order_ids) ? input.order_ids : [])].map(String);
     if (ids.length) return { records: ids };
-    if ((Array.isArray(input.filters) && input.filters.length) || input.search) return { where: conditions(input.filters), ...(input.search ? { search: String(input.search) } : {}) };
+    /* Filters given, even none of them, aim at every record that matches: an empty list is all of them. */
+    if (Array.isArray(input.filters) || input.search) return { where: conditions(input.filters), ...(input.search ? { search: String(input.search) } : {}) };
     if (input.selected === true) {
       const seen = await call(code, name, "app_overview", {});
       const ticked = ((seen.screen as { controls?: { id: string; value: string }[] } | undefined)?.controls ?? []).filter((control) => control.id.endsWith(".selection")).flatMap((control) => control.value.split(",").map((id) => id.trim()).filter(Boolean));
@@ -157,34 +160,39 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
       return { matching: (drawn.chart as { rows?: { count?: number } } | undefined)?.rows?.count ?? null, metric: "chart", today: null, chart: drawn.chart };
     }
     const metric = String(input.metric ?? "count");
-    if (!["count", "sum"].includes(metric)) throw new DemoStoreError(`${demo} counts and totals: metric is count or sum. For the largest or smallest, list the rows with sort_by and limit 1.`);
+    const metric_ = { avg: "average", mean: "average", total: "sum", minimum: "min", maximum: "max" }[metric] ?? metric;
+    if (!["count", "sum", "average", "min", "max"].includes(metric_)) throw new DemoStoreError(`${demo} answers metric count, sum, average, min or max, the last four with metric_column.`);
+    if (metric_ !== "count" && !input.metric_column) throw new DemoStoreError(`Give metric_column, the field to take the ${metric_} of.`);
+    /* One figure, as the app gives it: a total, or a value for the rest. */
+    const figure = (from: Json) => {
+      const given = from[metric_] as { total?: string; value?: unknown } | undefined;
+      return given?.total ?? given?.value ?? null;
+    };
     const found = await call(String(input.store), input.agent_name as string | undefined, "find_records", {
       kind: String(input.table ?? kinds[0]),
       ...(input.search ? { search: input.search } : {}),
       where: conditions(input.filters),
       ...(input.sort_by ? { sort: input.sort_by, order: input.order ?? "desc" } : {}),
-      ...(metric === "sum" && input.metric_column ? { sum: input.metric_column } : {}),
+      ...(metric_ !== "count" ? { [metric_]: input.metric_column } : {}),
       ...(input.group_by ? { group_by: String(input.group_by) } : {}),
       limit: input.group_by ? Math.min(Number(input.limit ?? 10), 25) : input.list_orders ? Math.min(Number(input.limit ?? 10), 25) : 0,
     });
     /* One figure a group: its count, or its total where a sum was asked for. */
     if (input.group_by) {
-      const groups = ((found.groups as Json[] | undefined) ?? []).map((group) => ({ group: group[String(input.group_by)], value: metric === "sum" ? ((group.sum as { total?: string } | undefined)?.total ?? null) : group.count, count: group.count }));
-      return { matching: found.count, group_by: input.group_by, metric, ...(metric === "sum" ? { column: input.metric_column } : {}), groups, today: found.today };
+      const groups = ((found.groups as Json[] | undefined) ?? []).map((group) => ({ group: group[String(input.group_by)], value: metric_ === "count" ? group.count : figure(group), count: group.count }));
+      return { matching: found.count, group_by: input.group_by, metric: metric_, ...(metric_ !== "count" ? { column: input.metric_column } : {}), groups, today: found.today };
     }
-    const total = (found.sum as { total?: string } | undefined)?.total;
     /* The orders keep the keys an agent has always read them by. */
     const asOrders = String(input.table ?? kinds[0]) === "orders" ? { matching_orders: found.count, ...(input.list_orders ? { orders: (found.records as Json[] | undefined)?.map((row) => ({ orderId: row.id, ...row })) } : {}) } : {};
-    return { matching: found.count, ...asOrders, ...(input.list_orders ? { rows: found.records } : {}), value: metric === "sum" ? (total ?? null) : found.count, metric, ...(metric === "sum" ? { column: input.metric_column } : {}), today: found.today };
+    return { matching: found.count, ...asOrders, ...(input.list_orders ? { rows: found.records } : {}), value: metric_ === "count" ? found.count : figure(found), metric: metric_, ...(metric_ !== "count" ? { column: input.metric_column } : {}), today: found.today };
   },
   async preview(input: Json) {
     /* Several changes in order, held as one: each worked out over the records as the ones before it leave them. */
     if (Array.isArray(input.steps) && input.steps.length) {
       const steps = await Promise.all((input.steps as Json[]).map(async (step) => {
         const aim = await aimOf(String(input.store), input.agent_name as string | undefined, step);
-        /* A step names its records; one aimed by a filter is found first, since several changes are held by the records each acts on. */
-        const records = aim.records ?? ((await call(String(input.store), input.agent_name as string | undefined, "find_records", { kind: server.app.action(String(step.action))?.entity ?? kinds[0], ...aim, limit: 25 })).records as { id: string }[] | undefined)?.map((row) => row.id) ?? [];
-        return { action: step.action, records, params: step.params ?? {} };
+        /* Each step is aimed by the app itself, by its records or by what its conditions pick out, however many that is. */
+        return { action: step.action, ...aim, params: step.params ?? {} };
       }));
       if (steps.length < 2) throw new DemoStoreError("Give two or more steps, or one change as action with record_ids.");
       const several = await call(String(input.store), input.agent_name as string | undefined, "preview_changes", { changes: steps });
@@ -203,14 +211,8 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
     return { ...made, ...(made.change_id ? { change_id: made.change_id } : {}), ...(made.next ? { next: worded(made.next) } : {}), ...(made.undo ? { undo: "demo_undo with this change_id takes it back." } : {}) };
   },
   async undo(input: Json) {
-    let id = input.change_id as string | undefined;
-    if (!id) {
-      /* None named: the latest that still stands. */
-      const recent = await call(String(input.store), input.agent_name as string | undefined, "recent_changes", { limit: 10 });
-      id = (recent.changes as { id: string; undone?: boolean }[]).find((row) => !row.undone)?.id;
-      if (!id) throw new DemoStoreError("There is no change to undo.");
-    }
-    const undone = await call(String(input.store), input.agent_name as string | undefined, "undo_change", { change_id: id });
+    /* None named: the app finds the latest that still stands, and never takes a line that records an undo for one. */
+    const undone = await call(String(input.store), input.agent_name as string | undefined, "undo_change", input.change_id ? { change_id: input.change_id } : {});
     return { undone: true, change: undone.what };
   },
   };

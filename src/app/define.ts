@@ -205,7 +205,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** What else changes with it: a payment added beside the invoice it pays, time marked billed. One change, undone together. */
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
-  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | null;
+  check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => string | ActionProblem<keyof Spec & string> | null;
   /** For a choice whose answers depend on the records as they stand (the services not yet connected, the storefronts a product is not on): the values on offer now, by param. A choice it names is asked with only those, and a value outside them is refused with the ones there are. `all` reads the action's own kind and any it names in `reads`. */
   offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string }) => Partial<Record<string, readonly string[]>>;
   /**
@@ -251,7 +251,7 @@ export interface AppAction {
   create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
   find?: (records: readonly ActionRecord[], params: ParamValues, today: string) => readonly string[];
   also?: (context: AlsoContext<RecordValues, ParamValues>) => readonly AlsoChange[];
-  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string; all: AlsoContext<RecordValues, ParamValues>['all'] }) => string | null;
+  check?: (context: { records: readonly ActionRecord[]; params: ParamValues; today: string; all: AlsoContext<RecordValues, ParamValues>['all'] }) => string | ActionProblem | null;
 }
 
 /** A kind of record as the app reads it. */
@@ -696,6 +696,13 @@ export function paramsFor(action: AppAction, record: ActionRecord | undefined, g
 }
 
 /** What a change still needs before it can be worked out, when nothing given was wrong. */
+/** What stands in the way of a change, from an action's `check`, with the params to ask the person for when an answer of theirs would settle it. */
+export interface ActionProblem<Name extends string = string> {
+  problem: string;
+  /** The params to ask for on a card, by name: a reason, a missing figure. */
+  ask?: readonly Name[];
+}
+
 export interface ChangeAsk {
   /** The required params nothing was given for, by name. */
   params: string[];
@@ -840,8 +847,9 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (reason) leave(reason);
     return !reason;
   });
-  const problem = action.check?.({ records: takes, params, today, all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'] });
-  if (problem) return fail(problem);
+  const stands = action.check?.({ records: takes, params, today, all: ((kind: string) => records[kind] ?? []) as AlsoContext<RecordValues, ParamValues>['all'] });
+  /* A problem only the person can settle (a reason, a figure the rule needs) names what to ask them for, and is asked on a card. */
+  if (stands) return typeof stands === 'string' ? fail(stands) : { ...fail(stands.problem), ...(stands.ask?.length ? { ask: { params: [...stands.ask] } } : {}) };
 
   const taken = Object.fromEntries(Object.entries(records).map(([kind, list]) => [kind, list.map((record) => record.id)]));
   const newId = (kind: string) => {

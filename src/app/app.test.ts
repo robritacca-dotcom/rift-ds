@@ -298,6 +298,14 @@ describe('permission', () => {
     expect(loose.preview?.title).toBe('Pay out of Main');
     const none = await propose.run({ action: 'pay-out', records: ['Mian'], params: { to: 'Ruth', amount: '10.00' } }, { person: ADA });
     expect(none.text).toContain('No pot is named Mian');
+    /* Several changes in one ask: each aims as one by itself does, and what one of them is missing is asked for on a card, never refused. */
+    const proposeSeveral = server.chat.tools.find((tool) => tool.name === 'propose_changes')!;
+    const aimedSteps = await proposeSeveral.run({ changes: [{ action: 'set-cap', where: [{ field: 'balance', op: 'above', value: '100.00' }], params: { cap: '25.00' } }, { action: 'pay-out', records: ['spare'], params: { to: 'Ruth', amount: '5.00' } }] }, { person: ADA });
+    expect(aimedSteps.error).toBeUndefined();
+    expect(aimedSteps.preview?.steps?.length).toBe(2);
+    const missing = await proposeSeveral.run({ changes: [{ action: 'set-cap', records: ['main'], params: { cap: '25.00' } }, { action: 'pay-out', records: ['spare'], params: { to: 'Ruth' } }] }, { person: ADA });
+    expect(missing.error).toBeUndefined();
+    expect(missing.questions?.questions.map(({ id }) => id)).toEqual(['amount']);
     /* Named, the bound is the pot's own. */
     const over = await propose.run({ action: 'pay-out', records: ['main'], params: { to: 'Ruth', amount: '2000.00' } }, { person: ADA });
     expect(over.text).toContain('at most');

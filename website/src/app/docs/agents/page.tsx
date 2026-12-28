@@ -677,6 +677,14 @@ export default function AgentsPage() {
           assistant nor an agent acting for them can see it. A store is five small functions, so your
           own database can be one.
         </p>
+        <p className={s.sectionNote}>
+          With no database yet, or for a demo, <code>createOverlayData(app, store, {"{ seed }"})</code>{" "}
+          is the data layer: your sample records stay a module of your own, and what each person
+          changes is kept in the store as a patch over them, only the fields that moved. A person who
+          changes nothing costs nothing, nobody&apos;s changes reach the samples or anyone else, and
+          another set of sample records is another <code>seed</code>. Give two sets on one store a{" "}
+          <code>name</code> each and they never meet.
+        </p>
         <Table
           bordered
           caption="What every change keeps to"

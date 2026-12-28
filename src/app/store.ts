@@ -55,6 +55,8 @@ export interface AppData {
   read: (entity: string, person: AppPerson) => Promise<readonly ActionRecord[]> | readonly ActionRecord[];
   /** Writes one change whole, or throws having written nothing: use a transaction. Each edit carries the values it expects to find. */
   write: (changes: readonly RecordChange[], context: WriteContext) => Promise<void> | void;
+  /** A few records of a kind, by id, where the adapter can fetch them without reading the table: the server asks for these wherever it needs only the ones a change names. Left out, it reads the kind and picks them. */
+  get?: (entity: string, ids: readonly string[], person: AppPerson) => Promise<readonly ActionRecord[]> | readonly ActionRecord[];
 }
 
 const clone = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
@@ -128,6 +130,105 @@ export function createMemoryData(app: AppDefinition, { seed = {}, keep }: { seed
     },
     reset: () => {
       tables.clear();
+    },
+  };
+}
+
+/** Where a kind of record starts: its records, or a function that makes them when the kind is first read. */
+export type OverlaySeed = Readonly<Record<string, readonly ActionRecord[]>> | ((entity: string) => readonly ActionRecord[] | undefined);
+
+export interface OverlayOptions {
+  /** The sample records every person starts from, by kind: a module of the app's own, apart from the framework. Left out, each kind's `sample`. */
+  seed?: OverlaySeed;
+  /** Names this set of records in the store. Two apps on one store, or two sets of sample data for one app, each keep their own changes under their own name and never meet. */
+  name?: string;
+  /** How long a person's changes are kept after the last one, in seconds. Left out, they are kept until removed. */
+  ttlSeconds?: number;
+}
+
+/* What one person has changed in one kind, by id: the fields that differ from the seed, a whole record that was made, or null for one taken away. */
+type OverlayPatch = Record<string, { set: RecordValues; made?: true } | null>;
+
+/**
+ * Sample records with each person's changes laid over them: the data layer
+ * of a demo, or of an app that has no database yet.
+ *
+ * The records and the engine stay apart. The seed is the app's own module,
+ * read and never written; what a person changes is kept in the store as a
+ * patch, under the app's `name`, their team and the kind, holding only the
+ * fields that moved. So a person who changes nothing costs nothing, a change
+ * to a few records of twenty thousand is a few fields, one person's changes
+ * never reach the seed or another person, and a different set of sample
+ * records is another `seed` with no other change.
+ *
+ * A write reads, checks and writes in three steps and not one: two changes
+ * made in the same instant could both pass the check. One person's demo does
+ * not do that; a real app's data layer uses a transaction.
+ */
+export function createOverlayData(app: AppDefinition, store: AppStore, { seed, name, ttlSeconds }: OverlayOptions = {}): AppData {
+  /* Each kind's seed, built once and frozen: every reader shares it, so none may write to it. */
+  const seeds = new Map<string, Map<string, RecordValues>>();
+  const seedOf = (entity: string) => {
+    let table = seeds.get(entity);
+    if (!table) {
+      const records = (typeof seed === 'function' ? seed(entity) : seed?.[entity]) ?? app.entity(entity)?.sample ?? [];
+      table = new Map(records.map((record) => [record.id, Object.freeze({ ...record.values }) as RecordValues]));
+      seeds.set(entity, table);
+    }
+    return table;
+  };
+  const keyOf = (entity: string, person: AppPerson) => `data:${name ? `${name}:` : ''}${person.team ?? person.id}:${entity}`;
+  const patchOf = async (entity: string, person: AppPerson) => ((await store.get([keyOf(entity, person)]))[0] ?? {}) as OverlayPatch;
+  const now = (base: RecordValues | undefined, patch: OverlayPatch[string] | undefined): RecordValues | undefined =>
+    patch === undefined ? base : patch === null ? undefined : patch.made ? patch.set : { ...base, ...patch.set };
+  return {
+    read: async (entity, person) => {
+      const [base, patch] = [seedOf(entity), await patchOf(entity, person)];
+      const records: ActionRecord[] = [];
+      /* A record nobody changed is the seed's own, shared and frozen: nothing is copied for it. */
+      for (const [id, values] of base) {
+        const stands = id in patch ? now(values, patch[id]) : values;
+        if (stands) records.push({ id, values: stands });
+      }
+      for (const [id, entry] of Object.entries(patch)) if (entry?.made && !base.has(id)) records.push({ id, values: entry.set });
+      return records;
+    },
+    get: async (entity, ids, person) => {
+      const [base, patch] = [seedOf(entity), await patchOf(entity, person)];
+      return ids.flatMap((id) => {
+        const stands = now(base.get(id), patch[id]);
+        return stands ? [{ id, values: stands }] : [];
+      });
+    },
+    write: async (changes, { person }) => {
+      const patches = new Map<string, OverlayPatch>();
+      for (const entity of new Set(changes.map((change) => change.entity))) patches.set(entity, clone(await patchOf(entity, person)));
+      /* Checked whole before anything is kept, so a change that cannot land lands nowhere. */
+      for (const change of changes) {
+        const [base, patch] = [seedOf(change.entity).get(change.id), patches.get(change.entity)!];
+        const row = now(base, patch[change.id]);
+        if (change.kind === 'create' ? row : !row) throw new Error(`${change.entity} ${change.id} ${change.kind === 'create' ? 'already exists' : 'is not there'}.`);
+        if (change.kind === 'edit' && Object.entries(change.before).some(([key, value]) => !sameValue(row![key] ?? null, value))) throw new Error(`${change.entity} ${change.id} has changed.`);
+        if (change.kind === 'remove') {
+          /* One that was only ever this person's is forgotten; one of the seed's is marked as gone. */
+          if (base) patch[change.id] = null;
+          else delete patch[change.id];
+        } else if (change.kind === 'create') {
+          /* Made again where the seed's own was taken away: kept as its difference from the seed, so it reads as never gone. */
+          patch[change.id] = { set: clone(change.values), made: true };
+        } else {
+          const held = patch[change.id];
+          const set = { ...(held ? held.set : {}), ...clone(change.after) };
+          /* A field put back to what the seed says is no change, and is not kept. */
+          if (base && !held?.made) for (const [key, value] of Object.entries(set)) if (sameValue(base[key] ?? null, value)) delete set[key];
+          if (base && !held?.made && !Object.keys(set).length) delete patch[change.id];
+          else patch[change.id] = { set, ...(held?.made ? { made: true as const } : {}) };
+        }
+      }
+      for (const [entity, patch] of patches) {
+        if (Object.keys(patch).length) await store.set(keyOf(entity, person), patch, ttlSeconds ? { ttlSeconds } : {});
+        else await store.remove(keyOf(entity, person));
+      }
     },
   };
 }

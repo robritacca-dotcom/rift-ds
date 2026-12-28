@@ -33,7 +33,7 @@ import type { ParamKind, ParamSpec, ParamValues } from './params';
 import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReading, type AppTool } from './tools';
 import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 
-export { createMemoryData, createMemoryStore, type AppData, type AppPerson, type AppStore, type MemoryOptions, type WriteContext } from './store';
+export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
 export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppTool, type AppToolResult } from './tools';

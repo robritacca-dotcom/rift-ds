@@ -9,9 +9,9 @@
  * after its last use (store.ts): Redis on the live site, memory in a test.
  * It is on with the demos' own switch and behind their guardrails.
  */
-import { createAppServer, type AppPerson } from "rift-ds/app/server";
+import { createAppServer, createOverlayData, type AppPerson } from "rift-ds/app/server";
 import { demosEnabled } from "@/lib/demos/guardrails";
-import { familyStore, overlayData, withHistory } from "./store";
+import { DAY, familyStore, withHistory } from "./store";
 import { visitorOf } from "./visitor";
 import type { ActionRecord } from "rift-ds/app";
 import { FAMILY_TODAY, LEDGER_START, accessOf, accountById, memberById, money, type MemberId } from "@/data/family-ledger";
@@ -218,7 +218,8 @@ export function createFamilyServer({ keep, history = true, person }: { keep?: st
   /* The demo's own is every visitor's: Redis on the live site, each household under its own keys. A test's is a memory of its own. */
   const kept = familyStore(keep);
   const store = history ? withHistory(kept, (key) => historyLines(key.slice("log:".length))) : kept;
-  const data = overlayData(familyApp, SEED, kept);
+  /* The household's records: the seeded ledger, apart from the framework, with what this visitor changed kept as a patch for a day. */
+  const data = createOverlayData(familyApp, kept, { seed: SEED, ttlSeconds: DAY });
   return createAppServer({
     app: familyApp,
     /* Canadian dollars are written "$" here, as a Canadian bank writes them. */

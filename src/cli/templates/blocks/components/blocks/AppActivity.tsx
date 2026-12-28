@@ -57,7 +57,9 @@ function UndoChange({ entry, size }: { entry: string; size: 'default' | 'compact
 export function AppActivityPanel({ include, more = [], ...props }: Partial<ActivityLogProps> & { include?: (entry: ActionLogEntry) => boolean; more?: readonly ActivityLogEntry[] }) {
   const { state, error } = useApp();
   const timeZone = state?.timeZone;
-  const today = useSyncExternalStore(subscribeNothing, () => readDay(timeZone), readNoClock);
+  const clock = useSyncExternalStore(subscribeNothing, () => readDay(timeZone), readNoClock);
+  /* The app's own day, where its server gives one: an app whose clock is not the wall's (a demo set on one evening) dates its log from its own. */
+  const today = state?.today ?? clock;
   if (error) return <Banner variant="error" title={error} />;
   if (!state) return <ActivityLog entries={[]} today={today} loading {...props} />;
   const { features, assistant } = state;

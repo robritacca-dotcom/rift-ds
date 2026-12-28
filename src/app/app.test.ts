@@ -904,6 +904,11 @@ describe('today is the person\'s own date', () => {
     expect(await lent()).toMatchObject({ lent: day, due: day });
   });
 
+  it('tells the page its own day, so an app whose clock is not the wall\'s dates its log in step', async () => {
+    const { server } = start(app, { now: () => Date.parse('2027-01-13T00:40:00Z'), timeZone: 'America/Toronto' });
+    expect((await server.state(ADA)).today).toBe('2027-01-12');
+  });
+
   it('follows the person to another zone, their agent with them', async () => {
     const { server } = start(app, { now: () => Date.parse('2026-12-26T01:30:00Z') });
     const seen = (zone?: string) => server.whoIs(new Request('https://tools.test/', zone ? { headers: { 'x-time-zone': zone } } : {}));

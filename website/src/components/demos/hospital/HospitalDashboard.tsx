@@ -2,24 +2,16 @@
 
 /**
  * The hospital demo's Dashboard, opened as the other demos' are: Rift AI's
- * greeting and composer over a scene in place of a page header
- * (HomeAssistant's own stylesheet; the scene is the waves, and shows in dark
- * mode only, as every background does), then the department at a glance: how many are in the waiting room, who has
+ * greeting and composer over the waves in place of a page header (the shared
+ * AssistantHome), then the department at a glance: how many are in the waiting room, who has
  * waited longest, how the levels stand, where everyone is and what the desk
  * still owes. Key figures only; each card leads to the page that works it.
  * Every figure is counted here from the visits and patients the app serves,
  * by the same rules the other pages use.
  */
 
-import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AppActionButton } from "rift-ds/app/client";
-import { VisuallyHidden } from "rift-ds/behaviors/VisuallyHidden";
-import { ChatWelcome, useChatWidget } from "rift-ds/chat";
-import { Composer } from "rift-ds/components/Composer/Composer";
-import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
-import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
-import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
 import { Banner } from "rift-ds/components/Banner/Banner";
 import { Button } from "rift-ds/components/Button/Button";
 import { Grid } from "rift-ds/components/Grid/Grid";
@@ -27,16 +19,12 @@ import { Heading } from "rift-ds/components/Heading/Heading";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { Table } from "rift-ds/components/Table/Table";
-import BrandMark from "@/components/BrandMark/BrandMark";
+import { AssistantHome } from "@/components/demos/AssistantHome";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
-import home from "@/components/demos/HomeAssistant.module.css";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { AREAS, HOSPITAL_NAME, HOSPITAL_NOW, TRIAGE_LEVELS } from "@/data/hospital-ledger";
-import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { HOSPITAL_PATH, SIGNED_IN, clockTime } from "@/lib/demos/hospital/features";
-import { backgroundEntry, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
-import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
 import { LevelBadge, Person, besideHref, useDepartment, useMentions, waitText, type VisitRecord } from "./shared";
 import { startersFor } from "./starters";
 
@@ -67,6 +55,7 @@ export function HospitalDashboard() {
   const size = useTemplateDensity();
   const pathname = usePathname();
   const { visits, patients, patientOf, loading, error } = useDepartment();
+  const mentions = useMentions();
   const all = visits ?? [];
   const here = all.filter((visit) => visit.values.status !== "Left without being seen");
   const waiting = here.filter((visit) => visit.values.status !== "In care");
@@ -82,7 +71,7 @@ export function HospitalDashboard() {
   const count = (list: readonly VisitRecord[]) => String(list.length);
   return (
     <>
-      <DashboardAssistant />
+      <AssistantHome title="Dashboard" tagline={`Good evening, ${SIGNED_IN.name.split(" ")[0]}`} description={`What do you need at the desk? ${HOSPITAL_NAME} emergency department.`} starters={HOME_STARTERS} mentions={mentions} scene="waves" />
       {error ? <Banner variant="error" title={error} /> : null}
       <Stack as="section" gap="500" aria-labelledby="home-tonight">
         <Stack direction="row" justify="between" align="center" gap="300" wrap>
@@ -175,67 +164,6 @@ export function HospitalDashboard() {
         </Card>
       </Grid>
       </Stack>
-    </>
-  );
-}
-
-/** Rift AI's greeting over a composer and the starters, as every demo's Dashboard opens (HomeAssistant.tsx): a second door to the one conversation. */
-function DashboardAssistant() {
-  const size = useTemplateDensity();
-  const { open, view, setOpen, setView, send, draft, setDraft, streaming, stop, chosenModel, setChosenModel } = useChatWidget();
-  const [preview, setPreview] = useState<string | null>(null);
-  const mentions = useMentions();
-  const backgroundsShown = useBackgroundsShown();
-  const sceneOn = useSiteBackground() !== NO_BACKGROUND;
-  const ask = (value: string, typed = false) => {
-    setView("full");
-    setOpen(true);
-    /* The panel mounts a beat after it opens; the message goes once it has. */
-    window.setTimeout(() => {
-      if (send(value) && typed) setDraft("");
-    }, 200);
-  };
-  const away = open && view === "panel";
-  return (
-    <>
-      <VisuallyHidden as="div">
-        <h1>Dashboard</h1>
-      </VisuallyHidden>
-      <section className={home.assistant} aria-label="Ask Rift AI" hidden={away} inert={away}>
-        <PageBackdrop className={home.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
-          <div className={home.greeting}>
-            <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={`Good evening, ${SIGNED_IN.name.split(" ")[0]}`} description={`What do you need at the desk? ${HOSPITAL_NAME} emergency department.`} />
-            <Composer /* reach: control chat.message */
-              size={size}
-              className={home.column}
-              placeholder="Ask anything"
-              placeholderPreview={preview}
-              value={draft}
-              onValueChange={setDraft}
-              onSubmit={(value) => ask(value, true)}
-              streaming={streaming}
-              mentions={mentions}
-              /* The composer opens the page, so the list has the page under it to open over. */
-              mentionPlacement="bottom"
-              onStop={stop}
-              actions={<ModelPicker /* reach: control chat.model */ size={size} models={MERCHANT_CHAT_MODELS.map(({ value, label, description }) => ({ value, label, description }))} value={chosenModel ?? MERCHANT_DEFAULT_MODEL} onValueChange={setChosenModel} />}
-            />
-            <PromptSuggestions /* reach: control chat.message */ className={home.starters} size={size} layout="scroll" aria-label="Conversation starters" suggestions={HOME_STARTERS.slice(0, 3)} onValueChange={(id) => ask(HOME_STARTERS.find((starter) => starter.id === id)?.label ?? id)} onPreviewChange={(starter) => setPreview(starter?.label ?? null)} />
-          </div>
-        </PageBackdrop>
-      </section>
-    </>
-  );
-}
-
-/* The waves behind the hospital's home, where the Shop has the prism and Family the sky, tuned as the site tunes it behind a page's title. */
-function HomeScene() {
-  const entry = backgroundEntry("waves")!;
-  const { module } = useShaderSceneModule(true);
-  return (
-    <>
-      {module && <module.ShaderScene className={home.scene} scene={entry.scene!} params={entry.page?.params} passes={{ ...entry.page?.passes, fadeTop: { on: false }, fadeBottom: { on: false } }} aria-hidden="true" />}
-      <span className={`blur-shimmer ${home.loader}`} data-loading="true" aria-hidden="true" />
     </>
   );
 }

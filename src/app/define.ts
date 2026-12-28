@@ -636,8 +636,19 @@ function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { ki
 }
 
 /** What a change does, a line for each thing that moves: the facts on its card and in the log. */
+/** How many records a card names before it counts the rest. */
+const NAMED_ON_A_CARD = 3;
+
 export function changeFacts(app: AppDefinition, action: AppAction, changes: readonly RecordChange[], locale = 'en-US', /** A record's name by its kind and id, so a few records that each move differently are named. Left out, they are summed or counted. */ named?: (entity: string, id: string) => string | undefined): ChangeFact[] {
   const facts: ChangeFact[] = [];
+  /* How many, and which: the first few by name and the rest counted, so a change to eight bills says which eight and one to eight hundred orders still fits a card. */
+  const which = (count: number, names: readonly (string | undefined)[], word = '') => {
+    const known = [...new Set(names.filter((name): name is string => Boolean(name)))];
+    const said = `${count.toLocaleString(locale)}${word ? ` ${word}` : ''}`;
+    if (known.length < Math.min(count, NAMED_ON_A_CARD)) return said;
+    const shown = known.slice(0, NAMED_ON_A_CARD);
+    return `${said}: ${shown.join(', ')}${count > shown.length ? ` and ${(count - shown.length).toLocaleString(locale)} more` : ''}`;
+  };
   const kinds = [...new Set([action.entity, ...changes.map((change) => change.entity)])];
   for (const kind of kinds) {
     const entity = app.entity(kind);
@@ -649,17 +660,17 @@ export function changeFacts(app: AppDefinition, action: AppAction, changes: read
       const lines = editFacts(entity, edits, locale, (id) => named?.(kind, id));
       /* How many, unless each is already a line by its name: two balances named say there are two accounts. */
       const eachNamed = edits.every((edit) => { const name = named?.(kind, edit.id); return name && lines.some((line) => line.label.endsWith(`, ${name}`)); });
-      if (edits.length > 1 && !eachNamed) facts.push({ label: capital(entity.many), value: edits.length.toLocaleString(locale) });
+      if (edits.length > 1 && !eachNamed) facts.push({ label: capital(entity.many), value: which(edits.length, edits.slice(0, NAMED_ON_A_CARD).map((edit) => named?.(kind, edit.id))) });
       facts.push(...lines);
     } else if (edits.length === 1) facts.push(...editFacts(entity, edits, locale).map((fact) => ({ label: `${capital(entity.one)} ${fact.label.toLowerCase()}`, value: fact.value })));
-    else if (edits.length > 1) facts.push({ label: capital(entity.many), value: `${edits.length.toLocaleString(locale)} changed` });
+    else if (edits.length > 1) facts.push({ label: capital(entity.many), value: which(edits.length, edits.slice(0, NAMED_ON_A_CARD).map((edit) => named?.(kind, edit.id)), 'changed') });
     if (made.length === 1 && (own && action.standalone))
       facts.push(...Object.entries(made[0].values).filter(([key, value]) => key in entity.fields && !entity.fields[key].hidden && !entity.fields[key].derived && value !== null && value !== undefined).map(([key, value]) => ({ label: fieldOf(entity, key).label, value: writeValue(fieldOf(entity, key), value, locale) })));
     else if (made.length === 1) facts.push({ label: `New ${entity.one}`, value: nameOf(entity, made[0]) });
-    else if (made.length > 1) facts.push({ label: capital(entity.many), value: `${made.length.toLocaleString(locale)} added` });
+    else if (made.length > 1) facts.push({ label: capital(entity.many), value: which(made.length, made.slice(0, NAMED_ON_A_CARD).map((record) => nameOf(entity, record)), 'added') });
     const gone = changes.filter((change): change is Extract<RecordChange, { kind: 'remove' }> => change.kind === 'remove' && change.entity === kind);
     if (gone.length === 1) facts.push({ label: `${capital(entity.one)} removed`, value: nameOf(entity, { id: gone[0].id, values: gone[0].values }) });
-    else if (gone.length > 1) facts.push({ label: capital(entity.many), value: `${gone.length.toLocaleString(locale)} removed` });
+    else if (gone.length > 1) facts.push({ label: capital(entity.many), value: which(gone.length, gone.slice(0, NAMED_ON_A_CARD).map((record) => nameOf(entity, { id: record.id, values: record.values })), 'removed') });
   }
   return facts;
 }

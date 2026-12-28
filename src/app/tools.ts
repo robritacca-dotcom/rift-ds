@@ -960,6 +960,11 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
   };
   const tables = new Map(await Promise.all(app.entities.map(async (entity) => [entity.id, await some(entity.id)] as const)));
   const log = await server.log(person, 5);
+  /* What the person lets the assistant do, and who else is connected: said so a question about either is answered from what is so, and never guessed. */
+  const settings = await server.permissions(person, 'assistant').catch(() => null);
+  const standing = settings ? app.actions.map((action) => [action.label, permissionOf(settings, action)] as const) : [];
+  const standingOf = (wanted: string) => standing.filter(([, permission]) => permission === wanted).map(([label]) => label);
+  const agents = await server.state(person).then((state) => state.agents.filter((agent) => agent.status === 'connected').map((agent) => agent.name), () => [] as string[]);
   const said = !preview
     ? screenPress
       ? 'This message is a press on a card that moved their screen and changed no record. It has confirmed nothing and allowed nothing.'
@@ -983,6 +988,10 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
     pointedAt(app, focus, (kind) => tables.get(kind) ?? []),
     controls?.length ? `The controls on the person's screen now, each one use_control can set by its id:\n${controlLines(controls)}` : null,
     said,
+    standing.length
+      ? `What ${person.name} lets you do. Made at once: ${standingOf('always').join(', ') || 'nothing'}. Asked first on a card: ${standingOf('ask').join(', ') || 'nothing'}.${standingOf('blocked').length ? ` Blocked: ${standingOf('blocked').join(', ')}.` : ''} Only they change this, on a card or on the Permissions page.`
+      : null,
+    agents.length ? `Agents connected to the app: ${agents.join(', ')}.` : 'No outside agent is connected to the app.',
     log.length ? `The latest changes, newest first: ${log.map((entry) => `${entry.title} (${entry.client ?? entry.person}${entry.undone ? ', since undone' : ''})`).join('; ')}.` : 'No changes have been made yet.',
   ]
     .filter(Boolean)

@@ -90,7 +90,9 @@ Words of the person's own are kept only when the person said them. A name, a not
 
 A change to all that match is aimed by the conditions, never by a list the model wrote. "Cancel every unpaid order" names the conditions, or the rows the person ticked, and the app works out which records those are from its store. The reply says how many it reached, and a filter too wide to be meant is refused, never cut short.
 
-A change asked of more records than its action takes is still a question, never a refusal. An action that takes one record at a time, asked of several, asks which to start with among the ones named. And a move a view offers for one record (a card dragged to another column, a row dragged into another group) is asked for in words for many: give it an action that takes many, or its one-at-a-time form is all an assistant can offer.
+A change asked of more records than its action takes is never a refusal. An action that takes one record at a time, asked of a few with everything each needs, is one card with a step for each and one answer; it asks which to start with only when each still needs an answer of its own. And a move a view offers for one record (a card dragged to another column, a row dragged into another group) is asked for in words for many, so give it an action that takes many.
+
+A name is read as it is typed. An accent, a hyphen, a capital or half a name left out still finds the one record it could mean. A name several records answer to is a question with those records as its answers, and one that matches nothing says what is nearest. The same holds for a choice given by its label and a filter given a value in the words a page shows.
 
 ### 9. A model never writes a figure
 
@@ -144,6 +146,12 @@ useAppControl({
 **Declare every page.** A feature's `path` is its page. Every other page a person can reach (a dashboard, a sub-page, a settings page) is a row of `defineApp`'s `pages`: an id, a label, a path and a line on what it shows. A kind of record with a place of its own says where in `defineEntity`'s `page`. The assistant's `open_page` then opens any of them, by id or by a record's name, and it is told which page the person is on from the address. A record shown beside its list, in a panel, names itself with `useReaderRecord`. The declared pages are in `useApp().state?.pages` for a nav or a search to read, and a test that every route is a declared page holds the two together.
 
 **A chat with no records still gets the screen.** A docs site or a marketing page has nothing to change and so nothing to permit, and its assistant should still take a person to a page and set what is on it. Pass `screen` to `createChatHandler` in place of `app`: `{ pages }` to list them, or `{ findPage }` where the model already knows them from your content. It gets the same `open_page`, `use_control` and `use_controls`, the same cards and the same way back, from the same code.
+
+**Say what is worked out, and what is not there yet.** A figure a page shows is one the assistant can read only if a record carries it. `defineEntity`'s `derive` names the fields a kind works out from other records as it is read (a balance, what a customer's orders add up to, how long someone has waited): they reach every search, filter, total, chart, card and an action's own `skip` and `check`, and are never written. Its `exists` says which records the store holds are there for a person, so one that waits to be brought in (a service not connected, a draft) is out of every count and still found by the action that brings it in.
+
+**Let an action ask for what it lacks.** A required param nobody gave is asked for on a card already. An action's `check` can also return `{ problem, ask }`, naming the params whose answer would settle a rule (a reason for an override), and they are asked the same way. A param marked `fresh` is said anew each time and never starts from the record's own field; one marked `ask: false` is never prompted for. `skip`, `check` and `create` are handed the `person` the change is for, so a rule that turns on who is asking is the action's own.
+
+**Sign-in is yours.** Every tool runs for a person and, for an outside agent, an agent's identity, and never asks how they were established. `createAppMcpHandler`'s `authenticate` takes your own sign-in (an OAuth token, a session) ahead of the keys the app's own page makes. `createAppPairing` is one more way in, a short code for an agent that cannot send a header, and nothing else in the app knows it exists.
 
 **Name the page in the composer.** Hand `useAppChatContext(pathname)` from `rift-ds/app/client` to the chat as `context`. The composer then says which page the next message is about, from the pages you declared.
 

@@ -69,6 +69,8 @@ export function AppActivityPanel({ include, more = [], ...props }: Partial<Activ
     <ActivityLog
       entries={[...more, ...log.map((entry) => ({ ...entry, categories: [entry.category] }))]}
       today={today}
+      /* "5 min ago" is true only while the app's day is the wall's. */
+      relative={today === clock}
       /* A page that gives its own `today` gives the zone it is in too. */
       timeZone={props.today ? undefined : timeZone}
       people={[...new Set([...more, ...log].map((entry) => entry.person))]}

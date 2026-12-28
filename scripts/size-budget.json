@@ -24,11 +24,11 @@
     "WorldMap": 117000
   },
   "subpaths": {
-    ".": 429100,
+    ".": 429700,
     "./app": 8800,
     "./app/chart": 10500,
     "./app/client": 37900,
-    "./app/server": 39200,
+    "./app/server": 39600,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,
     "./behaviors/AppShellSize": 500,
@@ -41,7 +41,7 @@
     "./behaviors/useScrollLock": 900,
     "./behaviors/useTrail": 500,
     "./charts": 14500,
-    "./chat": 123000,
+    "./chat": 124000,
     "./chat/actions": 2200,
     "./chat/charts": 20300,
     "./chat/demo": 42100,

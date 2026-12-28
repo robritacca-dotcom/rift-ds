@@ -21,6 +21,8 @@ export const BLOCK_GUIDES: Record<string, BlockStep[]> = {
   dashboard: [
     { names: ["STATS", "PROGRESS", "ACTIVITY", "PROJECTS"], text: "Read these from your server and pass them to the dashboard in their place." },
     { names: ["addProject", "editProject"], text: "Send each change to your server. Both keep it for the visit until you do." },
+    { names: ["TRANSPORT"], text: "Connect a model here. Run init chat for the route, then remove the script and the line that passes it: the chat posts to /api/chat on its own." },
+    { names: ["STARTERS", "ASSISTANT", "DashboardAssistant"], text: "Write your own starters, name your assistant and greet the reader in your words. Pass the greeting a scene to draw one behind it, and your models for a picker." },
   ],
   analytics: [
     { names: ["CITIES", "SOURCES", "MINUTES", "FIGURES", "DAYS"], text: "Read these from your analytics and pass them in. The totals are added up from the rows, so they always agree." },

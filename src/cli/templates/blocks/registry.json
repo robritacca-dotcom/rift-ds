@@ -46,15 +46,18 @@
     {
       "name": "dashboard",
       "label": "Dashboard",
-      "description": "The app shell with a row of stats, two panels and a project table, stacking down to one column on a phone.",
+      "description": "An assistant’s greeting, composer and starters over a row of stats, two panels and a project table, with the chat docking beside the page.",
       "category": "app",
       "route": "/dashboard",
       "parts": [
+        "components/blocks/DashboardAssistant.tsx",
         "components/blocks/DashboardOverview.tsx"
       ],
       "files": [
         "app/dashboard/page.tsx",
         "components/blocks/DashboardOverview.tsx",
+        "components/blocks/DashboardAssistant.tsx",
+        "components/blocks/DashboardAssistant.module.css",
         "components/blocks/DashboardOverview.module.css",
         "components/blocks/AppShell.tsx",
         "components/blocks/AppShell.module.css",
@@ -67,6 +70,10 @@
         "app/notifications/Inbox.tsx",
         "components/blocks/NotificationList.tsx",
         "components/blocks/NotificationList.module.css"
+      ],
+      "peers": [
+        "react-markdown",
+        "remark-gfm"
       ],
       "demo": "/demo/dashboard"
     },

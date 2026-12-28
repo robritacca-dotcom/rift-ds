@@ -260,7 +260,10 @@ html[data-chat="takeover"] body {
   transition: none;
 }
 
-html[data-chat="takeover"] body > :not(#ds-chat-panel):not(.blur-container) {
+/* A page that mounts a chat of its own inside itself (a block's preview) marks
+   its root data-chat-host: the launcher hides the page around that panel
+   itself, so this rule leaves the root standing. */
+html[data-chat="takeover"] body > :not(#ds-chat-panel):not(.blur-container):not([data-chat-host]) {
   display: none;
 }
 

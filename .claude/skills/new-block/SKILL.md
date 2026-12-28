@@ -22,7 +22,7 @@ Use this skill when asked for a block, a template or a starting screen. If the p
 Read design.md's Blocks section in full; it owns the rules. Then check:
 
 - **It looks different from every block there is.** A second list or a second dashboard is a variation of the first, not a block. Look at `/blocks` before starting.
-- **It has no AI in it**: no assistant, no scripted reply. The chat block is the one exception, because the chat is its subject.
+- **It has no AI in it**: no assistant, no scripted reply. The exceptions are the chat block, because the chat is its subject, and the dashboard block, whose assistant greeting (`DashboardAssistant`) is the recipe for a page that opens on a composer. A page that wants that opening is a variation of the dashboard, never a block of its own.
 - **Every control on it works.** Leave out a button with nothing to do.
 
 ## 2. Write the part and the page

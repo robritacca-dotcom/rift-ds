@@ -70,7 +70,8 @@ export default async function BlockPreviewPage(props: Params) {
   return (
     <>
       <HiddenBackground />
-      <div className={s.stage}>
+      {/* data-chat-host: a block with a chat (the dashboard) seats its panel in here, so the site's takeover rule leaves this standing (globals.css). */}
+      <div className={s.stage} data-chat-host="">
         <BlockLinks>{content}</BlockLinks>
       </div>
     </>

@@ -41,6 +41,11 @@
   max-inline-size: 768px;
 }
 
+/* Glass on the scene casts no shadow: the sky shows through it, and a shadow under a see-through shell reads as a smudge on the picture. */
+.column:global(.ds-composer--glass) {
+  box-shadow: none;
+}
+
 /* The chips belong to the composer, so they sit closer to it than the greeting does, centred under it. */
 .starters {
   /* As wide as the column and no wider, so the row scrolls inside itself and never widens the page. Its chips do not wrap, so left to itself the row is as wide as all of them and its column grows to hold it: `contain` takes the chips out of the row's own width, which is then the column's and nothing else. */

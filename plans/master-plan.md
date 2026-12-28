@@ -26,6 +26,30 @@ Still off the rails, in the order to take them (each is additive: the old kind k
 - d. One set of rules: the general lines of `RIFT_AI_RULES` (Shop) and `ASSISTANT_RULES` (framework) in one place, re-run through the evals.
 - e. The Shop's records, permissions and log onto `createChatHandler({ app })`: step 5 below.
 
+### Every demo, and the site, fully on the framework (owner, 2026-12-28)
+
+His words: "my goal is to have shop, and all future rift ds demos (and the site itself) fully on the framework, not partially." Partly on it counts as not done. For the Shop, done is: its chat is `createChatHandler({ app })` with no record tools, permission flow, log or cards of its own; its pages read and change records through `rift-ds/app/client`; an agent reaches it through the framework's MCP; and what stays the Shop's is only its business (its records, its actions, its reports, calendar and payouts). The site has no records, so it is on `screen` already.
+
+**Records are apart from the engine** (his words the same day: "endless databases with mock data, and they dont pollute"). The framework knows a data adapter and nothing of what is behind it. Each demo's sample records are a module of their own, a visitor's changes are kept per demo and per visitor as a patch over that seed, and nothing a visitor does reaches the seed, another visitor or another demo. Swapping a demo's records for another set is one adapter, with no change in `src/app/`.
+
+What the mapping found (2026-12-28): the Shop and the framework differ in structure, not only in tool names. The Shop makes a change in the browser and sends its edits with every chat request; the framework makes it on the server from a store. The Shop's log line is ids and params, replayed; the framework's is every record's before and after. The Shop adds and deletes by flipping `listed` on a fixed pool; the framework creates and removes. And the framework reads whole tables where the Shop has 20,000 orders. The Shop has 17 tools of its own, not 15: two are written beside the route and went uncounted.
+
+The stages, each leaving the Shop working. A framework fix first reaches the Shop's chat at stage 6: no smaller cut gets there, since the handler refuses a host tool that shares a name with the framework's, and the Shop's `undo_change` and `draw_chart` do.
+
+0. [x] The parity list tells the truth: 17 tools. Done 2026-12-28.
+1. **The framework carries 20,000 records, behind an adapter.** Changes packed by field at the store's edge (a 493-order cancel is tens of kilobytes three times over today); the log's public line apart from its changes; optional `get` and `find` on the data adapter, so no request reads a whole table; one read per request; the patch overlay Family wrote for itself moved into the package (`gaps.md`, gap 5); grouping, the other metrics and distinct values on `find_records`; a change aimed by a filter and not only by ids; the person on a host tool's context; the params on a preview. Large.
+2. **What the Shop's actions need of an action.** A permission that depends on the params; an action's own facts and summary sentence; options that follow the records; the check that a typed value was said by the person; "so far I have" and "left blank" on the question set; undo after a later change (his call, below). Large.
+3. **The Shop declared as features,** its data adapter over its own store, so the page, the old chat and the new server share one truth. Proven by a `shop-ai` test that plays the model's part over all 25 actions, as `family-ai.test.ts` does. Large.
+4. **Agents:** one bridge from a pairing code to any app, in the framework. Medium.
+5. **Cards:** the way to many changed records, the link to Activity, the toast on landing, a table's facts with one Undo, Show rows on a chart; one focus layer. Reviewed by him in `/labs/chat-map` before any of it ships. Medium to large.
+6. **The chat cut over** to `createChatHandler({ app, tools })`, the rules merged. The route goes from about 1,600 lines to about 300, and eleven tools and all seven cards leave the parity list. Proven without a model by the `shop-ai` test, then one real `eval:demos` pass, which he is asked for first. The largest.
+7. **The page** onto the framework's client, the pool replaced by real records, the Shop's own engine deleted. Large.
+8. **What is left:** a report source on a record, and what an app does not keep, in the framework. Medium.
+
+His calls, owed before the stage named: a store on the server for every visitor who chats or changes something, where today nothing leaves the browser until an agent joins, and what it then keeps (before and after values, not only ids), both of which change /privacy (stage 3); undo after a later change, field by field as the Shop does or refused as the framework does (stage 2); the Shop's words against the engine's on its cards (stage 5); whether the fixed pool's limits and "adding a deleted one brings it back" are kept (stage 7); and whether agents keep a confirm in their own client, roles, and reads asked for first (stage 4).
+
+No model is called while this is built (his rule, 2026-12-26 and again 2026-12-28): each stage is proven by tests that play the model's part.
+
 Owed, in this order (the tools among these are listed in `website/src/data/demos/assistant-parity.json`, which only shrinks; it also lists the Shop's saved report builder and its "what is not kept" answer):
 
 1. [x] Charts drawn from the records into the framework. Done 2026-12-27: the engine is `src/app/chart.ts` (`rift-ds/app/chart`), every app's assistant and agent has `draw_chart` over any kind of record (`src/app/chartSource.ts`), and the card is the engine's: a table of the figures by default, the drawn chart when the host passes `chartRenderers` from `rift-ds/chat/charts` (recharts is an optional peer, so the engine cannot load it unasked). The Shop's table rules (`ChartRules`) and its way from a chart to its rows are not in the framework yet.

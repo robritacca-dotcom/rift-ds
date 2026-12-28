@@ -81,6 +81,16 @@
         "owed": false,
         "by": null,
         "why": "The Shop's payouts, worked out from its ledger."
+      },
+      "query_data": {
+        "owed": true,
+        "by": "find_records",
+        "why": "Counts and calculations over a table's rows, grouped. Written in lib/order-ledger-tools.ts, so the list missed it until 2026-12-28. The framework's find_records has a count and one sum; grouping and the other metrics are owed there."
+      },
+      "column_values": {
+        "owed": true,
+        "by": "find_records",
+        "why": "A column's distinct values with how many rows hold each. Written in lib/order-ledger-tools.ts, so the list missed it until 2026-12-28. Owed to find_records."
       }
     },
     "cards": {

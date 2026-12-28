@@ -46,7 +46,9 @@ The stages, each leaving the Shop working. A framework fix first reaches the Sho
 7. **The page** onto the framework's client, the pool replaced by real records, the Shop's own engine deleted. Large.
 8. **What is left:** a report source on a record, and what an app does not keep, in the framework. Medium.
 
-His calls, owed before the stage named: a store on the server for every visitor who chats or changes something, where today nothing leaves the browser until an agent joins, and what it then keeps (before and after values, not only ids), both of which change /privacy (stage 3); undo after a later change, field by field as the Shop does or refused as the framework does (stage 2); the Shop's words against the engine's on its cards (stage 5); whether the fixed pool's limits and "adding a deleted one brings it back" are kept (stage 7); and whether agents keep a confirm in their own client, roles, and reads asked for first (stage 4).
+Settled by him on 2026-12-28: a Shop visitor's store opens at their first change or first message to Rift AI, so one who only looks keeps nothing on the server, and it lasts a day as Family's does (/privacy changes with stage 3); undo after a later change is field by field, the Shop's way, built into the framework for every demo; the Shop's words on its cards become the engine's defaults ("Go to Orders", "Allow Rift AI to refund ORD-1000201?", "Done", one Undo for a whole table view); and the Shop's records become real ones, made and removed, with the pool's limits kept as rules.
+
+Still his to call, before the stage named: what the store keeps of a change (before and after values, where today it is ids alone), which /privacy must say (stage 3); and whether agents keep a confirm in their own client, roles, and reads asked for first (stage 4).
 
 No model is called while this is built (his rule, 2026-12-26 and again 2026-12-28): each stage is proven by tests that play the model's part.
 

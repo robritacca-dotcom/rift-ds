@@ -63,6 +63,7 @@ import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/demos/orders/orders.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
 import { useDemoStore, type AgentAsk } from "@/lib/demos/client";
+import { createShopStore, type ShopStore } from "@/lib/demos/shop/client";
 import { RIFT_ACTIONS, countOf, planOrderSequence, readoutFor, sequenceSteps, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
 import { settingsFrom } from "@/lib/demos/app";
 import type { RecordEvent } from "@/lib/demos/engine/records";
@@ -249,6 +250,8 @@ type RiftRecord = { page: RiftRecordPage; id: string };
 
 type DemoValue = RecordPanelState<RiftRecord> & {
   demo: Store;
+  /** The Shop on the framework's store, which keeps what the visitor changes (lib/demos/shop/client.ts), and where a change it would not make is said. */
+  shop: ShopStore;
   bridge: React.RefObject<TableBridge | null>;
   /** An order the search asked the Orders page to show, applied once its table is there. */
   pendingOrder: string | null;
@@ -306,6 +309,18 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   /* The chat's hold on the tables besides Orders: one object, so the chat's transport is not rebuilt. */
   const otherTables = useMemo(() => ({ get: (id: string) => tables.current.get(id) ?? null, drawn: () => [...tables.current.entries()] }), []);
   const demo = useDemoStore(DEMO.id);
+  /* The visitor's own Shop, kept on the server from their first change. The page follows it once it has answered; where it cannot be reached the page carries on by itself and keeps nothing. */
+  const [shop] = React.useState(() => createShopStore());
+  const [kept, setKept] = React.useState(false);
+  useEffect(() => {
+    /* The home page's frame plays a recording and must keep nothing. */
+    if (inReel()) return;
+    let current = true;
+    void shop.start().then((answered) => current && setKept(answered));
+    return () => {
+      current = false;
+    };
+  }, [shop]);
   const code = demo.code;
   const storeCode = useCallback(() => code, [code]);
   /* The page in front, for the chat's context: read when a message goes, from the path. */
@@ -372,8 +387,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   const setReportView = useCallback((id: string, view: ReportView | null) => setReportViews((views) => Object.fromEntries([...Object.entries(views).filter(([one]) => one !== id), ...(view ? [[id, view] as const] : [])])), []);
   const clearReportViews = useCallback(() => setReportViews({}), []);
   const value = useMemo(
-    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
-    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
+    () => ({ ...panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, shop, bridge, tables, tableFor, pendingOrder, setPendingOrder, pendingRun, setPendingRun, openPage, showChange, seenAt, setSeenAt }),
+    [panel, calendar, setCalendar, reportViews, setReportView, clearReportViews, demo, shop, tableFor, pendingOrder, pendingRun, openPage, showChange, seenAt],
   );
   return (
     <DemoContext.Provider value={value}>
@@ -381,7 +396,8 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
       <AppControlsProvider>
       <DemoAppProvider demo={DEMO.id} handle={demo}>
-      <OrderEditsProvider store={demo.store ?? undefined}>
+      {/* An agent's store, while one is paired, else the visitor's own Shop on the framework. */}
+      <OrderEditsProvider store={demo.store ?? (kept ? shop : undefined)}>
         <HoldEdits hold={holdEdits} />
         <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
           <RiftActivityHost>
@@ -460,11 +476,14 @@ function useRiftAskReadout() {
 
 /** What reaches the page from an agent while paired: its changes, the views it asks for, and the page's report back. */
 function AgentEffects() {
-  const { demo, bridge, tableFor, openPage, showChange } = useDemo();
+  const { demo, shop, bridge, tableFor, openPage, showChange } = useDemo();
   const { show: showOrderToast } = useOrderChangeToast();
   const { connection, onRemote } = demo;
   const { undoChange } = useOrderEdits();
   const { toast } = useToast();
+
+  /* A change the visitor's Shop would not make (a pause, a limit, a change gone stale) is said, and the page is put back to what is kept. */
+  useEffect(() => shop.onRefused((notice) => toast({ title: "That change was not kept", description: notice, variant: "warning" })), [shop, toast]);
 
   /* The page lost its store, or a link's store could not be followed: said once, since the MCP button alone would only change its glyph. */
   useEffect(() => {
@@ -548,7 +567,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   /* In a section, the rail marks the section and the page in its panel (the overview is the group's own page). */
   const activeKey = section?.id ?? active;
   const sectionKey = report ?? (inSection ? (active === section!.id ? `${active}-index` : active) : undefined);
-  const { demo, bridge, tables, openPage, beside: openBeside, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
+  const { demo, shop, bridge, tables, openPage, beside: openBeside, setPendingOrder, showChange, seenAt, setSeenAt, reportViews, setReportView, clearReportViews, calendar, setCalendar } = useDemo();
   const { edits, reset: resetEdits } = useOrderEdits();
   const router = useRouter();
   const [searching, setSearching] = React.useState(false);
@@ -562,6 +581,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
     resetEdits();
     permissions.reset();
     demo.reset();
+    void shop.reset();
     needs.reset();
     setSeenAt(0);
     clearReportViews();

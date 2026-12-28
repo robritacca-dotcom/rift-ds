@@ -270,6 +270,8 @@ export interface PreviewInput {
   source: ChangeSource;
   /** The outside agent asking, for the source `agent`. */
   agent?: AgentIdentity;
+  /** The id the change goes by, where the caller already gave it one: a page that drew the change at once and must find it again in the log. A UUID nothing else holds; the server makes one when it is left out. */
+  id?: string;
 }
 
 /** An action's inputs, ready to draw. A bound worked out from a record is the server's to check. */
@@ -395,6 +397,7 @@ const SCREEN_SECONDS = 30;
 const SHOW_SECONDS = 60;
 const SHOWS_MAX = 20;
 const PREVIEW_SECONDS = DAY;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESULT_SECONDS = 7 * DAY;
 const CLAIM_SECONDS = 60;
 const LOG_MAX = 2000;
@@ -674,8 +677,9 @@ export function createAppServer(options: AppServerOptions): AppServer {
     if (!planned.ok) throw new AppError('invalid', planned.problems.join(' '), planned.ask);
     const { plan } = planned;
     if (!plan.changes.length) return { nothing: true, skipped: plan.skipped };
+    if (input.id !== undefined && (!UUID.test(input.id) || (await store.get([keys.preview(input.id)]))[0])) throw new AppError('invalid', 'That id cannot be used for a change.');
     const made: HeldPreview = {
-      id: globalThis.crypto.randomUUID(),
+      id: input.id ?? globalThis.crypto.randomUUID(),
       person: person.id,
       source: input.source,
       ...(input.agent ? { client: input.agent.name, agent: input.agent.id } : {}),

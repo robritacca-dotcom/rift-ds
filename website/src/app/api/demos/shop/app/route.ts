@@ -15,13 +15,15 @@ import { keepVisitor, newVisitor, withVisitor } from "@/lib/demos/shop/visitor";
  *
  * No page calls it yet: the Shop's pages move onto it next (plans/master-plan.md).
  */
-const handler = createAppHandler(shopServer);
+/* A change to every ticked row of a long table names thousands of orders, so its body runs past the handler's usual size. */
+const handler = createAppHandler(shopServer, { maxBodyChars: 120_000 });
 
 async function guarded(incoming: Request, kind: "poll" | "write"): Promise<Response> {
   const refused = await checkDemoCall(incoming, { kind, demo: "rift" });
   if (refused) return Response.json({ error: refused.notice, code: "unavailable" }, { status: refused.status });
   const { request, setCookie } = withVisitor(incoming);
-  return keepVisitor(await handler(request), setCookie);
+  /* One who only looks is given no cookie: a read with none is answered as a Shop nobody has changed, and the visitor is named at their first change. */
+  return keepVisitor(await handler(request), kind === "write" ? setCookie : null);
 }
 
 export const dynamic = "force-dynamic";
@@ -33,4 +35,9 @@ export async function DELETE(request: Request): Promise<Response> {
 }
 
 export const GET = (request: Request) => guarded(request, "poll");
-export const POST = (request: Request) => guarded(request, "write");
+/* Reading a change back (what a line of the log was made with) writes nothing, so it counts as a read. */
+const READS = new Set(["look", "form"]);
+export async function POST(request: Request): Promise<Response> {
+  const op = await request.clone().json().then((body: { op?: unknown }) => body?.op, () => null);
+  return guarded(request, typeof op === "string" && READS.has(op) ? "poll" : "write");
+}

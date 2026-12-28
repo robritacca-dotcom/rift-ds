@@ -11,6 +11,8 @@ import { ledgerRows } from "@/data/order-ledger";
 import { demoVisitors } from "@/lib/demos/app-visitor";
 import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
+import { connectApp } from "rift-ds/app/client";
+import { createShopStore } from "./shop/client";
 import { createShopServer, shopPerson } from "./shop/server";
 
 type Values = Record<string, unknown>;
@@ -95,5 +97,57 @@ describe("the Shop's page on the framework's store", () => {
     await one.change("fulfil", paid.slice(0, 1));
     expect(Object.keys(flat(await one.changed()))).toEqual(paid.slice(0, 1));
     expect(flat(await other.changed())).toEqual({});
+  });
+});
+
+describe("the store the Shop's page follows", () => {
+  const follow = async () => {
+    const server = createShopServer({ store: createMemoryStore() });
+    const person = shopPerson("visitor");
+    const refused: string[] = [];
+    const store = createShopStore({ connection: connectApp({ server, person }) });
+    store.onRefused((notice) => refused.push(notice));
+    let state: Parameters<Parameters<typeof store.subscribe>[0]>[0] | null = null;
+    store.subscribe((next) => (state = next));
+    await store.start();
+    /* Once everything sent has been answered and read back. */
+    const settled = async () => {
+      for (let turn = 0; turn < 50; turn += 1) await new Promise((resolve) => setTimeout(resolve, 2));
+      return state!;
+    };
+    return { store, server, person, settled, refused };
+  };
+  const id = () => crypto.randomUUID();
+
+  it("hands the page its edits, its log and its changes, under the ids the page gave them", async () => {
+    const { store, settled } = await follow();
+    expect(await settled()).toEqual({ edits: {}, log: [], events: [] });
+    const [first, second] = [id(), id()];
+    store.change({ id: first, action: "fulfil", ids: paid.slice(0, 2), source: "bar" });
+    store.change({ id: second, action: "refund", ids: paid.slice(0, 1), source: "chat", approved: "once" });
+    const made = await settled();
+    expect(made.events.map((event) => (event.kind === "change" ? [event.id, event.action, event.ids, event.source] : event))).toEqual([
+      [first, "fulfil", paid.slice(0, 2), "bar"],
+      [second, "refund", paid.slice(0, 1), "chat"],
+    ]);
+    expect(made.events[1]).toMatchObject({ approved: "once" });
+    /* The edits are the ones the page's own engine would hold after the same two changes. */
+    const own = pageWrites("refund", paid.slice(0, 1), {}, pageWrites("fulfil", paid.slice(0, 2), {}, {}));
+    for (const order of paid.slice(0, 2)) expect(recordNow(order, made.edits as FlatEdits)).toEqual(recordNow(order, own as FlatEdits));
+    expect(made.log.map((entry) => [entry.id, entry.action, entry.count])).toEqual([[first, "fulfil", 2], [second, "refund", 1]]);
+    /* A time on the Shop's clock is the visitor's own, about now. */
+    expect(Math.abs(made.events[0].at - Date.now())).toBeLessThan(120_000);
+
+    store.undo(second, "bar");
+    const undone = await settled();
+    expect(undone.events.at(-1)).toMatchObject({ kind: "undo", change: second });
+    expect(recordNow(paid[0], undone.edits as FlatEdits)?.payment).toBe("Paid");
+  });
+
+  it("says why when the server will not make a change, and puts the page back", async () => {
+    const { store, settled, refused } = await follow();
+    store.change({ id: "not-an-id", action: "fulfil", ids: paid.slice(0, 1), source: "bar" });
+    expect(await settled()).toEqual({ edits: {}, log: [], events: [] });
+    expect(refused).toHaveLength(1);
   });
 });

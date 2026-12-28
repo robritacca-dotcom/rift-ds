@@ -36,7 +36,9 @@ export interface AppConnection {
   getVersion: () => number;
   form: (action: string, ids?: readonly string[]) => Promise<AppActionForm>;
   /** Works a change out and writes nothing. `scripted`: asked for by a chat playing a script, so it is held to what the assistant may do. */
-  preview: (action: string, ids?: readonly string[], params?: ParamValues, options?: { scripted?: boolean }) => Promise<AppPreview | NothingToChange>;
+  preview: (action: string, ids?: readonly string[], params?: ParamValues, options?: { scripted?: boolean; /** The id the change goes by, a UUID the page made, where it must find the change again in the log. */ id?: string }) => Promise<AppPreview | NothingToChange>;
+  /** Several changes as they stand, by id: the ones still kept. For a page reading what each line of its log changed. */
+  lookMany: (previews: readonly string[]) => Promise<AppPreview[]>;
   /** A change as it was last seen here, without asking the server. */
   peek: (preview: string) => AppPreview | undefined;
   look: (preview: string) => Promise<AppPreview>;
@@ -184,12 +186,13 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
     },
     form: async (action, ids = []) => (await post({ op: 'form', action, ids })) as AppActionForm,
     preview: async (action, ids = [], params = {}, options = {}) => {
-      const made = (await post({ op: 'preview', action, ids, params, ...(options.scripted ? { scripted: true } : {}) })) as AppPreview | NothingToChange;
+      const made = (await post({ op: 'preview', action, ids, params, ...(options.scripted ? { scripted: true } : {}), ...(options.id ? { id: options.id } : {}) })) as AppPreview | NothingToChange;
       if (!('nothing' in made)) previews.set(made.id, made);
       return made;
     },
     peek: (preview) => previews.get(preview),
     look: async (preview) => keep(await post({ op: 'look', preview })),
+    lookMany: async (asked) => (asked.length ? ((await post({ op: 'look', previews: asked })) as { previews: AppPreview[] }).previews : []),
     answer: (preview, answer) => change({ op: 'answer', preview, answer }),
     confirm: (preview) => change({ op: 'confirm', preview }),
     dismiss: (preview) => change({ op: 'dismiss', preview }),

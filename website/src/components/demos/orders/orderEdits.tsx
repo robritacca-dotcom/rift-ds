@@ -78,7 +78,7 @@ type EditsValue = {
  */
 export interface OrderEditsStore {
   /** Sends a change the page made, under the id the page gave it. */
-  change: (entry: { id: string; action: RiftActionId; ids: string[]; /** What the action was given beyond its records. */ params?: ParamValues; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean; /** The sequence it is a step of. */ group?: string }) => void;
+  change: (entry: { id: string; action: RiftActionId; ids: string[]; /** What the action was given beyond its records. */ params?: ParamValues; source: ChangeLogEntry["source"]; /** The person let Rift AI use it this once. */ once?: boolean; /** How the person let Rift AI use it, on its card: this once, or from now on. */ approved?: "once" | "always"; /** The sequence it is a step of. */ group?: string }) => void;
   /** Sends an undo of the change with this id. */
   undo: (id: string, source: ChangeLogEntry["source"]) => void;
   /** Calls back with the store's state now and every time it moves (its edits, the chat's log, and the changes themselves, in order); returns the unsubscribe. */
@@ -174,7 +174,7 @@ export function OrderEditsProvider({ children, store }: { children: React.ReactN
       setEvents([...eventsRef.current, { kind: "change", id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, at: Date.now(), ...(approved ? { approved } : {}), ...(group ? { group } : {}) }]);
       /* Drawn at once, and sent: the store's next state confirms it, or replaces it with what it holds. */
       setEdits(applied.edits);
-      store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(group ? { group } : {}) });
+      store?.change({ id, action: next.action, ids: next.ids, ...(next.params ? { params: next.params } : {}), source, ...(approved === "once" ? { once: true } : {}), ...(approved ? { approved } : {}), ...(group ? { group } : {}) });
       /* Undo puts back the orders this change touched that still hold what it wrote (revertChange). */
       const undo = () => {
         /* Drawn at once and sent, like the change itself, so it holds when the store cannot be reached. */

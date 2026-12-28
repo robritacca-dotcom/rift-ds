@@ -13,9 +13,9 @@
  */
 
 import { createAppServer, createMemoryStore, createOverlayData, type AppPerson, type AppServer, type AppStore } from "rift-ds/app/server";
-import { LEDGER_TODAY } from "@/data/order-ledger";
 import { demoAppStore } from "@/lib/demos/app-store";
 import { shopApp, shopSeed } from "./features";
+import { shopNow } from "./clock";
 import { visitorOf } from "./visitor";
 
 const DAY = 60 * 60 * 24;
@@ -41,7 +41,7 @@ export function createShopServer({ store = createMemoryStore(), person, whoIs }:
     person: (request: Request) => whoIs?.(request) ?? person ?? null,
     /* The Shop's records keep a today of their own, the ledger's, so nobody's zone is read or kept. */
     timeZone: "UTC",
-    now: () => Date.parse(`${LEDGER_TODAY}T12:00:00Z`),
+    now: shopNow,
   });
 }
 

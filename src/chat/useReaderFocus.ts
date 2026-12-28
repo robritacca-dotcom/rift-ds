@@ -53,11 +53,52 @@ export function useReaderRecord(record: ReaderRecord | null) {
   useEffect(() => () => store?.send({ type: 'record', record: null }), [store]);
 }
 
-/** A focus in a few words and an icon, for the composer's note and a sent message's chip: “476” · Active customers, 3 rows of Orders, the open record's name. */
-export function readerFocusLabel(focus: ReaderFocus, { rows = (count: number, table: string) => `${count} ${count === 1 ? 'row' : 'rows'} of ${table}` }: { /** Words a count of ticked rows. */ rows?: (count: number, table: string) => string } = {}): { label: string; icon: string } {
-  if (focus.kind === 'rows') return { label: rows(focus.count, focus.label), icon: 'table_rows' };
+/** The words a focus is called by, each defaulting to English: a label names it on a chip, a note is the composer's line. */
+export interface ReaderFocusLabels {
+  /** "3 rows of Orders". */
+  rows: (count: number, table: string) => string;
+  /** "All 493 rows of Orders". */
+  allRows: (count: number, table: string) => string;
+  /** A heading, as its section. */
+  section: (heading: string) => string;
+  noteRows: (label: string) => string;
+  noteAllRows: (count: number, table: string) => string;
+  /** A highlight, and where it sits. */
+  noteText: (text: string, from?: string) => string;
+  noteSection: (heading: string) => string;
+  noteCode: (code: string) => string;
+}
+
+const DEFAULT_LABELS: ReaderFocusLabels = {
+  rows: (count, table) => `${count} ${count === 1 ? 'row' : 'rows'} of ${table}`,
+  allRows: (count, table) => `All ${count} rows of ${table}`,
+  section: (heading) => `${heading} section`,
+  noteRows: (label) => `Looking at ${label}`,
+  noteAllRows: (count, table) => `Looking at all ${count} rows of ${table}`,
+  noteText: (text, from) => (from ? `Looking at “${text}” · ${from}` : `Looking at “${text}”`),
+  noteSection: (heading) => `Looking at the “${heading}” section`,
+  noteCode: (code) => `Looking at the code “${code}”`,
+};
+
+/* A highlight past this is named by its first words. */
+const MOST_WORDS = 48;
+const firstWords = (text: string) => (text.length > MOST_WORDS ? `${text.slice(0, MOST_WORDS - 1).trimEnd()}…` : text);
+
+/**
+ * A focus in a few words, the composer's line for it, and an icon: `label` names it on a sent message's chip, `note` is the composer's whole line.
+ * A highlight names where it sits after its words, so the reader sees what the chat took it to be (“476” · Active customers); a heading stands for its section; code and a table's cell wear their own icons; a long passage goes by its first words.
+ */
+export function readerFocusLabel(focus: ReaderFocus, words: Partial<ReaderFocusLabels> = {}): { label: string; note?: string; icon: string } {
+  const say = { ...DEFAULT_LABELS, ...Object.fromEntries(Object.entries(words).filter(([, value]) => value !== undefined)) } as ReaderFocusLabels;
+  if (focus.kind === 'rows') {
+    const label = (focus.all ? say.allRows : say.rows)(focus.count, focus.label);
+    return { label, note: focus.all ? say.noteAllRows(focus.count, focus.label) : say.noteRows(label), icon: 'table_rows' };
+  }
   if (focus.kind === 'record') return { label: focus.label, icon: 'article' };
-  const { text, source, row, column, heading } = focus.selection;
+  const { text, kind, source, row, column, heading } = focus.selection;
+  if (kind === 'heading') return { label: say.section(text), note: say.noteSection(text), icon: 'segment' };
+  const short = firstWords(text);
+  if (kind === 'code') return { label: short, note: say.noteCode(short), icon: 'code' };
   const from = source ?? ([row, column].filter(Boolean).join(' · ') || (heading === text ? undefined : heading));
-  return { label: from ? `“${text}” · ${from}` : `“${text}”`, icon: 'format_quote' };
+  return { label: from ? `${short} · ${from}` : short, note: say.noteText(short, from), icon: kind === 'cell' ? 'table_rows' : 'format_quote' };
 }

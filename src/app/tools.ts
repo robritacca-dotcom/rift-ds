@@ -197,6 +197,24 @@ const WHERE_SCHEMA = {
 
 type Condition = { field?: unknown; op?: unknown; value?: unknown };
 
+/** The records a kind's own table shows now, from its filters and search as the person's page reported them (`list.table` on the kind): what "every row" means when more are ticked than a request names. */
+function shownIn(entity: AppEntity, records: readonly ActionRecord[], controls: readonly AppControlReading[], at: { today?: string; locale?: string }): { ids: string[] } | { problem: string } {
+  const table = entity.list?.table;
+  const value = (part: string) => controls.find((control) => control.id === `${table}.${part}`)?.value ?? '';
+  let filters: ChartSpec['rows']['filters'] = [];
+  try {
+    const held = value('filters');
+    const parsed: unknown = held ? JSON.parse(held) : [];
+    if (Array.isArray(parsed)) filters = parsed as ChartSpec['rows']['filters'];
+  } catch {
+    return { problem: `The ${entity.many} table's filters could not be read, so nothing was proposed. Ask which ${entity.many} they mean.` };
+  }
+  const source = entityChartSource(entity, records, at);
+  const wrong = source.problems(filters);
+  if (wrong.length) return { problem: `The ${entity.many} table's filters could not be read (${wrong[0]}), so nothing was proposed. Ask which ${entity.many} they mean.` };
+  return { ids: source.match(filters, value('search') || null).map((row) => String(row.id)) };
+}
+
 /** The records of a kind that a search and some conditions pick out, as the assistant reads them, or the problem with what was asked: one matcher for finding records and for aiming a change, so both mean the same records. */
 async function matching(server: AppServer, person: AppPerson, kind: string, asked: { where?: unknown; search?: unknown }, also: readonly string[] = []): Promise<{ rows: Record<string, unknown>[]; fields: Set<string> } | { problem: string }> {
   const { app } = server;
@@ -391,7 +409,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       },
     },
     trace: (args) => `Worked out what ${app.action(String(args.action))?.label.toLowerCase() ?? 'the change'} would do`,
-    run: guarded(async (args, { person, agent: client, pressed, focus, said }) => {
+    run: guarded(async (args, { person, agent: client, pressed, focus, said, controls: onScreen }) => {
       /* A press already did what it does, so proposing again would make the change twice where its action is always allowed. */
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
       /* Which records: the ones named, or the ones a filter picks out or the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
@@ -405,7 +423,13 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (picked.rows.length > MOST_AIMED) return failed(`That matches ${picked.rows.length.toLocaleString('en-US')} ${app.entity(aimedAt.entity)!.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Narrow it and say what you narrowed it to.`);
         aim = { ids: picked.rows.map((row) => String(row.id)), by: 'filter' };
       } else if (aimedAt && !aimedAt.standalone && !given.length && args.pointed === true) {
-        const pointed = focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : [];
+        const entity = app.entity(aimedAt.entity)!;
+        /* Every row of the kind's own table, ticked at once, is past what a request carries by id: it is the table as it is filtered and searched now, worked out here from the records and the table's own controls. */
+        const whole = focus ? [focus.focus, ...(focus.others ?? [])].find((one) => one.kind === 'rows' && one.all && one.count > one.ids.length && entity.list?.table === one.table) : undefined;
+        const shown = whole ? shownIn(entity, await server.read(person, entity.id), onScreen ?? [], { today: server.today(person), locale: server.locale }) : null;
+        if (shown && 'problem' in shown) return failed(shown.problem);
+        if (shown && shown.ids.length > MOST_AIMED) return failed(`That is ${shown.ids.length.toLocaleString('en-US')} ${entity.many}, more than one change takes (${MOST_AIMED.toLocaleString('en-US')}). Ask them to narrow the table first.`);
+        const pointed = shown ? shown.ids : focus ? [focus.focus, ...(focus.others ?? [])].flatMap((one) => (one.kind === 'rows' ? one.ids : one.kind === 'record' ? [one.id] : [...(one.row ? [one.row] : []), ...(one.rows ?? [])])) : [];
         /* Only the ones that are of the action's kind: a ticked row of another table is not a target. */
         const theirs = pointed.length ? (server.pick ? await server.pick(person, aimedAt.entity, pointed) : (await server.read(person, aimedAt.entity)).filter((record) => pointed.includes(record.id))) : [];
         if (!theirs.length) return failed(`The person is pointing at no ${app.entity(aimedAt.entity)!.one} on their page, so nothing was proposed. Ask which they mean.`);

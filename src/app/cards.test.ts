@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { sanitiseScreenPress, screenPressed } from '../chat/screen';
+import { readerFocusLabel } from '../chat/useReaderFocus';
 import { defineApp, defineEntity, defineFeature } from './index';
 import { appTools, createAppServer, createMemoryData, createMemoryStore, type AppPreview } from './server';
 
@@ -64,5 +65,27 @@ describe('a press that set several controls', () => {
     const { receipt, note } = screenPressed(press!, () => undefined, [{ id: 'orders.sort', label: 'Orders table: sort' } as never]);
     expect(receipt).toMatchObject({ kind: 'controls', items: [{ control: 'orders.sort', label: 'Orders table: sort', before: 'total:desc', value: '' }, { control: 'orders.filters' }] });
     expect(note).toContain('Orders table: sort');
+  });
+});
+
+describe('what the person points at', () => {
+  it('aims a change at every row the table shows, from its own filters, when more are ticked than a request names', async () => {
+    const { tool } = start();
+    const focus = { focus: { kind: 'rows' as const, table: 'orders', label: 'Orders', ids: [], count: 2, all: true } };
+    const controls = [{ id: 'orders.filters', label: 'Orders table: filters', value: JSON.stringify([{ column: 'status', operator: 'isAnyOf', value: ['placed'] }]) }] as never;
+    const proposed = await tool('propose_change').run({ action: 'ship', pointed: true }, { person: ADA, focus, controls });
+    expect(proposed.preview?.ids).toEqual(['A-1', 'A-2']);
+    /* Filters that cannot be read propose nothing. */
+    const broken = await tool('propose_change').run({ action: 'ship', pointed: true }, { person: ADA, focus, controls: [{ id: 'orders.filters', label: '', value: '{' }] as never });
+    expect(broken.error).toBe(true);
+  });
+
+  it('is called by where it sits, as a section, as code, or by its first words', () => {
+    const text = (selection: Record<string, unknown>) => readerFocusLabel({ kind: 'text', selection, place: {}, range: null } as never);
+    expect(text({ text: '476', kind: 'prose', source: 'Active customers' })).toEqual({ label: '476 · Active customers', note: 'Looking at “476” · Active customers', icon: 'format_quote' });
+    expect(text({ text: 'Tokens', kind: 'heading' })).toEqual({ label: 'Tokens section', note: 'Looking at the “Tokens” section', icon: 'segment' });
+    expect(text({ text: 'npm install', kind: 'code' })).toMatchObject({ note: 'Looking at the code “npm install”', icon: 'code' });
+    expect(text({ text: 'x'.repeat(80), kind: 'prose' }).label).toHaveLength(48);
+    expect(readerFocusLabel({ kind: 'rows', table: 'orders', label: 'Orders', ids: [], count: 493, all: true } as never, { allRows: (count) => `All ${count} orders` })).toMatchObject({ label: 'All 493 orders', note: 'Looking at all 493 rows of Orders' });
   });
 });

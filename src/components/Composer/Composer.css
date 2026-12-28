@@ -810,8 +810,10 @@
 .ds-composer__tools {
   z-index: var(--layer-dropdown);
   box-sizing: border-box;
+  /* A menu: one thing to a row, each as wide as the panel, never two side by side. A control with choices of its own (a model picker) opens them from its row. */
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--gap-100);
   max-width: calc(100vw - 2 * var(--gap-400));
   padding: var(--padding-100);
@@ -822,6 +824,17 @@
   cursor: default;
   animation: ds-composer-picker-appear var(--motion-duration-fast) var(--motion-ease-entrance);
 }
+
+/* A row of the tools menu: its icon and its name, starting at the row's edge. */
+.ds-composer__tools-row {
+  justify-content: flex-start;
+}
+
+/* What the host put in the bar (`actions`) takes rows too: each control fills its row. */
+.ds-composer__tools > * {
+  inline-size: 100%;
+}
+
 
 /* ============================================
    DISABLED

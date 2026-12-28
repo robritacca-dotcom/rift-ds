@@ -4,6 +4,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { AttachmentTile, type AttachmentTileProps } from '../Attachment/AttachmentTile';
 import { formatBytes } from '../Attachment/fileTypes';
 import type { AttachmentItem } from '../Attachment/fileTypes';
+import { Button } from '../Button/Button';
 import { IconButton } from '../IconButton/IconButton';
 import {
   MentionMenu,
@@ -578,6 +579,17 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       return () => observer.disconnect();
       /* Measured again whenever it unfolds, so a row that still does not fit folds straight back. */
     }, [foldable, folded, buttonSources.length, size]);
+    /* A fold is only ever for want of room. A row measured while something in it was drawn too wide (an icon before its font, in a load or a hot reload) asks for more than it needs and would stay folded at any width, so each new measure that folds is tried again, once, when the fonts have settled: drawn whole, it either fits and stays, or folds back on the same measure and is left alone. */
+    const retried = useRef(0);
+    useEffect(() => {
+      if (!folded || !foldable || retried.current === neededWidth.current) return;
+      retried.current = neededWidth.current;
+      let live = true;
+      void (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => live && setFolded(false)));
+      return () => {
+        live = false;
+      };
+    }, [folded, foldable]);
     /* An icon drawn before its font arrives is as wide as its name, so a row measured then asks for far more than it needs: once the fonts are in, it is drawn whole and measured again. */
     useEffect(() => {
       const fonts = document.fonts;
@@ -1126,10 +1138,12 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
         {toolsShown && (
           <div ref={toolsRef} className={`${baseClass}__tools`} role="dialog" aria-label={toolsLabel}>
             {buttonSources.map((source) => (
-              <IconButton
+              <Button
                 key={source.trigger}
-                icon={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
+                className={`${baseClass}__tools-row`}
+                iconLeft={source.button?.icon ?? <TriggerGlyph trigger={source.trigger} />}
                 variant="tertiary"
+                tone="neutral"
                 size={size}
                 label={source.button?.label ?? source.label ?? source.trigger}
                 aria-haspopup="listbox"

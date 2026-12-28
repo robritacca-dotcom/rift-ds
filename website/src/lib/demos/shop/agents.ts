@@ -23,7 +23,7 @@ import type { AppPreview } from "rift-ds/app/server";
 import { AGENT_ACTIVE_MS, remoteBatch, type AgentAsk, type ConnectedAgent, type DemoConnection, type RemoteChange } from "@/lib/demos/client";
 import { NO_TABLE_CHANGE } from "@/lib/demos/engine/table-change";
 import type { RecordEvent } from "@/lib/demos/engine/records";
-import type { ChangeLogEntry } from "@/lib/order-actions";
+import type { ChangeEvent, ChangeLogEntry } from "@/lib/order-actions";
 import { inReel } from "../reel";
 import type { PageState, ShowRequest } from "../store";
 import { realTime } from "./clock";
@@ -42,6 +42,16 @@ async function codeCall(method: "GET" | "POST", code?: string): Promise<{ code?:
   const body = (await response.json().catch(() => ({}))) as { code?: string; error?: string };
   if (!response.ok) throw new Error(body.error ?? "The demo did not answer.");
   return body;
+}
+
+/* The changes Rift AI made on a card of the chat that a new state brings, the same way an agent's are gathered: what the page did not send itself, net of any undone within it. */
+function cardBatch(previous: ChangeLogEntry[], log: ChangeLogEntry[], events: ChangeEvent[], sent: (id: string) => boolean): RemoteChange[] {
+  const key = (entry: ChangeLogEntry) => `${entry.id}:${entry.undone ? 1 : 0}`;
+  const seen = new Set(previous.map(key));
+  const idsOf = new Map(events.flatMap((event) => (event.kind === "change" ? [[event.id, event.ids] as const] : [])));
+  const fresh = log.filter((entry) => entry.source === "chat" && entry.id && !sent(entry.id) && !seen.has(key(entry)));
+  const cancelled = new Set(fresh.filter((entry) => !entry.undone && fresh.some((other) => other.undone && other.id === entry.id)).map((entry) => entry.id));
+  return fresh.filter((entry) => !cancelled.has(entry.id)).map((entry) => ({ ...entry, ids: idsOf.get(entry.id!) ?? [] }));
 }
 
 /** A change waiting on the person, as the page lists an agent's request. */
@@ -153,7 +163,8 @@ export function useShopAgents(shop: ShopStore, openPage: (path: string) => void)
   React.useEffect(() => {
     let previous: ChangeLogEntry[] | null = null;
     return shop.subscribe(({ log, events }) => {
-      const batch = previous ? remoteBatch(previous, log, events as readonly RecordEvent[]) : [];
+      /* An agent's changes, and the ones Rift AI made on a card of the chat, which the server made and this page only now hears of. */
+      const batch = previous ? [...remoteBatch(previous, log, events as readonly RecordEvent[]), ...cardBatch(previous, log, events as ChangeEvent[], shop.sent)] : [];
       previous = log;
       if (batch.length) for (const listener of remoteListeners.current) listener(batch, events as readonly RecordEvent[]);
     });

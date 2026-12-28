@@ -14,6 +14,7 @@ import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/l
 import { connectApp } from "rift-ds/app/client";
 import { createShopBridge, shopVisitorOf } from "./shop/bridge";
 import { demoPreview, demoQuery, demoOverview, demoStart } from "./mcp";
+import { engineCard, pressMarks, stepsOf } from "./shop/chat-cards";
 import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
 import { approvalKey } from "./engine/permissions";
@@ -277,5 +278,53 @@ describe("what the Shop's chat reads of a visitor", () => {
     expect(view.assistant.ask).not.toContain(approvalKey.act("refund"));
     expect(view.assistant.always).not.toContain(approvalKey.act("cancel"));
     expect(view.assistant.block).toContain(approvalKey.act("cancel"));
+  });
+});
+
+describe("the engine's card in the Shop's chat", () => {
+  const start = () => {
+    const server = createShopServer({ store: createMemoryStore() });
+    return { server, person: shopPerson("visitor") };
+  };
+
+  it("holds a change one of the Shop's tools planned on the Shop's server, as the engine's card", async () => {
+    const { server, person } = start();
+    /* A refund is asked first: the card waits, and nothing has changed. */
+    const asked = (await engineCard(server, person, { kind: "order-action", data: { id: "page-made", action: "refund", ids: paid.slice(0, 2), skipped: {} } }))!;
+    expect(asked.kind).toBe("app-change");
+    const waiting = asked.data as AppPreview;
+    expect([waiting.status, waiting.step.step, waiting.source, waiting.ids]).toEqual(["open", "confirm", "assistant", paid.slice(0, 2)]);
+    expect(waiting.ask).toBe("refund 2 orders");
+    expect((await shopChatView(server, "visitor"))!.edits).toEqual({});
+
+    /* Allowed on the card, it is made on the server, and the press is told in the marks a press has here. */
+    await server.confirm(person, waiting.id);
+    expect(pressMarks(await server.look(person, waiting.id))).toEqual({ confirmation: { action: "refund", count: 2, ids: paid.slice(0, 2) } });
+    expect(recordNow(paid[0], (await shopChatView(server, "visitor"))!.edits as FlatEdits)?.payment).toBe("Refunded");
+    await server.undo(person, waiting.id);
+    expect(pressMarks(await server.look(person, waiting.id))).toEqual({ undo: { action: "refund", count: 2, dismissed: false } });
+  });
+
+  it("makes one the visitor always allows as it is proposed, holds several as one, and says a block", async () => {
+    const { server, person } = start();
+    const made = (await engineCard(server, person, { kind: "order-action", data: { action: "fulfil", ids: paid.slice(0, 1) } }))!.data as AppPreview;
+    expect(made.status).toBe("confirmed");
+    const several = (await engineCard(server, person, { kind: "order-sequence", data: { steps: [{ action: "fulfil", ids: paid.slice(1, 2) }, { action: "refund", ids: paid.slice(1, 2) }] } }))!.data as AppPreview;
+    expect(several.steps?.map((step) => step.action)).toEqual(["fulfil", "refund"]);
+    await server.dismiss(person, several.id);
+    expect(pressMarks(await server.look(person, several.id)).undo?.dismissed).toBe(true);
+
+    await server.setPermission(person, "assistant", "cancel", "blocked");
+    const blocked = (await engineCard(server, person, { kind: "order-action", data: { action: "cancel", ids: paid.slice(2, 3) } }))!.data as AppPreview;
+    expect(blocked.step.step).toBe("refuse");
+    expect(pressMarks(blocked).pressed).toMatch(/Permissions/);
+  });
+
+  it("leaves any other card, and a change the server cannot hold, as the Shop drew it", async () => {
+    const { server, person } = start();
+    expect(stepsOf({ kind: "table-view", data: { filters: [] } })).toBeNull();
+    expect(await engineCard(server, person, { kind: "report", data: { settings: {} } })).toBeNull();
+    expect(await engineCard(server, person, { kind: "order-action", data: { action: "refund", ids: ["ORD-0000000"] } })).toBeNull();
+    expect(await engineCard(server, person, { kind: "order-action", data: { action: "no-such-action", ids: paid.slice(0, 1) } })).toBeNull();
   });
 });

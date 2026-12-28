@@ -79,6 +79,8 @@ export interface ShopStore extends OrderEditsStore {
   start: () => Promise<boolean>;
   /** Reset demo data: the visitor is given a new Shop, from the ledger. */
   reset: () => Promise<void>;
+  /** Whether this page sent the change of this id itself, so what it brings is no news to it. */
+  sent: (id: string) => boolean;
   /** Who is told why, in a sentence, when the server would not make a change: the page's own notice, set once it can show one. Returns the way to stop. */
   onRefused: (listener: (notice: string) => void) => () => void;
 }
@@ -89,6 +91,7 @@ export function createShopStore({ endpoint = SHOP_APP_ENDPOINT, connection = con
   const onRefused = (notice: string) => refused(notice);
   const details = new Map<string, Detail>();
   const kept = new Map<string, { group?: string }>();
+  const own = new Set<string>();
   const listeners = new Set<Parameters<OrderEditsStore["subscribe"]>[0]>();
   let latest: { edits: OrderEdits; log: ChangeLogEntry[]; events: ChangeEvent[] } | null = null;
   let reads = 0;
@@ -178,7 +181,9 @@ export function createShopStore({ endpoint = SHOP_APP_ENDPOINT, connection = con
       await read().catch(() => undefined);
       return true;
     },
+    sent: (id) => own.has(id),
     change: (entry) => {
+      own.add(entry.id);
       if (entry.group) kept.set(entry.id, { group: entry.group });
       call(() => make(entry));
     },

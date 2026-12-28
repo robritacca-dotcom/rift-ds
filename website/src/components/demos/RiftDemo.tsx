@@ -499,7 +499,9 @@ function AgentEffects() {
   useEffect(
     () =>
       onRemote((batch) => {
-        const who = batch[0].client ?? "Your agent";
+        /* Rift AI's, made on a card of the chat, lands the same way an agent's does. */
+        const mine = batch[0].source === "chat";
+        const who = mine ? "Rift AI" : (batch[0].client ?? "Your agent");
         const say = (entry: (typeof batch)[number]) => `${countOf(entry.action, entry.count)} ${RIFT_ACTIONS[entry.action].done}`;
         const made = batch.filter((entry) => !entry.undone);
         const undid = batch.filter((entry) => entry.undone);
@@ -507,7 +509,7 @@ function AgentEffects() {
         const description = [made.length ? `${who} changed this page: ${made.map(say).join(", then ")}.` : "", undid.length ? `${who} undid: ${undid.map(say).join(", then ")}.` : ""].filter(Boolean).join(" ");
         /* The same toast Rift AI's changes land with, worded as the Activity page words them (riftActivity.tsx). An undo of its own has no line there, so it is said here. */
         showOrderToast({
-          source: "mcp",
+          source: mine ? "chat" : "mcp",
           changes: undid.length ? undefined : made.flatMap((entry) => entry.id ?? []),
           description,
           variant: made.length ? "positive" : "info",

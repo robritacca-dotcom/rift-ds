@@ -4,4 +4,4 @@
  */
 import { demoVisitors } from "@/lib/demos/app-visitor";
 
-export const { visitorOf, newVisitor, visitorCookie, withVisitor, keepVisitor, whoseRequest } = demoVisitors("rift_shop");
+export const { visitorOf, newVisitor, freshVisitor, visitorCookie, withVisitor, keepVisitor, whoseRequest } = demoVisitors("rift_shop");

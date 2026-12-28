@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { sanitiseAgentMessage } from "@/lib/merchant-chat-context";
 import { markAgentMessage, takeAgentMessage } from "./agentMessage";
-import { demoOverview, demoShow, demoStart } from "./mcp";
+import { demoOverview, demoShow, startOnStore } from "./mcp";
 import { pageReply } from "./rift";
 import { MAX_EXCHANGES, MAX_REPLY_CHARS, readStore } from "./store";
 
@@ -17,7 +17,7 @@ type Result = { content: { text: string }[]; isError?: boolean };
 const read = (result: Result) => JSON.parse(result.content[0].text);
 
 async function openStore() {
-  return read(await demoStart({ demo: "rift" })).store as string;
+  return read(await startOnStore({ demo: "rift" })).store as string;
 }
 
 describe("an agent's message to the page's assistant", () => {

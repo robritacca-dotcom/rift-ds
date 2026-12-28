@@ -342,6 +342,8 @@ export interface AppServer {
   whoIs: (request: Request) => Promise<AppPerson | null>;
   /** The person and the agent behind an MCP request's key, or null. */
   whoseKey: (request: Request) => Promise<{ person: AppPerson; agent: AgentIdentity } | null>;
+  /** Notes that an agent has just called, for whatever names an agent without a key (`createAppPairing`): its line on the Permissions page says when it was last used. */
+  used: (agent: string) => Promise<void>;
   /** Today's date for a person, as YYYY-MM-DD: in the app's `timeZone` when it names one, else in their own. With no person it is UTC's, so pass the one `whoIs` gave you. */
   today: (person?: AppPerson) => string;
   /** The person in their time zone: the one they carry, which is kept, else the one they were last seen in. For one your own sign-in names rather than `whoIs` or `whoseKey`. Unchanged when the app names one zone for everyone. */
@@ -1118,6 +1120,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
       return person && placed(person, request.headers.get(TIME_ZONE_HEADER));
     },
     whoseKey,
+    used: async (agent) => void (await store.set(keys.used(agent), new Date(now()).toISOString(), { ttlSeconds: KEY_SECONDS })),
     read,
     pick,
     ...(data.changed ? { changed: async (person: AppPerson) => Object.fromEntries(await Promise.all(app.entities.map(async (entity) => [entity.id, await data.changed!(entity.id, person)] as const))) } : {}),

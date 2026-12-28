@@ -33,7 +33,7 @@ import { historySummary } from "./rift-history";
 import { DemoStoreError, codePrefix, createStore, normaliseCode, readStore, updateStore, type DemoStoreRecord } from "./store";
 import { CHAT_MESSAGE_CONTROL, controlRequestsOf } from "./controls";
 import { FAMILY_LISTING, familyTools, isFamilyCode } from "./family/bridge";
-import { isShopCode, shopTools } from "./shop/bridge";
+import { isShopCode, openShop, shopTools } from "./shop/bridge";
 
 /* A demo served on the framework (rift-ds/app), by its code: the Family demo, and a Shop joined by a SHOP- code. Each answers the demo tools through the one bridge (app-bridge.ts). */
 const appToolsFor = (code: unknown) => (isFamilyCode(code) ? familyTools : isShopCode(code) ? shopTools : null);
@@ -124,7 +124,27 @@ export const demoList = () =>
     next: "demo_start opens a store for a demo (or joins one by its code, which the person sees on the page's Connect panel).",
   }));
 
-export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) =>
+/**
+ * demo_start, as the site serves it. The Shop is an app on the framework: one an agent opens is opened there, and the
+ * link it is handed makes the person's browser that Shop's. Anything else (a code to join, another demo) goes on to the
+ * demos' own stores.
+ */
+export const demoStart = (input: { demo?: string; code?: string; agent_name?: string }) => {
+  const shop = !input.code && (input.demo ? input.demo === "rift" : DEMOS.find((row) => row.listed)?.id === "rift");
+  if (!shop) return startOnStore(input);
+  return guarded("start", undefined, async () => {
+    const demo = demoById("rift")!;
+    const code = await openShop();
+    const { joined: _joined, ...started } = await shopTools.start(code, agentName(input.agent_name), originOf());
+    return { ...started, page: pageLink(demo.pages[0].path, code), next: "Give the person the page link to open: it shows the demo with this store, live. Then demo_overview." };
+  });
+};
+
+/**
+ * demo_start on the demos' own stores (lib/demos/store.ts). No agent opens the Shop this way any more; it stays for the
+ * tests of the Shop's own engine, which the Shop's chat still runs on, until that engine is deleted (plans/master-plan.md).
+ */
+export const startOnStore = (input: { demo?: string; code?: string; agent_name?: string }) =>
   guarded(input.code ? "poll" : "start", input.code ? normaliseCode(input.code) ?? undefined : undefined, async () => {
     if (appToolsFor(input.code)) return appToolsFor(input.code)!.start(input.code!, agentName(input.agent_name), originOf());
     if (input.demo === FAMILY_LISTING.id) throw new DemoStoreError(FAMILY_LISTING.joins);

@@ -37,7 +37,7 @@ function createRecordsHolder() {
   };
 }
 
-export function DemoAppProvider({ demo, handle, children }: { demo: string; handle: DemoStoreHandle; children: React.ReactNode }) {
+export function DemoAppProvider({ demo, handle, connection: served, ownServer = false, children }: { demo: string; handle: DemoStoreHandle; /** The demo is served on its own server (`connection`, once it has answered), so its code never names a store of the demos' own kind. */ ownServer?: boolean; /** The demo's own server, where it has one (the Shop on rift-ds/app): its permissions, agents and log are that server's, in place of an app run in this browser. */ connection?: AppConnection; children: React.ReactNode }) {
   const [held] = React.useState(createRecordsHolder);
   const [local] = React.useState(() => {
     const person = { id: "visit", name: demoById(demo)!.roles[0].person };
@@ -50,7 +50,7 @@ export function DemoAppProvider({ demo, handle, children }: { demo: string; hand
     if (window.self === window.top || !new URLSearchParams(window.location.search).has("sample")) return;
     void import("@/lib/demos/sample-visit").then(({ sampleVisit }) => sampleVisit(demo)).then(setSample);
   }, [demo]);
-  const connection = React.useMemo(() => sample ?? (code ? connectApp(`/api/demos/app/${code}`) : local), [sample, code, local]);
+  const connection = React.useMemo(() => sample ?? served ?? (code && !ownServer ? connectApp(`/api/demos/app/${code}`) : local), [sample, served, ownServer, code, local]);
   return (
     <AppProvider connection={connection}>
       <DemoPermissionsProvider demo={demo} handle={handle} held={held}>

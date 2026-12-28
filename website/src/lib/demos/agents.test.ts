@@ -13,7 +13,7 @@ import { agentOn, assistantSettings, carryPermissions, demoServerFor, personOf, 
 import { answerAsk } from "./approvals";
 import { approvalKey } from "./engine/permissions";
 import { demoLog } from "./log";
-import { demoApply, demoAsksInClient, demoDeclined, demoMakesAtOnce, demoOverview, demoPreview, demoQuery, demoStart, demoUndo } from "./mcp";
+import { demoApply, demoAsksInClient, demoDeclined, demoMakesAtOnce, demoOverview, demoPreview, demoQuery, startOnStore, demoUndo } from "./mcp";
 import { pageChange } from "./rift";
 import { keepAsks, PLAN_TTL_MS, readStore } from "./store";
 import { allowEverything, setPermission } from "./testing";
@@ -21,7 +21,7 @@ import { allowEverything, setPermission } from "./testing";
 type Result = { content: { text: string }[]; isError?: boolean };
 const read = (result: Result) => JSON.parse(result.content[0].text);
 const agent_name = "Claude";
-const openStore = async () => read(await demoStart({ demo: "rift", agent_name })).store as string;
+const openStore = async () => read(await startOnStore({ demo: "rift", agent_name })).store as string;
 const placed = ledgerRows().filter((row) => row.values.status === "Placed" && row.values.payment === "Paid").slice(0, 4).map((row) => row.id);
 const asking = async (store: string) => Object.values((await readStore(store)).asks ?? {}).filter((ask) => !ask.answer);
 /* The visit's own lines, above the seeded year (rift-history.ts). */
@@ -204,7 +204,7 @@ describe("each agent has permissions of its own", () => {
     await setPermission(store, "Claude", "cancel", "always");
     const { plan_id } = read(await demoPreview({ store, action: "cancel", order_ids: placed, agent_name }));
     await server.disconnect(personOf(store), claude.id);
-    for (const call of [demoOverview({ store, agent_name }), demoQuery({ store, agent_name }), demoApply({ store, plan_id, agent_name }), demoUndo({ store, agent_name }), demoStart({ code: store, agent_name })]) expect(read(await call).error).toMatch(/disconnected you/);
+    for (const call of [demoOverview({ store, agent_name }), demoQuery({ store, agent_name }), demoApply({ store, plan_id, agent_name }), demoUndo({ store, agent_name }), startOnStore({ code: store, agent_name })]) expect(read(await call).error).toMatch(/disconnected you/);
     expect((await readStore(store)).events).toEqual([]);
     expect((await demoOverview({ store, agent_name: "ChatGPT" })).isError ?? false).toBe(false);
     await server.connect(personOf(store), "Claude", { agent: claude.id });

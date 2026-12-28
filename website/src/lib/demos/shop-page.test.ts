@@ -12,7 +12,8 @@ import { demoVisitors } from "@/lib/demos/app-visitor";
 import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalogue";
 import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 import { connectApp } from "rift-ds/app/client";
-import { createShopBridge } from "./shop/bridge";
+import { createShopBridge, shopVisitorOf } from "./shop/bridge";
+import { demoStart } from "./mcp";
 import { createShopStore } from "./shop/client";
 import { createShopServer, shopPerson } from "./shop/server";
 
@@ -209,5 +210,15 @@ describe("an agent on a visitor's Shop", () => {
     const refund = await tools.preview({ store: code, agent_name: "Claude", action: "refund", record_ids: paid.slice(2, 3) });
     expect((await server.look(person, String(refund.plan_id))).step.step).toBe("ask");
     expect(recordNow(paid[2], (await page()).edits as FlatEdits)?.payment).toBe("Paid");
+  });
+});
+
+describe("demo_start", () => {
+  it("opens a Shop on the framework for an agent, and hands back the link that joins a browser to it", async () => {
+    const started = (await demoStart({ demo: "rift", agent_name: "Claude" })).structuredContent as { store: string; page: string; demo: string };
+    expect(started.store).toMatch(/^SHOP-[A-Z0-9]{6}$/);
+    expect(started.page).toContain(`/demo/dashboard?store=${started.store}`);
+    /* The code opens somebody's Shop, which the code route makes the browser's. */
+    expect(await shopVisitorOf(started.store)).toMatch(/^[a-f0-9]{24}$/);
   });
 });

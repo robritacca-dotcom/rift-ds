@@ -184,7 +184,8 @@ function useRiftActivityState(demo: DemoStoreHandle, readout: AskReadout, openPa
   const undoStateOf = useMemo(() => undoStates(events, now), [events, now]);
   const undoable = useMemo<ReadonlySet<string>>(() => new Set([...undoStateOf].flatMap(([line, { undo }]) => (undo === "yes" ? [line] : []))), [undoStateOf]);
   const madeIds = new Set(made.map((item) => item.id));
-  const closed = [...made, ...declined, ...answers.filter((item) => !over.has(item.id)), ...ended].sort((a, b) => b.at.localeCompare(a.at));
+  /* On the framework a request and the change it became go by one id: once the change has its line, the answered request has no line of its own. */
+  const closed = [...made, ...declined, ...answers.filter((item) => !over.has(item.id) && !madeIds.has(item.id)), ...ended].sort((a, b) => b.at.localeCompare(a.at));
   /* A record's ids are kept beside the seeded year's lines, for their Show. */
   const find = (id: string): RiftActivityItem | undefined => {
     const own = [...waiting, ...closed].find((item) => item.id === id);
@@ -463,7 +464,9 @@ function RequestAnswers({ id }: { id: string }) {
 /** What an item's panel says before its facts: that one let through still waits for its agent. */
 export function ActivityOpening({ item }: { item: ActivityLogEntry }) {
   const size = useTemplateDensity();
-  const { answered } = useRiftActivity();
+  const { answered, made } = useRiftActivity();
+  /* Allowed on the page, the change is made there and then: its own line says so. */
+  if (made.has(item.id)) return null;
   if (item.outcome === EXPIRED) return <Alert size={size} variant="info" title="No answer came in time" description={`Nothing changed. A request waits 30 minutes, so ask ${item.client} to try again if you still want it.`} />;
   const allowed = answered.find((one) => one.ask.id === item.id && one.answer !== "no" && one.ask.kind === "act");
   if (!allowed) return null;

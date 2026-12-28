@@ -53,5 +53,8 @@ export function demoVisitors(COOKIE: string) {
   /** The header that makes a browser a visitor that already exists: one handed the code to their records. */
   const visitorCookie = (id: string) => cookieFor(id);
 
-  return { visitorOf, newVisitor, visitorCookie, withVisitor, keepVisitor, whoseRequest };
+  /** A visitor nobody is yet: one an agent opens records for, before any browser has them. */
+  const freshVisitor = () => newId();
+
+  return { visitorOf, newVisitor, freshVisitor, visitorCookie, withVisitor, keepVisitor, whoseRequest };
 }

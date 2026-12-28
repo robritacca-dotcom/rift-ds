@@ -94,6 +94,7 @@ export function createAppPairing({ server, store, personOf, prefix = 'APP', ttlS
       if (!one) throw new AppError('not-found', `There is no tool "${tool}". The tools are ${tools.map((row) => row.name).join(', ')}.`);
       const run = async () => {
         const at = await join(value, name);
+        await server.used(at.agent.id);
         return { at, json: JSON.parse((await one.run(args, at)).text) as Record<string, unknown> };
       };
       const first = await run();

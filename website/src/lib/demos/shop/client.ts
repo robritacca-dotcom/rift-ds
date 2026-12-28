@@ -27,6 +27,8 @@ import type { AppLogEntry, AppPreview, AppState, RecordsChanged } from "rift-ds/
 import type { OrderEditsStore } from "@/components/demos/orders/orderEdits";
 import { seededValues } from "@/lib/demos/rift-catalogue";
 import { replayChanges, type ChangeEvent, type ChangeLogEntry, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
+import { demoHistory, demoLog } from "@/lib/demos/log";
+import type { RecordEvent } from "@/lib/demos/engine/records";
 import { realTime } from "./clock";
 
 export const SHOP_APP_ENDPOINT = "/api/demos/shop/app";
@@ -68,6 +70,10 @@ export function shopEvents(log: readonly AppLogEntry[], details: ReadonlyMap<str
 export const shopEdits = (changed: Record<string, RecordsChanged>): OrderEdits => Object.assign({}, ...Object.values(changed).map((kind) => kind.set)) as OrderEdits;
 
 export interface ShopStore extends OrderEditsStore {
+  /** The Shop's own connection to its server: its permissions, its agents, what waits on the person. */
+  connection: AppConnection;
+  /** The same connection for the Shop's Permissions and Activity pages, with one difference: its log is the page's own list of changes in the Shop's words, over the seeded year (lib/demos/log.ts), until the server words its lines the same. */
+  pages: AppConnection;
   /** Reads the server once: resolves true when it answered, so the page follows it, and false when it cannot be reached. */
   start: () => Promise<boolean>;
   /** Reset demo data: the visitor is given a new Shop, from the ledger. */
@@ -128,7 +134,43 @@ export function createShopStore({ endpoint = SHOP_APP_ENDPOINT, connection = con
     if (now.status !== "confirmed") throw new Error(now.step.step === "refuse" ? `${now.label} is blocked, so nothing was changed.` : "That change was not made.");
   };
 
+  /* A change made elsewhere (an agent's, another tab's) moves the server's state: the page reads it. */
+  let version = connection.getVersion();
+  connection.subscribe(() => {
+    if (connection.getVersion() === version) return;
+    version = connection.getVersion();
+    if (!waiting) void read().catch(() => undefined);
+  });
+
+  /* The server's state with the page's own log, the same object until either moves. */
+  let shown: { from: AppState | null; events: ChangeEvent[] | undefined; state: AppState | null } = { from: null, events: undefined, state: null };
+  const pagesState = (): AppState | null => {
+    const from = connection.getState();
+    if (shown.from !== from || shown.events !== latest?.events) shown = { from, events: latest?.events, state: from && {
+        ...from,
+        log: [...demoLog("rift", (latest?.events ?? []) as readonly RecordEvent[]), ...demoHistory("rift")].slice(0, 200),
+        /* The Shop's clock runs on the ledger's day; an agent's times are shown on the visitor's own. */
+        agents: from.agents.map((agent) => ({ ...agent, at: new Date(realTime(agent.at)).toISOString(), ...(agent.lastUsed ? { lastUsed: new Date(realTime(agent.lastUsed)).toISOString() } : {}) })),
+      } };
+    return shown.state;
+  };
+  const pageListeners = new Set<() => void>();
+  connection.subscribe(() => pageListeners.forEach((listener) => listener()));
+  listeners.add(() => pageListeners.forEach((listener) => listener()));
+  const pages: AppConnection = {
+    ...connection,
+    getState: pagesState,
+    subscribe: (listener) => {
+      pageListeners.add(listener);
+      return () => {
+        pageListeners.delete(listener);
+      };
+    },
+  };
+
   return {
+    connection,
+    pages,
     start: async () => {
       await connection.refresh();
       if (!connection.getState()) return false;

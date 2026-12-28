@@ -13,6 +13,7 @@
 import { createAppPairing, type AppServer, type AppStore } from "rift-ds/app/server";
 import { appDemoTools } from "../app-bridge";
 import { shopKept, shopPerson, shopServer } from "./server";
+import { freshVisitor } from "./visitor";
 
 const DAY = 60 * 60 * 24;
 
@@ -40,5 +41,7 @@ export const isShopCode = (value: unknown): boolean => served.pairing.isCode(val
 export const shopCodeFor = (visitor: string): Promise<string> => served.pairing.codeFor(visitor);
 /** The visitor whose Shop a code opens, or null. */
 export const shopVisitorOf = (code: string): Promise<string | null> => served.pairing.holderOf(code);
+/** A Shop nobody has yet, for an agent that starts the demo itself: its code, which the link it hands the person joins their browser to. */
+export const openShop = (): Promise<string> => served.pairing.codeFor(freshVisitor());
 /** The demo tools, for a Shop's code. */
 export const shopTools = served.tools;

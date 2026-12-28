@@ -115,6 +115,7 @@ const actionsOf = (kind: RiftEntity) =>
     });
 
 const about = new Map(demoById(SHOP)!.features.map((feature) => [feature.id, feature]));
+const FEATURE_ORDER = demoById(SHOP)!.features.map((one) => one.id);
 const feature = (id: string, kinds: readonly RiftEntity[]) =>
   defineFeature({ id, label: about.get(id)?.label ?? id, ...(about.get(id)?.about ? { about: about.get(id)!.about } : {}), records: kinds.map((kind) => ENTITIES[kind]), actions: kinds.flatMap(actionsOf) });
 
@@ -124,7 +125,8 @@ export const shopApp = defineApp({
   assistant: "Rift AI",
   ...(pageOf("permissions") ? { permissionsPath: pageOf("permissions")!.path } : {}),
   ...(pageOf("activity") ? { activityPath: pageOf("activity")!.path } : {}),
-  features: [feature("orders", ["orders"]), ...CATALOGUE_KINDS.map((kind) => feature(FEATURE_OF[kind], [kind]))],
+  /* In the order the Shop's own list of features has them, which its Permissions page follows. */
+  features: [feature("orders", ["orders"]), ...CATALOGUE_KINDS.map((kind) => feature(FEATURE_OF[kind], [kind]))].sort((a, b) => FEATURE_ORDER.indexOf(a.id) - FEATURE_ORDER.indexOf(b.id)),
   /* Every page a person can reach, so the assistant can take them to any of them. */
   pages: PAGES.map((page) => ({ id: page.id, label: page.title, path: page.path, about: page.description, icon: page.icon })),
 });

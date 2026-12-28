@@ -34,6 +34,7 @@ import { ASSISTANT_RULES, appGuide, appTools, requestLines, type AppControlReadi
 import { packChanges, unpackChanges, type PackedChanges } from './pack';
 import type { AppData, AppPerson, AppStore, WriteContext } from './store';
 
+export { createAppPairing, type AppPairing, type AppPairingOptions } from './pairing';
 export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';

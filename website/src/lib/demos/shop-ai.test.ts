@@ -16,7 +16,8 @@ import { ledgerRows } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS, type RiftActionId } from "@/lib/order-actions";
 import { seededRecord, seededValues } from "./rift-catalogue";
 import { shopApp, shopKindOf } from "./shop/features";
-import { createShopServer } from "./shop/server";
+import { createShopBridge } from "./shop/bridge";
+import { createShopServer, shopPerson } from "./shop/server";
 
 type Values = Record<string, unknown>;
 const OWNER = { id: "owner", name: "Dana" };
@@ -143,5 +144,52 @@ describe("the Shop declared on the framework", () => {
     expect((await theirs.record("ebay"))?.status).toBe("Open");
     expect(seededRecord("ebay")?.status).toBe("Open");
     expect(await theirs.server.log(OTHER)).toEqual([]);
+  });
+});
+
+describe("an agent joins the Shop by a code, on the framework's own bridge", () => {
+  const open = () => {
+    const store = createMemoryStore();
+    const server = createShopServer({ store });
+    return { server, ...createShopBridge({ server, store }) };
+  };
+
+  it("reads, changes and undoes as an agent of its own, for the one visitor its code names", async () => {
+    const { server, pairing, tools } = open();
+    const code = await pairing.codeFor("visitor-a");
+    expect(code).toMatch(/^SHOP-[A-Z0-9]{6}$/);
+    expect(await pairing.codeFor("visitor-a"), "the shop keeps its code").toBe(code);
+    expect((await tools.start(code, "Claude", "https://rift.test")).page).toBe("https://rift.test/demo");
+
+    const shown = await tools.overview(code, "Claude", "https://rift.test");
+    expect(Object.keys(shown.tables)).toEqual(expect.arrayContaining(["orders", "products", "customers"]));
+    /* A count over all the orders, through the demo tools' own shape. */
+    const paid = await tools.query({ store: code, agent_name: "Claude", table: "orders", filters: [{ column: "payment", operator: "equals", value: "Paid" }] });
+    expect(paid.matching).toBe(ledgerRows().filter((row) => row.values.payment === "Paid").length);
+
+    /* Fulfil is one the owner always allows, so the agent's apply makes it; it is logged as the agent's, and undone. */
+    const plan = await tools.preview({ store: code, agent_name: "Claude", action: "fulfil", record_ids: [placedAndPaid] });
+    expect(plan.plan_id).toBeTruthy();
+    expect(((await tools.apply({ store: code, agent_name: "Claude", plan_id: plan.plan_id })) as { applied?: boolean }).applied).toBe(true);
+    const owner = shopPerson("visitor-a");
+    expect((await server.pick!(owner, "orders", [placedAndPaid]))[0].values.status).toBe("Shipped");
+    expect((await server.log(owner))[0]).toMatchObject({ action: "fulfil", source: "agent", client: "Claude" });
+    expect((await tools.undo({ store: code, agent_name: "Claude" })).undone).toBe(true);
+    expect((await server.pick!(owner, "orders", [placedAndPaid]))[0].values.status).toBe("Placed");
+
+    /* A refund asks the owner first: it waits on their page for their answer, and nothing is made. (Applying it would wait for them, as it does for a real one.) */
+    const refund = await tools.preview({ store: code, agent_name: "Claude", action: "refund", record_ids: [placedAndPaid] });
+    expect((await server.look(owner, String(refund.plan_id))).step).toEqual({ step: "ask", because: "first" });
+    expect((await server.pick!(owner, "orders", [placedAndPaid]))[0].values.payment).toBe("Paid");
+  });
+
+  it("keeps one visitor's Shop from another's, and refuses a code that opens nothing", async () => {
+    const { server, pairing, tools } = open();
+    const [mine, theirs] = [await pairing.codeFor("visitor-a"), await pairing.codeFor("visitor-b")];
+    const plan = await tools.preview({ store: mine, agent_name: "Claude", action: "fulfil", record_ids: [placedAndPaid] });
+    await tools.apply({ store: mine, agent_name: "Claude", plan_id: plan.plan_id });
+    expect((await server.pick!(shopPerson("visitor-b"), "orders", [placedAndPaid]))[0].values.status).toBe("Placed");
+    expect((await tools.query({ store: theirs, agent_name: "Claude", table: "orders", filters: [{ column: "status", operator: "is", value: "Shipped" }] })).matching).toBe(ledgerRows().filter((row) => row.values.status === "Shipped").length);
+    await expect(tools.overview("SHOP-ZZZZZZ", "Claude", "")).rejects.toThrow(/does not open a Shop/);
   });
 });

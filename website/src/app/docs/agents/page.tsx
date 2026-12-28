@@ -560,6 +560,14 @@ export default function AgentsPage() {
           the agent asks for, once, with a notice naming the agent. An agent that asks while the
           person has the app closed is told nobody is there.
         </p>
+        <p className={s.sectionNote}>
+          The MCP route takes a key in a header, which some agents can send and others cannot.
+          For those, <code>createAppPairing</code> joins an agent by a short code: the person
+          reads it off their page, gives it to their agent, and your own connector passes it with
+          each call. A code names one person&apos;s records, and an agent that joins by it is
+          connected in the app under its own name, with permissions of its own, like one that came
+          with a key.
+        </p>
 
         <h3 className={s.propsHeading}>Cards, charts and undo</h3>
         <p className={s.sectionNote}>

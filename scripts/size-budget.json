@@ -25,7 +25,7 @@
   },
   "subpaths": {
     ".": 429100,
-    "./app": 8800,
+    "./app": 9100,
     "./app/chart": 10500,
     "./app/client": 37900,
     "./app/server": 43600,

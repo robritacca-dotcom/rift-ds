@@ -20,16 +20,20 @@ const DAY = 60 * 60 * 24;
 export interface ShopServerOptions {
   /** Where a visitor's changes, permissions and log are kept. Memory when left out, for a test. */
   store?: AppStore;
-  person: AppPerson;
+  /** Who a request with no person named is for. Nobody when left out: every caller that acts for a visitor names them (`shopPerson`). */
+  person?: AppPerson;
 }
 
-/** The Shop's server for one visitor. */
-export function createShopServer({ store = createMemoryStore(), person }: ShopServerOptions): AppServer {
+/** The person a visitor is to the Shop: its owner, with records of their own. */
+export const shopPerson = (visitor: string): AppPerson => ({ id: `owner~${visitor}`, name: "the owner" });
+
+/** The Shop's server. One serves every visitor: each call names the person it is for, and their records are theirs alone. */
+export function createShopServer({ store = createMemoryStore(), person }: ShopServerOptions = {}): AppServer {
   return createAppServer({
     app: shopApp,
     data: createOverlayData(shopApp, store, { seed: shopSeed, name: "shop", ttlSeconds: DAY }),
     store,
-    person: () => person,
+    person: () => person ?? null,
     /* The Shop's records keep a today of their own, the ledger's, so nobody's zone is read or kept. */
     timeZone: "UTC",
     now: () => Date.parse(`${LEDGER_TODAY}T12:00:00Z`),

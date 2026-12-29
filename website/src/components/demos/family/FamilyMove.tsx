@@ -78,10 +78,11 @@ export function FamilyMove() {
           </Panel>
         ))}
       </Grid>
-      <Panel bordered role="region" aria-label="Moved lately">
+      {/* A regular table on the page, as Transactions draws its own: a list this long is the page's content, not a card on it. */}
+      <Stack gap="300" role="region" aria-label="Moved lately">
         <CardHead title="Moved lately" note={moved[0] ? `The last ${Math.min(12, moved.length)}, newest first. Latest: ${cad(String(-Number(moved[0].values.amount)))}` : ""} />
         <TransactionsTable rows={moved.slice(0, 12)} size={size} loading={loading} />
-      </Panel>
+      </Stack>
     </>
   );
 }

@@ -161,6 +161,9 @@ function paramsOf(id: RiftActionId): ParamSpec {
   const asks = (RIFT_ACTIONS[id] as { asks?: readonly { param?: string; optional?: boolean; usual?: string }[] }).asks ?? [];
   const named = asks.flatMap(({ param }) => (param ? [param] : []));
   if (id.startsWith("add-") && asks.length) for (const name of Object.keys(spec)) if (!named.includes(name)) spec[name] = { ...spec[name], ask: false };
+  /* What an edit offers to change is its own short list: the rest can still be changed when it is named. */
+  const changes = (asks as readonly { ask?: string; options?: readonly string[] }[]).find((asked) => asked.ask === "What should change?")?.options;
+  if (changes?.length) for (const name of Object.keys(spec)) if (!changes.includes(spec[name].label)) spec[name] = { ...spec[name], ask: false };
   /* What a question suggests is its form's usual answer, and what a new record cannot do without is asked for, never made up. */
   for (const { param, optional, usual } of asks) {
     if (!param || !spec[param]) continue;

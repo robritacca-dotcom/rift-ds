@@ -128,8 +128,6 @@ const MOST_ROWS = 25;
 const RECENT_SHOWN = 5;
 /* As the chat's question card holds them (src/chat/questions.ts): a few answers, each one line on a phone. */
 const MOST_ANSWERS = 5;
-/** The most fields the one question of an open change lists: a form's worth, since the list is the whole answer. */
-const MOST_FIELDS = 8;
 /** The most changes one card holds, as the server holds them (`SEQUENCE_MAX`). */
 const MOST_STEPS = 8;
 const ANSWER_CHARS = 30;
@@ -362,7 +360,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   if (!action.creates && !ask.among && !ask.only && !said && ask.params.every((name) => action.params[name]?.optional)) {
     /* Which record comes first, alone: what to change follows from it. */
     if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting);
-    if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), options: open.map(([name, kind]) => ({ value: name, label: kind.label })).slice(0, MOST_FIELDS) }];
+    if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), options: open.map(([name, kind]) => ({ value: name, label: kind.label })).slice(0, MOST_ANSWERS), ...(open.length > MOST_ANSWERS || open.length < Object.keys(action.params).length ? { other: true } : {}) }];
   }
   if (ask.record) {
     const entity = app.entity(action.entity)!;
@@ -385,7 +383,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   /* The answers on offer now, where a choice follows the records: only those are shown. */
   const kindsRead = new Map<string, readonly ActionRecord[]>();
   if (action.offers) for (const kind of new Set([action.entity, ...action.reads])) kindsRead.set(kind, await server.read(person, kind));
-  const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person), records: (kindsRead.get(action.entity) ?? []).filter((row) => acting.includes(row.id)) }) ?? {};
+  const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person), records: (kindsRead.get(action.entity) ?? []).filter((row) => acting.includes(row.id) || acting.some((said) => plainWords(said) === plainWords(nameOf(app.entity(action.entity)!, row)))) }) ?? {};
   const unsaid = Object.entries(action.params ?? {}).filter(([name, kind]) => kind.kind !== 'lines' && !ask.params.includes(name) && isCleared(kind, given[name]));
   const usualOf = (name: string, kind: ParamKind) => (typeof usual[name] === 'string' ? (usual[name] as string) : kind.usual);
   const hasUsual = ([name, kind]: [string, ParamKind]) => kind.kind === 'choice' && !kind.multiple && kind.options.some((option) => option.value === usualOf(name, kind));
@@ -1101,7 +1099,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 /** How the app's own assistant behaves, ahead of any words of the host's. */
 export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
-- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up. A time that names no day (next week, soon, later) is not a date: leave it out, and it is asked. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
+- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up, and never ask for the value in words yourself: the card asks, with the answers the app takes. A time that names no day (next week, soon, later) is not a date: leave it out, and it is asked. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.

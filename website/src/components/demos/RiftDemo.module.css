@@ -5,7 +5,7 @@
 /* AppLayout pads the page itself, so the board's own padding steps aside.
    The page's blocks (its header, a band of figures, a table, a section) stand
    a --gap-1000 apart, so every title has room under it; inside a section, its
-   heading sits --gap-500 over what it heads (RiftDemoGroup, RiftDemoHome).
+   heading sits --gap-500 over what it heads (RiftDemoHome).
    Doubled, so it outranks the board's own .content, which loads after it. */
 .content.content {
   padding: 0;

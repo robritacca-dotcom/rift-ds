@@ -452,7 +452,7 @@ function RiftActivityHost({ children }: { children: React.ReactNode }) {
 /** How the demo connects an agent, from the bar or the Permissions page: it asks for the code this visitor's Shop is joined by. */
 export function useRiftConnect() {
   const { demo } = useDemo();
-  return { onOpen: () => void demo.open(), howItWorks: pageOf("how-it-works").path };
+  return { onOpen: () => void demo.open(), howItWorks: `${pageOf("how-it-works").path}#connect` };
 }
 
 /** What an agent waits to be allowed would do to the orders, in the actions' own words. */
@@ -978,17 +978,6 @@ export function RiftDemoOrders() {
           </>
         }
       />
-    </>
-  );
-}
-
-/** A group's index page (How it works, at /demo/how-it-works): the page head, then the group's overview. The side panel beside it lists its pages, so the page does not list them again. */
-export function RiftDemoGroup({ id, children }: { id: string; children: React.ReactNode }) {
-  const group = pageOf(id);
-  return (
-    <>
-      <DemoPageHeader title={group.title} description={group.description} />
-      {children}
     </>
   );
 }

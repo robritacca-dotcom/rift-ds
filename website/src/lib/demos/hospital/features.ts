@@ -16,6 +16,8 @@ import {
 } from "@/data/hospital-ledger";
 
 export const HOSPITAL_PATH = "/demo/hospital";
+/** What the codes an agent joins a department by start with, as in HSP-KX7Q2A (bridge.ts hands them out). */
+export const HOSPITAL_CODE_PREFIX = "HSP";
 export const HOSPITAL_API = "/api/demos/hospital";
 
 export type PatientValues = {
@@ -619,6 +621,7 @@ export const HOSPITAL_PAGES = [
   { id: "settings-mode", label: "Mode", icon: "contrast", path: `${HOSPITAL_PATH}/settings/mode`, about: "Light or dark." },
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${HOSPITAL_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${HOSPITAL_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
+  { id: "how-it-works", label: "How it works", icon: "school", path: `${HOSPITAL_PATH}/how-it-works`, about: "How this demo works: the three ways to change the department's records, what each permission setting does, and how to connect an agent over MCP." },
 ] as const;
 
 export const hospitalApp = defineApp({

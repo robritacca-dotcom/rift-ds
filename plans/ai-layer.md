@@ -74,7 +74,7 @@ One manifest per app, generated from registries the recipes write, never hand-as
 | `entities` and tables: columns, operators, choices | the table capability (`tables.ts`) |
 | `instructions`: the app's own rules for an assistant | a short file beside the registry |
 
-It feeds Rift AI's context block, `demo_overview` and the MCP tool descriptions, How it works's tables, and later an MCP server card. It is size-budgeted: the summary always rides, the rest by section on demand (how much is an open decision).
+It feeds Rift AI's context block, `demo_overview` and the MCP tool descriptions, and later an MCP server card. It is size-budgeted: the summary always rides, the rest by section on demand (how much is an open decision).
 
 ### 2. Live context: what is on screen now (dynamic, self-registering)
 
@@ -182,12 +182,12 @@ Two ways to pair: **agent first** ("show me the Rift demo" → list → start �
 
 ## How it works: learning as well as trying
 
-The Rift demo has a How it works guide beside its working pages: an overview with every control, connecting an agent step by step (one tab per client, rendered from `MCP_CLIENTS` and `MCP_APP_CLIENTS`, ending in prompts to try), how changes work (one action from preview to undo as numbered steps, each beside a picture of the card it shows, then the actions, the tools and the limits), the design system it is built from, and the AI layer. **It can't drift:** the tools, the catalogue, the setup steps, the pages and the controls all render from their registries, and hand-written prose only explains them.
+Each demo has one How it works page beside its working pages (since 2026-12-29, the owner's call: the Shop's six pages read as verbose): what the demo is, the three ways to change it, what each permission setting does, connecting an agent in three steps (one tab per client, from `MCP_CLIENTS`), and one line on what it is built with. It is written once, `website/src/components/demos/HowItWorks.tsx`, and drawn by the Shop, Family and Hospital from each one's own facts. **It can't drift:** the assistant's name, the Permissions and Activity paths, which changes start on Ask first and which cannot be undone are read from the demo's app, and an action the page names that the app does not have stops the build. The build rules are the file itself, at `/agent-ready.md`, linked from `/docs/agents`.
 
 ## Building makes it true
 
 The recipes carry every layer, so nothing is fed by hand:
-- `new-demo-action`: the action row, the control's `controls` row, a How it works line for a new kind of flow, `eval:demos` cases.
+- `new-demo-action`: the action row, the control's `controls` row, `eval:demos` cases.
 - `new-demo-page`: the registry row, its parts registering context, page summary and starters.
 - `new-demo-workflow`: a named sequence over existing actions, with its eval case.
 - `new-demo-chart`: a kind of chart, a row and a drawing; a table is chartable with no work.

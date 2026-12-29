@@ -67,7 +67,14 @@ const nextConfig: NextConfig = {
       { source: "/demo/sales/:page", destination: "/demo/:page", permanent: false },
       { source: "/demo/accounts/where-sales-go", destination: "/demo/accounts/payouts", permanent: false },
       { source: "/demo/permissions", destination: "/demo/settings/permissions", permanent: false },
-      { source: "/demo/how-it-works/behind-the-scenes", destination: "/demo/how-it-works/how-changes-work", permanent: false },
+      // How it works became one page for each demo. Its old pages land on the part of it that took their place,
+      // and the build rules on the docs section that links the file (agent-ready.md, served at /agent-ready.md).
+      { source: "/demo/how-it-works/behind-the-scenes", destination: "/demo/how-it-works#changes", permanent: false },
+      { source: "/demo/how-it-works/how-changes-work", destination: "/demo/how-it-works#changes", permanent: false },
+      { source: "/demo/how-it-works/connect", destination: "/demo/how-it-works#connect", permanent: false },
+      { source: "/demo/how-it-works/ai-layer", destination: "/demo/how-it-works", permanent: false },
+      { source: "/demo/how-it-works/design-system", destination: "/demo/how-it-works#built-with", permanent: false },
+      { source: "/demo/how-it-works/build-rules", destination: "/docs/agents#rules", permanent: false },
       // CircularButton was renamed IconButton; its page, markdown, schema and
       // registry item keep resolving at the old URLs.
       { source: "/components/circular-button", destination: "/components/icon-button", permanent: true },

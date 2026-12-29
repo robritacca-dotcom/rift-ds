@@ -44,7 +44,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  */
 export const FILES = ['CLAUDE.md', 'design.md', 'content-design.md'];
 
-/** Copied the same way, and read on a page of its own instead of /blueprints: agent-ready.md on the demo's /demo/how-it-works/build-rules. */
+/** Copied the same way, and linked as the file itself instead of read on a /blueprints page: agent-ready.md, from Rules to build by on /docs/agents, where each demo's How it works page leads. */
 export const SHOWN_ELSEWHERE = ['agent-ready.md'];
 
 /** The /blueprints route segment for a spec file. */

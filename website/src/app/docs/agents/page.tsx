@@ -1003,8 +1003,8 @@ export default function AgentsPage() {
         <SectionTitle title="Rules to build by" />
         <p className={s.sectionNote}>
           An app stays usable by an assistant when each new part keeps the same few rules.{" "}
-          <Link href="/demo/how-it-works/build-rules" className={s.inlineLink}>The build rules</Link>{" "}
-          explains them. <code>{`npx ${PACKAGE_NAME} init`}</code> installs them for your coding agent,
+          <a href="/agent-ready.md" className={s.inlineLink}>The build rules</a>{" "}
+          are one file that explains them. <code>{`npx ${PACKAGE_NAME} init`}</code> installs them for your coding agent,
           as the <code>{RULES_SKILL}</code> skill.
         </p>
       </section>

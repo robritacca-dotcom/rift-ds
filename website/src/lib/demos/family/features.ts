@@ -17,6 +17,8 @@ import {
 
 export const FAMILY_PATH = "/demo/family";
 export const FAMILY_API = "/api/demos/family";
+/** What the codes an agent joins a household by start with, as in FAM-KX7Q2A (bridge.ts hands them out). */
+export const FAMILY_CODE_PREFIX = "FAM";
 
 export type AccountValues = {
   name: string;
@@ -1460,6 +1462,7 @@ export const FAMILY_PAGES = [
   { id: "settings-mode", label: "Mode", icon: "contrast", path: `${FAMILY_PATH}/settings/mode`, about: "Light or dark." },
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${FAMILY_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${FAMILY_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
+  { id: "how-it-works", label: "How it works", icon: "school", path: `${FAMILY_PATH}/how-it-works`, about: "How this demo works: the three ways to change the household, what each permission setting does, and how to connect an agent over MCP." },
 ] as const;
 
 export const familyApp = defineApp({

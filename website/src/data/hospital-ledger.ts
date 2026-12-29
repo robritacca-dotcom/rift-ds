@@ -54,6 +54,8 @@ export const CARD_STATUS: Record<CardStatus, string> = {
 
 /** The coded presenting complaints the department picks from, each with the least urgent level it can be triaged at. */
 export const COMPLAINT_LIST = [
+  { name: "Penetrating trauma (torso)", lowest: 1 },
+  { name: "Major trauma (blunt)", lowest: 2 },
   { name: "Chest pain (cardiac features)", lowest: 2 },
   { name: "Chest pain (non-cardiac features)", lowest: 5 },
   { name: "Palpitations / irregular heart beat", lowest: 4 },
@@ -83,6 +85,8 @@ export const COMPLAINT_LIST = [
   { name: "Eye pain", lowest: 5 },
 ] as const;
 export const COMPLAINTS = COMPLAINT_LIST.map((row) => row.name);
+/** The level a complaint carries by itself, before any vital sign is taken: what a look at the door can say. A gunshot wound to the chest is a 1 whatever else is true; a sore throat is a 5 until the vital signs say otherwise. */
+export const presumptiveLevel = (complaint: string): number => COMPLAINT_LIST.find((row) => row.name === complaint)?.lowest ?? 5;
 export type Complaint = (typeof COMPLAINT_LIST)[number]["name"];
 
 /** The five triage levels, most urgent first, and how soon each should be seen. A patient still waiting is reassessed at the same interval; level 1 is watched without a break. */

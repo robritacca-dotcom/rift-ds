@@ -22,7 +22,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AppActionButton, useAppAction, useAppConnection } from "rift-ds/app/client";
+import { AppActionButton, useAppAction, useAppConnection, useAppRecords } from "rift-ds/app/client";
 import { useAppControl } from "rift-ds/behaviors/AppControls";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { Banner } from "rift-ds/components/Banner/Banner";
@@ -32,10 +32,11 @@ import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { SegmentedControl } from "rift-ds/components/SegmentedControl/SegmentedControl";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
+import { ToggleSwitch } from "rift-ds/components/ToggleSwitch/ToggleSwitch";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, TRIAGE_LEVELS, hasGone, type CardStatus } from "@/data/hospital-ledger";
-import { DISCHARGE_LOCKED, clockTime } from "@/lib/demos/hospital/features";
+import { DEPARTMENT_ID, DISCHARGE_LOCKED, clockTime, type DepartmentValues } from "@/lib/demos/hospital/features";
 import { makeChange } from "./act";
 import { CardBadge, LevelBadge, Person, RegistrationBadge, besideHref, byUrgency, cardLine, reassessText, useDepartment, waitText, type VisitRecord } from "./shared";
 
@@ -67,7 +68,20 @@ const GROUPS = [{ value: "stage", label: "By stage", icon: "timeline" }, { value
 const waited = (row: DataTableRow) => (row.values.waited === undefined || row.values.waited === null ? "" : waitText(Number(row.values.waited)));
 const COLUMNS: DataTableColumn[] = [
   { key: "patientName", header: "Patient", rowHeader: true, width: "17rem", minWidth: 230, pin: "start", locked: true, cellText: "nowrap", render: (row) => <Person name={String(row.values.patientName)} line={String(row.values.who)} /> },
-  { key: "level", header: "Level", width: "9.5rem", minWidth: 150, sortable: true, render: (row) => <LevelBadge level={row.values.level as number | null} /> },
+  {
+    key: "level",
+    header: "Level",
+    width: "16rem",
+    minWidth: 150,
+    sortable: true,
+    render: (row) => (
+      <Stack direction="row" gap="100" wrap>
+        <LevelBadge level={row.values.level as number | null} />
+        {/* Given by auto triage from the complaint alone, and still the nurse's to confirm. */}
+        {row.values.provisional ? <Badge label="Provisional" variant="info" icon="auto_awesome" /> : null}
+      </Stack>
+    ),
+  },
   { key: "complaint", header: "Complaint", minWidth: 200, options: options(COMPLAINTS), cellText: "truncate" },
   { key: "arrived", header: "Arrived", width: "8.5rem", minWidth: 128, sortable: true, cellText: "nowrap", render: (row) => clockTime(String(row.values.arrived)) },
   { key: "waited", header: "Waited", align: "end", width: "9rem", minWidth: 140, sortable: true, type: "number", cellText: "nowrap", render: (row) => (row.values.pastTarget ? <Badge label={waited(row)} variant="warning" icon="schedule" /> : waited(row)) },
@@ -90,6 +104,8 @@ export function HospitalTracking() {
   const connection = useAppConnection();
   const { visits, patientOf, loading, error } = useDepartment();
   const [problem, setProblem] = useState<string | null>(null);
+  /* The department's own setting, kept with its records: on, a patient is given the level their complaint carries as they are checked in and goes ahead in that order, provisional until a nurse triages them. */
+  const autoTriage = Boolean(useAppRecords<DepartmentValues>("department").records?.[0]?.values.autoTriage);
   const [view, setView] = useState<"board" | "table">("board");
   const [group, setGroup] = useState<"stage" | "acuity">("stage");
   useAppControl({ id: "tracking.view", label: "Tracking: view", does: "Shows tonight's patients as a board of cards or as a table.", values: ["board", "table"], value: view, set: (next) => setView(next === "table" ? "table" : "board") });
@@ -137,6 +153,7 @@ export function HospitalTracking() {
             <Stack direction="row" gap="100" wrap>
               {/* By stage the level rides on the card; by acuity the column already says it. */}
               {group === "stage" ? <LevelBadge level={values.level} /> : null}
+              {values.provisional ? <Badge label="Provisional" variant="info" icon="auto_awesome" /> : null}
               {standing}
             </Stack>
           ),
@@ -214,6 +231,14 @@ export function HospitalTracking() {
   const inTreatment = here.filter((visit) => visit.values.status === "In care").length;
   const unfinished = here.filter((visit) => visit.values.missing).length;
 
+  const switches = (
+    <>
+        <SegmentedControl /* reach: control tracking.group */ aria-label="Group by" size={density} segments={GROUPS} value={group} onValueChange={(next) => setGroup(next === "acuity" ? "acuity" : "stage")} />
+        <SegmentedControl /* reach: control tracking.view */ aria-label="View" size={density} segments={VIEWS} value={view} onValueChange={(next) => setView(next === "table" ? "table" : "board")} />
+        {/* A change like any other: asked of the server, logged and undone, so Rift AI and an agent can turn it on too. */}
+        <ToggleSwitch /* reach: action set-auto-triage */ size={density} label="Auto triage" checked={autoTriage} onCheckedChange={(on) => void change("set-auto-triage", DEPARTMENT_ID, { on })} />
+    </>
+  );
   return (
     <>
       <PageHeader
@@ -234,10 +259,8 @@ export function HospitalTracking() {
         <FigureCard label="In treatment" caption="In a room or an assessment area" value={String(inTreatment)} loading={loading} />
         <FigureCard label="Registrations to finish" caption="Something is still missing" value={String(unfinished)} loading={loading} />
       </FigureRow>
-      <Stack direction="row" gap="200" wrap>
-        <SegmentedControl /* reach: control tracking.group */ aria-label="Group by" size={density} segments={GROUPS} value={group} onValueChange={(next) => setGroup(next === "acuity" ? "acuity" : "stage")} />
-        <SegmentedControl /* reach: control tracking.view */ aria-label="View" size={density} segments={VIEWS} value={view} onValueChange={(next) => setView(next === "table" ? "table" : "board")} />
-      </Stack>
+      {/* One bar: the board has only these, and the table takes them into its own toolbar. */}
+      {view === "board" ? <Stack direction="row" gap="200" wrap align="center">{switches}</Stack> : null}
       {view === "board" ? (
         <Board
           /* reach: action triage, action reassess, action return-to-triage, action move-patient, action mark-left, action mark-returned */
@@ -300,6 +323,8 @@ export function HospitalTracking() {
                 left,
               ];
             return [
+              /* A provisional level is the nurse's to confirm, with the vital signs. */
+              ...(row.values.provisional ? [{ /* reach: action triage */ id: "confirm", label: "Triage to confirm", icon: "monitor_heart", onSelect: () => triage.run({ records: [row.id] }) }] : []),
               { /* reach: action move-patient */ id: "move", label: "Move", icon: "transfer_within_a_station", onSelect: () => move.run({ records: [row.id] }) },
               { /* reach: action reassess */ id: "reassess", label: "Reassess", icon: "ecg_heart", onSelect: () => reassess.run({ records: [row.id] }) },
               { /* reach: action reassess */ id: "no-change", label: "No change", icon: "alarm_on", onSelect: () => void change("reassess", row.id) },
@@ -308,7 +333,7 @@ export function HospitalTracking() {
               left,
             ];
           }}
-          toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search tonight's patients" }} />}
+          toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search tonight's patients" }} actions={switches} />}
         />
       )}
       {triage.dialog}

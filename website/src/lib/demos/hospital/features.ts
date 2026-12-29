@@ -12,7 +12,7 @@
 import { defineApp, defineEntity, defineFeature, type ActionRecord } from "rift-ds/app";
 import {
   AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, FIRST_VISIT, HOSPITAL_NAME, HOSPITAL_NOW, HOSPITAL_TODAY, OVERRIDE_REASONS, PATIENTS, TRIAGE_LEVELS, VISITS, VISIT_STATUSES,
-  ageOn, calculatedLevel, hasGone, healthNumberHolds, maskedCard, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
+  ageOn, calculatedLevel, hasGone, presumptiveLevel, healthNumberHolds, maskedCard, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
 } from "@/data/hospital-ledger";
 
 export const HOSPITAL_PATH = "/demo/hospital";
@@ -46,6 +46,8 @@ export type PatientValues = {
 };
 
 export type VisitValues = {
+  /** The level was given by auto triage, from the complaint alone, and no nurse has confirmed it yet. */
+  provisional?: boolean;
   patient: string;
   patientName: string;
   arrived: string;
@@ -104,7 +106,8 @@ export function visitFacts(values: VisitValues, patient: PatientValues | undefin
 }
 
 /** The seeded records, as the app's data starts. */
-export const HOSPITAL_SEED: { patients: ActionRecord<PatientValues>[]; visits: ActionRecord<VisitValues>[] } = {
+export const HOSPITAL_SEED: { patients: ActionRecord<PatientValues>[]; visits: ActionRecord<VisitValues>[]; department: ActionRecord<{ name: string; autoTriage: boolean }>[] } = {
+  department: [{ id: "tonight", values: { name: "Auto triage", autoTriage: false } }],
   patients: PATIENTS.map(({ id, ...values }) => ({ id, values })),
   visits: VISITS.map(({ id, vitals, ...visit }) => ({
     id,
@@ -181,6 +184,7 @@ const visits = defineEntity<VisitValues>("visits", {
     mode: { label: "Mode of arrival", options: Object.fromEntries(ARRIVAL_MODES.map((value) => [value, value])) },
     complaint: "Complaint",
     level: { label: "Triage level", options: LEVEL_NAMES },
+    provisional: { label: "Provisional level (auto triage, not yet confirmed by a nurse)" },
     calculated: { label: "Calculated level", options: LEVEL_NAMES, derived: true },
     overrideReason: "Override reason",
     triagedAt: { label: "Triaged", format: time },
@@ -258,6 +262,23 @@ const optional = <Spec extends Record<string, object>>(spec: Spec) => Object.fro
 const given = <Values extends Record<string, unknown>>(params: Values) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")) as Partial<Values>;
 const gone = (visit: VisitValues) => (visit.status === "Left without being seen" ? "left without being seen" : visit.status === "Discharged" ? "seen and discharged" : null);
 
+/* The department's own settings: one record, so a setting is changed by an action, logged and undone like anything else, and is the same for the page, Rift AI and an agent. */
+export type DepartmentValues = { name: string; autoTriage: boolean };
+const department = defineEntity<DepartmentValues>("department", {
+  one: "department setting",
+  many: "department settings",
+  name: (row) => row.name,
+  fields: { autoTriage: { label: "Auto triage", format: (value) => (value ? "On" : "Off") } },
+});
+export const DEPARTMENT_ID = "tonight";
+
+/* Where a visit starts. With auto triage on, the complaint alone gives a level at the door, marked provisional until a nurse triages them, and they go ahead in that order: level 1 straight to resuscitation, anyone else to wait to be seen. Without it, they wait for triage. */
+const sentAhead = (complaint: string) => {
+  const level = presumptiveLevel(complaint);
+  return { level, provisional: true, triagedAt: HOSPITAL_NOW, ...(level === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { area: "Waiting room" as const, status: "Waiting to be seen" as const }) };
+};
+const newVisit = (complaint: string, auto: boolean) => (auto ? sentAhead(complaint) : { level: null, provisional: false, triagedAt: null, area: "Waiting room" as const, status: "Waiting for triage" as const });
+
 export const checkIn = defineFeature({
   id: "check-in",
   label: "Check-in",
@@ -285,17 +306,16 @@ export const checkIn = defineFeature({
         mode: { kind: "choice", label: "Mode of arrival", description: "How they came in: on their own, by ambulance (EMS), with police, or by air.", options: ARRIVAL_MODES.map((value) => ({ value, label: value })) },
       },
       defaults: () => ({ mode: "Walk-in" }),
-      reads: ["patients", "visits"],
+      reads: ["patients", "visits", "department"],
       check: ({ params, all }) => (all<VisitValues>("visits").some((visit) => visit.values.patient === params.patient && !hasGone(visit.values.status)) ? "They are already checked in tonight." : null),
       create: ({ patient, complaint, mode }, { all }) => ({
+        ...newVisit(complaint, Boolean(all<DepartmentValues>("department")[0]?.values.autoTriage)),
         patient,
         patientName: all<PatientValues>("patients").find((row) => row.id === patient)!.values.name,
         arrived: HOSPITAL_NOW,
         mode,
         complaint,
-        level: null, calculated: null, overrideReason: null, triagedAt: null, reassessedAt: null, heartRate: null, systolic: null, diastolic: null, temperature: null, respRate: null, oxygen: null, pain: null, painSite: null, painKind: null, gcs: null,
-        area: "Waiting room",
-        status: "Waiting for triage",
+        calculated: null, overrideReason: null, reassessedAt: null, heartRate: null, systolic: null, diastolic: null, temperature: null, respRate: null, oxygen: null, pain: null, painSite: null, painKind: null, gcs: null,
         armband: false,
         leftAt: null,
       }),
@@ -411,10 +431,11 @@ export const checkIn = defineFeature({
 export const DISCHARGE_LOCKED = "A discharge is signed off by the nurse or doctor who saw the patient, so it is not recorded from the desk. Someone who left before being seen is marked as left.";
 
 export const triage = defineFeature({
+  records: [department],
   id: "triage",
   label: "Triage",
   icon: "monitor_heart",
-  about: `The triage nurse's queue. A nurse takes the vital signs, and the department's rules calculate a level from the complaint and those vital signs, from 1 (resuscitation, seen at once) to 5 (non-urgent): ${TRIAGE_LEVELS.map((row) => `${row.level} ${row.name}, seen within ${row.seenWithin} minutes`).join("; ")}. The nurse may give another level with an override reason; that judgment is the nurse's alone. You record the vital signs a nurse gives you and let the rules calculate; you never suggest a level, an override, a diagnosis or a treatment, and you say so when asked for one. When the nurse states a level for patients who are still waiting for triage and gives no vital signs, record it with give-level, for one of them or for all of them at once: the level is theirs, so it needs no vital signs first. A patient waiting to be seen is reassessed at their level's interval: "Reassessment due in" is the minutes left, negative once overdue. "Waited" is minutes since arrival.`,
+  about: `The triage nurse's queue. A nurse takes the vital signs, and the department's rules calculate a level from the complaint and those vital signs, from 1 (resuscitation, seen at once) to 5 (non-urgent): ${TRIAGE_LEVELS.map((row) => `${row.level} ${row.name}, seen within ${row.seenWithin} minutes`).join("; ")}. The nurse may give another level with an override reason; that judgment is the nurse's alone. You record the vital signs a nurse gives you and let the rules calculate; you never suggest a level, an override, a diagnosis or a treatment, and you say so when asked for one. The department can run auto triage (set-auto-triage): while it is on, each patient is given the level their complaint alone carries as they are checked in, marked provisional, and goes ahead in that order until a nurse triages them; a provisional level is the department's rule, not yours and not yet the nurse's, so say it is provisional when you give it. When the nurse states a level for patients who are still waiting for triage and gives no vital signs, record it with give-level, for one of them or for all of them at once: the level is theirs, so it needs no vital signs first. A patient waiting to be seen is reassessed at their level's interval: "Reassessment due in" is the minutes left, negative once overdue. "Waited" is minutes since arrival.`,
   prompts: [
     { say: "Who has waited longest for triage?" },
     { say: "Move Fatima Al-Rashid to rapid assessment", action: "move-patient", records: [visitId(FIRST_VISIT + 7)], params: { to: "Rapid assessment" } },
@@ -433,12 +454,32 @@ export const triage = defineFeature({
       single: true,
       params: { ...VITALS, level: LEVEL, overrideReason: OVERRIDE },
       defaults: () => ({ painSite: "Peripheral", painKind: "Acute", gcs: 15 }),
-      skip: (visit) => gone(visit) ?? (visit.status !== "Waiting for triage" ? "already triaged: reassess them to change it" : null),
+      /* Still in the queue, or sent ahead by auto triage on a provisional level: that one is the nurse's to confirm, with the vital signs. */
+      skip: (visit) => gone(visit) ?? (visit.status === "Waiting for triage" || visit.provisional ? null : "already triaged: reassess them to change it"),
       check: ({ records, params }) => (records[0] ? settle(records[0].values.complaint, vitalsOf(params), params.level, params.overrideReason).problem : null),
       apply: (visit, { level, overrideReason, ...vitals }) => {
         const settled = settle(visit.complaint, vitalsOf(vitals), level, overrideReason);
-        return { ...vitals, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, triagedAt: HOSPITAL_NOW, ...(settled.level === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { status: "Waiting to be seen" as const }) };
+        /* A patient auto triage sent into care stays where they are; anyone else waits to be seen at the level the nurse confirmed. */
+        return { ...vitals, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, provisional: false, triagedAt: HOSPITAL_NOW, ...(settled.level === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : visit.status === "In care" ? {} : { status: "Waiting to be seen" as const }) };
       },
+    }),
+    department.action({
+      id: "set-auto-triage",
+      label: "Auto triage",
+      description: "Turns the department's auto triage on or off, only when the nurse asks. On, a patient is given a level as they are checked in, from their complaint alone, marked provisional, and sent ahead in that order: level 1 to resuscitation, the rest to wait to be seen. Turning it on does the same for everyone waiting for triage. A provisional level stands until a nurse triages them. The department's rule gives each level, never you.",
+      done: "changed",
+      wording: { title: (_name, change) => `Turn auto triage ${change.params.on ? "on" : "off"}`, done: (_name, change) => `Auto triage turned ${change.params.on ? "on" : "off"}`, ask: (_name, change) => `turn auto triage ${change.params.on ? "on" : "off"}` },
+      icon: "auto_awesome",
+      effect: "On, every patient waiting for triage is given the level their complaint carries, marked provisional, and sent ahead in that order.",
+      impact: "high",
+      details: "A level decides who is seen first, and these are given without vital signs.",
+      params: { on: { kind: "flag", label: "Auto triage on", description: "True to turn it on, false to turn it off." } },
+      find: (records) => records.map((record) => record.id),
+      reads: ["visits"],
+      skip: (setting, { on }) => (Boolean(setting.autoTriage) === Boolean(on) ? `already ${on ? "on" : "off"}` : null),
+      apply: (_setting, { on }) => ({ autoTriage: Boolean(on) }),
+      /* Turning it on triages the queue as it stands; turning it off leaves every level where it is. */
+      also: ({ params, all }) => (params.on ? all<VisitValues>("visits").filter((visit) => visit.values.status === "Waiting for triage").map((visit) => ({ entity: "visits", id: visit.id, set: sentAhead(visit.values.complaint) })) : []),
     }),
     visits.action({
       id: "give-level",
@@ -453,7 +494,7 @@ export const triage = defineFeature({
       params: { level: STATED_LEVEL },
       /* Still in the queue, or given a level at the door with no vital signs behind it yet: that level is restated the same way. */
       skip: (visit) => gone(visit) ?? (visit.status === "Waiting for triage" || (visit.status === "Waiting to be seen" && visit.calculated === null && visit.heartRate === null) ? null : "already triaged from their vital signs: reassess them to change it"),
-      apply: (_visit, { level }) => ({ level: Number(level), calculated: null, overrideReason: null, triagedAt: HOSPITAL_NOW, ...(Number(level) === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { status: "Waiting to be seen" as const }) }),
+      apply: (_visit, { level }) => ({ level: Number(level), provisional: false, calculated: null, overrideReason: null, triagedAt: HOSPITAL_NOW, ...(Number(level) === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { status: "Waiting to be seen" as const }) }),
     }),
     visits.action({
       id: "reassess",
@@ -479,7 +520,7 @@ export const triage = defineFeature({
         const held = standing(visit, level, overrideReason, Object.keys(changed).length > 0);
         const settled = settle(visit.complaint, vitalsOf({ ...visit, ...changed }), held.level, held.reason);
         /* Level 1 is seen at once, wherever they were waiting. */
-        return { ...changed, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, reassessedAt: HOSPITAL_NOW, ...(settled.level === 1 && visit.status === "Waiting to be seen" ? { area: "Resuscitation" as const, status: "In care" as const } : {}) };
+        return { ...changed, calculated: settled.calculated, level: settled.level, overrideReason: settled.overrideReason, ...(settled.calculated !== null || level ? { provisional: false } : {}), reassessedAt: HOSPITAL_NOW, ...(settled.level === 1 && visit.status === "Waiting to be seen" ? { area: "Resuscitation" as const, status: "In care" as const } : {}) };
       },
     }),
     visits.action({

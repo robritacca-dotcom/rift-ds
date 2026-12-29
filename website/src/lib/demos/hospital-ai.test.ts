@@ -20,7 +20,7 @@ import { describe, expect, test } from "vitest";
 import { appTools, type AppPreview, type AppTool } from "rift-ds/app/server";
 import { SUGGESTION_MAX_CHARS } from "rift-ds/chat";
 import { STARTER_PATHS, startersFor } from "@/components/demos/hospital/starters";
-import { FIRST_VISIT, HOSPITAL_NOW, PATIENTS, VISITS, calculatedLevel, healthNumberHolds, minutesSince, missingFrom, reassessIn, visitId } from "@/data/hospital-ledger";
+import { FIRST_VISIT, HOSPITAL_NOW, PATIENTS, VISITS, calculatedLevel, presumptiveLevel, healthNumberHolds, minutesSince, missingFrom, reassessIn, visitId } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, hospitalApp } from "./hospital/features";
 import { createHospitalServer } from "./hospital/server";
 
@@ -58,6 +58,8 @@ const QUEUE = VISITS.filter((visit) => visit.status === "Waiting for triage");
 const WAITING = VISITS.filter((visit) => visit.status === "Waiting to be seen");
 const GONE = VISITS.find((visit) => visit.status === "Left without being seen")!;
 const CARED = VISITS.find((visit) => visit.status === "In care")!;
+/* Patients on file with no visit tonight, to check in. */
+const PATIENTS_NOT_HERE = PATIENTS.filter((patient) => !VISITS.some((visit) => visit.patient === patient.id));
 const VITALS = { heartRate: 96, systolic: 138, diastolic: 86, temperature: 37.1, respRate: 18, oxygen: 97, pain: 6, painSite: "Central", painKind: "Acute", gcs: 15 } as const;
 
 describe("adds up: the seeded evening holds together", () => {
@@ -161,6 +163,15 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
   "mark-left": {
     records: [QUEUE[1].id],
     after: async (h) => expect(await h.one("visits", QUEUE[1].id)).toMatchObject({ status: "Left without being seen", leftAt: HOSPITAL_NOW }),
+  },
+  "set-auto-triage": {
+    /* Turned on, the queue is triaged as it stands: each patient at the level their complaint alone carries, provisional, and ahead in that order. */
+    params: { on: true },
+    after: async (h) => {
+      expect((await h.find("department")).records[0].autoTriage).toBe(true);
+      for (const visit of QUEUE) expect(await h.one("visits", visit.id)).toMatchObject({ level: presumptiveLevel(visit.complaint), provisional: true, calculated: null });
+      expect((await h.find("visits", { where: [{ field: "status", op: "is", value: "Waiting for triage" }], limit: 0 })).count).toBe(0);
+    },
   },
   "mark-returned": {
     /* Someone who left comes back the same evening: they wait where they waited, and are counted as here again. */
@@ -280,6 +291,26 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     expect(asked.preview).toBeUndefined();
     expect(asked.text).toMatch(/signed off by the nurse or doctor/);
     expect((await h.one("visits", CARED.id)).status).toBe("In care");
+  });
+
+  test("with auto triage on, a gunshot wound to the chest is a 1 at the door and goes straight to resuscitation, provisional until a nurse confirms", async () => {
+    const h = department();
+    /* Rift AI is asked first: turning it on is the nurse's to allow. */
+    const { preview } = await h.propose("set-auto-triage", [], { on: true });
+    expect(preview?.status).toBe("open");
+    await h.press(preview!);
+    const patient = PATIENTS_NOT_HERE[0];
+    await h.make("check-in", [], { patient: patient.id, complaint: "Penetrating trauma (torso)", mode: "EMS" });
+    const visit = (await h.find("visits", { where: [{ field: "patientName", op: "is", value: patient.name }], limit: 5 })).records.find((row) => row.status !== "Left without being seen")!;
+    expect(visit).toMatchObject({ level: 1, provisional: true, status: "In care", area: "Resuscitation" });
+    /* A sore throat checked in after it waits behind, at the level its complaint carries. */
+    const other = PATIENTS_NOT_HERE[1];
+    await h.make("check-in", [], { patient: other.id, complaint: "Sore throat", mode: "Walk-in" });
+    const behind = (await h.find("visits", { where: [{ field: "patientName", op: "is", value: other.name }], limit: 5 })).records.find((row) => row.status !== "Left without being seen")!;
+    expect(behind).toMatchObject({ level: 5, provisional: true, status: "Waiting to be seen" });
+    /* The nurse's triage, with vital signs, makes the level theirs. */
+    await h.make("triage", [String(behind.id)], { ...VITALS });
+    expect(await h.one("visits", String(behind.id))).toMatchObject({ provisional: false, level: calculatedLevel("Sore throat", VITALS) });
   });
 
   test("the same person is not registered twice", async () => {

@@ -100,7 +100,7 @@ type BoardOwnProps = {
   selectedCardId?: string | null;
   /** Lets a card take a place within a column, not just a column: a line shows where it will land, and Alt with the up and down arrows steps it. */
   reorderable?: boolean;
-  /** Keeps every column in view: the columns share the board's width however many there are, a card's content is clipped at its card, and the board never scrolls sideways. For a fixed, small set of columns in a narrow place. Without it the columns keep a readable width and the board scrolls. */
+  /** Keeps every column in view: the columns share the board's width in even parts, and a card's content is clipped at its card. For a fixed, small set of columns. A column never gets narrower than its name needs: past that the board scrolls, and on a phone a column takes most of the screen, as without it. Without it the columns keep a readable width and the board scrolls. */
   fit?: boolean;
   /** Density of the cards and the menus. */
   size?: 'default' | 'compact';

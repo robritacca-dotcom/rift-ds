@@ -61,14 +61,18 @@
   }
 }
 
-/* Fit: every column stays in view at any width, each an even share, with what does not fit clipped at its card. */
-.ds-board--fit .ds-board__scroller {
-  overflow-x: clip;
-}
-
+/* Fit: every column stays in view, each an even share, for as long as a column can still say its name. Past
+   that floor the board scrolls as any board does, and on a phone a column is most of the screen: four columns
+   squeezed into a phone's width read as nothing. */
 .ds-board--fit .ds-board__column {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 9.5rem;
+}
+
+@container (max-width: 480px) {
+  .ds-board--fit .ds-board__column {
+    flex: 1 0 84cqi;
+  }
 }
 
 /* Where the card would land if it were let go now. */

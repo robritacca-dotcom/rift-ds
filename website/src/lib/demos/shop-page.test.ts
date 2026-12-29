@@ -5,7 +5,7 @@
  * the page can lay the store's answer over the ledger it already holds, in
  * place of the edits it keeps itself, and draw the same thing. No model runs.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAppHandler, createMemoryStore, type AppPreview, type RecordsChanged } from "rift-ds/app/server";
 import { ledgerRows } from "@/data/order-ledger";
 import { demoVisitors } from "@/lib/demos/app-visitor";
@@ -18,6 +18,9 @@ import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
 import { approvalKey } from "./engine/permissions";
 import { createShopServer, shopPerson } from "./shop/server";
+
+/* Each of these lays twenty thousand orders under a Shop and reads them through the framework: well inside a second on a laptop, and past the default five on a shared CI runner with every other test file running beside it. */
+vi.setConfig({ testTimeout: 30_000 });
 
 type Values = Record<string, unknown>;
 const { visitorOf, withVisitor } = demoVisitors("rift_shop_test");

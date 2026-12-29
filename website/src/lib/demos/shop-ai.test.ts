@@ -10,7 +10,7 @@
  * follow from one action doing another's work; reads over all 20,000 orders;
  * and that one visitor's changes are theirs alone.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appTools, createMemoryStore, type AppPreview } from "rift-ds/app/server";
 import { ledgerRows } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS, type RiftActionId } from "@/lib/order-actions";
@@ -18,6 +18,9 @@ import { UNLISTED, seededRecord, seededValues } from "./rift-catalogue";
 import { shopApp, shopKindOf } from "./shop/features";
 import { createShopBridge } from "./shop/bridge";
 import { createShopServer, shopPerson } from "./shop/server";
+
+/* Each of these lays twenty thousand orders under a Shop and reads them through the framework: well inside a second on a laptop, and past the default five on a shared CI runner with every other test file running beside it. */
+vi.setConfig({ testTimeout: 30_000 });
 
 type Values = Record<string, unknown>;
 const OWNER = { id: "owner", name: "Dana" };

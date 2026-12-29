@@ -93,17 +93,29 @@ gh run watch <the-new-databaseId> --exit-status
 
 The dry run does everything except upload: builds `dist/`, packs the tarball, installs it into three scratch Vite + React apps and one Next app — one that **builds with none of the optional peers installed** (the regression this catches: a peer leaking into the main barrel), one that installs every peer, runs the packed bin's `init chat`, `init app`, `init block` for every block and `init mcp` against an app-router layout, and type-checks and builds the scaffolds, and one that runs `init chat --actions` in a fresh project and builds that — then a real Next app with `init app --ai`, `init feature orders`, `init chat` and every block written in and built with `next build`, then prints the publish preview. It needs no npm token, so it is free to run as often as you like. Read the preview's file count and package size and sanity-check them against the previous release; a sudden jump means something got swept into the tarball. Expect `LICENSE`, `README.md`, the init bin under `bin/` (named by `BIN_NAME` in `scripts/brand.mjs`, origin-stamped and executable) and its scaffold templates (every folder of `src/cli/templates/`, one per scaffold, `framework` being the `--ai` half of `init app`) under `bin/templates/` alongside the build output; anything else new is not deliberate.
 
-### 5. Publish
+### 5. Stage the publish, then the owner approves it
 
 ```bash
 gh workflow run release.yml -f dry_run=false
 ```
 
-Watch it the same way (the same watch-the-right-run caution applies, and matters more here). The publish step runs `npm publish --access public --provenance --loglevel verbose` from `dist/` — the verbose flag is deliberate, because its log lines are the only visible evidence of the OIDC token exchange the auth guardrails below tell you to look for — and signs a provenance attestation tying the tarball to this repo, commit, and workflow run.
+Watch it the same way (the same watch-the-right-run caution applies, and matters more here). The step runs `npm stage publish --access public --provenance --loglevel verbose` from `dist/` — the verbose flag is deliberate, because its log lines are the only visible evidence of the OIDC token exchange the auth guardrails below tell you to look for — and signs a provenance attestation tying the tarball to this repo, commit, and workflow run.
+
+**A green run means the version is staged, not published.** npm holds the tarball where nobody can install it until a person approves it with 2FA, which is the point: a hijacked workflow run cannot put a version live on its own. The approval is the owner's, never an agent's. Stop here, tell the owner the version is staged, and wait. They approve it on npmjs.com (the package's Staged Packages tab), or from a terminal signed in to npm:
+
+```bash
+npm stage list rift-ds
+```
+
+```bash
+npm stage approve <stage-id>
+```
+
+`npm stage download <stage-id>` fetches the staged tarball for a look first, and `npm stage reject <stage-id>` (2FA too) throws the stage away and frees the version number, which is the way out of a stage that should not ship. The workflow's own OIDC token can do none of these.
 
 ### 6. Verify — and do not panic at a 404
 
-**The registry lags a successful publish by several minutes.** A `404` from `npm view` right after a green workflow is propagation, not failure. Confirm the workflow's publish step actually ran (`gh run view <id> --json jobs`) and look for `+ rift-ds@<version>` in its log — if that line is there, it published. **Never re-run the workflow on a 404**; the version is already consumed and the rerun will fail with `EPUBLISHCONFLICT`.
+Only after the owner says it is approved. **The registry lags an approved publish by several minutes.** A `404` from `npm view` right after the approval is propagation, not failure. Confirm the workflow's stage step actually ran (`gh run view <id> --json jobs`) and that the stage is no longer waiting (`npm stage list rift-ds`). **Never re-run the workflow on a 404**; the version is already consumed, staged or published, and the rerun will fail.
 
 Once it propagates, confirm the registry serves the new version:
 
@@ -137,11 +149,13 @@ Version published, the npm URL, the tagged commit, the release URL, and anything
 
 ## Guardrails
 
-- **Never** publish from a local machine (`npm publish` by hand) — releases go through the workflow so every release is provenance-signed and smoke-tested
-- **Never** re-run the publish workflow after a successful publish, even if the registry 404s
+- **Never** publish from a local machine (`npm publish` or `npm stage publish` by hand) — releases go through the workflow so every release is provenance-signed and smoke-tested
+- **Never** approve a staged version yourself, and never ask for the owner's 2FA code: `npm stage approve` is the owner's own act, and it is the one step of a release no workflow or agent can take
+- **Never** re-run the publish workflow after a successful run, even if the registry 404s
+- **`release.yml` restores no dependency cache, pins every action to a commit SHA and installs one exact npm CLI version.** Do not add `cache: npm` back to that job or go back to `npm@latest`; its header comment says why. Raising the pinned npm is a hand edit followed by a dry run
 - The version's three homes must agree — step 3 above is the procedure and `CLAUDE.md`'s Release section owns the fact. Never bump `package.json` alone — the manifest is what ships
 - Never publish from a dirty tree, an unpushed commit, or a red CI
-- **Auth is Trusted Publishing (OIDC) — there is no npm token to expire or rotate.** The one exception is a package's first-ever publish: a trusted publisher can only be attached to a package that already exists, so a brand-new name must be created with the workflow's `bootstrap_token` input (off by default, `NPM_TOKEN` secret, revoked immediately after). npm's tell for that case is specific — `404 ... OIDC token exchange error - package not found` from the exchange endpoint. Otherwise, if the publish step fails to authenticate, the cause is one of: `actions/setup-node` was given a **`registry-url:`** (see below); the `id-token: write` permission was dropped from `release.yml`; the workflow file was **renamed or moved** (the trusted-publisher registration on npmjs.com is keyed to the filename `release.yml`); the registration on npmjs.com names a different repository — it is keyed to repo + workflow filename, so check the pre-flight above for what is registered today; the npm CLI on the runner is older than 11.5.1; or the registration itself was removed. The owner owns anything that has to change on npmjs.com.
+- **Auth is Trusted Publishing (OIDC) — there is no npm token to expire or rotate.** The one exception is a package's first-ever publish: a trusted publisher can only be attached to a package that already exists, so a brand-new name must be created with the workflow's `bootstrap_token` input (off by default, `NPM_TOKEN` secret, revoked immediately after). npm's tell for that case is specific — `404 ... OIDC token exchange error - package not found` from the exchange endpoint. Otherwise, if the publish step fails to authenticate, the cause is one of: `actions/setup-node` was given a **`registry-url:`** (see below); the `id-token: write` permission was dropped from `release.yml`; the workflow file was **renamed or moved** (the trusted-publisher registration on npmjs.com is keyed to the filename `release.yml`); the registration on npmjs.com names a different repository — it is keyed to repo + workflow filename, so check the pre-flight above for what is registered today; the npm CLI on the runner is older than 11.5.1 (or older than 11.15.0, which `npm stage` needs); the trusted publisher's Allowed actions on npmjs.com do not include `npm stage publish`; or the registration itself was removed. The owner owns anything that has to change on npmjs.com.
 - **A `404` on `PUT` during publish is an AUTH failure, not a missing package.** npm returns 404 instead of 403 so it doesn't leak whether a package exists — the message even says "or you do not have permission to access it". Do not go hunting for a missing package; check the auth path.
 - **Never add `registry-url:` to `actions/setup-node` in this workflow.** It writes an `.npmrc` with `_authToken=${NODE_AUTH_TOKEN}` *and* exports a placeholder `NODE_AUTH_TOKEN`, so npm thinks it is already authenticated, skips the OIDC exchange entirely, and gets rejected. The tell in the log: no mention of `oidc`/`trusted` anywhere, and `NODE_AUTH_TOKEN: XXXXX-XXXXX-XXXXX-XXXXX` in a step's env block. Provenance signing still succeeds in this state — that is GitHub→Sigstore and proves nothing about npm accepting the token.
 - **A dry run never authenticates**, so it cannot prove OIDC is working — it exercises the build and the tarball, nothing else. After any change to `release.yml`'s auth, permissions, or filename, the only real proof is a genuine publish. Treat that as a reason to make the *next* release a small patch, not a reason to skip the dry run.

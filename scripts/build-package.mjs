@@ -145,4 +145,4 @@ writeFileSync(join(distDir, 'package.json'), JSON.stringify(distManifest(rootPkg
 copyFileSync(join(repoRoot, 'LICENSE'), join(distDir, 'LICENSE'));
 copyFileSync(join(repoRoot, 'README.md'), join(distDir, 'README.md'));
 
-console.log('✓ Package built — publish from dist/ (npm publish --access public).');
+console.log('✓ Package built — the Release workflow stages it from dist/ (npm stage publish).');

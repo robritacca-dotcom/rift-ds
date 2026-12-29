@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes rift-ds to npm — manually triggered, dry-run by
+# Stages rift-ds for publishing to npm — manually triggered, dry-run by
 # default. The publish happens FROM dist/ (its generated package.json is
 # the one that ships; the root manifest stays private and never publishes).
 #
@@ -16,7 +16,30 @@ name: Release
 #   - Provenance is signed automatically under OIDC; --provenance is kept
 #     explicit below so the intent is visible in the log.
 #   - A dry run never authenticates, so it cannot prove OIDC works. The only
-#     proof is a real publish.
+#     proof is a real run.
+#
+# STAGED PUBLISHING: this workflow never puts a version live. It runs
+# `npm stage publish`, which uploads the tarball to the registry in a state
+# nobody can install, and the version goes public only when the owner approves
+# it with 2FA (npmjs.com, the package's Staged Packages tab, or
+# `npm stage approve <stage-id>` from a signed-in terminal). The reason: the
+# 2026 attacks on other packages ran inside the publisher's own CI (a poisoned
+# Actions cache, a stolen OIDC token), so a green workflow with provenance no
+# longer proves a person meant the release. Consequences worth knowing:
+#   - The OIDC token cannot approve, reject or list a stage; only a signed-in
+#     person with 2FA can.
+#   - A staged version holds its number like a published one. A rejected
+#     stage frees it; an approved one is permanent.
+#   - The trusted publisher on npmjs.com should allow `npm stage publish`
+#     only ("Allowed actions", with `npm publish` left unticked), so a
+#     hijacked run of this file cannot publish directly either. That setting
+#     is the owner's, on npmjs.com.
+#   - `npm stage` needs npm >= 11.15.0, which the pinned CLI below covers.
+#
+# SUPPLY CHAIN: every action is pinned to a full commit SHA (Dependabot keeps
+# the SHA and its version comment current), this job restores no dependency
+# cache, since a cache is shared state another workflow run could have
+# written, and the npm CLI is an exact version, never `latest`.
 #
 # BOOTSTRAP EXCEPTION: a trusted publisher can only be attached to a package
 # that already EXISTS. npm's own error is explicit — the OIDC exchange returns
@@ -56,7 +79,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # NOTE: deliberately NO `registry-url:` here. Setting it makes setup-node
       # write an .npmrc containing `_authToken=${NODE_AUTH_TOKEN}` AND export a
       # placeholder NODE_AUTH_TOKEN ("XXXXX-XXXXX-..."). npm then believes it is
@@ -65,17 +88,19 @@ jobs:
       # Without it npm finds no credentials and falls through to Trusted
       # Publishing. npm defaults to registry.npmjs.org anyway, and the package
       # sets no publishConfig, so nothing is lost. (Cost us run 30284784878.)
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
-      # Trusted Publishing needs npm >= 11.5.1. Node 24 does not ship a new
-      # enough npm on every patch release, and an older CLI fails to exchange
-      # the OIDC token rather than falling back gracefully — so pin it forward
-      # explicitly instead of trusting whatever the runner happens to bundle.
-      - name: Ensure npm supports Trusted Publishing
+      # Trusted Publishing needs npm >= 11.5.1 and `npm stage` needs 11.15.0.
+      # Node 24 does not ship a new enough npm on every patch release, and an
+      # older CLI fails to exchange the OIDC token rather than falling back
+      # gracefully. So the CLI is one exact version: never `latest`, which
+      # would run whatever was published a minute ago in the job that holds
+      # the publish credential. Raise it by hand, to a version at least a
+      # week old, and dry-run after.
+      - name: Install the pinned npm CLI
         run: |
-          npm install -g npm@latest
+          npm install -g npm@11.21.3
           npm --version
       - run: npm ci
       # Refuses a release whose state is wrong before anything is built: the
@@ -111,12 +136,15 @@ jobs:
           fi
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "$HOME/.npmrc"
           echo "Wrote token auth to ~/.npmrc — OIDC will be skipped for this run."
-      - name: Publish to npm
+      # Stages the version; it is not installable until the owner approves it
+      # with 2FA (see STAGED PUBLISHING above). The run going green means
+      # "staged", never "published".
+      - name: Stage the publish on npm (the owner approves it with 2FA)
         if: ${{ !inputs.dry_run }}
         working-directory: dist
-        run: npm publish --access public --provenance --loglevel verbose
+        run: npm stage publish --access public --provenance --loglevel verbose
       - name: Dry-run publish preview
         if: ${{ inputs.dry_run }}
         working-directory: dist
-        run: npm publish --access public --dry-run
+        run: npm stage publish --access public --dry-run
 

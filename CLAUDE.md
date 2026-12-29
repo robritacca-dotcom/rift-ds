@@ -154,11 +154,12 @@ npm run graph           # regenerate the /graph data; `-- tree <name>` / `-- who
 
 ### Releases
 
-Manual, following the `release` skill. The `Release` workflow (`.github/workflows/release.yml`, dry-run by default) builds `dist/`, runs `scripts/smoke-consumer.mjs`, then publishes **from `dist/`** with provenance. The root package.json stays `private` forever.
+Manual, following the `release` skill. The `Release` workflow (`.github/workflows/release.yml`, dry-run by default) builds `dist/`, runs `scripts/smoke-consumer.mjs`, then stages the publish **from `dist/`** with provenance (`npm stage publish`); the version goes live only when the owner approves it on npm with 2FA, which no workflow or agent can do. The root package.json stays `private` forever.
 - **The version lives in three places that move together**: `PACKAGE_VERSION` in `scripts/package-manifest.mjs` (authoritative), the root package.json's `version`, and `package-lock.json` (refresh with `npm install --package-lock-only`). `validate-package-exports.mjs` fails when they disagree.
 - **A published version can never be reused**, even after unpublishing. `scripts/validate-release-state.mjs` refuses a release that would, or that skips a version, or that leaves the last one untagged or unlogged; the `release` skill and `release.yml` run it, and CI and `verify` never do.
-- **The registry lags the workflow by minutes**: a 404 right after a green publish is propagation; never re-run on it.
+- **The registry lags the workflow by minutes**: a 404 right after an approved publish is propagation; never re-run on it.
 - **Auth is Trusted Publishing (OIDC)**, keyed to the workflow **filename**: renaming `release.yml` breaks publishing, and `permissions: id-token: write` is load-bearing. A dry run never authenticates.
+- **The supply chain is held at four points**, each with its reason where it lives: every workflow action is pinned to a commit SHA, the release job restores no cache and installs one exact npm version (the header of `release.yml`), a new dependency version waits a week (`.npmrc` and `.github/dependabot.yml`), and a dependency's install script runs only if `allowScripts` in the root package.json allows it (`.npmrc`).
 
 ### Infrastructure
 

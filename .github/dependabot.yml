@@ -6,9 +6,17 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-  # Keep GitHub Actions current, and nudge tag pins toward pinned commits.
+    # A new version waits a week before it is proposed, the same window
+    # `min-release-age` in .npmrc holds an install to: most poisoned releases
+    # are pulled within days. Security updates are not held back.
+    cooldown:
+      default-days: 7
+  # Keep GitHub Actions current: every action is pinned to a commit SHA, and
+  # Dependabot moves the SHA and its trailing version comment together.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7

@@ -39,7 +39,7 @@
  *      way a consumer's does. Skip it with --skip-next on a machine without
  *      network access (next/font fetches the base face at build time).
  *
- * Run by the release workflow before `npm publish`, and runnable locally
+ * Run by the release workflow before `npm stage publish`, and runnable locally
  * after `npm run build:lib`.
  */
 import { execSync } from 'node:child_process';

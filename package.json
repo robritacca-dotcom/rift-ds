@@ -14,6 +14,11 @@
   },
   "homepage": "https://rift-ds.com",
   "type": "module",
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false,
+    "unrs-resolver": false
+  },
   "engines": {
     "node": ">=24",
     "npm": ">=11.5.1"

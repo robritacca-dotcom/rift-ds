@@ -54,7 +54,7 @@ export function HospitalSearch({ open, onOpenChange, pages, onOpen, actions }: H
     const matches = (command: CommandPaletteCommand) => !needle || `${command.label} ${command.description ?? ""} ${(command.keywords ?? []).join(" ")}`.toLowerCase().includes(needle);
     const pageCommands: CommandPaletteCommand[] = pages.map((page) => ({ id: `page-${page.key}`, label: page.label, icon: page.icon, description: page.href === pathname ? "You are here" : "Page", onSelect: () => router.push(page.href) }));
     const ask: CommandPaletteCommand[] = needle
-      ? [{ id: "ask", label: query.trim(), description: "Get an answer from Rift AI", icon: "auto_awesome", trailing: <AskChip assistant="Rift AI" />, onSelect: () => { setChatOpen(true); send(query.trim()); } }]
+      ? [{ id: "ask", label: query.trim(), description: "Get an answer from Rift AI", icon: "auto_awesome", trailing: <AskChip label="Agent" />, onSelect: () => { setChatOpen(true); send(query.trim()); } }]
       : [];
     return [
       { label: "Tonight", commands: tonight },

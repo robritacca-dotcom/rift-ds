@@ -8,13 +8,13 @@ import styles from "./SitePalette.module.css";
  * decorative (the row's group heading already says it) and never a button:
  * a real one inside the option row would nest interactive controls.
  */
-export function AskChip({ assistant }: { /** Who answers: "Rift AI". */ assistant: string }) {
+export function AskChip({ label }: { /** What the chip says: the name on the button that opens the same chat ("Agent" in a demo's top bar), so the two read as one way in. */ label: string }) {
   return (
     <span className={styles.askChip} aria-hidden="true">
       <span className={styles.askChipIcon}>
         <BrandMark />
       </span>
-      Ask {assistant}
+      {label}
     </span>
   );
 }

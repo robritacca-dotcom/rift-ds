@@ -8,7 +8,7 @@ import { themeTiles } from "@/lib/theme/theme-tiles.generated";
 import { useSiteTheme } from "@/lib/theme/use-theme-overrides";
 import { DESIGN_MD_SAMPLES, isDesignMdSample } from "@/lib/theme/design-md-sample-list";
 import { wearDesignMdSample } from "@/lib/theme/design-md-samples";
-import { useImportedTheme, wearImportedTheme } from "@/lib/theme/imported-theme";
+import { useImportedTheme, wearImportedTheme, useImportedThemePaint } from "@/lib/theme/imported-theme";
 import {
   applyBrand,
   readBrand,
@@ -107,6 +107,8 @@ export function useAppearanceRailSection({ scope = "templates", menus = false, b
   const custom = useSyncExternalStore(subscribeCustom, readCustom, () => false);
   const customColor = "var(--color-action-primary-bg)";
   const kept = useImportedTheme();
+  /* Whoever offers a look read from a DESIGN.md wears it: the paint comes with the offer, in every demo. */
+  useImportedThemePaint(importedTheme);
   const own = importedTheme ? (kept?.own ?? null) : null;
   const samples = importedTheme ? DESIGN_MD_SAMPLES : [];
   /* The look worn now, when it was read from a DESIGN.md. */

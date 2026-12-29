@@ -199,7 +199,7 @@ export function SitePaletteMount() {
           // it. aria-hidden because the group heading already says it, and
           // decorative rather than the AiButton component because a real
           // button inside the option row would nest interactive controls.
-          trailing: <AskChip assistant={ASSISTANT_NAME} />,
+          trailing: <AskChip label={`Ask ${ASSISTANT_NAME}`} />,
           onSelect: () => {
             setChatOpen(true);
             sendChat(trimmedQuery);

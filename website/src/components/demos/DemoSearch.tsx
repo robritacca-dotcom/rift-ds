@@ -128,7 +128,7 @@ export function DemoSearch({ open, onOpenChange, pages, edits, onShowOrder, onOp
             label: query.trim(),
             description: "Get an answer from Rift AI",
             /* The site search's own chip, so the row points at what answers it. */
-            trailing: <AskChip assistant="Rift AI" />,
+            trailing: <AskChip label="Agent" />,
             icon: "auto_awesome",
             onSelect: () => {
               setChatOpen(true);

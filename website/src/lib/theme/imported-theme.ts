@@ -145,17 +145,31 @@ function unpaint() {
   applyStoredBrand();
 }
 
-/** Paints the kept look while it is on, and puts the site's own theme back when it is not, or the demo is left. */
-export function useImportedThemePaint() {
+/* How many places on the page are painting the kept look now. Everything that offers a look paints it (the theme menu, the Theme page, the shell), so several do at once; the look comes off only when the last of them goes. */
+let painters = 0;
+
+/**
+ * Paints the kept look while it is on, and puts the site's own theme back when it is not, or
+ * the demo is left. Whatever offers a look calls this (`useAppearanceRailSection` does, for
+ * every demo), so a menu can never list a look the page then fails to wear: the Family and
+ * Hospital demos listed the examples and kept the pick, and nothing painted it. `enabled`
+ * false is for a caller that offers none.
+ */
+export function useImportedThemePaint(enabled = true) {
   const kept = useImportedTheme();
-  const theme = kept?.on ? kept.theme : null;
+  const theme = enabled && kept?.on ? kept.theme : null;
   useLayoutEffect(() => {
+    if (!enabled) return;
     if (!theme) {
       /* Hydration reads no look at first, so one the pre-paint script drew stays unless storage says it is off too. */
-      if (document.getElementById(IMPORTED_THEME_KEY) && !readImported().startsWith("1")) unpaint();
+      if (!painters && document.getElementById(IMPORTED_THEME_KEY) && !readImported().startsWith("1")) unpaint();
       return;
     }
+    painters += 1;
     paint(theme);
-    return unpaint;
-  }, [theme]);
+    return () => {
+      painters -= 1;
+      if (!painters) unpaint();
+    };
+  }, [theme, enabled]);
 }

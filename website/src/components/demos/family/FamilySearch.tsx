@@ -98,7 +98,7 @@ export function FamilySearch({ open, onOpenChange, pages, onOpen, actions }: Fam
             description: "Get an answer from Rift AI",
             icon: "auto_awesome",
             /* The site search's own chip, so the row points at what answers it. */
-            trailing: <AskChip assistant="Rift AI" />,
+            trailing: <AskChip label="Agent" />,
             onSelect: () => {
               setChatOpen(true);
               send(query.trim());

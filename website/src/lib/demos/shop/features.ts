@@ -27,7 +27,7 @@ import { RIFT_ACTIONS, type RiftActionId } from "@/lib/order-actions";
 import { accountRows, customerRows, productRows, storefrontRows } from "../rollups";
 import { layEdits } from "../rift-catalogue";
 import { CATALOGUE_FIELDS, CATALOGUE_KINDS, OWN, PLACES, PLAN_SUBJECT, catalogueIds, isMade, isOwnKind, kindOfId, ownToAdd, placeProblem, planSubject, seededRecord, slugOf, type CatalogueKind, type FlatEdits, type RiftEntity } from "../rift-catalogue";
-import { FEATURE_OF, KIND_WORDS, addActionOf } from "../rift-record-actions";
+import { FEATURE_OF, KIND_WORDS, addActionOf, paramsNow, type RecordActionId } from "../rift-record-actions";
 import { NO_PLAN_ROOM } from "../rift-plans";
 import { RIFT_RECORD_PAGES, riftRecordPath, type RiftRecordPage } from "../rift-records";
 
@@ -212,6 +212,12 @@ const actionsOf = (kind: RiftEntity) =>
         ...(kind !== "orders"
           ? {
               reads: CATALOGUE_KINDS.filter((each) => each !== kind),
+              /* A storefront to sell on is one the business has, and an account sales go into is one that is connected: the choices on offer follow the records as they stand, by the page's own rule. */
+              offers: ({ all }: { all: (kind: string) => readonly ActionRecord[] }) => {
+                const there = new Set(CATALOGUE_KINDS.flatMap((each) => all(each).map((record) => record.id)));
+                const now = paramsNow(id as RecordActionId, (one) => there.has(one), undefined, editsFrom(all));
+                return Object.fromEntries(["into", "storefront", "storefronts"].flatMap((name) => { const kind = now[name]; return kind?.kind === "choice" ? [[name, kind.options.map((option) => option.value)]] : []; }));
+              },
               check: ({ records, params, all }: { records: readonly ActionRecord[]; params: ParamValues; all: (kind: string) => readonly ActionRecord[] }) => {
                 if (id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) && !records.length) return FULL[kind];
                 const everything = (each: string) => (each === kind ? [...all(each), ...records.filter((record) => !all(each).some((other) => other.id === record.id))] : all(each));

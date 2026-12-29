@@ -47,6 +47,10 @@
  * the hero's theme-swatch tooltips sat in layout at opacity 0 and reached
  * 54px past a 412px screen. Nothing errored and every other check here
  * passed, so the width is checked directly.
+ *
+ * And it fails a page that asks the same API address over and over while it
+ * loads (REPEAT_LIMIT owns the story), on every page above and on one data
+ * page of each demo, loaded once for that count alone.
  */
 /* global document, window, MutationObserver -- page.evaluate() callbacks and the init script execute in the browser */
 import { chromium } from 'playwright';
@@ -74,6 +78,15 @@ const HYDRATION_PATTERNS = [
  *  that failed one run and passed the identical build on the next. */
 const BENIGN_PATTERNS = [/permissions policy violation/i];
 
+/** The most times one page may ask the same API address while it loads. On
+ *  2026-12-28 a demo page asked for one kind of record ninety-four times in ten
+ *  seconds, once for every row that showed a person, because each hook read
+ *  for itself; a visitor who opened three pages ran into the demos' rate limit
+ *  and saw an error where their accounts should be. Nothing saw it: tests call
+ *  the server, the render and assistant smokes do not count requests, and a
+ *  small app never reaches a limit. A poll is a few in this window, so the
+ *  ceiling sits well above one and far below a storm. */
+const REPEAT_LIMIT = 8;
 /** Hydration needs a beat after load before its errors surface. */
 const SETTLE_MS = 1500;
 /** The page must show real prose, not a shell — the threshold only has to
@@ -114,6 +127,31 @@ function forceFallbackInit(storedMode) {
   observer.observe(document, { childList: true, subtree: true });
 }
 
+/** One page of each demo that draws a table of records with a person or a mark on every row: where a read per row would show. */
+const REQUEST_ROUTES = ['/demo/customers', '/demo/family/accounts', '/demo/hospital/tracking'];
+/** A demo page reads after it has hydrated, so it is given longer than a static one. */
+const REQUEST_SETTLE_MS = 6000;
+
+/** Loads a page and returns a line for each API address it asked more than REPEAT_LIMIT times. */
+async function countRequests(browser, origin, route) {
+  const context = await browser.newContext({ viewport: VIEWPORTS[0].viewport });
+  const page = await context.newPage();
+  const asked = new Map();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(origin).origin && url.pathname.startsWith('/api/')) asked.set(url.pathname + url.search, (asked.get(url.pathname + url.search) ?? 0) + 1);
+  });
+  try {
+    await page.goto(origin + route, { waitUntil: 'load', timeout: 30_000 });
+    await page.waitForTimeout(REQUEST_SETTLE_MS);
+  } catch (err) {
+    return [`could not load: ${String(err?.message ?? err).split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+  return [...asked].filter(([, times]) => times > REPEAT_LIMIT).map(([address, times]) => `asks ${address} ${times} times while it loads (at most ${REPEAT_LIMIT}): everything on a page that needs the same records shares one read`);
+}
+
 async function checkPage(browser, origin, route, profile) {
   const context = await browser.newContext({
     viewport: profile.viewport,
@@ -124,6 +162,12 @@ async function checkPage(browser, origin, route, profile) {
   if (profile.forceFallback) await context.addInitScript(forceFallbackInit, FALLBACK_STORED_MODE);
   const page = await context.newPage();
   const errors = [];
+  /* How often the page asks each of the site's own API addresses while it loads. */
+  const asked = new Map();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(origin).origin && url.pathname.startsWith('/api/')) asked.set(url.pathname + url.search, (asked.get(url.pathname + url.search) ?? 0) + 1);
+  });
   page.on('pageerror', (err) => errors.push(String(err?.message ?? err)));
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -136,6 +180,8 @@ async function checkPage(browser, origin, route, profile) {
       failures.push(`HTTP ${response ? response.status() : 'no response'}`);
     }
     await page.waitForTimeout(SETTLE_MS);
+
+    for (const [address, times] of asked) if (times > REPEAT_LIMIT) failures.push(`asks ${address} ${times} times while it loads (at most ${REPEAT_LIMIT}): everything on a page that needs the same records shares one read`);
 
     const state = await page.evaluate(() => {
       const main = document.querySelector('main');
@@ -248,6 +294,15 @@ async function main() {
         }
       }
     }
+    /* The pages that read records, loaded once each for the count alone: a demo with no store behind it (a build with no env) shows its own error and still asks as often as it would. */
+    for (const route of REQUEST_ROUTES) {
+      const repeats = await countRequests(browser, origin, route);
+      const label = `${route} [requests]`;
+      if (repeats.length) {
+        problems.push(`${label}\n${repeats.map((line) => `    - ${line}`).join('\n')}`);
+        console.error(`✗ ${label}`);
+      } else console.log(`✓ ${label}`);
+    }
   } finally {
     await browser.close();
     server?.stop();
@@ -255,11 +310,11 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(
-      `\nsmoke-hydration: ${problems.length} of ${ROUTES.length * (VIEWPORTS.length + 1)} page loads failed on ${origin}:\n\n${problems.join('\n')}\n`,
+      `\nsmoke-hydration: ${problems.length} of ${ROUTES.length * (VIEWPORTS.length + 1) + REQUEST_ROUTES.length} page loads failed on ${origin}:\n\n${problems.join('\n')}\n`,
     );
     process.exit(1);
   }
-  console.log(`smoke-hydration: all ${ROUTES.length * (VIEWPORTS.length + 1)} page loads render on ${origin}`);
+  console.log(`smoke-hydration: all ${ROUTES.length * (VIEWPORTS.length + 1) + REQUEST_ROUTES.length} page loads render on ${origin}`);
 }
 
 main().catch((err) => {

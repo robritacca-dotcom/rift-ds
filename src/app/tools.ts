@@ -353,17 +353,20 @@ const namedIn = (said: string | undefined, rows: readonly { id: string; name: st
   const own = words.filter((row) => row.words.length <= 2 && row.words[0].length >= 4 && heard.has(row.words[0]) && !words.some((other) => other.id !== row.id && other.words.includes(row.words[0])));
   return own.length === 1 ? own[0].id : null;
 };
-/** Whether the person's own message says that what they gave is all there is: the assistant's word for it is held to theirs, as a name it passes is. */
+/* Both checks read English words, so they hold only where the app's locale is English: in any other, the assistant's own reading stands. */
+const english = (locale: string | undefined) => !locale || /^en\b/i.test(locale);
 /** Whether the person's own message says all of them: the assistant's word that a change is for every record is held to theirs. */
-const saysAll = (said: string | undefined): boolean => /\b(all|every|everything|each|whole|entire)\b/i.test(said ?? '');
-const saysThatIsAll = (said: string | undefined): boolean => /\b(just|only|nothing else|nothing more|leave|skip|blank|that'?s all|that is all|no (?:other|more|further) details?)\b/i.test(said ?? '');
+const saysAll = (said: string | undefined, locale?: string): boolean => !english(locale) || /\b(all|every|everything|each|whole|entire)\b/i.test(said ?? '');
+/** Whether the person's own message says that what they gave is all there is: the assistant's word for it is held to theirs, as a name it passes is. */
+const saysThatIsAll = (said: string | undefined, locale?: string): boolean =>
+  !english(locale) || /\b(just|only|nothing else|nothing more|leave|skip|blank|that'?s all|that is all|no (?:other|more|further) details?)\b/i.test(said ?? '');
 
 /* The days a date question offers: the next two, and a week on, written as a person reads them. Any other day is typed. */
-const daysAhead = (today: string): { value: string; label: string }[] =>
+const daysAhead = (today: string, locale = 'en'): { value: string; label: string }[] =>
   [1, 2, 7].map((ahead) => {
     const day = new Date(`${today}T00:00:00Z`);
     day.setUTCDate(day.getUTCDate() + ahead);
-    return { value: day.toISOString().slice(0, 10), label: new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) };
+    return { value: day.toISOString().slice(0, 10), label: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) };
   });
 
 /**
@@ -436,7 +439,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
       questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: row.label })), false) });
     }
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
-    else if (kind.kind === 'date') questions.push({ ...base, options: daysAhead(server.today(person)), other: true });
+    else if (kind.kind === 'date') questions.push({ ...base, options: daysAhead(server.today(person), server.locale), other: true });
     else questions.push({ ...base, options: [], other: true });
   }
   /* A choice of several cannot also take a written answer on the card. */
@@ -535,7 +538,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     const stop = (message: string) => ({ stop: failed(message) });
     /* For the assistant, conditions that pick nothing out are no aim: every record of a kind is changed only when the person said all of them, and `all` says so. Anything less is asked. */
     const conditions = (Array.isArray(args.where) && args.where.length > 0) || (typeof args.search === 'string' && args.search.trim().length > 0);
-    if (aimedAt && !aimedAt.standalone && !given.length && (conditions || (agent ? Boolean(args.where || args.search) : args.all === true && saysAll(lastSaid)))) {
+    if (aimedAt && !aimedAt.standalone && !given.length && (conditions || (agent ? Boolean(args.where || args.search) : args.all === true && saysAll(lastSaid, server.locale)))) {
       const picked = await matching(server, person, aimedAt.entity, args);
       if ('problem' in picked) return stop(picked.problem);
       if (!picked.rows.length) return stop(picked.hint ? `${picked.hint} Nothing was proposed: try again with one of those.` : `No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
@@ -697,7 +700,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         /* A usual answer is a suggestion the person sees, never one filled in unseen: where the rest is there, it alone is asked. */
         const usualLeft = aimedAt.creates ? Object.entries(aimedAt.params).filter(([name, kind]) => kind.usual && kind.ask !== false && isCleared(kind, asked[name])).map(([name]) => name) : [];
         const rest = mostlyBlank(aimedAt, asked);
-        if ((rest || usualLeft.length) && !answered && !(args.complete === true && saysThatIsAll(said?.at(-1)))) {
+        if ((rest || usualLeft.length) && !answered && !(args.complete === true && saysThatIsAll(said?.at(-1), server.locale))) {
           const questions = await questionsFor(server, person, aimedAt, { params: rest ? [] : usualLeft, ...(rest ? {} : { only: true }) }, asked, targets);
           if (questions) {
             /* Worked out first, so a new record the app would refuse is refused and never asked about; what it worked out is let go. */

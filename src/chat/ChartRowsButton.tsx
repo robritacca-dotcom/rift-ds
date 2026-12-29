@@ -22,5 +22,5 @@ export interface ChartRowsButtonProps {
 export function ChartRowsButton({ rows, copy }: ChartRowsButtonProps) {
   const words = { ...DEFAULT_APP_CHANGE_COPY, ...copy };
   const goTo = useGoTo();
-  return <Button variant="secondary" tone="neutral" size="compact" iconLeft="table_rows" label={words.showRows(rows.noun)} onClick={() => void goTo(rows, words.saysShowRows(rows.noun))} />;
+  return <Button variant="secondary" tone="neutral" size="compact" iconLeft="table_rows" label={words.showRows(rows.noun)} onClick={() => void goTo(rows, words.sayShowRows(rows.noun))} />;
 }

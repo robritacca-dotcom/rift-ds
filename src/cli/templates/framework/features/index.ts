@@ -16,6 +16,7 @@ export const app = defineApp({
   assistant: 'Assistant',
   /* Where the card for something blocked leads. */
   permissionsPath: '/permissions',
+  activityPath: '/activity',
   features: [
     products,
     // rift:features

@@ -6,7 +6,7 @@
  * and fills as the app is used. This file is yours.
  */
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Banner } from 'rift-ds/components/Banner/Banner';
 import { Button } from 'rift-ds/components/Button/Button';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
@@ -60,6 +60,12 @@ export function AppActivityPanel({ include, more = [], ...props }: Partial<Activ
   const clock = useSyncExternalStore(subscribeNothing, () => readDay(timeZone), readNoClock);
   /* The app's own day, where its server gives one: an app whose clock is not the wall's (a demo set on one evening) dates its log from its own. */
   const today = state?.today ?? clock;
+  /* A change's card leads here with its id in the address (`?change=`): that line is the one opened, once, and the person's own presses take over from there. */
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('change');
+    if (asked) setOpenId(asked);
+  }, []);
   if (error) return <Banner variant="error" title={error} />;
   if (!state) return <ActivityLog entries={[]} today={today} loading {...props} />;
   const { features, assistant } = state;
@@ -76,6 +82,8 @@ export function AppActivityPanel({ include, more = [], ...props }: Partial<Activ
       people={[...new Set([...more, ...log].map((entry) => entry.person))]}
       categories={features.map((feature) => feature.label)}
       assistantName={assistant}
+      openId={openId}
+      onOpenIdChange={setOpenId}
       markOf={(entry) => (entry.source === 'agent' ? <AgentMark name={entry.client ?? 'Agent'} /> : undefined)}
       actionsOf={(entry, where) => (where === 'panel' && log.some((line) => line.id === entry.id && line.undoable) ? <UndoChange key={entry.id} entry={entry.id} size={props.size ?? 'compact'} /> : null)}
       {...props}

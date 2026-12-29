@@ -678,7 +678,7 @@ export const CHART_TOOL_DESCRIPTION =
 
 /** When to draw and how to speak of it, for an assistant's prompt. It names no table, so every app's assistant is told the same. */
 export const CHARTS_PROMPT = `Drawing charts:
-- Call draw_chart when asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown over time. A plain question for a figure is answered in words, and a request to filter, sort or find rows is set_table's.
+- Call draw_chart when asked for a chart, graph, plot or picture of the records, or to show a trend or a breakdown over time. A plain question for a figure is answered in words, and a request to filter, sort or find rows is a table's own controls', or find_records'.
 - Asked for a chart, draw it, even when a page already shows one like it.
 - One chart per reply unless they ask for more. Name a kind only when they do or the shape clearly needs one; when the kind they named cannot show it, the tool says why: draw the nearest one that can and say so.
 - A chart covers the period they name. With none named, a trend covers the last twelve whole months, this one included, and anything else the period they are looking at. The table's other filters come along only when they mean what the table shows ("chart these").

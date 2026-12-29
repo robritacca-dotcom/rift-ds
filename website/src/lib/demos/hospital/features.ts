@@ -625,6 +625,7 @@ export const hospitalApp = defineApp({
   name: "Rift",
   assistant: "Rift AI",
   permissionsPath: `${HOSPITAL_PATH}/permissions`,
+  activityPath: `${HOSPITAL_PATH}/activity`,
   features: [checkIn, triage],
   pages: HOSPITAL_PAGES,
 });

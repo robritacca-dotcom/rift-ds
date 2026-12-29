@@ -54,7 +54,7 @@ export const appRenderers = (copy?: Partial<AppChangeCardCopy>): ChatCardRendere
   /* One record, asked about by name. A host's renderer of this kind draws a kind of record its own way. */
   [APP_RECORD_CARD_KIND]: (data) => (
     <Suspense fallback={null}>
-      <DeferredAppRecord.Component record={data as AppRecordCardProps['record']} />
+      <DeferredAppRecord.Component record={data as AppRecordCardProps['record']} copy={copy} />
     </Suspense>
   ),
   /* A chart's figures, as a table. A host that passes `chartRenderers` (rift-ds/chat/charts) draws the chart in its place. */

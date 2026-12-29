@@ -100,7 +100,7 @@ export interface AppChangeCardCopy {
   sayUndoView: (group: string) => string;
   /** The way from a chart to the rows it counts, given what they are called: its button, and what the press says. */
   showRows: (noun: string) => string;
-  saysShowRows: (noun: string) => string;
+  sayShowRows: (noun: string) => string;
   /**
    * What joined the settings one Undo named when several went back in one message.
    * @deprecated Not used: each control set has its own row and its own Undo.
@@ -164,7 +164,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   viewChanged: (group) => `${group} updated`,
   sayUndoView: (group) => `Undo the changes to the ${group}`,
   showRows: (noun) => `Show ${noun}`,
-  saysShowRows: (noun) => `Show me those ${noun}`,
+  sayShowRows: (noun) => `Show me those ${noun}`,
   sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',

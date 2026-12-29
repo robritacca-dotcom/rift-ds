@@ -198,7 +198,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   icon: string;
   /** What the change does, in a line on its card, given how many it changes. */
   effect?: string | ((count: number) => string);
-  /** Drawn as destructive on its card. */
+  /** Drawn as destructive on its card. Asked of several records at once, it always waits on the person, whatever they allow for one. */
   destructive?: boolean;
   /**
    * The most harm one use of it can do, judged by its worst use: `none` only adds
@@ -652,10 +652,10 @@ function editFacts(entity: AppEntity, edits: readonly Extract<RecordChange, { ki
   });
 }
 
-/** What a change does, a line for each thing that moves: the facts on its card and in the log. */
 /** How many records a card names before it counts the rest. */
 const NAMED_ON_A_CARD = 3;
 
+/** What a change does, a line for each thing that moves: the facts on its card and in the log. */
 export function changeFacts(app: AppDefinition, action: AppAction, changes: readonly RecordChange[], locale = 'en-US', /** A record's name by its kind and id, so a few records that each move differently are named. Left out, they are summed or counted. */ named?: (entity: string, id: string) => string | undefined): ChangeFact[] {
   const facts: ChangeFact[] = [];
   /* How many, and which: the first few by name and the rest counted, so a change to eight bills says which eight and one to eight hundred orders still fits a card. */
@@ -756,7 +756,6 @@ export function paramsFor(action: AppAction, record: ActionRecord | undefined, g
   return checked;
 }
 
-/** What a change still needs before it can be worked out, when nothing given was wrong. */
 /** What stands in the way of a change, from an action's `check`, with the params to ask the person for when an answer of theirs would settle it. */
 export interface ActionProblem<Name extends string = string> {
   problem: string;
@@ -764,6 +763,7 @@ export interface ActionProblem<Name extends string = string> {
   ask?: readonly Name[];
 }
 
+/** What a change still needs before it can be worked out, when nothing given was wrong. */
 export interface ChangeAsk {
   /** The required params nothing was given for, by name. */
   params: string[];
@@ -891,7 +891,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (typeof held === 'string') given[name] = held;
   }
   /* A choice whose answers follow the records takes only the ones on offer now. */
-  const offered = action.offers?.({ all: (kind: string) => records[kind] ?? [], today }) ?? {};
+  const offered = action.offers?.({ all: (kind: string) => records[kind] ?? [], today, records: targets }) ?? {};
   for (const [name, values] of Object.entries(offered)) {
     const [kind, value] = [action.params[name], given[name]];
     if (!values || kind?.kind !== 'choice' || typeof value !== 'string' || !kind.options.some((option) => option.value === value) || values.includes(value)) continue;

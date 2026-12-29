@@ -143,7 +143,7 @@ Asking the reader:
 - Look first when the answers depend on the records, so every answer you offer matches at least one. When the message answers a question you asked, carry on with what they first asked, reading the answer as your question defined it, and do not ask it again.
 - What a change itself needs (which record, an amount, a choice) is never asked with ask_user: propose the change with what you have, and its card asks for the rest.
 
-${CHARTS_PROMPT.replace(" is set_table's.", " is a table's controls'.")}
+${CHARTS_PROMPT}
 
 Where the reader is:
 - The context says which page the reader is on, what is on their screen, and where everything else lives: answer "what am I looking at" from it, and never ask for it.

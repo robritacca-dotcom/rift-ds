@@ -38,7 +38,7 @@ export { createAppPairing, type AppPairing, type AppPairingOptions } from './pai
 export { createMemoryData, createMemoryStore, createOverlayData, type AppData, type AppPerson, type AppStore, type MemoryOptions, type OverlayOptions, type OverlaySeed, type RecordsChanged, type WriteContext } from './store';
 export { createAppHandler, type AppHandlerOptions } from './route';
 export { createAppMcpHandler, type AppMcpHandlerOptions } from './mcp';
-export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppQuestion, type AppReceipt, type AppRecordCard, type AppTool, type AppToolResult } from './tools';
+export { ASSISTANT_RULES, MAX_CONTROL_VALUE, appGuide, appTools, controlLines, placeOf, requestLines, sanitiseControls, type AppControlReading, type AppChartRows, type AppQuestion, type AppReceipt, type AppRecordCard, type AppTool, type AppToolResult } from './tools';
 
 /** Whose permissions: the app's own assistant, or one connected agent by its id. Each has its own. */
 export type AppActor = 'assistant' | (string & {});

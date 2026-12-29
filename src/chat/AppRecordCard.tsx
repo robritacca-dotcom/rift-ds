@@ -13,6 +13,7 @@ import { Button } from '../components/Button/Button';
 import { DescriptionList } from '../components/DescriptionList/DescriptionList';
 import { MessageCard } from '../components/MessageCard/MessageCard';
 import type { AppRecordCard as AppRecordCardData } from '../app/tools';
+import { DEFAULT_APP_CHANGE_COPY, type AppChangeCardCopy } from './changeCard';
 import { useGoTo } from './useSay';
 
 export interface AppRecordCardProps {
@@ -26,16 +27,21 @@ export interface AppRecordCardProps {
   children?: React.ReactNode;
   /** Buttons beside the way to its page. Each is the person speaking: it sends a message. */
   actions?: React.ReactNode;
-  /** The words on the way to the record's page. */
+  /** The words on the way to the record's page. Defaults to the cards' own (`copy.open`). */
   openLabel?: string;
-  /** What the press is said as, given the record's name. */
+  /** What the press is said as, given the record's name. Defaults to the cards' own (`copy.sayOpen`). */
   sayOpen?: (name: string) => string;
+  /** The cards' shared words, as the change card takes them: the way to a page is said the same on every card. */
+  copy?: Partial<AppChangeCardCopy>;
 }
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** One record on a card: what is on file, and the way to its page. */
-export function AppRecordCard({ record, icon, description, children, actions, openLabel = 'Open', sayOpen = (name) => `Open ${name}` }: AppRecordCardProps) {
+export function AppRecordCard({ record, icon, description, children, actions, copy, openLabel: openLabelProp, sayOpen: sayOpenProp }: AppRecordCardProps) {
+  const words = { ...DEFAULT_APP_CHANGE_COPY, ...copy };
+  const openLabel = openLabelProp ?? words.open(record.title);
+  const sayOpen = sayOpenProp ?? words.sayOpen;
   const goTo = useGoTo();
   const { opens } = record;
   return (

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { products } from '../cli/templates/framework/features/products';
-import { defineApp } from './index';
+import { defineApp, defineEntity } from './index';
 import { appTools, createAppServer, createMemoryStore, createOverlayData } from './server';
 
 const PERSON = { id: 'ada', name: 'Ada' };
@@ -42,5 +42,26 @@ describe('a freshly scaffolded app', () => {
     const run = start();
     const asked = await run({ action: 'create-product' }, 'add a product');
     expect(asked.questions?.questions.map((question) => question.id)).toEqual(['name', 'price']);
+  });
+
+  it('writes a sample and a new record without the fields the app works out', () => {
+    /* `total` is derived, and named so in the entity's type: neither the sample nor `create` is asked for it. */
+    const lines = defineEntity<{ name: string; quantity: number; price: string; total: string }, 'total'>('lines', {
+      one: 'line',
+      many: 'lines',
+      sample: [{ id: 'a', values: { name: 'Mug', quantity: 2, price: '4.00' } }],
+      derive: { fields: ['total'], from: (records) => Object.fromEntries(records.map((record) => [record.id, { total: (record.values.quantity * Number(record.values.price)).toFixed(2) }])) },
+    });
+    const add = lines.action({
+      id: 'add-line',
+      label: 'Add line',
+      description: 'Adds a line.',
+      done: 'added',
+      icon: 'add',
+      params: { name: { kind: 'text', label: 'Name', description: 'What it is.' } },
+      create: ({ name }) => ({ name, quantity: 1, price: '1.00' }),
+    });
+    expect(add.creates).toBe(true);
+    expect(lines.sample[0].values).not.toHaveProperty('total');
   });
 });

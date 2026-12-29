@@ -109,7 +109,8 @@ export interface EntityField {
   derived?: boolean;
 }
 
-export interface EntityInput<Values> {
+/** `Derived` names the fields the app works out (`derive`): a sample record and a new one are written without them. */
+export interface EntityInput<Values, Derived extends keyof Values & string = never> {
   /** The word for one: "invoice". */
   one: string;
   /** The word for several: "invoices". */
@@ -119,7 +120,7 @@ export interface EntityInput<Values> {
   /** The fields to name in a change, by key. A field left out is named from its key. */
   fields?: { readonly [Key in keyof Values]?: string | EntityField };
   /** Sample records, for `createMemoryData` to start a test app from. They ship with the page, so nothing real belongs here. */
-  sample?: readonly ActionRecord<Values>[];
+  sample?: readonly ActionRecord<Omit<Values, Derived>>[];
   /** The id of a new record, given the ids there are. A random one when left out. */
   nextId?: (ids: readonly string[]) => string;
   /** Where one record is shown: its own page, or its list with it open, as "/invoices/INV-1". With it the assistant can take the person to any record by name, and is told which one they are on when the address is the record's own page. */
@@ -149,7 +150,7 @@ export interface EntityInput<Values> {
    * written, so a store never keeps them. Name every one in `fields`.
    */
   derive?: {
-    fields: readonly (keyof Values & string)[];
+    fields: readonly ([Derived] extends [never] ? keyof Values & string : Derived)[];
     from: (records: readonly ActionRecord<Values>[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string; /** Who is reading, where a figure depends on them: what they may see, a share that is theirs. */ person?: ActingPerson }) => Promise<Readonly<Record<string, Partial<Values>>>> | Readonly<Record<string, Partial<Values>>>;
   };
 }
@@ -184,7 +185,7 @@ export interface ActingPerson {
 /** A further change an action makes beside its own: an edit to another record, a new one, or one taken away. */
 export type AlsoChange = { entity: string; id: string; set: RecordValues } | { entity: string; id?: string; create: RecordValues } | { entity: string; id: string; remove: true };
 
-export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
+export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec, /** What a new record is written as: the values, less what the app works out. */ Made = Values> {
   /** A stable id the server, the page and the log share: "void-invoice". */
   id: string;
   /** The action's name, and its card's title: "Void invoice". */
@@ -235,7 +236,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** Takes each record it applies to away ("Delete report", "Close account") in place of writing to it. Undo puts the record back as it was. */
   remove?: boolean;
   /** Makes a new record from the params alone, so it acts on no record ("Add expense"). */
-  create?: (params: ParamsOf<Spec>, context: AlsoContext<Values, ParamsOf<Spec>>) => Values;
+  create?: (params: ParamsOf<Spec>, context: AlsoContext<Values, ParamsOf<Spec>>) => Made;
   /** The records it acts on when a caller names none ("everything past due"). */
   find?: (records: readonly ActionRecord<Values>[], params: ParamsOf<Spec>, today: string) => readonly string[];
   /** The other kinds of record `also` and `create` read through `all`. */
@@ -317,9 +318,9 @@ export interface AppEntity {
 }
 
 /** A kind of record, and the way its actions are declared. */
-export interface Entity<Values = RecordValues> extends AppEntity {
+export interface Entity<Values = RecordValues, Derived extends keyof Values & string = never> extends AppEntity {
   /** Declares an action on these records, typed by them and by its own params. */
-  action: <const Spec extends ParamSpec = Record<never, never>>(input: EntityActionInput<Values, Spec>) => AppAction;
+  action: <const Spec extends ParamSpec = Record<never, never>>(input: EntityActionInput<Values, Spec, Omit<Values, Derived>>) => AppAction;
 }
 
 /** Something a person might ask for, short enough for a chip (30 characters). With an action, a chat with no model behind it can carry it out. */
@@ -387,7 +388,7 @@ const ID = /^[a-z][a-z0-9-]*$/;
 const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_-]*$/;
 
 /** Declares a kind of record: its words, its fields, and (through `.action`) what can be done to it. */
-export function defineEntity<Values extends object = RecordValues>(id: string, input: EntityInput<Values>): Entity<Values> {
+export function defineEntity<Values extends object = RecordValues, Derived extends keyof Values & string = never>(id: string, input: EntityInput<Values, Derived>): Entity<Values, Derived> {
   const fields = Object.fromEntries(Object.entries(input.fields ?? {}).map(([key, field]) => [key, typeof field === 'string' ? { label: field } : (field as EntityField)]));
   return {
     id,

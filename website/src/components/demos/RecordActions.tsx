@@ -208,7 +208,7 @@ export function RecordActionButtons({ kind, id }: { kind: CatalogueKind; id: str
     const add = RECORD_ACTIONS[addActionOf(kind)];
     return (
       <>
-        <Button size={size} variant="primary" iconLeft={add.icon} label={add.label} onClick={() => start(add.id, [id])} />
+        <Button data-app-action={add.id} size={size} variant="primary" iconLeft={add.icon} label={add.label} onClick={() => start(add.id, [id])} />
         {dialog}
       </>
     );
@@ -216,7 +216,7 @@ export function RecordActionButtons({ kind, id }: { kind: CatalogueKind; id: str
   const [edit, ...more] = changesTo(kind);
   return (
     <>
-      <Button size={size} variant="secondary" tone="neutral" iconLeft={edit.icon} label={edit.label} onClick={() => start(edit.id, [id])} />
+      <Button data-app-action={edit.id} size={size} variant="secondary" tone="neutral" iconLeft={edit.icon} label={edit.label} onClick={() => start(edit.id, [id])} />
       {more.length ? (
         <DropdownMenu
           trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={size} label="More actions" />}

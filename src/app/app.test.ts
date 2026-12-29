@@ -532,6 +532,17 @@ describe('permission', () => {
     }
   });
 
+  it('tells a caller that names an argument wrongly what the tool takes, and does nothing', async () => {
+    const { server } = start(biggerShop);
+    for (const side of ['assistant', 'agent'] as const) {
+      const tool = appTools(server, side).find((row) => row.name === 'undo_change')!;
+      const reply = await tool.run({ id: 'change-1' }, { person: ADA });
+      expect(reply.error).toBe(true);
+      expect(reply.text).toContain('undo_change does not take \\"id\\"');
+      expect(reply.text).toContain('It takes: change');
+    }
+  });
+
   it('blocks an action with any other that does its work', async () => {
     const { server } = start(biggerShop);
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');

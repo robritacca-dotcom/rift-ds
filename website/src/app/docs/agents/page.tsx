@@ -750,12 +750,15 @@ export default function AgentsPage() {
           A figure a page shows is one the assistant can read only if a record carries it. A kind of
           record names the fields it works out from other records with <code>derive</code> (a balance,
           what a customer&apos;s orders add up to, how long someone has waited): they are laid on as
-          the record is read, for every search, filter, total, chart and card, and are never written.
+          the record is read, for every search, filter, total, chart and card, and are never written. Name them in the
+          entity&apos;s type too (<code>defineEntity&lt;Values, &apos;total&apos;&gt;</code>) and a
+          sample record and a new one are written without them.
           Its <code>exists</code> says which records are there for a person, so one that waits to be
           brought in (a service not connected yet, a draft) is out of every count and still found by
           the action that brings it in. On the page, <code>useAppRecords</code> shares one read of a
-          kind between everything that asks for it at once, so a row that shows a person costs no
-          request of its own.
+          kind between everything that asks for it, so a row that shows a person costs no request of
+          its own; every kind a page mounts together travels as one request, and what was read is
+          kept until something changes, so moving from page to page reads nothing twice.
         </p>
         <p className={s.sectionNote}>
           What the assistant asks comes from the action too, with nothing to write. Nothing said

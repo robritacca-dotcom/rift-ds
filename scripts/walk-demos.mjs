@@ -96,9 +96,14 @@ const pathOf = (href, origin) => {
 const inDemo = (path, base) => (path === base || path.startsWith(`${base}/`)) && !DEMOS.some((other) => other !== base && other.length > base.length && (path === other || path.startsWith(`${other}/`)));
 const demoOf = (path) => [...DEMOS].sort((a, b) => b.length - a.length).find((base) => path === base || path.startsWith(`${base}/`));
 
+/** Runs in the page: whether a dialog is on screen. A page holds closed ones too (a menu, a date picker inside a form), so being in the document is not being open. */
+function dialogShown() {
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((el) => el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden');
+}
+
 /** Runs in the page: what is wrong with the dialog that is open. */
 function inspectDialog() {
-  const dialog = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((el) => el.getClientRects().length).at(-1);
+  const dialog = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((el) => el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden').at(-1);
   if (!dialog) return null;
   const out = [];
   const box = dialog.getBoundingClientRect();
@@ -135,6 +140,7 @@ function inspectDialog() {
 /** Walks one demo in one visit. Returns { pages, dialogs, skipped, problems }. */
 async function walk(browser, origin, base, { viewport, phone, texts, local }) {
   const context = await browser.newContext({ viewport, isMobile: Boolean(phone), hasTouch: Boolean(phone) });
+  await context.addInitScript(`window.__walkDialogShown = ${dialogShown.toString()};`);
   const page = await context.newPage();
   const problems = [];
   let at = base;
@@ -244,7 +250,7 @@ async function walk(browser, origin, base, { viewport, phone, texts, local }) {
         const before = errors.length;
         const shown = await button
           .click({ timeout: 3000 })
-          .then(() => page.locator('[role="dialog"], [role="alertdialog"]').last().waitFor({ state: 'visible', timeout: DIALOG_WAIT_MS }))
+          .then(() => page.waitForFunction(dialogShown, null, { timeout: DIALOG_WAIT_MS }))
           .then(() => true, () => false);
         if (!shown) {
           if (local && off) skipped += 1;
@@ -257,7 +263,12 @@ async function walk(browser, origin, base, { viewport, phone, texts, local }) {
         for (const line of (await page.evaluate(inspectDialog)) ?? []) fail(`the ${action} dialog: ${line}`);
         for (const line of errors.slice(before)) fail(`opening ${action}: ${line}`);
         await page.keyboard.press('Escape');
-        await page.locator('[role="dialog"], [role="alertdialog"]').last().waitFor({ state: 'hidden', timeout: 3000 }).catch(() => fail(`the ${action} dialog did not close on Escape`));
+        /* A picker inside the form may take the first Escape. */
+        const closed = () => page.waitForFunction(() => !window.__walkDialogShown(), null, { timeout: 1500 }).then(() => true, () => false);
+        if (!(await closed())) {
+          await page.keyboard.press('Escape');
+          if (!(await closed())) fail(`the ${action} dialog did not close on Escape`);
+        }
       }
     }
   } catch (err) {

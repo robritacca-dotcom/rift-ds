@@ -18,8 +18,9 @@ import { writeValue, type ActionRecord, type AppAction, type AppFeature } from '
 import { AppActionButton, useAppRecords } from 'rift-ds/app/client';
 import { useCrumb } from './crumb';
 
-/* A row as the table reads it: every field already written in words. */
-type Row = { id: string; values: Record<string, string> };
+/* A row as the table reads it: each field as the record holds it, so a column sorts by its value (a price as a number, a date as a date); a cell writes it in words. */
+type Row = { id: string; values: Record<string, string | number | boolean | null> };
+const raw = (value: unknown): string | number | boolean | null => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : value == null ? null : String(value));
 
 /* The fields to show: all but the record's own name, which leads. */
 function shape(feature: AppFeature) {
@@ -51,14 +52,23 @@ export function FeaturePage({ feature }: { feature: AppFeature }) {
       {records === null && !error ? <Skeleton variant="rectangular" height="240px" /> : null}
       {records?.length === 0 ? <EmptyState icon={feature.icon} title={`No ${entity.many} yet`} /> : null}
       {records?.length ? (
-        /* Each row opens its record. On a phone a row is a card, so its fields and its buttons are all in reach. */
+        /* Each row opens its record. On a phone a row is a card, so its fields and its buttons are all in reach.
+           The table's own controls are on: its search, a sort on every column and a tick on every row. Each registers itself
+           with the app, so the assistant and a connected agent can search and sort it, and "archive these" means the ticked rows. */
         <DataTable
           caption={feature.label}
           phoneLayout="stack"
+          searchable
+          selectable
           rowHref={(row) => `${feature.path}/${row.id}`}
           columns={[
-            { key: 'name', header: 'Name', rowHeader: true },
-            ...fields.map(([key, field]) => ({ key, header: field.label, ...(field.options ? { render: (row: Row) => <Badge label={row.values[key]} /> } : {}) })),
+            { key: 'name', header: 'Name', rowHeader: true, sortable: true },
+            ...fields.map(([key, field]) => ({
+              key,
+              header: field.label,
+              sortable: true,
+              render: (row: Row) => (field.options ? <Badge label={writeValue(field, row.values[key])} /> : writeValue(field, row.values[key])),
+            })),
             ...(changes.length
               ? [
                   {
@@ -81,7 +91,7 @@ export function FeaturePage({ feature }: { feature: AppFeature }) {
           ]}
           rows={records.map((record) => ({
             id: record.id,
-            values: { name: entity.name(record.values, record.id), ...Object.fromEntries(fields.map(([key, field]) => [key, writeValue(field, record.values[key])])) },
+            values: { name: entity.name(record.values, record.id), ...Object.fromEntries(fields.map(([key]) => [key, raw(record.values[key])])) },
           }))}
         />
       ) : null}

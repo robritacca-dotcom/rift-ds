@@ -477,6 +477,20 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       }
     };
 
+  /* A tool is given only what it takes. An argument under a name it does not know (an id sent as `preview` where it is `change`) was dropped unread, and the tool then answered as if nothing had been sent: "that change is no longer waiting". It is told so instead, with the names it does take, so a caller corrects the call in one step. */
+  const named = (tools: AppTool[]): AppTool[] =>
+    tools.map((tool) => {
+      const takes = Object.keys((tool.input as { properties?: Record<string, unknown> }).properties ?? {});
+      return {
+        ...tool,
+        run: async (args, at) => {
+          const unknown = Object.keys(args ?? {}).filter((name) => !takes.includes(name));
+          if (unknown.length) return failed(`${tool.name} does not take ${unknown.map((name) => `"${name}"`).join(' or ')}. ${takes.length ? `It takes: ${takes.join(', ')}.` : 'It takes nothing.'} Nothing was done.`);
+          return tool.run(args, at);
+        },
+      };
+    });
+
   const find: AppTool = {
     name: 'find_records',
     title: 'Find records',
@@ -997,7 +1011,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       return { receipt: { kind: 'undone', title: entry.title, facts }, text: asText({ undone: true, what: entry.title, next: 'It is undone, and a card says so with what went back. Say so in one short sentence.' }) };
     }),
   };
-  if (!agent) return [find, show, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart];
+  if (!agent) return named([find, show, propose, proposeSeveral, recent, undoSaid, ...(pages.length || placed.length ? [open] : []), control, controlSeveral, chart]);
 
   /* The same two for an outside agent. It has no page of its own, so each is done on the person's: their page does it within a few seconds, and says which agent asked. */
   const AWAY = 'The person does not have the app open right now, so there is no page to show it on. Their records and changes are all still yours to read and make.';
@@ -1084,7 +1098,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       return { text: asText({ undone: true, what: entry.title, ...(entry.kept ? { in_part: true, left_as_is: entry.kept } : {}) }) };
     }),
   };
-  return [overview, find, propose, proposeSeveral, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent, chart];
+  return named([overview, find, propose, proposeSeveral, apply, recent, undo, ...(pages.length || placed.length ? [openForAgent] : []), controlForAgent, chart]);
 }
 
 /** The feature and the record a path shows, so a chat knows what "this one" is with nothing told to it. */

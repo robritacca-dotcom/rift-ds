@@ -33,7 +33,7 @@ import { ChangeLandingContext, useOrderChangeToast, type OrderChangeToast } from
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { ToActivityContext } from "@/components/demos/orders/toActivity";
 import { demoById } from "@/data/demos";
-import type { AgentAsk } from "@/lib/demos/client";
+import type { AgentAsk } from "@/lib/demos/shop/agent-page";
 import { riftHistory } from "@/lib/demos/rift-history";
 import { MAX_ACTIVITY, type ActivityLine, type ActivityState } from "@/lib/demos/activity-context";
 import { riftLog, undoStates } from "@/lib/demos/rift-log";
@@ -53,7 +53,7 @@ const CHAT_OPENS_MS = 3000;
 const LOOK_AGAIN_MS = 80;
 /** How many records a message to the chat names. */
 const MOST_NAMED = 5;
-/* How long an agent's preview, and so its request, stands (PLAN_TTL_MS in lib/demos/store.ts, which is the server's). */
+/* How long an agent's request is shown as waiting before the page lists it as expired. */
 const ASK_LASTS_MS = 30 * 60 * 1000;
 const EXPIRED = "Expired";
 
@@ -170,7 +170,7 @@ function useRiftActivityState(demo: DemoStoreHandle, readout: AskReadout, openPa
       ? []
       : [{ ...fromAsk(one.ask), title: one.title, ...one.will, at: new Date(one.at).toISOString(), outcome: one.answer === "no" ? "Not allowed" : one.ask.kind === "read" ? "Allowed" : "Allowed, not made yet" }],
   );
-  const ended: RiftActivityItem[] = [...demo.endedAsks, ...demo.asks.filter(lapsed)]
+  const ended: RiftActivityItem[] = demo.asks.filter(lapsed)
     .filter((ask) => (ask.kind === "read" || ask.action) && !answered.some((one) => one.answer === "no" && one.ask.id === ask.id))
     .map((ask) => ({ ...fromAsk(ask), at: new Date(ask.ended?.at ?? ask.at + ASK_LASTS_MS).toISOString(), outcome: ask.ended?.how === "declined" ? "Not allowed" : EXPIRED }));
   const over = new Set(ended.map((item) => item.id));

@@ -1,17 +1,17 @@
 /**
- * The demo stores' guardrails, modelled on the site chat's (rift-ds/chat/upstash)
+ * The demos' guardrails, modelled on the site chat's (rift-ds/chat/upstash)
  * and kept in their own `demos:` keys, so demo traffic never spends the chat's
  * budget. A demo's chat is still a model call, so it also stays under the chat's.
  *
  * Layers, outermost last:
- * 1. Stateless caps: in the routes and lib/demos/rift.ts (body size, ids per change,
- *    rows returned, entries a store holds).
+ * 1. Stateless caps: in the routes and the framework (body size, rows returned,
+ *    entries a log holds).
  * 2. Per visitor (a salted hash of the address, as the chat keys it): calls per
  *    minute and per day for each kind of call. An agent's calls are counted on the
  *    store it names instead, with its address a looser ceiling over them, because
  *    everyone on claude.ai can arrive from the same few addresses; a store an agent
  *    opens has no code to count on yet, so that has a looser limit of its own.
- * 3. Per store: lib/demos/store.ts (size, version check, a day's expiry).
+ * 3. Per visitor's demo: lib/demos/app-store.ts (a day's expiry on every key).
  * 4. A site-wide daily breaker on writes and stores opened: past most of the open
  *    cap, new stores stop first while open ones keep working; past a cap, the
  *    demos pause until midnight UTC.
@@ -21,8 +21,8 @@
  *
  * The kill switch, three levels: DEMOS_ENABLED (off unless "true" in production,
  * on in development unless "false"); a pause key set at runtime with no redeploy
- * (`npm run demos -- pause [demo]` / `resume`); and dropping one store
- * (`npm run demos -- drop <code>`).
+ * (`npm run demos -- pause [demo]` / `resume`); and dropping one visitor's demo
+ * by its code (`npm run demos -- drop <code>`).
  *
  * Fails closed, unlike the chat: there is no provider's cap behind a store as
  * there is behind a model, so with Redis unreachable nothing opens or writes. A
@@ -32,9 +32,9 @@
 
 import { Ratelimit } from "@upstash/ratelimit";
 import type { Redis } from "@upstash/redis";
-import { normaliseCode, storeRedis } from "./store";
+import { normaliseCode, storeRedis } from "./common";
 
-/** `open` is a store the page opens, `start` one an agent does. */
+/** `start` is a demo an agent opens; `open` is kept for a page that opens one. */
 export type DemoCallKind = "poll" | "open" | "start" | "write" | "report" | "agent";
 
 export interface DemoRefusal {

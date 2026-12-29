@@ -20,8 +20,8 @@ vi.mock("@upstash/ratelimit", () => ({
     }
   },
 }));
-vi.mock("./store", async (original) => ({
-  ...(await original<typeof import("./store")>()),
+vi.mock("./common", async (original) => ({
+  ...(await original<typeof import("./common")>()),
   storeRedis: () => ({ get: async (key: string) => switches.get(key) ?? null, incr: async () => 1, expire: async () => 1, set: async () => "OK" }),
 }));
 

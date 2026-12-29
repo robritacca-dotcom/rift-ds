@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MCP_OUTPUT, structured } from "./mcp-output";
 import { listComponents, lookupComponent, lookupTokens, themeNames } from "./site-tools";
 import { checkCode } from "./check-code";
-import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, startOnStore, demoUndo } from "./demos/mcp";
+import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo } from "./demos/mcp";
+import { shopVisitorOf } from "./demos/shop/bridge";
+import { shopPerson, shopServer } from "./demos/shop/server";
 import { ledgerRows } from "@/data/order-ledger";
 import { ORDER_ACTIONS } from "./order-actions";
 
@@ -52,11 +54,15 @@ describe("the demo tools' answers fit their output schemas, and say the same in 
   /* A whole visit in one test, eleven calls over two years of orders: a busy CI runner needs more than the default five seconds. */
   it("from start to undo, and a refusal", async () => {
     sent("demo_list", (await demoList()) as Result);
-    const { store } = sent("demo_start", (await startOnStore({ demo: "rift" })) as Result) as { store: string };
+    const { store } = sent("demo_start", (await demoStart({ demo: "rift" })) as Result) as { store: string };
     sent("demo_overview", (await demoOverview({ store })) as Result);
     sent("demo_query", (await demoQuery({ store, list_orders: true, limit: 2 } as never)) as Result);
     sent("demo_query", (await demoQuery({ store, group_by: "status" } as never)) as Result);
-    sent("demo_show", (await demoShow({ store, search: "desk" } as never)) as Result);
+    /* Their page reports its screen, as it does while an agent is connected, so there is a page to show a control on. */
+    await shopServer.reportScreen(shopPerson((await shopVisitorOf(store))!), { path: "/demo/orders", controls: [{ id: "orders.search", label: "Orders table: search", accepts: "a text", value: "", settable: true }] });
+    const shown = (await demoShow({ store, controls: [{ control: "orders.search", value: "desk" }] } as never)) as Result;
+    expect(shown.isError ?? false).toBe(false);
+    sent("demo_show", shown);
     const id = ledgerRows().find((row) => ORDER_ACTIONS.fulfil.skip(row.values) === null && ORDER_ACTIONS.refund.skip(row.values) === null)!.id;
     sent("demo_preview", (await demoPreview({ store, steps: [{ action: "fulfil", order_ids: [id] }, { action: "refund", order_ids: [id] }] } as never)) as Result);
     const { plan_id } = sent("demo_preview", (await demoPreview({ store, action: "fulfil", order_ids: [id] })) as Result) as { plan_id: string };

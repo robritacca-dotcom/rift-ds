@@ -1,6 +1,6 @@
 /**
  * The controls on the reader's screen, as the page reports them to Rift AI
- * and to a paired store (rift-ds/behaviors/AppControls registers them: the
+ * and to a connected agent (rift-ds/behaviors/AppControls registers them: the
  * library's own controls register themselves, and the demo's register the same
  * way), and the controls an assistant asks to set. Nothing here lists a
  * control: what exists is what the page drew a moment ago, so a new control, a
@@ -23,7 +23,7 @@ const MAX_REQUESTS = 10;
 export const MAX_CONTROL_VALUE = 500;
 /** The longest value a control is read at: the values of a look made from a DESIGN.md are the longest. */
 export const MAX_CONTROL_READING = 1000;
-/** The control that sends the page's chat a message (rift-ds/chat's ChatProvider registers it): an agent's is kept with its reply in the store. */
+/** The control that sends the page's chat a message (rift-ds/chat's ChatProvider registers it): one an agent sets is marked as the agent's (lib/demos/agentMessage.ts). */
 export const CHAT_MESSAGE_CONTROL = "chat.message";
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");

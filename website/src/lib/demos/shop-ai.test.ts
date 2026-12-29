@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { appTools, createMemoryStore, type AppPreview } from "rift-ds/app/server";
 import { ledgerRows } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS, type RiftActionId } from "@/lib/order-actions";
-import { seededRecord, seededValues } from "./rift-catalogue";
+import { UNLISTED, seededRecord, seededValues } from "./rift-catalogue";
 import { shopApp, shopKindOf } from "./shop/features";
 import { createShopBridge } from "./shop/bridge";
 import { createShopServer, shopPerson } from "./shop/server";
@@ -211,6 +211,248 @@ describe("an agent joins the Shop by a code, on the framework's own bridge", () 
     expect((await server.pick!(shopPerson("visitor-b"), "orders", [placedAndPaid]))[0].values.status).toBe("Placed");
     expect((await tools.query({ store: theirs, agent_name: "Claude", table: "orders", filters: [{ column: "status", operator: "is", value: "Shipped" }] })).matching).toBe(ledgerRows().filter((row) => row.values.status === "Shipped").length);
     await expect(tools.overview("SHOP-ZZZZZZ", "Claude", "")).rejects.toThrow(/does not open a Shop/);
+  });
+});
+
+/*
+ * The Shop's own rules, held for an agent through the demo tools as they are for Rift AI: what a record of the person's own
+ * may be called and hold, what is found by the name a person gives, what a block stops, and what a sequence carries from one
+ * step to the next. Each was first proved on the Shop's own engine, which is gone; these are the same asks on the framework.
+ */
+describe("the Shop's rules, for an agent through the demo tools", () => {
+  const AGENT = "Test agent";
+  type Answer = Record<string, unknown> & { refused?: boolean; error?: string; plan_id?: string; change_id?: string };
+  /* An agent the owner always allows everything, unless a test says otherwise: what asks first is the framework's own test. */
+  const open = async (allow = true) => {
+    const store = createMemoryStore();
+    const server = createShopServer({ store });
+    const { pairing, tools } = createShopBridge({ server, store });
+    const code = await pairing.codeFor("visitor");
+    const owner = shopPerson("visitor");
+    const { agent } = await pairing.join(code, AGENT);
+    const permit = (action: string, permission: "always" | "ask" | "blocked") => server.setPermission(owner, agent.id, action, permission);
+    if (allow) for (const id of RIFT_ACTION_IDS) await permit(id, "always");
+    /* A refusal is an answer here, in the words the agent is given. */
+    const preview = async (asked: Values): Promise<Answer> => {
+      try {
+        return (await tools.preview({ store: code, agent_name: AGENT, ...asked })) as Answer;
+      } catch (error) {
+        return { refused: true, error: (error as Error).message };
+      }
+    };
+    const change = async (action: string, given: Values): Promise<Answer> => {
+      const planned = await preview({ action, ...given });
+      if (planned.refused || !planned.plan_id) return { ...planned, refused: true };
+      return (await tools.apply({ store: code, agent_name: AGENT, plan_id: planned.plan_id })) as Answer;
+    };
+    const undo = (change_id?: string) => tools.undo({ store: code, agent_name: AGENT, change_id });
+    const now = async (kind: string, id: string) => (await server.pick!(owner, kind, [id]))[0]?.values as Values;
+    const named = async (kind: string) => ((await tools.query({ store: code, agent_name: AGENT, table: kind, list_orders: true })) as unknown as { rows: Values[] }).rows.map((row) => row.name);
+    return { server, tools, code, owner, permit, preview, change, undo, now, named };
+  };
+
+  it("stops a blocked action, a change that does its work, and a sequence that holds it", async () => {
+    const { permit, preview, server, owner, tools, code, now } = await open();
+    await permit("adjust-price", "blocked");
+    expect((await preview({ action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } })).error).toMatch(/Change prices is blocked/);
+    expect((await preview({ steps: [{ action: "edit-product", record_ids: ["Task chair"], params: { category: "Grocery" } }, { action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } }] })).error).toMatch(/Change prices is blocked/);
+    /* An edit that sets a price is a price change: it is refused as one, and nothing moves. One that sets none is not. */
+    const before = (await now("products", "task-chair")).price;
+    const priced = await preview({ action: "edit-product", record_ids: ["Task chair"], params: { price: "219.00" } });
+    expect((await server.look(owner, String(priced.plan_id))).step).toEqual({ step: "refuse", by: "adjust-price" });
+    await expect(tools.apply({ store: code, agent_name: AGENT, plan_id: String(priced.plan_id) })).rejects.toThrow(/Change prices is blocked/);
+    expect((await now("products", "task-chair")).price).toBe(before);
+    expect((await preview({ action: "edit-product", record_ids: ["Task chair"], params: { category: "Office supplies" } })).plan_id).toBeTruthy();
+    /* Cancelling refunds what was paid, so a block on refunds stops it. */
+    await permit("refund", "blocked");
+    expect((await preview({ action: "cancel", order_ids: [placedAndPaid] })).error).toMatch(/includes Refund, which is blocked/);
+  });
+
+  it("asks first where another action's work does, though its own is always allowed", async () => {
+    const { preview, server, owner } = await open(false);
+    const routed = await preview({ action: "edit-storefront", record_ids: ["eBay"], params: { into: "Bank of America Savings" } });
+    expect((await server.look(owner, String(routed.plan_id))).step).toEqual({ step: "ask", because: "first" });
+  });
+
+  it("keeps what a new customer was given and leaves the rest blank, and finds it by its name from then on", async () => {
+    const { change, now, tools, code } = await open();
+    await change("add-customer", { params: { name: "Bluebird Bakery", contact: "Ada Lin", segment: "Enterprise" } });
+    expect(await now("customers", "own-customer-1")).toMatchObject({ listed: true, name: "Bluebird Bakery", contact: "Ada Lin", email: null, phone: null, segment: "Enterprise", region: null, accountOwner: null, terms: null, creditLimit: null });
+    /* In any case, and under the new name once it is renamed. */
+    await change("edit-customer", { record_ids: ["bluebird bakery"], params: { email: "hello@bluebird.example", phone: "(212) 555-0123" } });
+    await change("edit-customer", { record_ids: ["Bluebird Bakery"], params: { name: "Bluebird & Sons" } });
+    expect(await now("customers", "own-customer-1")).toMatchObject({ name: "Bluebird & Sons", email: "hello@bluebird.example", phone: "(212) 555-0123" });
+    const found = JSON.stringify(await tools.query({ store: code, agent_name: AGENT, table: "customers", list_orders: true, search: "Bluebird" }));
+    expect(found).toContain("Bluebird & Sons");
+    expect(found).not.toMatch(/"null"|North America/);
+    /* A name in any script. */
+    await change("add-customer", { params: { name: "青い鳥" } });
+    await change("edit-customer", { record_ids: ["青い鳥"], params: { terms: "Net 60" } });
+    expect(await now("customers", "own-customer-2")).toMatchObject({ name: "青い鳥", terms: "Net 60" });
+  });
+
+  it.each([
+    [{}, /name/],
+    [{ name: "Task chair" }, /products/],
+    [{ name: "New customer" }, /name/],
+    [{ name: "own-customer-3" }, /app uses/],
+    [{ name: "ORD-1019956" }, /app uses/],
+    [{ name: "<b>Bluebird</b>" }, /cannot hold/],
+    [{ name: "www.bluebird.example" }, /link/],
+    [{ name: "Bluebird", email: "not an address" }, /email address/],
+    [{ name: "Bluebird", phone: "call me" }, /phone number/],
+  ])("refuses a new customer given %j", async (params, why) => {
+    const { change, now } = await open();
+    const answer = await change("add-customer", { params });
+    expect(answer.refused).toBe(true);
+    expect(answer.error).toMatch(why);
+    expect((await now("customers", "own-customer-1")).listed).toBe(false);
+  });
+
+  it("gives a customer a name no other has, and leaves one with orders the name they carry", async () => {
+    const { change, now } = await open();
+    await change("add-customer", { params: { name: "Bluebird Bakery" } });
+    await change("add-customer", { params: { name: "Finch Florists" } });
+    expect((await change("edit-customer", { record_ids: ["Finch Florists"], params: { name: "Bluebird Bakery" } })).error).toMatch(/another customer/);
+    expect((await change("edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { name: "Wayne Co" } })).error).toMatch(/orders carry it/);
+    /* Who to reach there is theirs to change, one customer at a time. */
+    await change("edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { contact: "Ada Lin" } });
+    expect((await now("customers", "wayne-industries-ltd")).contact).toBe("Ada Lin");
+    expect((await change("edit-customer", { record_ids: ["Wayne Industries Ltd", "Wonka Supply Co"], params: { contact: "Ada Lin" } })).error).toMatch(/one customer at a time/);
+  });
+
+  it("brings a deleted customer back as it was, by its name", async () => {
+    const { change, now } = await open();
+    await change("add-customer", { params: { name: "Bluebird Bakery", contact: "Ada Lin", terms: "Net 60" } });
+    await change("delete-customer", { record_ids: ["Bluebird Bakery"] });
+    expect((await now("customers", "own-customer-1")).listed).toBe(false);
+    await change("add-customer", { params: { name: "Bluebird Bakery" } });
+    expect(await now("customers", "own-customer-1")).toMatchObject({ listed: true, contact: "Ada Lin", terms: "Net 60" });
+    /* One that came with the business, and has orders, too. */
+    await change("delete-customer", { record_ids: ["Wayne Industries Ltd"] });
+    await change("add-customer", { params: { name: "Wayne Industries Ltd" } });
+    expect((await now("customers", "wayne-industries-ltd")).listed).toBe(true);
+    expect((await now("customers", "own-customer-2")).listed).toBe(false);
+  });
+
+  it("takes a product of any kind, on the storefronts the business has and no other, and reprices it only once it has a price", async () => {
+    const { change, now } = await open();
+    await change("add-product", { params: { name: "Nuclear powered rocket ship", category: "Spacecraft", price: "250000000" } });
+    expect(await now("products", "own-product-1")).toMatchObject({ listed: true, name: "Nuclear powered rocket ship", category: "Spacecraft", price: 250_000_000, cost: null, description: null, storefronts: [] });
+    await change("add-product", { params: { name: "Garden gnome", storefronts: ["shopify", "ebay"] } });
+    expect((await now("products", "own-product-2")).storefronts).toEqual(["shopify", "ebay"]);
+    expect((await change("add-product", { params: { name: "Pink flamingo", storefronts: [UNLISTED.storefronts[0].value] } })).error).toMatch(/not one of the storefronts the business has/);
+    expect((await change("add-product", { params: { name: "Pink flamingo", storefronts: ["Dave's Corner Shop"] } })).error).toMatch(/must be|one of/);
+    expect((await change("adjust-price", { record_ids: ["Garden gnome"], params: { percent: "10" } })).refused).toBe(true);
+    await change("edit-product", { record_ids: ["garden gnome"], params: { price: "20", name: "Garden gnome XL" } });
+    await change("adjust-price", { record_ids: ["Garden gnome XL"], params: { percent: "10" } });
+    expect(await now("products", "own-product-2")).toMatchObject({ name: "Garden gnome XL", price: 22 });
+    /* A product that came with the business takes a description, and keeps the name its orders carry. */
+    await change("edit-product", { record_ids: ["Task chair"], params: { description: "Our best seller." } });
+    expect((await now("products", "task-chair")).description).toBe("Our best seller.");
+    expect((await change("edit-product", { record_ids: ["Task chair"], params: { name: "Desk chair" } })).error).toMatch(/orders carry it/);
+  });
+
+  it.each([
+    [{}, /name/],
+    [{ name: "Wayne Industries Ltd" }, /customers/],
+    [{ name: "???" }, /name/i],
+    [{ name: "Garden gnome", price: "-5" }, /price/i],
+    [{ name: "Garden gnome", category: "https://spam.example" }, /link/],
+    [{ name: "Garden gnome", description: "<script>" }, /cannot hold/],
+  ])("refuses a new product given %j", async (params, why) => {
+    const { change, now } = await open();
+    const answer = await change("add-product", { params });
+    expect(answer.refused).toBe(true);
+    expect(answer.error).toMatch(why);
+    expect((await now("products", "own-product-1")).listed).toBe(false);
+  });
+
+  it("keeps an answer of the person's own where a list is only a start, and holds what must be one of a list to it", async () => {
+    const { change, now } = await open();
+    await change("edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { segment: "Film studio", accountOwner: "Dana Fox", terms: "Net 75" } });
+    expect(await now("customers", "wayne-industries-ltd")).toMatchObject({ segment: "Film studio", accountOwner: "Dana Fox", terms: "Net 75" });
+    /* One of the list's own, typed in another case, is that one. */
+    await change("edit-customer", { record_ids: ["Wonka Supply Co"], params: { region: "europe" } });
+    expect((await now("customers", "wonka-supply-co")).region).toBe("Europe");
+    expect((await change("edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { terms: "whenever" } })).error).toMatch(/Net/);
+    expect((await change("edit-customer", { record_ids: ["Wayne Industries Ltd"], params: { segment: "???" } })).error).toMatch(/Segment/);
+    expect((await change("edit-storefront", { record_ids: ["eBay"], params: { status: "Closed" } })).error).toMatch(/must be one of/);
+  });
+
+  it.each([["add-storefront", "Dave's Corner Shop"], ["add-account", "Bank of Dave"]])("%s %s, a service the app does not connect to, is refused by its name", async (action, name) => {
+    const { preview } = await open();
+    const answer = await preview({ action, record_ids: [name] });
+    expect(answer.refused).toBe(true);
+    expect(answer.error).toContain(name);
+  });
+
+  it("refuses an account not connected and a storefront not added, unless a step before adds it", async () => {
+    const { preview } = await open();
+    const route = { action: "route-sales", record_ids: ["eBay"], params: { into: "PayPal Business" } };
+    const sell = { action: "sell-on", record_ids: ["Task chair"], params: { storefront: "etsy" } };
+    expect((await preview(route)).error).toContain("not connected");
+    expect((await preview(sell)).error).toContain("Add it first");
+    expect((await preview({ steps: [{ action: "add-account", record_ids: ["PayPal Business"] }, route, { action: "add-storefront", record_ids: ["Etsy"] }, sell] })).plan_id).toBeTruthy();
+  });
+
+  it("takes a sequence over any records in any mix, a later step seeing an earlier one, and undoes it together", async () => {
+    const { preview, tools, code, undo, now } = await open();
+    const before = Number((await now("products", "task-chair")).price);
+    const planned = await preview({
+      steps: [
+        { action: "add-storefront", record_ids: ["Etsy"] },
+        { action: "edit-storefront", record_ids: ["Etsy"], params: { status: "Paused" } },
+        { action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } },
+        { action: "adjust-price", record_ids: ["Task chair"], params: { percent: "10" } },
+      ],
+    });
+    expect(planned.error).toBeUndefined();
+    const done = (await tools.apply({ store: code, agent_name: AGENT, plan_id: String(planned.plan_id) })) as Answer;
+    expect(done.applied).toBe(true);
+    expect(await now("storefronts", "etsy")).toMatchObject({ listed: true, status: "Paused" });
+    expect(Number((await now("products", "task-chair")).price)).toBeCloseTo(before * 1.21, 1);
+    await undo(done.change_id);
+    expect((await now("storefronts", "etsy")).listed).toBe(false);
+    expect(Number((await now("products", "task-chair")).price)).toBe(before);
+  });
+
+  it("undoes one field after a later change to another, and nothing once a later change owns it all", async () => {
+    const { change, undo, now } = await open();
+    const { price, category } = await now("products", "task-chair");
+    const first = await change("edit-product", { record_ids: ["Task chair"], params: { price: "100.00" } });
+    await change("edit-product", { record_ids: ["Task chair"], params: { category: category === "Grocery" ? "Apparel" : "Grocery" } });
+    expect((await undo(first.change_id)).undone).toBe(true);
+    expect((await now("products", "task-chair")).price).toBe(price);
+    expect((await now("products", "task-chair")).category).not.toBe(category);
+    const second = await change("edit-product", { record_ids: ["Task chair"], params: { price: "100.00" } });
+    await change("edit-product", { record_ids: ["Task chair"], params: { price: "90.00" } });
+    await expect(undo(second.change_id)).rejects.toThrow(/nothing of it left to undo/);
+    expect((await now("products", "task-chair")).price).toBe(90);
+  });
+
+  it("saves a report under the name a person gives it, which only they change, and which no other report has", async () => {
+    const { change, preview, undo, named } = await open();
+    await change("add-report", { params: { group: "region", name: "  Board\npack " } });
+    expect(await named("reports")).toEqual(["Board pack"]);
+    /* Its settings move under it and the name stays, found in any case. */
+    await change("edit-report", { record_ids: ["board PACK"], params: { group: "carrier" } });
+    expect(await named("reports")).toEqual(["Board pack"]);
+    /* Taken, whoever asks and in whatever case. */
+    for (const taken of ["board pack", "Profit and Loss", "saved-report-3"]) {
+      const refused = await preview({ action: "add-report", params: { group: "region", name: taken } });
+      expect(refused.error, taken).toContain("Name cannot be");
+    }
+    /* Renamed, and undo puts the old name back. */
+    const renamed = await change("edit-report", { record_ids: ["Board pack"], params: { name: "Investor update" } });
+    expect(await named("reports")).toEqual(["Investor update"]);
+    await undo(renamed.change_id);
+    expect(await named("reports")).toEqual(["Board pack"]);
+    /* Deleted, it is gone, and undo brings it back. */
+    const gone = await change("delete-report", { record_ids: ["Board pack"] });
+    expect(await named("reports")).toEqual([]);
+    await undo(gone.change_id);
+    expect(await named("reports")).toEqual(["Board pack"]);
   });
 });
 

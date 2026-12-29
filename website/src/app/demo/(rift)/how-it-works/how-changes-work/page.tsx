@@ -27,7 +27,7 @@ export default function Page() {
     <>
       <DemoPageHeader title="How changes work" description={allDemoPages(demo).find((page) => page.id === "how-changes-work")!.description} />
       <Prose>
-        <p>Until you connect an agent, the page keeps your changes to itself. Connecting opens a store on the server, and from then on the page, Rift AI and your agent all read and change the same records through it.</p>
+        <p>From your first change, the server keeps a Shop of your own. The page, Rift AI and any agent you connect all read and change the same records through it.</p>
       </Prose>
       <GuideRows
         numbered
@@ -35,8 +35,8 @@ export default function Page() {
         rows={[
           { id: "preview", title: "Preview", text: "Your agent asks what a change would do. The server works it out over the records as they are now, and changes nothing.", aside: <PreviewPicture /> },
           { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the AI permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
-          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the names you give reports. The Activity page lists what every agent did, and a line opens beside it with the details.", aside: <LogPicture /> },
-          { id: "show", title: "Show", text: "The page sees the store move, rebuilds the records from the log, and tells you who changed what.", aside: <NoticePicture /> },
+          { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the short ones a change takes, such as the name you give a report or a customer. The Activity page lists what every agent did, and a line opens beside it with the details.", aside: <LogPicture /> },
+          { id: "show", title: "Show", text: "The page sees your Shop change, lays the changes over its records, and tells you who changed what.", aside: <NoticePicture /> },
           { id: "undo", title: "Undo", text: "Press Undo on the card, or tell Rift AI to undo it. An undo takes back the change you name, or the latest one, and is logged the same way. On the page and with Rift AI, Undo is there for a day, and only while nothing newer has changed the same records.", aside: <UndonePicture /> },
         ]}
       />
@@ -106,7 +106,7 @@ export default function Page() {
           rows={demoTools.map((tool) => ({ id: tool.name, cells: { tool: tool.name, does: sentence(tool.blurb) } }))}
         />
       </GuideSection>
-      <GuideSection id="limits" title="What is kept, and for how long" lead="The records are fictional, and a store disappears a day after it was last used. Limits on how fast and how much anyone can change keep the demo up for everyone. If it is ever paused, the page goes on working on its own." />
+      <GuideSection id="limits" title="What is kept, and for how long" lead="The records are fictional, and your Shop is deleted a day after it was last used. Limits on how fast and how much anyone can change keep the demo up for everyone. If it is ever paused, the page goes on working on its own." />
     </>
   );
 }

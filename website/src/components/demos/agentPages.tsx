@@ -47,8 +47,7 @@ function DemoConnectButton({ agent, connect }: { agent?: AppAgent; connect: Demo
           onClick={() => {
             setOpen(true);
             if (agent) void connection.connectAgent(agent.name, { agent: agent.id });
-            else if (handle.code) handle.invite();
-            else connect.onOpen();
+            else if (!handle.code) connect.onOpen();
           }}
         />
       )}

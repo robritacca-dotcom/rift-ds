@@ -566,7 +566,7 @@ function createControlLog() {
   };
 }
 
-function ChatWithToasts({ bridge, storeCode, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; storeCode?: () => string | null; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => boolean | void; context?: (said: readonly string[]) => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
+function ChatWithToasts({ bridge, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => boolean | void; context?: (said: readonly string[]) => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
   const allRenderers = React.useMemo(() => ({ ...chartRenderers, ...RENDERERS, ...renderers }), [renderers]);
   const { getFocus, getAlso } = useChatFocus();
   /* What is on the reader's screen when a message goes: the parts that report themselves (engine/context.tsx). */
@@ -607,7 +607,7 @@ function ChatWithToasts({ bridge, storeCode, demo, pageTitle, openPage = null, s
         const host = context?.(said);
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
-        return JSON.stringify({ focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...(openItem?.kind === "item" ? { openItem: openItem.name } : {}), ...host, ...(record ? { record } : {}) });
+        return JSON.stringify({ focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), pressed: press.take() ?? undefined, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...(openItem?.kind === "item" ? { openItem: openItem.name } : {}), ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -640,15 +640,10 @@ function ChatWithToasts({ bridge, storeCode, demo, pageTitle, openPage = null, s
         }
       } finally {
         agentMessage.set(null);
-        /* The agent reads the reply from the store, on the message it sent; a reply the store cannot take leaves the page as it is. */
-        const code = fromAgent ? storeCode?.() : null;
-        if (fromAgent && code && words.trim() && !signal.aborted) {
-          void fetch("/api/demos/store", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "reply", code, id: fromAgent.id, text: words }) }).catch(() => {});
-        }
         flashRows(namedOrders(words));
       }
     };
-  }, [settled, getFocus, getAlso, getEdits, press, storeCode, demo, pageTitle, readOnScreen, controlChange, controlLog, context, agentMessage]);
+  }, [settled, getFocus, getAlso, getEdits, press, demo, pageTitle, readOnScreen, controlChange, controlLog, context, agentMessage]);
 
   const whereNow = React.useCallback((): OpenTarget => ({ title: pageTitle?.() ?? "the page", path: window.location.pathname }), [pageTitle]);
   const changes = React.useMemo(
@@ -708,19 +703,17 @@ function ChatWithToasts({ bridge, storeCode, demo, pageTitle, openPage = null, s
 }
 
 /**
- * `storeCode`, on the Rift demo, reads the code an agent joined the page's Shop
- * by, for a message an agent sent through the chat. `openPage`, also the
- * demo's, takes the reader to another of its pages through its own router.
+ * `openPage`, the demo's, takes the reader to another of its pages through its own router.
  * `tables` are its tables besides Orders, whose ticked rows the chat follows.
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
-export function MerchantChatProvider({ bridge, tables, storeCode, demo, pageTitle, openPage, showChange, context, renderers, follow, children }: { bridge: BridgeRef; tables?: OtherTables; /** How this host names what the reader points at (chatFocus.tsx); the orders' own by default. */ follow?: React.ComponentProps<typeof ChatFocusProvider>["follow"]; storeCode?: () => string | null; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. Given the reader's messages so far, the one going now last. */ context?: (said: readonly string[]) => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
+export function MerchantChatProvider({ bridge, tables, demo, pageTitle, openPage, showChange, context, renderers, follow, children }: { bridge: BridgeRef; tables?: OtherTables; /** How this host names what the reader points at (chatFocus.tsx); the orders' own by default. */ follow?: React.ComponentProps<typeof ChatFocusProvider>["follow"]; /** The demo the chat speaks in, by its registry id; the route reads its catalogue, tables and pages from it. */ demo?: string; pageTitle?: () => string; openPage?: OpenPage; showChange?: (ids: string[]) => void; /** More of the page's state for each request, laid over the rest: a demo whose records are not orders sends its own log and its card's marks here. Given the reader's messages so far, the one going now last. */ context?: (said: readonly string[]) => Record<string, unknown>; /** A demo's own cards, by kind, beside the ones every demo shares. */ renderers?: ChatRenderers; children: React.ReactNode }) {
   return (
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge} tables={tables} follow={follow}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} storeCode={storeCode} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

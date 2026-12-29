@@ -10,9 +10,11 @@
  * its log. What the framework holds is who may do what: the assistant's
  * permissions, and each connected agent's.
  *
- * `createDemoServer` runs in both places: in the browser until the page has a
- * store, over memory, and on the server from then on, over the store
- * (lib/demos/agents.ts). Client-safe.
+ * `createDemoServer` runs in the browser, over memory: for a visitor whose Shop
+ * has not answered yet, and for a frame that asks for a sample visit
+ * (components/demos/permissions.tsx, lib/demos/sample-visit.ts). The Shop a
+ * visitor keeps is served by its own server (lib/demos/shop/server.ts).
+ * Client-safe.
  */
 
 import { defineApp, defineEntity, defineFeature, type AppDefinition, type AppEntity } from "rift-ds/app";

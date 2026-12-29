@@ -35,8 +35,9 @@ export default function PrivacyPage() {
             shell, density, width and backdrop.
             They are kept in your browser&apos;s local storage, on this device.
             They leave it only as described below: the site chat records the theme and colour mode with each exchange and sends your picks and its own panel&apos;s settings with a message, unrecorded, so it can change one when you ask, and the demos send their
-            page&apos;s settings with your messages and to a connected
-            agent&apos;s store.
+            page&apos;s settings with your messages and, while an agent is
+            connected, keep them for half a minute at a time so the agent can
+            read them.
           </p>
         </div>
 
@@ -61,9 +62,9 @@ export default function PrivacyPage() {
             stored. The assistant on the Rift demo is the same: your
             messages in that conversation, the table&apos;s setup, the changes
             you make to its demo records, and the text you highlight or the
-            rows you tick on that page go to Anthropic, and none of it is
-            stored unless you connect an agent, which the Rift demo&apos;s own
-            section below covers. While the assistant is open, a highlight,
+            rows you tick on that page go to Anthropic, and nothing sent with
+            a message is stored. The Rift demo&apos;s own section below covers
+            what the demo itself keeps. While the assistant is open, a highlight,
             a tick or a record you open is sent as you make it, before you type anything, so it can
             suggest questions about it.
           </p>
@@ -98,7 +99,7 @@ export default function PrivacyPage() {
             The Rift demo&apos;s orders, products, customers, storefronts,
             bank accounts, reports and calendar plans are fictional, and no bank is connected. Looking around keeps nothing. From your first change, the site keeps a Shop of your own, so your
             changes are still there when you come back: it sets a cookie holding a random id that says nothing
-            about you, and under it keeps your changes (as listed below for a store) and what you let the
+            about you, and under it keeps your changes (as listed below) and what you let the
             assistant and each agent do. Your Shop is deleted a day after its last use, and Reset demo gives
             you a new one at once.
             Your messages to its assistant go to Anthropic and are not
@@ -112,23 +113,24 @@ export default function PrivacyPage() {
             not stored either.
           </p>
           <p className={styles.body}>
-            Connecting an agent opens a store for your page on this site, named
-            by a short code, so the page, its assistant and your agent can
-            change the same records. The store keeps the list of changes (which
+            Connecting an agent gives your Shop a short code, so the page, its
+            assistant and your agent change the same records. Your Shop keeps
+            the records you changed as they now stand, the list of changes (which
             records, which action, the amounts, dates, percentages and options you set, when, and whether it came from the page, the
-            assistant or an agent, by the name the agent gives), what your page
-            shows (which page, the orders you have ticked, the table
-            filters you picked from its choices, amounts or dates, and the settings of the page&apos;s controls,
-            such as its theme, its density and whether a panel is open), and
-            the previews an agent is waiting to apply, under its name, and its
-            last few requests that you turned down or left unanswered. It also
-            keeps when your agent last called and whether that call failed, so
-            the page can show it at work. While an agent is connected, your browser
-            also sends its time zone with the page&apos;s requests to this site,
-            which does not use it or keep it. It keeps the list of agents that have
-            joined, by the name each gives, whether you have disconnected one,
-            and what you have allowed each of them and the assistant to do. The
-            only words you type that it keeps are the names you give
+            assistant or an agent, by the name the agent gives), a change that
+            is waiting for your answer, the agents that have joined, by the
+            name each gives, whether you have disconnected one, when each last
+            called, and what you have allowed each of them and the assistant to
+            do. While an agent is connected, what your page shows (which page,
+            and the settings of its controls, such as its theme, its density, a
+            table&apos;s search, sort and filters, and whether a panel is open)
+            is kept for half a minute at a time, so the agent can read it, and
+            what the agent asks your page to show (a page to open or a control
+            to set, a message for the page&apos;s assistant among them) is
+            kept for about two minutes. Your browser also sends its time zone
+            with the page&apos;s requests to this site, which does not use it
+            or keep it. Beyond that half minute, the
+            only words you type that your Shop keeps are the names you give
             reports, and the name, contact, email address and phone number
             you give a customer you add or edit, the name and description
             you give a product, and any answer of your own you type instead of
@@ -138,19 +140,14 @@ export default function PrivacyPage() {
             business is fictional and nothing is ever sent to a contact, so
             please make these up rather than enter a real person&apos;s
             details.
-            When your agent asks the page for something (a table view, a
-            setting, or a message for the page&apos;s assistant to answer), the
-            store holds that request until your page takes it, then deletes
-            it. A message your agent sends the page&apos;s assistant is kept
-            longer: the store keeps your agent&apos;s last few messages and
-            the assistant&apos;s replies to them, so your agent can read the
-            answer, and deletes them with the store. The code is the only key
-            to it, so anyone you give it to can see and change that store&apos;s
-            fictional records. A store is deleted a day after it was last used.
+            The code is the only key to your Shop, so anyone you give it to
+            can see and change its fictional records. A code stops working
+            within a day of your page last asking for it, and the Shop is
+            deleted a day after it was last used.
             To keep the demo up for everyone, each request is counted against a
             limit using the same scrambled stand-in for your network address
             the chat uses, and an agent&apos;s requests are also counted against
-            the store&apos;s code. Those counts are deleted within about two
+            the code it joined by. Those counts are deleted within about two
             days. What you say to your agent stays with your agent and its provider.
           </p>
         </div>
@@ -259,11 +256,11 @@ export default function PrivacyPage() {
           <p className={styles.body}>
             No accounts. No advertising. Nothing is sold or shared for
             marketing. The only data collected is the analytics, the chat logs,
-            the feedback, the registry tally and the Rift demo&apos;s stores
+            the feedback, the registry tally and what the demos keep, described
             above, and all of it is used only to run and improve the site. The
             machine-readable endpoint at /api/mcp keeps nothing of its own: its
             documentation tools read published data and answer, its demo tools
-            write only to the demo store described above, and code sent to its checker is
+            write only to a visitor&apos;s demo as described above, and code sent to its checker is
             read for that one answer and kept nowhere. An image or a DESIGN.md you drop on
             the playground never leaves your browser: it is read there to
             sample its colours or read its tokens, and nothing about it is

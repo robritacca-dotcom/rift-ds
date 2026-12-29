@@ -27,14 +27,15 @@ import type { OpenPage, TableBridge } from "@/components/demos/orders/MerchantCh
 import { describeViewChange, nextView } from "@/lib/demos/engine/table-change";
 import { markAgentMessage } from "@/lib/demos/agentMessage";
 import { CHAT_MESSAGE_CONTROL } from "@/lib/demos/controls";
-import type { AgentAsk, useDemoStore } from "@/lib/demos/client";
+import type { AgentAsk } from "@/lib/demos/shop/agent-page";
+import type { useShopAgents } from "@/lib/demos/shop/agents";
 import { actionRows } from "@/lib/demos/action-rows";
 import { demoById } from "@/data/demos";
 import { agentMark } from "./AgentLogo";
 import { ConnectPanel } from "./ConnectPanel";
 
-/** A demo's store, as useDemoStore gives it. */
-export type DemoStoreHandle = ReturnType<typeof useDemoStore>;
+/** A demo's pairing with an outside agent, as useShopAgents gives it. */
+export type DemoStoreHandle = ReturnType<typeof useShopAgents>;
 
 /** How often a paired page reports what it shows. */
 const REPORT_EVERY = 1000;
@@ -64,7 +65,7 @@ export function useAgentViewRequests({
 }) {
   const { toast, dismiss } = useToast();
   const controlChange = useControlChange();
-  const { onShow, shown } = demo;
+  const { onShow } = demo;
   useEffect(
     () =>
       onShow((request) => {
@@ -77,10 +78,7 @@ export function useAgentViewRequests({
           controlChange.apply(control, value, { who, holdWhileAway: true });
         }
         /* A request that only set controls leaves the tables alone. */
-        if (Object.values(request.view).every((value) => value === null)) {
-          shown(request.id);
-          return;
-        }
+        if (Object.values(request.view).every((value) => value === null)) return;
         const page = pageOfTable(id);
         const land = (table: TableBridge) => {
           const before = table.view;
@@ -109,9 +107,8 @@ export function useAgentViewRequests({
         const table = tableFor(id);
         if (table) land(table);
         else openPage(page.path, land, id);
-        shown(request.id);
       }),
-    [onShow, shown, tableFor, openPage, pageOfTable, defaultTable, toast, dismiss, controlChange],
+    [onShow, tableFor, openPage, pageOfTable, defaultTable, toast, dismiss, controlChange],
   );
 }
 

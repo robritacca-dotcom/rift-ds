@@ -4,14 +4,15 @@
  * moment the chat sends it (the merchant chat's transport). The chat registers
  * chat.message in the library and sends the text as if the reader typed it;
  * this mark is how the request says it was the agent instead, so the assistant
- * answers the agent by name and the reply goes back to it through the store.
+ * answers the agent by name. The reply is the chat's alone: nothing carries
+ * it back to the agent, which reads the person's page instead.
  *
  * The mark is taken only by a message with the same words, so a send the chat
  * refused (a reply still streaming) never marks the reader's next message.
  * One page has one chat, so one mark per page is enough. Client-only.
  */
 
-/** Who sent it and the store's id for it, for the request's context and the reply. */
+/** Who sent it and the id of the request that carried it, for the request's context. */
 export type AgentMessage = { id: string; from: string };
 
 let pending: (AgentMessage & { text: string }) | null = null;

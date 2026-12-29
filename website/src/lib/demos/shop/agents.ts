@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * The Shop's page and an outside agent, on the framework. It hands the page
- * what the Shop's own store handed it (lib/demos/client.tsx: the pairing, the
- * agent's mark, what waits on the person, what an agent asked the page to
- * show), read from the Shop's server (rift-ds/app) in place of that store, so
- * every part of the page that speaks of an agent goes on as it did:
+ * The Shop's page and an outside agent, on the framework. It hands the page's
+ * agent parts what they take (./agent-page.ts: the pairing, the agent's mark,
+ * what waits on the person, what an agent asked the page to show), read from
+ * the Shop's server (rift-ds/app):
  *
  * - Connect asks for the code the visitor's Shop is joined by, and a link
  *   with `?store=` makes this browser that Shop's;
@@ -20,12 +19,11 @@
 
 import React from "react";
 import type { AppPreview } from "rift-ds/app/server";
-import { AGENT_ACTIVE_MS, remoteBatch, type AgentAsk, type ConnectedAgent, type DemoConnection, type RemoteChange } from "@/lib/demos/client";
 import { NO_TABLE_CHANGE } from "@/lib/demos/engine/table-change";
 import type { RecordEvent } from "@/lib/demos/engine/records";
 import type { ChangeEvent, ChangeLogEntry } from "@/lib/order-actions";
 import { inReel } from "../reel";
-import type { PageState, ShowRequest } from "../store";
+import { AGENT_ACTIVE_MS, remoteBatch, type AgentAsk, type ConnectedAgent, type DemoConnection, type PageState, type RemoteChange, type ShowRequest } from "./agent-page";
 import { realTime } from "./clock";
 import type { ShopStore } from "./client";
 
@@ -136,7 +134,6 @@ export function useShopAgents(shop: ShopStore, openPage: (path: string) => void)
   const unseen = (state?.asks ?? []).filter((preview) => !(preview.id in seenAt));
   if (unseen.length) setSeenAt({ ...seenAt, ...Object.fromEntries(unseen.map((preview) => [preview.id, now])) });
   const asks = React.useMemo<AgentAsk[]>(() => (state?.asks ?? []).map((preview) => askOf(preview, seenAt[preview.id] ?? now)), [state?.asks, seenAt, now]);
-  const endedAsks = React.useMemo<AgentAsk[]>(() => [], []);
   const answer = React.useCallback(
     (id: string, reply: "once" | "always" | "no") => {
       void app.answer(id, reply).then(() => shop.start(), () => shop.start());
@@ -194,9 +191,6 @@ export function useShopAgents(shop: ShopStore, openPage: (path: string) => void)
       showListeners.current.delete(listener);
     };
   }, []);
-  /* Said done as it is taken, above. */
-  const shown = React.useCallback(() => {}, []);
-
   /* What the page shows, while an agent is there to read it. */
   const reported = React.useRef("");
   const present = agent.present;
@@ -211,7 +205,5 @@ export function useShopAgents(shop: ShopStore, openPage: (path: string) => void)
     [app, present],
   );
 
-  const follow = React.useCallback(() => () => {}, []);
-  const nothingToDo = React.useCallback(() => {}, []);
-  return { connection, code, store: null, open, join, leave, report, onRemote, onShow, shown, reset: nothingToDo, page: null as PageState | null, agent, asks, endedAsks, answer, invite: nothingToDo, follow };
+  return { connection, code, open, join, leave, report, onRemote, onShow, agent, asks, answer };
 }

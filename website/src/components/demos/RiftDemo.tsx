@@ -62,7 +62,7 @@ import { RiftRecordPanel } from "./RiftRecords";
 import styles from "./RiftDemo.module.css";
 import salesStyles from "@/components/demos/orders/orders.module.css";
 import { demoById, type DemoPage } from "@/data/demos";
-import { type useDemoStore, type AgentAsk } from "@/lib/demos/client";
+import type { AgentAsk } from "@/lib/demos/shop/agent-page";
 import { useShopAgents } from "@/lib/demos/shop/agents";
 import { createShopStore, type ShopStore } from "@/lib/demos/shop/client";
 import { RIFT_ACTIONS, countOf, planOrderSequence, readoutFor, sequenceSteps, type OrderSequenceStep, type RiftActionId } from "@/lib/order-actions";
@@ -245,7 +245,7 @@ function useStorefront() {
 const SHOW_ORDER_CHECK = 100;
 
 
-type Store = ReturnType<typeof useDemoStore>;
+type Store = ReturnType<typeof useShopAgents>;
 
 type RiftRecord = { page: RiftRecordPage; id: string };
 
@@ -324,8 +324,6 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   /* An outside agent on that Shop: the pairing, its mark, what it waits on and what it asks the page to show (lib/demos/shop/agents.ts). A page it asks for is opened by the demo's own way, set below. */
   const openForAgent = useRef<(path: string) => void>(() => {});
   const demo: Store = useShopAgents(shop, useCallback((path: string) => openForAgent.current(path), []));
-  /* The chat is given no store's code: it reads the visitor's changes from the page, which holds what the Shop keeps. */
-  const storeCode = useCallback(() => null, []);
   /* The page in front, for the chat's context: read when a message goes, from the path. */
   const pathname = usePathname();
   const pageTitle = useCallback(() => placeOf(pathname).page.title, [pathname]);
@@ -402,10 +400,10 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       {/* Every control on screen registers itself here, the library's own included, for Rift AI and an agent (rift-ds/behaviors/AppControls). */}
       <AppControlsProvider>
       {/* Permissions, the agents and Activity read the Shop's own server once it has answered. */}
-      <DemoAppProvider demo={DEMO.id} handle={demo} ownServer connection={kept ? shop.pages : undefined}>
+      <DemoAppProvider demo={DEMO.id} handle={demo} connection={kept ? shop.pages : undefined}>
       <OrderEditsProvider store={kept ? shop : undefined}>
         <HoldEdits hold={holdEdits} />
-        <RiftChatHost bridge={bridge} tables={otherTables} storeCode={storeCode} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
+        <RiftChatHost bridge={bridge} tables={otherTables} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
           <RiftActivityHost>
             <AgentEffects />
             {children}
@@ -451,10 +449,10 @@ function RiftActivityHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** How the demo connects an agent, from the bar or the Permissions page: opening a store carries the page's own order changes into it, and what the reader let Rift AI do. */
+/** How the demo connects an agent, from the bar or the Permissions page: it asks for the code this visitor's Shop is joined by. */
 export function useRiftConnect() {
   const { demo } = useDemo();
-  return { onOpen: () => void demo.open([]), howItWorks: pageOf("how-it-works").path };
+  return { onOpen: () => void demo.open(), howItWorks: pageOf("how-it-works").path };
 }
 
 /** What an agent waits to be allowed would do to the orders, in the actions' own words. */
@@ -586,7 +584,6 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
   const resetAll = () => {
     resetEdits();
     permissions.reset();
-    demo.reset();
     void shop.reset();
     needs.reset();
     setSeenAt(0);

@@ -5,9 +5,8 @@
  * (../app-bridge.ts over `createAppPairing`), given the Shop's server.
  *
  * A Shop's code starts SHOP-, and the site's demo tools pass any such code
- * here (../mcp.ts). The Shop's page does not hand one out yet: its Connect
- * panel still opens the Shop's own store (a RIFT- code, ../rift.ts) and moves
- * here next (plans/master-plan.md).
+ * here (../mcp.ts). The Shop's page hands its visitor's code out from its
+ * Connect panel (./agents.ts, over /api/demos/shop/code).
  */
 
 import { createAppPairing, type AppServer, type AppStore } from "rift-ds/app/server";

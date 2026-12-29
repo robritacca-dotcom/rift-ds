@@ -53,9 +53,7 @@ import { listComponents, lookupComponent, lookupTokens, searchSite } from "@/lib
 import { ROW_COUNT } from "@/data/order-ledger";
 import { RIFT_ACTIONS, RIFT_ACTION_IDS } from "@/lib/order-actions";
 import { MCP_OUTPUT, structured } from "@/lib/mcp-output";
-import { acceptedContent, inputRequired, inputResponse } from "@modelcontextprotocol/server";
-import { alreadyApplied, confirmsNatively, demoConfirmQuestion, demoAsksInClient,
-  demoDeclined, demoMakesAtOnce, demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
+import { demoApply, demoList, demoOverview, demoPreview, demoQuery, demoShow, demoStart, demoUndo, withMcpRequest } from "@/lib/demos/mcp";
 import { filtersInput, paramsInput, recordIdsInput, showInput } from "@/lib/demos/mcp-input";
 import { REPORT_FILTERS } from "@/lib/demos/report-settings";
 
@@ -80,8 +78,6 @@ const json = (value: unknown) => ({ ...text(JSON.stringify(value)), structuredCo
 
 /* The docs tools read published data and change nothing; the demo tools act only inside the demo's own store. None reaches outside this site. */
 const DOCS_HINTS = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
-/* What a client's own confirm asks for before demo_apply runs: one yes or no. */
-const CONFIRM_SCHEMA = z.object({ confirm: z.boolean().describe("Make the change") });
 
 /* demo_apply is as destructive as the most destructive action it can apply, from the catalogue's own risk. */
 const APPLY_DESTRUCTIVE = RIFT_ACTION_IDS.some((id) => RIFT_ACTIONS[id].risk === "destructive");
@@ -324,7 +320,7 @@ const handler = createMcpHandler(
           "What a demo store holds and what the person's page shows now: its pages, its tables and their columns, the actions you " +
           "can take with what each does, the orders the person has ticked and how their table is filtered, and the latest changes and who made them.",
         inputSchema: z.object({
-          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the person's page as the agent connected to it"),
         }),
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -341,7 +337,7 @@ const handler = createMcpHandler(
           "Reads the store's records (its orders, unless table names another), with every change made so far: a count, sum, average, min or max or margin_rate of a column, " +
           "optionally grouped by a column; or, with list_orders, the matching orders themselves (at most 25); or, with chart, a planned chart of them with every point worked out; or, with report, a whole report such as a profit and loss statement; or, with calendar, what is due, coming in, going out and planned by day; or, with payments, what was paid and came in.",
         inputSchema: z.object({
-          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"),
           table: z.string().max(30).optional().describe("The table to read, as demo_overview lists them under tables; omit for the demo's main one (the orders in the Rift demo)"),
           filters: filtersInput.optional().describe("Conditions every order must meet; none for all orders"),
           search: z.string().max(200).optional().describe("Free text matched against every column"),
@@ -422,7 +418,7 @@ const handler = createMcpHandler(
           "For several changes in order (refund the paid ones, then cancel the rest), give steps instead of action: each step acts on the records as the steps before it leave them, orders and other records in any mix, and they apply and undo together. " +
           "Tell the person the result, then do what its next line says: demo_apply has their page confirm the change, or makes it at once for an action they always allow.",
         inputSchema: z.object({
-          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"),
           action: z.string().max(20).optional().describe(`The action's id, for one change, from demo_overview's actions: ${RIFT_ACTION_IDS.join(", ")} in the Rift demo; another demo lists its own`),
           steps: z
             .array(
@@ -461,32 +457,15 @@ const handler = createMcpHandler(
         description:
           "Makes the change a demo_preview planned, by its plan_id, and only if those records have not changed since. " +
           "Unless the person always allows you this action, their page shows them the change to confirm and the call waits for the answer. The change shows on their page at once, where they can undo it. " +
-          "A client that can confirm natively (protocol 2026-07-28, with elicitation) is asked to show the person the change and their answer decides it; a decline changes nothing. Some actions can only be approved on their page, and those are asked there whatever the client can do.",
+          "The person answers on their page, never in your client, and a no changes nothing.",
         inputSchema: z.object({
-          store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+          store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"),
           plan_id: z.string().max(64).describe("The plan_id demo_preview returned"),
           agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change"),
         }),
         annotations: { readOnlyHint: false, destructiveHint: APPLY_DESTRUCTIVE, idempotentHint: false, openWorldHint: false },
       },
-      async (input, ctx) => {
-        /* A client that can confirm natively shows the person what the plan will do and asks, mid-call (protocol 2026-07-28); others keep preview, then apply. */
-        let confirmed = false;
-        if (confirmsNatively(ctx.mcpReq.envelope as Record<string, unknown> | undefined) && !(await alreadyApplied(input)) && !(await demoMakesAtOnce(input)) && (await demoAsksInClient(input))) {
-          const response = inputResponse(ctx.mcpReq.inputResponses, "confirm");
-          /* A decline or a cancel is the person's answer: nothing changes. */
-          if (response.kind === "elicit" && response.action !== "accept") return demoDeclined(input);
-          const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", CONFIRM_SCHEMA);
-          if (!answer) {
-            const asked = await demoConfirmQuestion(input);
-            if (asked.isError) return asked;
-            return inputRequired({ inputRequests: { confirm: inputRequired.elicit({ message: String(asked.structuredContent.question), requestedSchema: CONFIRM_SCHEMA }) } });
-          }
-          if (answer.confirm !== true) return demoDeclined(input);
-          confirmed = true;
-        }
-        return demoApply(input, confirmed);
-      }
+      async (input) => demoApply(input)
     );
 
     server.registerTool(
@@ -495,7 +474,7 @@ const handler = createMcpHandler(
         outputSchema: MCP_OUTPUT.demo_undo,
         title: "Undo a change",
         description: "Reverses a change, whoever made it (you, the person or the page's chat), and says what it put back: the one named by change_id, as demo_apply returned it, or the latest that still stands when you name none. Name it, so a repeated call never undoes a second.",
-        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"), change_id: z.string().max(60).optional().describe("The change to take back, from demo_apply"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
+        inputSchema: z.object({ store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"), change_id: z.string().max(60).optional().describe("The change to take back, from demo_apply"), agent_name: z.string().max(40).optional().describe("Your own name as the person knows you (e.g. Claude), shown on the page beside your change") }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async (input) => demoUndo(input)

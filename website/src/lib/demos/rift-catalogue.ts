@@ -14,7 +14,7 @@
  * (/privacy).
  *
  * An id is the record's name as an address writes it, and no two records share
- * one (record-round-trip.test.ts), so a log names a record by its id alone. A
+ * one (rift-catalogue.test.ts), so a log names a record by its id alone. A
  * customer or a product a person adds takes a place instead ("own-customer-1"), as a saved report
  * does, and goes by the name they gave it, which its edit holds: read a name with
  * `nameNow`, and find a record by one with `recordIdNamed`, never by its slug. Pure,

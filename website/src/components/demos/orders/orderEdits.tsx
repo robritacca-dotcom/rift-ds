@@ -13,7 +13,7 @@
  *
  * The change and its undo are the pure `applyChange` and `revertChange` in
  * lib/order-actions.ts, shared with a store a server holds. Given a `store`
- * (the /demos pages, lib/demos/client.tsx), the provider follows it: a change
+ * (the Shop's, lib/demos/shop/client.ts), the provider follows it: a change
  * made here is sent to it, its undo is the store's, and every state the store
  * reports (an agent's change over MCP included) replaces the page's. With no
  * store, the edits live in the page alone.

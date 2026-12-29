@@ -35,7 +35,7 @@ export const filtersInput = z
 
 /** What demo_show takes: everything Rift AI's set_table and reset_table can do to a table, and any control on the page. */
 export const showInput = z.object({
-  store: z.string().max(20).describe("The store code, e.g. RIFT-KX7Q2A, from demo_start or the page's Connect panel"),
+  store: z.string().max(20).describe("The store code, e.g. SHOP-KX7Q2A, from demo_start or the page's Connect panel"),
   table: z.string().max(30).optional().describe("The table to change, as demo_overview lists them; omit for the demo's main one (the orders in the Rift demo)"),
   filters: filtersInput.optional().describe("The table's complete new filters; omit to keep them, an empty list to clear"),
   search: z.string().max(200).optional().describe("The table's new search; omit to keep it, empty to clear"),

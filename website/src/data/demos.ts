@@ -108,10 +108,10 @@ export interface DemoWorkflow {
 }
 
 export interface Demo {
-  /** Stable forever: it is in every store code's prefix and every link shared to a store. */
+  /** Stable forever: links, the guardrails' pause and the chat's context name the demo by it. */
   id: string;
   label: string;
-  /** The prefix of this demo's store codes, as in RIFT-KX7Q2A. */
+  /** The prefix of the codes an agent joins this demo by, as in SHOP-KX7Q2A (lib/demos/shop/bridge.ts hands them out). */
   codePrefix: string;
   pitch: string;
   /** The app's major features, the units a permission is given over (lib/demos/engine/permissions.ts). */
@@ -142,5 +142,3 @@ export const indexTitle = (page: DemoPage) => page.indexTitle ?? INDEX_LABEL;
 
 /** Every page of a demo, groups' pages included, in the registry's order. */
 export const allDemoPages = (demo: Demo): DemoPage[] => demo.pages.flatMap((page) => [page, ...(page.children ?? [])]);
-
-export const demoByPrefix = (prefix: string) => DEMOS.find((demo) => demo.codePrefix === prefix);

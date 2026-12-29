@@ -13,7 +13,7 @@
  */
 
 import { AppError, type AppPairing, type AppServer } from "rift-ds/app/server";
-import { DemoStoreError, normaliseCode } from "@/lib/demos/store";
+import { DemoStoreError, normaliseCode } from "@/lib/demos/common";
 
 type Json = Record<string, unknown>;
 

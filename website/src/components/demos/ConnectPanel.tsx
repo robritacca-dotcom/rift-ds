@@ -2,8 +2,8 @@
 
 /**
  * The Rift demo's Connect panel, opened from the bar's MCP button: how to hand this page to
- * an agent such as Claude over MCP. On its own, the page offers to open a store for
- * it, carrying over the changes already made here; once paired, it shows the state
+ * an agent such as Claude over MCP. On its own, the page offers the code its
+ * visitor's Shop is joined by; once paired, it shows the state
  * (Connected, then, once an agent shows itself, the words the MCP button wears,
  * on a StatusDot in the state's colour: working in info, waiting in warning, a
  * failure in error, connected and done in positive; the logo stays on the button, so the panel never repeats it),
@@ -20,15 +20,15 @@ import { Link } from "rift-ds/components/Link/Link";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { StatusDot } from "rift-ds/components/StatusDot/StatusDot";
 import { Text } from "rift-ds/components/Text/Text";
-import type { DemoConnection } from "@/lib/demos/client";
+import type { DemoConnection } from "@/lib/demos/shop/agent-page";
 
 export interface ConnectPanelProps {
   connection: DemoConnection;
   /** The agent on the other end, once it has shown itself: the state and words the MCP button shows. */
   agent?: { state: "idle" | "working" | "waiting" | "done" | "error"; label: string } | null;
-  /** Opens a store seeded with the page's changes. */
+  /** Asks for the code this visitor's Shop is joined by. */
   onOpen: () => void;
-  /** Stops following the store. */
+  /** Puts the code away: the page stops showing itself as paired. */
   onLeave: () => void;
   /** The How it works page that walks through it, linked when the demo has one. */
   howItWorks?: string;

@@ -66,7 +66,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: "demo_start",
     group: "demo",
     blurb: "opens a store for a demo and returns the page link to watch it, or joins the person's page by its code",
-    prompt: "Open Rift demo store RIFT-KX7Q2A",
+    prompt: "Open Rift demo store SHOP-KX7Q2A",
   },
   {
     name: "demo_overview",

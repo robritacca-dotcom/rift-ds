@@ -3,7 +3,7 @@
     {
       "id": "rift",
       "label": "Rift demo",
-      "codePrefix": "RIFT",
+      "codePrefix": "SHOP",
       "pitch": "A small business's sales, products, customers, storefronts and bank accounts, all fictional, which you can change from the page, its own chat, or an agent such as Claude over MCP.",
       "features": [
         {
@@ -827,7 +827,7 @@
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, through a demo store named by a code (RIFT- and six characters). Once an agent joins, it wears the agent's logo and its ring shows what the agent is doing; its panel gives the prompt to paste, the code, the MCP address, a guide and Disconnect all. The store keeps record ids, action names and the values picked, what the page shows, each agent's permissions and its last messages with Rift AI, never what you type, for a day after its last use.",
+          "does": "Hands this page to your own agent, such as Claude, over MCP, by a code (SHOP- and six characters) that names your Shop. Once an agent joins, it wears the agent's logo and its ring shows what the agent is doing; its panel gives the prompt to paste, the code, the MCP address, a guide and Disconnect all. Your Shop keeps the records you changed, the log of changes and each agent's permissions for a day after its last use, never what you type to Rift AI.",
           "guide": {
             "group": "The top bar",
             "icon": "link",

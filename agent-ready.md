@@ -205,7 +205,7 @@ How Rift DS holds its own demos (`/demo`, `/demo/family` and `/demo/hospital`) t
 | 2 and 3, written once, few tools | the action row's type, `website/src/lib/demos/manifest.test.ts`, `website/src/lib/demos/table-capabilities.test.ts` |
 | 4, one permission | `nextActionStep` in `src/chat/permissions.ts`, the one place that decides, and its tests |
 | 5, every press on a card is said | `scripts/validate-demo-reach.mjs`, which refuses a card button that sends no message |
-| 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
+| 5 and 6, shown, undone and recorded | `website/src/lib/demos/shop-ai.test.ts`, `src/app/app.test.ts` |
 | 7 and 8, where the person is, and asking | `npm run eval:demos` |
 | 8, asking only for what an action takes | `website/src/lib/demos/record-questions.test.ts` |
 | 9, no written figures | `website/src/lib/demos/chart.test.ts` |

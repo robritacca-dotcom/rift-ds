@@ -13,7 +13,7 @@ import { recordNow, seededValues, type FlatEdits } from "@/lib/demos/rift-catalo
 import { applyChange, planAction, type OrderEdits, type RiftActionId } from "@/lib/order-actions";
 import { connectApp } from "rift-ds/app/client";
 import { createShopBridge, shopVisitorOf } from "./shop/bridge";
-import { demoPreview, demoQuery, demoOverview, demoStart } from "./mcp";
+import { demoApply, demoPreview, demoQuery, demoOverview, demoStart, demoUndo } from "./mcp";
 import { shopChatView } from "./shop/chat-view";
 import { createShopStore } from "./shop/client";
 import { approvalKey } from "./engine/permissions";
@@ -242,6 +242,54 @@ describe("demo_start", () => {
     const byFilter = (await demoPreview({ store: started.store, agent_name: "Claude", action: "fulfil", filters: [{ column: "status", operator: "is", value: "Placed" }] } as never)).structuredContent as { plan_id: string | null; title?: string; error?: string };
     expect(byFilter.error).toBeUndefined();
     expect(byFilter.plan_id).toBeTruthy();
+  });
+});
+
+describe("demo_query on a Shop", () => {
+  type Sent = { structuredContent: Record<string, unknown>; isError?: boolean };
+  const start = async () => ((await demoStart({ demo: "rift", agent_name: "Claude" })).structuredContent as { store: string }).store;
+  const ask = async (input: Record<string, unknown>) => (await demoQuery(input as never)) as Sent;
+
+  it("reads through what the visitor's Shop has changed", async () => {
+    const store = await start();
+    const ids = paid.slice(0, 3);
+    const filters = [{ column: "orderId", operator: "isAnyOf", value: ids }];
+    const shipped = async () => ((await ask({ store, filters, group_by: "status" })).structuredContent.results as { group: string; orders: number }[]).find((group) => group.group === "Shipped")?.orders;
+    expect(await shipped()).toBeUndefined();
+    const plan = (await demoPreview({ store, agent_name: "Claude", action: "fulfil", order_ids: ids } as never)).structuredContent as { plan_id: string };
+    expect(((await demoApply({ store, agent_name: "Claude", plan_id: plan.plan_id })).structuredContent as { applied?: boolean }).applied).toBe(true);
+    expect(await shipped()).toBe(3);
+    /* Asked again, as after a dropped connection: nothing is made twice. */
+    await demoApply({ store, agent_name: "Claude", plan_id: plan.plan_id });
+    expect(await shipped()).toBe(3);
+    expect(((await demoUndo({ store, agent_name: "Claude" })).structuredContent as { undone?: boolean }).undone).toBe(true);
+    expect(await shipped()).toBeUndefined();
+  });
+
+  it("reads a report with every figure, the calendar and the payments, and says what is wrong in words", async () => {
+    const store = await start();
+    const asked = (await ask({ store, report: { measures: ["net-sales", "margin"], group: "region", dates: "3-months" } })).structuredContent as { report: string; open_with: { control: string; value: string } };
+    expect(asked.report).toContain("Net sales by region");
+    expect(asked.open_with.control).toBe("report.open");
+    expect(String((await ask({ store, calendar: { from: "2026-11-01", to: "2026-11-07" } })).structuredContent.calendar).length).toBeGreaterThan(0);
+    expect(String((await ask({ store, payments: {} })).structuredContent.payments).length).toBeGreaterThan(0);
+    for (const [given, says] of [
+      [{ report: "balance-sheet" }, "report cannot be"],
+      [{ report: "profit-and-loss", group: "region" }, "lines of its own"],
+      [{ report: "receivables-aging", dates: "this-year" }, "as of today"],
+      [{ measures: ["vibes"], group: "region" }, "measure cannot be"],
+      [{ saved: "My secret report" }, "None is saved yet"],
+    ] as const) {
+      const answer = await ask({ store, report: given });
+      expect(answer.isError, JSON.stringify(given)).toBe(true);
+      expect(JSON.stringify(answer.structuredContent)).toContain(says);
+    }
+  });
+
+  it("refuses a code that is no demo's, in words that say what one looks like", async () => {
+    const answer = await ask({ store: "RIFT-KX7Q2A" });
+    expect(answer.isError).toBe(true);
+    expect(String(answer.structuredContent.error)).toMatch(/not a demo's code/);
   });
 });
 

@@ -393,7 +393,7 @@ export function sanitiseTableContext(value: unknown): string | null {
     page: typeof view.page === "string" && pageTitles.has(view.page) ? view.page : null,
     /* The parts on the reader's screen, as the page's components report them; null from a page that does not say. */
     onScreen: Array.isArray(view.onScreen) ? [...new Set(view.onScreen.filter((id): id is string => typeof id === "string" && partIds.has(id)))] : null,
-    /* Whether the page sends a demo store's code, so the Rift demo's assistant can say if an agent is connected. Its shape only (lib/demos/store.ts owns it), since this module also runs in the browser. */
+    /* Whether the page sends a demo's code, by its shape only (lib/demos/common.ts owns it), since this module also runs in the browser. The Shop's page sends none: whether an agent is connected is the engine's to say, from the Shop's server. */
     connected: typeof view.store === "string" && /^[A-Za-z]{2,12}-[A-Za-z0-9]{4,12}$/.test(view.store.trim()),
     /* The orders table's setup, by the same sanitiser as every other table. */
     ...sanitiseSetup(view, COLUMN_KEYS),
@@ -421,7 +421,7 @@ export function sanitiseTableContext(value: unknown): string | null {
     activity: demo.id === "rift" ? sanitiseActivity(view.activity) : null,
     /* Every control on the reader's screen and its value now, as its registration reports it (lib/demos/controls.ts); null from a page without them. */
     controls: sanitiseControls(view.controls),
-    /* When this message was an outside agent's, sent through the chat (lib/demos/agentMessage.ts): the name it gave, held to the shape the MCP allows, and the store's id for it. */
+    /* When this message was an outside agent's, sent through the chat (lib/demos/agentMessage.ts): the name it gave, held to the shape the MCP allows, and the id of the request that carried it. */
     agentMessage: sanitiseAgentMessage(view.agentMessage),
     /* The controls Rift AI set in this conversation, oldest first, each by its label and its from-to. */
     controlChanges: Array.isArray(view.controlChanges)

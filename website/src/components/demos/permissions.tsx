@@ -3,10 +3,11 @@
 /**
  * A demo as a consumer of the app framework (rift-ds/app), for every demo alike.
  *
- * - `DemoAppProvider` gives the page its one connection: to the framework run in
- *   the browser until the page has a store, and to the store's own route
- *   (/api/demos/app/CODE) from then on. The Permissions and Activity pages, the
- *   agents list and the cards in the chat all read it.
+ * - `DemoAppProvider` gives the page its one connection: to the demo's own
+ *   server once it has answered (the Shop's, on rift-ds/app), and until then,
+ *   or in a frame that asks for a sample visit, to the framework run in the
+ *   browser. The Permissions and Activity pages, the agents list and the cards
+ *   in the chat all read it.
  * - What Rift AI may do goes to the cards from there (permissionGate.tsx).
  * - The two pages that draw it are in agentPages.tsx, so only they load them.
  */
@@ -37,20 +38,19 @@ function createRecordsHolder() {
   };
 }
 
-export function DemoAppProvider({ demo, handle, connection: served, ownServer = false, children }: { demo: string; handle: DemoStoreHandle; /** The demo is served on its own server (`connection`, once it has answered), so its code never names a store of the demos' own kind. */ ownServer?: boolean; /** The demo's own server, where it has one (the Shop on rift-ds/app): its permissions, agents and log are that server's, in place of an app run in this browser. */ connection?: AppConnection; children: React.ReactNode }) {
+export function DemoAppProvider({ demo, handle, connection: served, children }: { demo: string; handle: DemoStoreHandle; /** The demo's own server, once it has answered (the Shop on rift-ds/app): its permissions, agents and log are that server's, in place of an app run in this browser. */ connection?: AppConnection; children: React.ReactNode }) {
   const [held] = React.useState(createRecordsHolder);
   const [local] = React.useState(() => {
     const person = { id: "visit", name: demoById(demo)!.roles[0].person };
     return connectApp({ person, server: createDemoServer(demo, { store: createMemoryStore(), person, events: held.events, undo: held.undo }) });
   });
-  const { code } = handle;
   /* The Demo page's pictures of Activity and Permissions ask for a made-up year (lib/demos/sample-visit.ts). Only a frame can: the demo itself is always the visitor's own. */
   const [sample, setSample] = React.useState<AppConnection | null>(null);
   React.useEffect(() => {
     if (window.self === window.top || !new URLSearchParams(window.location.search).has("sample")) return;
     void import("@/lib/demos/sample-visit").then(({ sampleVisit }) => sampleVisit(demo)).then(setSample);
   }, [demo]);
-  const connection = React.useMemo(() => sample ?? served ?? (code && !ownServer ? connectApp(`/api/demos/app/${code}`) : local), [sample, served, ownServer, code, local]);
+  const connection = sample ?? served ?? local;
   return (
     <AppProvider connection={connection}>
       <DemoPermissionsProvider demo={demo} handle={handle} held={held}>
@@ -82,10 +82,6 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
     now.current = assistant;
   }, [assistant]);
 
-  /* The store moved (an agent joined, or changed something): the connection reads again. */
-  const { follow } = handle;
-  React.useEffect(() => follow(() => void connection.refresh()), [follow, connection]);
-
   const value = React.useMemo<DemoPermissionsValue>(() => {
     const rowsById = actionRows(demo);
     const rowOf = (action: string) => ({ id: action, uses: rowsById[action]?.uses, impact: rowsById[action]?.impact });
@@ -107,7 +103,7 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
         void connection.refresh();
       },
       reset: () => {
-        /* A store puts its own permissions back as it is reset. */
+        /* A paired Shop is started over by its own reset (lib/demos/shop/client.ts). */
         if (handle.code) return;
         void connection.resetPermissions();
       },
@@ -116,7 +112,7 @@ function DemoPermissionsProvider({ demo, handle, held, children }: { demo: strin
   return <DemoPermissionsContext.Provider value={value}>{children}</DemoPermissionsContext.Provider>;
 }
 
-/** Gives the framework a demo's log while the page has no store, and has it read again as the log moves. */
+/** Gives the framework run in the browser a demo's log, and has it read again as the log moves. */
 export function useHeldRecords(events: readonly RecordEvent[], undo: (change: string) => void) {
   const holdRecords = useDemoPermissions()?.holdRecords;
   React.useEffect(() => {

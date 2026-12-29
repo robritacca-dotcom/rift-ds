@@ -145,7 +145,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
       {
         name: "A table's view changed",
         said: "“Show only paid orders, biggest first”",
-        tool: "set_table, reset_table",
+        tool: "use_controls",
         kind: "table-view",
         draws: "ChatReceipt, on MessageCard",
         chats: ["Shop"],
@@ -265,7 +265,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
       {
         name: "The Shop's change, proposed and made",
         said: "“Refund this order”",
-        tool: "propose_order_action, propose_record_change, propose_order_sequence",
+        tool: "propose_change, propose_changes",
         kind: "order-action, order-sequence, order-record",
         draws: "ActionCard, through the Shop's own card code",
         chats: ["Shop"],
@@ -300,7 +300,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
       {
         name: "The Shop's blocked change",
         said: "“Cancel this order”, with Cancel blocked",
-        tool: "propose_order_action",
+        tool: "propose_change",
         kind: "order-action, behind the permission gate",
         draws: "ActionCard, blocked",
         chats: ["Shop"],

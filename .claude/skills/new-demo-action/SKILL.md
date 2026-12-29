@@ -44,7 +44,7 @@ The toast a change lands with, worded from the row's `done` (`website/src/compon
 
 ## Check
 
-- `npx vitest run --project site` (the round trips cover it) and the website's type-check.
+- `npx vitest run --project site` (`website/src/lib/demos/shop-ai.test.ts` and `shop-page.test.ts` cover it) and the website's type-check.
 - `node scripts/generate-site-icons.mjs` if the icon is new, then `node scripts/validate-generated-files.mjs`.
 - the new row's cases of `npm run eval:demos` once against the dev server (`--filter-pattern`), and the full eval before a ship.
 - Ask Rift AI for it on a ticked order, and an agent over MCP (`demo_preview`, then `demo_apply`).

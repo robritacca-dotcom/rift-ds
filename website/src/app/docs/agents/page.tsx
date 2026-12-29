@@ -593,6 +593,21 @@ export default function AgentsPage() {
           reads their records the way the framework&apos;s own tools do.
         </p>
         <p className={s.sectionNote}>
+          Asked about one record by name, the assistant shows it on a card: what is on file for it
+          and the way to its page (<code>AppRecordCard</code> from <code>{PACKAGE_NAME}/chat</code>).
+          To draw a kind of record your own way, pass <code>ChatProvider</code>&apos;s{" "}
+          <code>renderers</code> one for <code>APP_RECORD_CARD_KIND</code> and leave the other
+          kinds to the library&apos;s card.
+        </p>
+        <p className={s.sectionNote}>
+          Two options of <code>createChatHandler</code> are for a page that sends more than its
+          path as the chat&apos;s context. <code>appPath</code> reads the path within the app from
+          that context, so the app still knows the page the person is on and the record it shows.{" "}
+          <code>pressed</code> says whether the message is a press on a card of your own that the
+          page already carried out: the app&apos;s tools then change nothing for it, and the model
+          is told it was a press.
+        </p>
+        <p className={s.sectionNote}>
           The question asks for the whole form at once: what the action needs first, then a choice
           it has a usual answer for (its <code>defaults</code>), shown as the suggested answer and
           never filled in unseen, then anything marked <code>optional</code>, which the person can
@@ -749,6 +764,16 @@ export default function AgentsPage() {
           prompted for, a choice&apos;s <code>usual</code> is its suggested answer, an action marked{" "}
           <code>brings</code> is asked about as a new record is, and <code>offers</code> narrows a
           choice to what the records allow now, for the records the change is for.
+        </p>
+        <p className={s.sectionNote}>
+          The one question a change with nothing said of what is asked reads “What should
+          change?” unless the action words it (<code>change</code> in its <code>wording</code>).
+          Three things the assistant passes when it proposes a change are held to the
+          person&apos;s own words. <code>asking</code> names what they mentioned with no value
+          (“change the price”), and only that is asked. <code>complete</code> says the rest of
+          a new record&apos;s form is to stay blank, and <code>all</code> aims a change at every
+          record of a kind; each counts only when the person&apos;s own message says so. An agent
+          over MCP has none of the three: it names the records or the conditions.
         </p>
         <Table
           bordered

@@ -36,7 +36,7 @@ Branch `feat/family-demo`, started 2026-12-26 from `origin/main` at `3d4757be9`.
 
 ### 5. A demo on `rift-ds/app` has nowhere to keep a visitor's records (closed in the framework 2026-12-28: `createOverlayData`, which this demo now uses)
 
-`createMemoryData` and `createMemoryStore` are one household for everyone on a server and are lost on a restart. Fine on a laptop; wrong on the live site, where the Rift demo gives each visitor a store (Upstash, a day). Until there is a per-visitor data adapter the family demo is off in production (`FAMILY_DEMO=on` turns it on), and its three routes (`/api/demos/family/app`, `/chat`, `/mcp`) are not yet on /privacy.
+`createMemoryData` and `createMemoryStore` are one household for everyone on a server and are lost on a restart. Fine on a laptop; wrong on the live site, where the Rift demo gives each visitor a store (Upstash, a day). It read: Until there is a per-visitor data adapter the family demo is off in production, and its routes are not yet on /privacy. Now each visitor has a household of their own, the demo is on with the demos' own switch (`FAMILY_DEMO=off` turns it off by itself), and its five routes (`/api/demos/family/app`, `/chat`, `/mcp`, `/code`, `/table-command`) have their section on /privacy.
 
 ### 6. A change to two records of one kind is shown as a sum (closed, see below)
 
@@ -116,7 +116,7 @@ A transaction, a bill and a mortgage payment open beside their list and have no 
 
 ### 23. The Accounts row grip has no gesture entry
 
-Accounts rows can now be dragged by their grip. Every drag grip on the site is meant to have a row in `scripts/gestures.json`, but that check runs against the production build, where this demo is switched off (gap 5), so an entry would fail. **Fix:** add the entry when the demo is on in production.
+Accounts rows can now be dragged by their grip. Every drag grip on the site is meant to have a row in `scripts/gestures.json`, but that check runs against the production build, where the demos' routes answer only with `DEMOS_ENABLED` set (gap 5 itself is closed), so an entry may fail there. **Fix:** add the entry once the check's build has the demos on.
 
 ### 24. An action cannot remove a record (closed, see below)
 

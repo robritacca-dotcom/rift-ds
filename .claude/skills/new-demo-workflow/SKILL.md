@@ -11,7 +11,7 @@ metadata:
 
 # new-demo-workflow
 
-**This is the Shop's shape, and the framework has no equal yet.** `rift-ds/app` proposes one change at a time: several changes on one card is owed (`plans/master-plan.md`, the owed list). On a demo built on the framework (the Family demo) a workflow cannot be added this way.
+**This is the Shop's shape.** A workflow is a named row of the Shop's registry, which the framework has no equal for: `rift-ds/app` makes several changes on one card (`propose_changes`), but an app declares no named sequence. On a demo built on the framework alone (the Family demo, the Hospital demo) a workflow cannot be added this way.
 
 **Read `agent-ready.md` first, every time.** It holds the rules every part of a demo keeps, and its last section, In this repository, says which plan to read next and what checks each rule. If the master plan freezes this kind of change, stop and say so before writing anything.
 
@@ -19,12 +19,12 @@ A workflow is a sequence of actions the catalogue already has, run in order, eac
 
 ## Steps
 
-1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows`: `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action. A step is an id alone, so a workflow suits actions on orders that take nothing. One over other records, or over an action with params, needs `steps` to carry them and a case of its own in `evals/demos/cases.mjs` first: that is a gap in the engine to fill, not a row to add.
+1. **The row.** In `website/src/data/demos/registry.json`, add to the demo's `workflows` (the Rift demo has no such list today, so the first workflow starts it, beside `starters`): `id`, `label`, `description` (what it does and when to use it, for a model and a person, at most 512 characters) and `steps`, two to four action ids in order. The manifest refuses a step that is not an action. A step is an id alone, so a workflow suits actions on orders that take nothing. One over other records, or over an action with params, needs `steps` to carry them and a case of its own in `evals/demos/cases.mjs` first: that is a gap in the engine to fill, not a row to add.
 2. **A starter, if it is worth offering.** A line in the demo's `starters` that asks for it in a person's words.
 
 ## What follows with no edit
 
-Rift AI is told it (the manifest's workflows) and proposes it with `propose_order_sequence`: one card, one answer (none asked when every step is on Always allow), one Undo. An agent reads it in `demo_overview` and previews it with `demo_preview`'s `steps`; `demo_apply` makes it whole or not at all, with the native confirm where the client has one; `demo_undo` takes it all back. `eval:demos` asks for it by name on an order every step changes.
+Rift AI is told it (the manifest's workflows) and proposes it with the engine's `propose_changes`: one card, one answer (none asked when every step is on Always allow), one Undo. An agent reads it in `demo_overview` and previews it with `demo_preview`'s `steps`; `demo_apply` makes it whole or not at all, with the native confirm where the client has one; `demo_undo` takes it all back. `eval:demos` asks for it by name on an order every step changes.
 
 ## Check
 

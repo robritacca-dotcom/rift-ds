@@ -4,8 +4,8 @@
  * worked out here over the ledger as the current request sees it, the visit's
  * edits laid on the seeded rows, lib/order-ledger-tools.ts).
  * Ids are unique across demos; each demo's assistant reaches only its own
- * (lib/demos/table-capabilities.ts lists the Rift demo's). The table command's route, Rift AI's
- * set_table and an agent's demo_show all reach a table through here. Server
+ * (lib/demos/table-capabilities.ts lists the Rift demo's). The table command's route and an
+ * agent's demo_show reach a table through here; Rift AI sets one through the table's own controls. Server
  * only: a rollup of the seeded rows is built on first use and kept.
  */
 

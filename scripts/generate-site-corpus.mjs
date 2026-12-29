@@ -176,8 +176,13 @@ const CHARS_PER_TOKEN = 2.85;
  * framework was written into the blueprints and the privacy page.
  * It went from 7 to 3 the same day, when the Shop's move, the Hospital demo
  * and the dashboard block's assistant came together about 480 tokens over.
+ * The budget itself went from 173,000 to 178,000 on 2026-12-28 (the owner's
+ * call, delegated): the build rules and the project's own account grew with
+ * what the framework now does, they are the blueprints the chat answers from,
+ * and three releases in full is as few as is useful. About 3% more on a
+ * prompt that is cached.
  */
-const TOKEN_BUDGET = 173_000;
+const TOKEN_BUDGET = 178_000;
 
 /** Normalize CRLF so Windows checkouts generate byte-identical output to CI. */
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');

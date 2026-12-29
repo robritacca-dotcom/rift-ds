@@ -62,9 +62,9 @@ export default function PrivacyPage() {
             stored. The assistant on the Rift demo is the same: your
             messages in that conversation, the table&apos;s setup, the changes
             you make to its demo records, and the text you highlight or the
-            rows you tick on that page go to Anthropic, and nothing sent with
-            a message is stored. The Rift demo&apos;s own section below covers
-            what the demo itself keeps. While the assistant is open, a highlight,
+            rows you tick on that page go to Anthropic, and the messages
+            themselves are not stored. The Rift demo&apos;s own section below covers
+            what the demo itself keeps, your first message to the assistant included. While the assistant is open, a highlight,
             a tick or a record you open is sent as you make it, before you type anything, so it can
             suggest questions about it.
           </p>
@@ -97,11 +97,13 @@ export default function PrivacyPage() {
           <h2 className={styles.sectionTitle}>The Rift demo</h2>
           <p className={styles.body}>
             The Rift demo&apos;s orders, products, customers, storefronts,
-            bank accounts, reports and calendar plans are fictional, and no bank is connected. Looking around keeps nothing. From your first change, the site keeps a Shop of your own, so your
+            bank accounts, reports and calendar plans are fictional, and no bank is connected. Looking around keeps nothing. From your first change, or your first message to its assistant, the site keeps a Shop of your own, so your
             changes are still there when you come back: it sets a cookie holding a random id that says nothing
             about you, and under it keeps your changes (as listed below) and what you let the
-            assistant and each agent do. Your Shop is deleted a day after its last use, and Reset demo gives
-            you a new one at once.
+            assistant and each agent do. If that first message comes before the site has kept anything,
+            the changes your page was holding and what you had let the assistant do go into your Shop with it.
+            Your Shop is deleted a day after its last use; the cookie lasts thirty days and by then points at
+            nothing. Reset demo gives you a new one at once.
             Your messages to its assistant go to Anthropic and are not
             stored. With your messages it sends the page you are on, the changes made on it, the record you have open (an order, a customer, a product, a
             storefront, an account or a report), the plan or day open on the calendar, the title of anything else open beside the page,
@@ -109,8 +111,9 @@ export default function PrivacyPage() {
             or left unanswered, when, and the name of the agent that asked), the text you highlight, the
             rows you tick, the settings of the
             page&apos;s controls (such as its theme, its density and which
-            panels are open) and what you have let the assistant do, which are
-            not stored either.
+            panels are open) and what you have let the assistant do. None of
+            that is stored either, apart from what goes into your Shop on a first message, as above,
+            and a change the assistant makes for you, which your Shop keeps like any other.
           </p>
           <p className={styles.body}>
             Connecting an agent gives your Shop a short code, so the page, its
@@ -170,7 +173,8 @@ export default function PrivacyPage() {
             waiting for your answer. The words you type that it keeps are the
             ones a change takes: a new patient&apos;s name, date of birth,
             health number and version code, and a patient&apos;s phone,
-            address, family doctor, emergency contact and allergies. Please
+            address, family doctor, emergency contact and their phone number, allergies
+            and the language they speak. Please
             make all of these up: never enter a real person&apos;s details or
             a real health number. A department is deleted a day after it was
             last used; the cookie lasts thirty days and by then points at

@@ -1,7 +1,7 @@
 /**
  * What a change to a table's view is, and how it lands: the shape every
- * assistant answers in (Rift AI's set_table, the table command,
- * an agent's demo_show), the pure step that lays one over a table's setup, and
+ * assistant answers in (the table command, and the schemas an agent's
+ * demo_show was written against), the pure step that lays one over a table's setup, and
  * the words a receipt or a toast says it in. It names no table: each table's
  * own check (`viewProblems` in lib/order-ledger-tools.ts, through
  * lib/model-tables.ts) holds a change to its columns before it gets here. No

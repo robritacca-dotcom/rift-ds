@@ -27,7 +27,7 @@ export default function Page() {
     <>
       <DemoPageHeader title="How changes work" description={allDemoPages(demo).find((page) => page.id === "how-changes-work")!.description} />
       <Prose>
-        <p>From your first change, the server keeps a Shop of your own. The page, Rift AI and any agent you connect all read and change the same records through it.</p>
+        <p>From your first change, or your first message to Rift AI, the server keeps a Shop of your own. The page, Rift AI and any agent you connect all read and change the same records through it.</p>
       </Prose>
       <GuideRows
         numbered
@@ -37,7 +37,7 @@ export default function Page() {
           { id: "apply", title: "Permission", text: "Each kind of change has one setting, on the AI permissions page: Ask first, Always allow or Blocked. What each one does is below. Nothing is made if its records have moved since the preview.", aside: <PermissionPicture /> },
           { id: "log", title: "Log", text: "The change is logged as the ids of its records, an action name and any value you set or picked. The only words of yours it keeps are the short ones a change takes, such as the name you give a report or a customer. The Activity page lists what every agent did, and a line opens beside it with the details.", aside: <LogPicture /> },
           { id: "show", title: "Show", text: "The page sees your Shop change, lays the changes over its records, and tells you who changed what.", aside: <NoticePicture /> },
-          { id: "undo", title: "Undo", text: "Press Undo on the card, or tell Rift AI to undo it. An undo takes back the change you name, or the latest one, and is logged the same way. On the page and with Rift AI, Undo is there for a day, and only while nothing newer has changed the same records.", aside: <UndonePicture /> },
+          { id: "undo", title: "Undo", text: "Press Undo on the card, or tell Rift AI to undo it. An undo takes back the change you name, or the latest one, and is logged the same way. On the page and with Rift AI, Undo is there for a day. If a record has changed again since, what still stands as the change left it is put back and the rest is left as it is.", aside: <UndonePicture /> },
         ]}
       />
       <GuideSection id="flow" title="Every path a change can take" lead="The same refund, on each setting. Changes that could do harm, like a refund, start on Ask first. The rest start on Always allow. Nothing starts Blocked.">
@@ -47,7 +47,7 @@ export default function Page() {
           rows={[
             { id: "ask-first", title: "Ask first", text: "Rift AI shows you the change and asks to make it. There is one question, and allowing it is the only yes it needs.", aside: <ApplyPicture /> },
             { id: "answers", title: "Your answer", text: "Allow once makes this refund, and the next one asks again. Always allow makes it, and moves Refund to Always allow. Don't allow makes nothing, and the next one asks again.", aside: <AnsweredPicture /> },
-            { id: "always-allow", title: "Always allow", text: "The change is made as you ask for it. You still get its card, with what changed and Undo.", aside: <MadeAtOncePicture /> },
+            { id: "always-allow", title: "Always allow", text: "The change is made as you ask for it. You still get its card, with what changed and Undo. One exception: a change that removes, cancels or refunds several records at once still waits for you.", aside: <MadeAtOncePicture /> },
             { id: "blocked", title: "Blocked", text: "Nothing is made, the first time or any other. The card takes you to the AI permissions page, the only place to block or unblock.", links: [{ href: "/demo/settings/permissions", label: "AI permissions" }], aside: <BlockedPicture /> },
           ]}
         />

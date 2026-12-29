@@ -3,9 +3,9 @@
  * table is defined, so it is AI-ready the moment its page draws it. A rollup's
  * page draws its DataTable from the row (RollupPages.tsx); the orders table is
  * the ledger's own (OrdersTable), so it alone carries no `drawn`. The table command's
- * route drives every table from its row (lib/model-tables.ts); Rift AI's one
- * set_table and reset_table take a row's id, and it reads each table's setup in
- * every request (app/api/merchant-chat); an agent over MCP points demo_show at
+ * route drives every table from its row (lib/model-tables.ts); Rift AI sets a
+ * table through the controls its DataTable registers (the engine's use_control
+ * and use_controls); an agent over MCP points demo_show at
  * one by its id (lib/demos/mcp.ts); and the page hands each one to the chat by
  * its id (RiftDemo.tsx). lib/demos/table-capabilities.test.ts holds the
  * registry's table parts to this list, so a page that draws a table without a

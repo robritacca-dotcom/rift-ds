@@ -19,7 +19,7 @@ metadata:
 
 ## The framework shape
 
-What the Family demo has, each of which a new demo needs:
+What the Family demo has, each of which a new demo needs (the Hospital demo is a second reference, with no `tables.ts` and no `table-command` route):
 
 1. `website/src/lib/demos/<demo>/features.ts`: its records (`defineEntity`, with `page` for a kind that has a place of its own), its features (`defineFeature`, each action an `entity.action({…})`), and `defineApp` with `pages`, a row for every page that is not a feature's own. Beside it `server.ts`, `store.ts`, `visitor.ts` and `tables.ts`.
 2. Routes under `website/src/app/api/demos/<demo>/`: `app` (`createAppHandler`), `chat` (`createChatHandler({ app })`, with no `tools` of its own), `mcp` (`createAppMcpHandler`), `code` and `table-command`, each behind the demo guardrails.
@@ -31,7 +31,7 @@ What the Family demo has, each of which a new demo needs:
 
 ## The Shop's older shape (do not start a demo this way)
 
-The Shop was built before the framework, on an engine of its own. This is how it is made, kept for work on the Shop until it moves onto the framework (`website/src/data/demos/assistant-parity.json` lists what is owed).
+The Shop was built before the framework, on an engine of its own. Since 2026-12-28 it is served on the framework (`website/src/lib/demos/shop/`: its features, server, bridge and chat), and its chat route is `createChatHandler({ app })` with six tools of its own business. What follows is the part of its older engine that its pages and its rows are still written in, kept for work on the Shop (`website/src/data/demos/assistant-parity.json` lists what is still owed to the framework).
 
 A demo is a registry row (`website/src/data/demos/registry.json`), its catalogue and record types (`website/src/lib/demos/catalogues.ts`), its reads (`website/src/lib/demos/apps.ts`) and its pages. The chat route (`website/src/app/api/merchant-chat/route.ts`), its context (`website/src/lib/merchant-chat-context.ts`), the manifest (`website/src/lib/demos/manifest.ts`) and the MCP demo tools (`website/src/lib/demos/mcp.ts`) take all of it from the demo a request names (the code an agent joined by, or the context's `demo`), and `scripts/validate-template-density.mjs` reads the demos' page folders from the registry. `website/src/lib/demos/apps.test.ts` fails a registry row without its catalogue and app row.
 

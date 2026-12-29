@@ -4,11 +4,9 @@
  * features and its catalogue's actions), with its agents, its permissions and its
  * Activity and Permissions pages following from that.
  *
- * The demo keeps its own database: a log of changes replayed over seeded records
- * (lib/demos/engine/records.ts), which holds twenty thousand orders' worth of a
- * change as ids alone. So it makes its own changes, and the framework is handed
- * its log. What the framework holds is who may do what: the assistant's
- * permissions, and each connected agent's.
+ * This app, run in the browser, holds only who may do what: the assistant's
+ * permissions, and each connected agent's. The page's own edits are its
+ * records there, and a log of them is handed in.
  *
  * `createDemoServer` runs in the browser, over memory: for a visitor whose Shop
  * has not answered yet, and for a frame that asks for a sample visit

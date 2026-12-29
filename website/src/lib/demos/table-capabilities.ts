@@ -3,10 +3,12 @@
  * assistants: Rift AI (app/api/merchant-chat) and an agent over MCP
  * (lib/demos/mcp.ts). Every row of lib/demos/tables.ts, the orders table
  * included, can be set and reset, checked against that table's own columns
- * (lib/model-tables.ts), and the same check runs whether the change comes from
- * Rift AI's set_table or an agent's demo_show. Rift AI has one set_table and
- * one reset_table, each naming its table, so a new table adds no tool and the
- * tools stay strict. A table added to lib/demos/tables.ts is in both the moment
+ * (lib/model-tables.ts), by the one check the table command runs. Since
+ * December 2026 Rift AI and an agent set a table through the controls its
+ * DataTable registers (the engine's use_control and use_controls, and the
+ * bridge's demo_show, which says its table fields to them), so the set and
+ * reset schemas below are held by the test alone, as the shape those controls
+ * must keep covering. A table added to lib/demos/tables.ts is in both the moment
  * its page draws it; lib/demos/table-capabilities.test.ts holds the two
  * surfaces to this list. Server only.
  */

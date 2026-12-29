@@ -145,7 +145,7 @@ export interface EntityInput<Values> {
    */
   derive?: {
     fields: readonly (keyof Values & string)[];
-    from: (records: readonly ActionRecord<Values>[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string }) => Promise<Readonly<Record<string, Partial<Values>>>> | Readonly<Record<string, Partial<Values>>>;
+    from: (records: readonly ActionRecord<Values>[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string; /** Who is reading, where a figure depends on them: what they may see, a share that is theirs. */ person?: ActingPerson }) => Promise<Readonly<Record<string, Partial<Values>>>> | Readonly<Record<string, Partial<Values>>>;
   };
 }
 
@@ -301,7 +301,7 @@ export interface AppEntity {
   /** Whether a record the store holds is there for a person. Left out, every one is. */
   exists?: (values: RecordValues, id: string) => boolean;
   /** Fields worked out as the records are read, and never kept. */
-  derive?: { fields: readonly string[]; from: (records: readonly ActionRecord[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string }) => Promise<Readonly<Record<string, RecordValues>>> | Readonly<Record<string, RecordValues>> };
+  derive?: { fields: readonly string[]; from: (records: readonly ActionRecord[], all: (kind: string) => Promise<readonly ActionRecord[]>, context: { today: string; /** Who is reading, where a figure depends on them: what they may see, a share that is theirs. */ person?: ActingPerson }) => Promise<Readonly<Record<string, RecordValues>>> | Readonly<Record<string, RecordValues>> };
   sample: readonly ActionRecord[];
 }
 

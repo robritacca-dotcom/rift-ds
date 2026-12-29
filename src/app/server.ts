@@ -675,7 +675,7 @@ export function createAppServer(options: AppServerOptions): AppServer {
     const seen = held && Date.now() - held.at < DERIVE_READS_MS ? held.kinds : new Map<string, Promise<readonly ActionRecord[]>>();
     if (seen !== held?.kinds) reads.set(key, { at: Date.now(), kinds: seen });
     const all = (kind: string) => seen.get(kind) ?? seen.set(kind, Promise.resolve(app.entity(kind) ? data.read(kind, person) : [])).get(kind)!;
-    const facts = await derive.from(records, all, { today: today(person) });
+    const facts = await derive.from(records, all, { today: today(person), person });
     return records.map((record) => (facts[record.id] ? { ...record, values: { ...record.values, ...facts[record.id] } } : record));
   };
   /* What is written never holds a worked-out field: it is dropped from a change on its way to the store. */

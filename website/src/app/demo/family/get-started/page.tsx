@@ -18,7 +18,7 @@ export default function FamilyGetStartedPage() {
         title="Get started"
         description={GET_STARTED_ABOUT}
         breadcrumbFromBar
-        actions={<Button variant="primary" label="Read the full guide" iconRight="arrow_forward" href={GET_STARTED_GUIDE} />}
+        actions={<Button /* density: a reading page's one action, drawn at the article's size */ variant="primary" label="Read the full guide" iconRight="arrow_forward" href={GET_STARTED_GUIDE} />}
       />
       <GetStarted />
     </Stack>

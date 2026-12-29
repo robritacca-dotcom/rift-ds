@@ -544,6 +544,10 @@ export const QUALITY_GATE: QualityGateGroup[] = [
         "text": "Serves the build in a real browser: hydration succeeds and every sampled page shows real content."
       },
       {
+        "name": "walk-demos",
+        "text": "Walks each demo as a visitor does, page after page in one visit with every action's dialog opened: no error, no refused or repeated request, no page or dialog laid out wrong."
+      },
+      {
         "name": "validate-resize-cost",
         "text": "Drags the window narrower on the heaviest pages and fails when a step, or one small change to the page, costs more than the page's budget."
       },

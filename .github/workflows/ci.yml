@@ -188,6 +188,12 @@ jobs:
       # unreachable and so failed this job before a single test ran.
       - run: npx playwright install chromium
       - run: node scripts/smoke-hydration.mjs
+      # Walks each demo as a visitor does: one visit, page after page through
+      # the demo's own links, every action's dialog opened and closed. A
+      # single page load passed while the live demos made 150 requests a page
+      # and slowed a visitor a few pages in (2026-12-28). Labs are not demos.
+      - run: node scripts/walk-demos.mjs
+        if: needs.changes.outputs.labs-only != 'true'
       # Drags the window narrower on the heaviest pages and fails when a step
       # costs more than the page's own restyle: a stutter reads as harmless in
       # the source, and on 2026-12-25 the Rift demo had four of them. Labs are

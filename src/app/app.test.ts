@@ -495,6 +495,43 @@ describe('permission', () => {
     expect(reads).toBe(2);
   });
 
+  it('asks the route once for every kind a page mounts together, keeps each while nothing has changed, and reads again when something has', async () => {
+    const { server } = start(biggerShop);
+    const handler = createAppHandler({ ...server, whoIs: async () => ADA });
+    const asked: string[] = [];
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = new URL(String(input), 'https://app.test');
+      if (!init?.method || init.method === 'GET') asked.push(url.search);
+      return handler(new Request(url, { ...init, headers: { ...(init?.headers as Record<string, string>), origin: 'https://app.test', host: 'app.test' } }));
+    });
+    try {
+      const { connectApp } = await import('./connection');
+      const connection = connectApp('/api/app');
+      const kinds = server.app.entities.map((entity) => entity.id);
+      expect(kinds.length).toBeGreaterThan(1);
+      /* Every list on the page asks in the same moment: one request carries them all, and each gets its own records. */
+      const first = await Promise.all(kinds.flatMap((kind) => [connection.records(kind), connection.records(kind)]));
+      expect(asked).toHaveLength(1);
+      for (const kind of kinds) expect(asked[0]).toContain(`records=${kind}`);
+      expect(first[0]).toEqual(await server.read(ADA, kinds[0]).then((rows) => rows.map((row) => expect.objectContaining({ id: row.id }))));
+      /* The next page asks for the same kinds, and nothing has changed: nothing is asked. */
+      await connection.refresh();
+      asked.length = 0;
+      await Promise.all(kinds.map((kind) => connection.records(kind)));
+      expect(asked).toHaveLength(0);
+      /* Someone else changes a record. The state's log is how the page hears, and what it holds is read again. */
+      const made = change(await server.preview(ADA, { action: 'edit-product', ids: [(await server.read(ADA, 'products'))[0].id], params: { price: '99.00' }, source: 'page' }));
+      await server.confirm(ADA, made.id);
+      await connection.refresh();
+      asked.length = 0;
+      const again = await connection.records('products');
+      expect(asked).toEqual(['?records=products']);
+      expect(again[0].values.price).toBe('99.00');
+    } finally {
+      fetched.mockRestore();
+    }
+  });
+
   it('blocks an action with any other that does its work', async () => {
     const { server } = start(biggerShop);
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');

@@ -1,6 +1,6 @@
 /**
  * The one route an app's pages and chat cards talk to: mount it at `/api/app`.
- * GET reads the state (or a kind of record, with `?records=`); POST does one
+ * GET reads the state (or a kind of record, with `?records=`, or several at once, with one `records` for each); POST does one
  * thing named by `op`. Every rule is the server's (server.ts); this reads the
  * request, checks it came from this site, and puts errors in words.
  */
@@ -34,6 +34,8 @@ const isPermission = (value: unknown): value is ActionPermission => value === 'b
 const isAnswer = (value: unknown): value is 'once' | 'always' | 'no' => value === 'once' || value === 'always' || value === 'no';
 
 /** The route's handler, for both GET and POST. */
+/* The most kinds of record one read asks for. */
+const MOST_KINDS = 40;
 /* The most records one change from a page names: what a change aimed by a filter may take, too. */
 const MOST_IDS = 5_000;
 /* The most changes read back in one call: the log a page is sent. */
@@ -49,12 +51,19 @@ export function createAppHandler(server: AppServer, { maxBodyChars = 32_000 }: A
         const asked = new URL(request.url).searchParams;
         /* Only what this person changed, for a page that holds the starting records itself. */
         if (asked.has('changed')) return server.changed ? reply({ changed: await server.changed(person) }) : reply({ error: 'These records are not kept as changes to a starting set.', code: 'not-found' }, 404);
-        const kind = asked.get('records');
-        if (kind === null) return reply(await server.state(person));
-        if (!server.app.entity(kind)) return reply({ error: `There are no records called "${kind}".`, code: 'not-found' }, 404);
-        const entity = server.app.entity(kind)!;
+        const kinds = [...new Set(asked.getAll('records'))];
+        if (!kinds.length) return reply(await server.state(person));
+        if (kinds.length > MOST_KINDS) return reply({ error: `Ask for at most ${MOST_KINDS} kinds of record at once.`, code: 'invalid' }, 400);
+        const unknown = kinds.find((kind) => !server.app.entity(kind));
+        if (unknown !== undefined) return reply({ error: `There are no records called "${unknown}".`, code: 'not-found' }, 404);
         /* Each with its name: how a record is named is a function, which a page cannot be sent. */
-        return reply({ records: (await server.read(person, kind)).map((record) => ({ ...record, name: entity.name(record.values, record.id) })) });
+        const read = async (kind: string) => {
+          const entity = server.app.entity(kind)!;
+          return (await server.read(person, kind)).map((record) => ({ ...record, name: entity.name(record.values, record.id) }));
+        };
+        if (kinds.length === 1) return reply({ records: await read(kinds[0]) });
+        /* Several kinds in one request (`?records=a&records=b`): what a page mounts together is one read of the app, however many lists it draws. */
+        return reply({ kinds: Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, await read(kind)] as const))) });
       }
       if (request.method !== 'POST') return reply({ error: 'Use GET or POST.', code: 'invalid' }, 405);
       if (!sameSite(request) || !/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return reply({ error: 'That request did not come from this site.', code: 'invalid' }, 403);

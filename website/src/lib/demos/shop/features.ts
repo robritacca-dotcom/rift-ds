@@ -242,6 +242,8 @@ const actionsOf = (kind: RiftEntity) =>
                   const same = isOwnKind(kind) && typeof params.name === "string" && all(kind).find((record) => slugOf(String((record.values as Values).name ?? "")) === slugOf(params.name as string));
                   return same ? `A ${KIND_WORDS[kind].one} called ${String((same.values as Values).name)} is already there.` : FULL[kind];
                 }
+                /* The name the app gives one nobody has named is not a name a person gives. */
+                if (kind === "reports" && typeof params.name === "string" && slugOf(params.name) === "new-report") return 'Name cannot be "New report", which the app uses itself.';
                 const everything = (each: string) => (each === kind ? [...all(each), ...records.filter((record) => !all(each).some((other) => other.id === record.id))] : all(each));
                 /* Only what the change would move: a value a record already holds, carried into its form, is not something asked for. */
                 const asked = Object.fromEntries(Object.entries(paramsAs(id, params)).filter(([name, value]) => !records.length || records.some((record) => JSON.stringify((record.values as Values)[name] ?? null) !== JSON.stringify(value ?? null))));

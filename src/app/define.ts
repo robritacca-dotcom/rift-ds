@@ -883,6 +883,13 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
     if (no) return fail(`${kind.label} ${no}.`);
     given[name] = named.id;
   }
+  /* An answer of the person's own, where a list is only a start, is written the way a record of the kind already holds it: typed in another case, it is that answer and never a second one beside it. */
+  for (const [name, kind] of Object.entries(action.params)) {
+    const typed = given[name];
+    if (kind.kind !== 'choice' || !kind.other || kind.multiple || typeof typed !== 'string' || kind.options.some((option) => option.value === typed)) continue;
+    const held = (records[action.entity] ?? []).map((record) => record.values[name]).find((value) => typeof value === 'string' && value !== typed && plainWords(value) === plainWords(typed));
+    if (typeof held === 'string') given[name] = held;
+  }
   /* A choice whose answers follow the records takes only the ones on offer now. */
   const offered = action.offers?.({ all: (kind: string) => records[kind] ?? [], today }) ?? {};
   for (const [name, values] of Object.entries(offered)) {

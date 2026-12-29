@@ -267,6 +267,14 @@ describe("the Shop's rules, for an agent through the demo tools", () => {
     expect((await h.change("add-plan", { params: { kind: "Trade show", date: "2026-11-12" } })).refused).toBeUndefined();
   });
 
+  it("keeps a person's own answer as it was first written, and refuses the name the app gives an unnamed report", async () => {
+    const h = await open();
+    await h.change("edit-customer", { record_ids: ["wayne-industries-ltd"], params: { segment: "Film studio" } });
+    await h.change("edit-customer", { record_ids: ["umbrella-retail-ltd"], params: { segment: "film STUDIO" } });
+    expect((await h.now("customers", "umbrella-retail-ltd")).segment).toBe("Film studio");
+    expect((await h.change("add-report", { params: { name: "New report" } })).error).toMatch(/cannot be/);
+  });
+
   it("takes a later step that names a record an earlier step adds", async () => {
     const h = await open();
     const planned = await h.preview({ steps: [{ action: "add-customer", params: { name: "Bluebird Bakery" } }, { action: "add-plan", params: { kind: "follow-up", about: "Bluebird Bakery", date: "2026-11-10" } }] });

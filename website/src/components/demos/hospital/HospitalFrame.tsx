@@ -49,6 +49,7 @@ const PAGES = [
   { key: "dashboard", label: "Dashboard", icon: "home", href: HOSPITAL_PATH },
   { key: "check-in", label: "Check-in", icon: "how_to_reg", href: `${HOSPITAL_PATH}/check-in` },
   { key: "triage", label: "Triage", icon: "monitor_heart", href: `${HOSPITAL_PATH}/triage` },
+  { key: "tracking", label: "Tracking", icon: "view_kanban", href: `${HOSPITAL_PATH}/tracking` },
   { key: "patients", label: "Patients", icon: "group", href: `${HOSPITAL_PATH}/patients` },
   { key: "activity", label: "Activity", icon: "history", href: `${HOSPITAL_PATH}/activity` },
 ];

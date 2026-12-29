@@ -572,6 +572,7 @@ export const triage = defineFeature({
  */
 export const HOSPITAL_PAGES = [
   { id: "dashboard", label: "Dashboard", icon: "home", path: HOSPITAL_PATH, about: "The department at a glance: how many are in the waiting room, who has waited longest, how many stand at each triage level, where everyone is and what the desk still owes." },
+  { id: "tracking", label: "Tracking", icon: "view_kanban", path: `${HOSPITAL_PATH}/tracking`, about: "The department's tracking board: every patient by the stage of their visit tonight (waiting for triage, waiting to be seen, in treatment, departed), with their triage level on their card." },
   { id: "patients", label: "Patients", icon: "group", path: `${HOSPITAL_PATH}/patients`, about: "Every patient on file, with their card, their contacts and what their registration lacks." },
   { id: "activity", label: "Activity", icon: "history", path: `${HOSPITAL_PATH}/activity`, about: "Every change made, by whom, with Undo." },
   { id: "settings-theme", label: "Theme", icon: "palette", path: `${HOSPITAL_PATH}/settings`, about: "The app's theme." },

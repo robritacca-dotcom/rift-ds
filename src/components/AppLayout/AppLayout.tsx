@@ -9,6 +9,7 @@ import { MOTION_SCROLL_SETTLE_MS } from '../../tokens/motion';
 import type { LinkComponent } from '../../behaviors/LinkProvider';
 import { AppShellSizeProvider, type AppShellSize } from '../../behaviors/AppShellSize';
 import { ShellSeatContext } from '../../behaviors/shellSeat';
+import { useKeptNode } from '../../behaviors/useKeptNode';
 import { Link } from '../Link/Link';
 import { ProgressiveBlur } from '../ProgressiveBlur/ProgressiveBlur';
 import '../../behaviors/shell.css';
@@ -429,7 +430,8 @@ export const AppLayout = React.forwardRef<HTMLDivElement, AppLayoutProps>(
     }, []);
 
     // The seat a docked Drawer anywhere in the page renders into.
-    const [seatNode, setSeatNode] = useState<HTMLElement | null>(null);
+    // Kept while a Suspense boundary above hides the shell: see useKeptNode.
+    const [seatNode, setSeatNode] = useKeptNode<HTMLElement>();
     const seat = <div ref={setSeatNode} className={`${baseClass}__seat`} />;
 
     const hasToolbar = toolbar != null && toolbar !== false;

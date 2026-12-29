@@ -21,6 +21,7 @@ import { Button } from '../Button/Button';
 import { Spinner } from '../Spinner/Spinner';
 import { VirtualRows } from './VirtualRows';
 import { ScrollRegion } from '../../behaviors/ScrollRegion';
+import { useKeptNode } from '../../behaviors/useKeptNode';
 import { startDrag } from '../../behaviors/dragGesture';
 import '../Table/Table.css';
 import { Pagination, type PaginationProps } from '../Pagination/Pagination';
@@ -1734,7 +1735,7 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
   const fixedLayout = anyResizable || anyPinned;
   /* The table element, held as state through a callback ref, so actions a
        menu item runs can measure it without reaching a ref. */
-  const [tableEl, setTableEl] = useState<HTMLTableElement | null>(null);
+  const [tableEl, setTableEl] = useKeptNode<HTMLTableElement>();
   const guideRef = useRef<HTMLDivElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<Record<string, number>>({});

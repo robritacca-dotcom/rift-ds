@@ -2,7 +2,7 @@
 name: new-demo-action
 description: Add an action to the Rift demo (a change a person, Rift AI and an agent over MCP can all make to its orders or its other records), written once as a catalogue row so every surface gets it with no plumbing touched. Use when asked to add an action, a bulk change, or "let the demo do X".
 icon: bolt
-displayDescription: "Adds one change to the Rift demo as a single catalogue row: the selection bar's button, Rift AI's proposal card, the agent's preview and apply over MCP, the How it works tables and the evals all follow from it. If anything else needs editing, the plumbing has a gap to fix first."
+displayDescription: "Adds one change to the Rift demo as a single catalogue row: the selection bar's button, Rift AI's proposal card, the agent's preview and apply over MCP and the evals all follow from it. If anything else needs editing, the plumbing has a gap to fix first."
 invoke: ["add a [X] action to the demo","let the demo [X] orders","new demo action"]
 category: build
 metadata:

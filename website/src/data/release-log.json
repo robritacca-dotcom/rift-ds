@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.71.0",
+      "date": "2026-12-29",
+      "title": "An assistant that asks only what it needs, and a shell that holds when a page arrives late",
+      "body": [
+        "In an app built with rift-ds/app, how much the assistant asks now follows how much was said. Nothing said about a new record asks for its whole form; some of it said keeps what was clear and asks for the rest once; most of it said makes the record as it stands. A change with nothing said of what gets one question, What should change?, and a usual answer is always shown as a suggestion, never filled in unseen.",
+        "Records are found by the names people type: without accents, hyphens or capitals, by part of a name when only one fits, and from the person’s own message. A change reaches every record of a kind only when the person said all of them, and a destructive action asked of several records always waits on the person, whatever they allow for one.",
+        "An action can say more. An entity takes derive, for fields worked out from other records as they are read, and exists, for which records are there for a person. A param takes usual, fresh and ask: false, a record param can name more than one kind with also, and check can return a problem with the params to ask for. createChatHandler takes appPath and pressed.",
+        "DataTable registers its pinned columns, column order, grouping and density as app controls, and EventCalendar the month it shows, so an assistant and a connected agent can set them. A fitted Board scrolls on a phone. The dashboard block opens on an assistant’s greeting, with the chat docking beside the page.",
+        "Two fixes. In an app made with init app --ai, a page that arrived after the shell could crash it under load; upgrading fixes apps already scaffolded. And the quick start for an app with no assistant now installs the two packages the dashboard block needs."
+      ]
+    },
+    {
       "version": "1.70.0",
       "date": "2026-12-28",
       "title": "One look for every chat card, and a chat for a site with no records",

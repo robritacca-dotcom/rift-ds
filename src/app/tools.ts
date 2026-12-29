@@ -289,6 +289,12 @@ function measured(rows: readonly Record<string, unknown>[], asked: Partial<Recor
   return out;
 }
 
+/** What an agent is told of a change the person blocked for it, by its own action or one whose work it does: said as the change is worked out, never left to be found on applying it. */
+const agentBlocked = (server: AppServer, preview: AppPreview): string => {
+  const by = preview.step.step === 'refuse' ? preview.step.by : preview.action;
+  return `Nothing has changed, and applying this will be refused: the person has blocked ${by === preview.action ? preview.label : `${server.app.action(by)?.label ?? by}, whose work this does`} for you. Only they can allow it, on their Permissions page. Tell them so, and do not try another way to make the same change.`;
+};
+
 /** What happens next, in a line a model acts on. */
 function nextLine(server: AppServer, preview: AppPreview): string {
   const { step, label } = preview;
@@ -544,7 +550,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
         ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
         next: agent
-          ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the changes to confirm, and the call waits for their answer.' : 'The person always allows these actions, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
+          ? made.step.step === 'refuse'
+            ? agentBlocked(server, made)
+            : `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the changes to confirm, and the call waits for their answer.' : 'The person always allows these actions, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
           : nextLine(server, made),
       }),
     };
@@ -683,7 +691,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           ...(Object.keys(made.skipped).length ? { left_alone: made.skipped } : {}),
           ...(made.irreversible ? { cannot_be_undone: made.irreversible } : {}),
           next: agent
-            ? `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the change to confirm, and the call waits for their answer.' : 'The person always allows this action, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
+            ? made.step.step === 'refuse'
+              ? agentBlocked(server, made)
+              : `Nothing has changed. ${made.step.step === 'ask' ? 'Tell the person what will change, then call apply_change with this change_id: their page shows them the change to confirm, and the call waits for their answer.' : 'The person always allows this action, so do not ask them: call apply_change with this change_id now, then tell them what changed.'}`
             : nextLine(server, made),
         }),
       };

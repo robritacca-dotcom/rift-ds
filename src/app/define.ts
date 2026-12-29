@@ -228,7 +228,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** Why a record is left alone ("already paid"), or null when the action applies. */
   skip?: (values: Values, params: ParamsOf<Spec>, context?: { /** Who the change is for. */ person?: ActingPerson }) => string | null;
   /** What it writes to each record it applies to. */
-  apply?: (values: Values, params: ParamsOf<Spec>) => Partial<Values>;
+  apply?: (values: Values, params: ParamsOf<Spec>, /** The record it is applied to, for a rule that turns on which one it is. */ record?: { id: string }) => Partial<Values>;
   /** Takes each record it applies to away ("Delete report", "Close account") in place of writing to it. Undo puts the record back as it was. */
   remove?: boolean;
   /** Makes a new record from the params alone, so it acts on no record ("Add expense"). */
@@ -284,7 +284,7 @@ export interface AppAction {
   reads: readonly string[];
   defaults: (values: RecordValues | undefined, today: string) => ParamValues;
   skip: (values: RecordValues, params: ParamValues, context?: { person?: ActingPerson }) => string | null;
-  apply: (values: RecordValues, params: ParamValues) => RecordValues;
+  apply: (values: RecordValues, params: ParamValues, record?: { id: string }) => RecordValues;
   /** Takes its records away in place of writing to them. */
   removes: boolean;
   create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
@@ -747,8 +747,9 @@ export function startingParams(action: AppAction, records: readonly ActionRecord
 
 /** One record's params, checked: what it starts from, under what was given. A value left out keeps the record's own; one given empty is cleared, as null, or refused when it is required. */
 export function paramsFor(action: AppAction, record: ActionRecord | undefined, given: ParamValues, today: string) {
-  const from = { ...startingParams(action, record ? [record] : [], today), ...given };
-  const checked = validateParams(action.params, from, record?.values ?? {});
+  /* A record being brought in starts as a new one does: from the action's own defaults, never from whatever held its place before. */
+  const from = { ...startingParams(action, record && !action.creates ? [record] : [], today), ...given };
+  const checked = validateParams(action.params, from, action.creates ? {} : (record?.values ?? {}));
   if (!checked.ok) return { ...checked, missing: missingParams(action.params, from) };
   for (const [name, kind] of Object.entries(action.params)) if (kind.optional && name in given && given[name] !== undefined && isCleared(kind, given[name])) checked.params[name] = null;
   return checked;
@@ -963,7 +964,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   };
   for (const target of takes) {
     if (action.removes) changes.push({ kind: 'remove', entity: action.entity, id: target.id, values: target.values });
-    else edit(action.entity, target, action.apply(target.values, its.get(target.id)!));
+    else edit(action.entity, target, action.apply(target.values, its.get(target.id)!, { id: target.id }));
   }
   if (action.create) changes.push({ kind: 'create', entity: action.entity, id: newId(action.entity), values: action.create(params, context) });
   if (takes.length || action.standalone)
@@ -987,7 +988,9 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   if (!real.length && takes.length && open.length && open.length === Object.keys(action.params).length) return { ...fail(`Say what to change: ${open.map((name) => action.params[name].label).join(', ')}.`), ask: { params: open } };
 
   const shown = takes.filter((target) => ids.includes(target.id));
-  const named = shown.length === 1 ? nameOf(entity, shown[0]) : counted(entity, shown.length, locale);
+  /* A record brought in is named as it will be, never as whatever held its place before. */
+  const after = (record: ActionRecord): ActionRecord => { const made = real.find((change) => change.kind === 'edit' && change.entity === action.entity && change.id === record.id); return action.creates && made && made.kind === 'edit' ? { ...record, values: { ...record.values, ...made.after } } : record; };
+  const named = shown.length === 1 ? nameOf(entity, after(shown[0])) : counted(entity, shown.length, locale);
   const change: ChangeContext = { records: shown, changes: real, params, locale };
   /* The action's own lines where it gives some; the framework's, from the fields that moved, where it gives none. */
   const ownFacts = action.facts?.(change);

@@ -251,6 +251,30 @@ describe("the Shop's rules, for an agent through the demo tools", () => {
     return { server, tools, code, owner, permit, preview, change, undo, now, named };
   };
 
+  it("says a name is taken, starts a place taken again clean, and takes a plan about nobody", async () => {
+    const h = await open();
+    /* One of that name is there: said so, never as a list that is full. */
+    expect((await h.change("add-customer", { params: { name: "Wayne Industries Ltd" } })).error).toMatch(/already there/);
+    const first = await h.change("add-customer", { params: { name: "Bluebird Bakery", contact: "Ada Lin", terms: "Net 60" } });
+    expect(first.refused).toBeUndefined();
+    await h.change("delete-customer", { record_ids: ["own-customer-1"] });
+    /* Another name takes the place: nothing of the last one stays, and the plan says who is added. */
+    const planned = await h.preview({ action: "add-customer", params: { name: "Finch Florists" } });
+    expect(planned.title).toMatch(/Finch Florists/);
+    await h.tools.apply({ store: h.code, agent_name: AGENT, plan_id: planned.plan_id });
+    expect(await h.now("customers", "own-customer-1")).toMatchObject({ name: "Finch Florists", contact: null, terms: null });
+    /* A plan of the person's own kind is about nobody. */
+    expect((await h.change("add-plan", { params: { kind: "Trade show", date: "2026-11-12" } })).refused).toBeUndefined();
+  });
+
+  it("tells an agent as a change is worked out that it does blocked work", async () => {
+    const h = await open();
+    await h.permit("adjust-price", "blocked");
+    const planned = await h.preview({ action: "edit-product", record_ids: ["task-chair"], params: { price: "199.00" } });
+    expect(String(planned.next)).toMatch(/blocked/);
+    expect(String(planned.next)).not.toMatch(/always allows/);
+  });
+
   it("stops a blocked action, a change that does its work, and a sequence that holds it", async () => {
     const { permit, preview, server, owner, tools, code, now } = await open();
     await permit("adjust-price", "blocked");

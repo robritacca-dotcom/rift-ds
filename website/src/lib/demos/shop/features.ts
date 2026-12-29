@@ -168,7 +168,8 @@ function paramsOf(id: RiftActionId): ParamSpec {
   for (const { param, optional, usual } of asks) {
     if (!param || !spec[param]) continue;
     if (usual) spec[param] = { ...spec[param], usual };
-    if (!optional && id.startsWith("add-") && id !== "add-storefront" && id !== "add-account") spec[param] = { ...spec[param], optional: false };
+    /* A plan of the person's own kind is about nobody, so what it is about stays the row's rule. */
+    if (!optional && param !== "about" && id.startsWith("add-") && id !== "add-storefront" && id !== "add-account") spec[param] = { ...spec[param], optional: false };
   }
   return spec;
 }
@@ -233,7 +234,11 @@ const actionsOf = (kind: RiftEntity) =>
                 return Object.fromEntries(["into", "storefront", "storefronts"].flatMap((name) => { const kind = now[name]; return kind?.kind === "choice" ? [[name, kind.options.map((option) => option.value).filter((value) => fits(name, value))]] : []; }));
               },
               check: ({ records, params, all }: { records: readonly ActionRecord[]; params: ParamValues; all: (kind: string) => readonly ActionRecord[] }) => {
-                if (id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) && !records.length) return FULL[kind];
+                if (id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) && !records.length) {
+                  /* One of that name is there already: said so, never as a list that is full. */
+                  const same = isOwnKind(kind) && typeof params.name === "string" && all(kind).find((record) => slugOf(String((record.values as Values).name ?? "")) === slugOf(params.name as string));
+                  return same ? `A ${KIND_WORDS[kind].one} called ${String((same.values as Values).name)} is already there.` : FULL[kind];
+                }
                 const everything = (each: string) => (each === kind ? [...all(each), ...records.filter((record) => !all(each).some((other) => other.id === record.id))] : all(each));
                 /* Only what the change would move: a value a record already holds, carried into its form, is not something asked for. */
                 const asked = Object.fromEntries(Object.entries(paramsAs(id, params)).filter(([name, value]) => !records.length || records.some((record) => JSON.stringify((record.values as Values)[name] ?? null) !== JSON.stringify(value ?? null))));
@@ -241,7 +246,12 @@ const actionsOf = (kind: RiftEntity) =>
               },
             }
           : {}),
-        apply: (values: Values, params: ParamValues) => moved(values, row.apply(values, paramsAs(id, params)) as Values),
+        /* One brought back under its own name comes back as it was, so the name is not said again to the row, which starts any other clean. */
+        apply: (values: Values, params: ParamValues) => {
+          const back = kind !== "orders" && id === addActionOf(kind) && typeof params.name === "string" && slugOf(String(values.name ?? "")) === slugOf(params.name);
+          const rest = Object.fromEntries(Object.entries(params).filter(([name]) => name !== "name"));
+          return moved(values, row.apply(values, paramsAs(id, back ? rest : params)) as Values);
+        },
       });
     });
 

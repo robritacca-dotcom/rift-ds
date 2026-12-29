@@ -397,6 +397,14 @@ export interface ChatHandlerOptions {
    */
   appPath?: (context: string) => string | null;
   /**
+   * With an `app`: whether this message is a press on one of the host's own
+   * cards (a report's "Go to report", say), which the page already carried
+   * out. The app's tools then change nothing for it, and the model is told it
+   * was a press, as it is for a press on one of the engine's own cards. Read
+   * from the context the page sent.
+   */
+  pressed?: (context: string) => boolean;
+  /**
    * Cards the reply opens with, sent before the model is called and marked
    * `lead`, so they hold still under the thinking line: the record of a
    * change the reader just confirmed, worked out from the sanitised context.
@@ -776,6 +784,8 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* Who this is for is the server's own reading of the session, and what a card's press did is the store's. */
     const person = app ? await Promise.resolve(app.whoIs(request)).catch(() => null) : null;
     const pressed: AppPreview | null = app && person && parsed.change ? await app.look(person, parsed.change).catch(() => null) : null;
+    /* A press on a card of the host's own, which its page has already done. */
+    const hostPress = Boolean(app && parsed.path && options.pressed?.(parsed.path));
     const requestTools = person ? withAppTools : screen ? [...screenDefinitions, ...toolDefinitions] : toolDefinitions;
     const calls = writtenCalls(requestTools.map((tool) => ('name' in tool ? tool.name : '')).filter(Boolean), Boolean(askUserDefinition));
 
@@ -788,7 +798,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     /* What a press on a screen receipt did, for a chat that can act on the screen: named from the app's pages or the screen's. */
     const titleAt = app ? (path: string) => screenPageAt(app.app.pages, path)?.label : screen ? screenTitleAt(screen) : null;
     const didPress = parsed.did && titleAt ? screenPressed(parsed.did, titleAt, parsed.controls ?? []) : null;
-    const appLines = app && person ? await app.chat.lines(person, { path: pathIn(parsed.path), preview: pressed, focus: parsed.focus, controls: parsed.controls, screenPress: Boolean(didPress) }).catch((error: unknown) => {
+    const appLines = app && person ? await app.chat.lines(person, { path: pathIn(parsed.path), preview: pressed, focus: parsed.focus, controls: parsed.controls, screenPress: Boolean(didPress) || hostPress }).catch((error: unknown) => {
       console.error('[chat] the app could not be read for this message, so the model was told nothing of the page or its records:', error);
       return null;
     }) : null;
@@ -1019,7 +1029,7 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
                 label: copy.lookingUp,
                 point: appToolByName.get(block.name)?.trace(args) ?? screenToolByName.get(block.name)?.trace(args) ?? toolByName.get(block.name)?.tracePoint?.(args) ?? `Used ${block.name}`,
               });
-              const result = await runTool(block.name, block.input, toolContext, person, pressed !== null, parsed.did);
+              const result = await runTool(block.name, block.input, toolContext, person, pressed !== null || hostPress, parsed.did);
               if (result.card) send({ type: 'card', card: result.card });
               for (const action of result.actions ?? []) {
                 send({ type: 'action', action: { ...action, id: action.id ?? crypto.randomUUID() } });

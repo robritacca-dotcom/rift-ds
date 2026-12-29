@@ -24,7 +24,7 @@
 
 import { createChatHandler } from "rift-ds/chat/server";
 import { MERCHANT_BUDGET_MODEL, MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
-import { SHOP_ASK_USER, SHOP_REFUSAL, SHOP_SYSTEM, keepShopVisitor, openShopChat, shopChatTools, shopContext, shopContextBlock, shopPath, shopPressNote } from "@/lib/demos/shop/chat";
+import { SHOP_ASK_USER, SHOP_REFUSAL, SHOP_SYSTEM, keepShopVisitor, openShopChat, shopChatTools, shopContext, shopContextBlock, shopPath, shopPressNote, shopPressed } from "@/lib/demos/shop/chat";
 import { shopData, shopServer } from "@/lib/demos/shop/server";
 import { guardrails } from "../chat/guardrails";
 
@@ -40,6 +40,8 @@ const handler = createChatHandler({
   /* The page sends more than a path: what its own parts say is on screen. The engine is told the path it stands for. */
   sanitiseContext: shopContext,
   appPath: shopPath,
+  /* A press on one of the Shop's own cards (a report's Go to report) is told to the engine as a press. */
+  pressed: shopPressed,
   contextBlock: shopContextBlock,
   latestMessageNote: shopPressNote,
   tools: shopChatTools(),

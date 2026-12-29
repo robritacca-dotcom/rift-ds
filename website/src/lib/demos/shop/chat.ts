@@ -318,6 +318,9 @@ export function shopContextBlock(context: string): string {
 }
 
 /** A press on one of the Shop's own cards sends the button's words as the reader's message, and they read as a request. Said in the prompt alone, that lost to the rule that words confirm nothing (measured 2026-12-25), so the message says it itself. */
+/** Whether a request is a press on one of the Shop's own cards, which the page has already carried out. */
+export const shopPressed = (context: string): boolean => Boolean(contextOf(context).pressed);
+
 export const shopPressNote = (context: string): string | null => {
   const { pressed } = contextOf(context);
   return pressed && !currentDemoViewer()?.change ? "The reader typed none of this message: they pressed a button on a card, and these are its words. The page has already done it." : null;

@@ -740,6 +740,16 @@ export default function AgentsPage() {
           brought in (a service not connected yet, a draft) is out of every count and still found by
           the action that brings it in.
         </p>
+        <p className={s.sectionNote}>
+          What the assistant asks comes from the action too, with nothing to write. Nothing said
+          about a new record asks for its whole form; some of it said asks for the rest once, when
+          most of the form would be blank; most of it said makes it as it stands. A change with
+          nothing said of what gets one question, what should change, and one that names what and
+          not to what is asked for that alone. A param marked <code>ask: false</code> is never
+          prompted for, a choice&apos;s <code>usual</code> is its suggested answer, an action marked{" "}
+          <code>brings</code> is asked about as a new record is, and <code>offers</code> narrows a
+          choice to what the records allow now, for the records the change is for.
+        </p>
         <Table
           bordered
           caption="What every change keeps to"

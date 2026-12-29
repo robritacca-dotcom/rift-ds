@@ -21,7 +21,7 @@
 
 import { defineApp, defineEntity, defineFeature, type ActionRecord, type EntityField } from "rift-ds/app";
 import type { ParamKind, ParamSpec, ParamValues } from "rift-ds/app";
-import { ledgerRows } from "@/data/order-ledger";
+import { LEDGER_CHART, ledgerRows } from "@/data/order-ledger";
 import { allDemoPages, demoById } from "@/data/demos";
 import { RIFT_ACTIONS, type RiftActionId } from "@/lib/order-actions";
 import { accountRows, customerRows, productRows, storefrontRows } from "../rollups";
@@ -66,6 +66,8 @@ const orders = defineEntity<Values>("orders", {
   ...listOf("orders"),
   ...pageFor("orders"),
   name: (_values, id) => id,
+  /* The page's own rules for a chart of the orders: its money leaves out cancelled ones, as every figure on the page does. */
+  charts: LEDGER_CHART,
   /* What an order says, as the Orders table reads it: every one of these can be filtered, sorted, grouped and totalled by. */
   fields: {
     placedOn: { label: "Placed on", ...DAY_FIELD },

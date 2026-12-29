@@ -102,6 +102,7 @@ export function entityChartSource(entity: AppEntity, records: readonly ActionRec
     columns,
     metrics: APP_CHART_METRICS,
     ...(today ? { today } : {}),
+    ...(entity.charts ? { rules: entity.charts } : {}),
     problems,
     match: (filters, search) => {
       const needle = search?.trim().toLowerCase();

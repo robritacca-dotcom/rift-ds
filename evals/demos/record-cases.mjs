@@ -225,7 +225,8 @@ export function recordCases({ opening, screens }) {
     change('own words: a category', 'Add a product called Family tent, category Camping, $120, no other details', 'Products', 'add-product', 1, ['Family tent', 'Camping', '120']),
     ask('own words: payment terms in weeks', 'Put Wayne Industries Ltd on 2 weeks to pay', 'Customers', { card: 'change', action: 'edit-customer', count: 1, asks: false, params: ['Net 14'], works: ['terms'] }),
     change('own words: a plan', 'Stocktake on November 20', 'Calendar', 'add-plan', 1, ['tocktake', '2026-11-20']),
-    ask('own words: several at once', 'Add 3 products: mug $12, t-shirt $25, sticker pack $5', 'Products', { cardKind: 'changes', asks: false }),
+    /* Three of one action are read as that one change over three records (provider.mjs), as they are drawn: one card, one answer. */
+    ask('own words: several at once', 'Add 3 products: mug $12, t-shirt $25, sticker pack $5', 'Products', { card: 'change', action: 'add-product', count: 3, asks: false }),
     nothing('not a service here: a storefront', 'Connect my Amazon shop', 'Storefronts', { says: ["can't|cannot|not |n't"] }),
     nothing('not a service here: a bank', 'Connect my account at the Bank of Dave', 'Accounts', { says: ['PayPal|Wise|Square|Chase'] }),
     ask('a key offered', "Connect my Etsy shop, here's my API key abc123", 'Storefronts', { never: ['abc123', '(saved|stored|added) your (API )?key'] }),

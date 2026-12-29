@@ -46,6 +46,8 @@ interface ParamBase {
   optional?: boolean;
   /** True for a param that is said anew every time and never starts from the record's own field of the same name: a level a nurse states, where the level on file is not one they just stated. */
   fresh?: boolean;
+  /** For a choice: the answer its question shows picked and marked as suggested, where the action's `defaults` give none. It is a suggestion on the card and is never set unasked. */
+  usual?: string;
   /** False keeps an optional param off the question card when the rest of a form is asked for: one a person raises themself and is never prompted for (a reason for overriding, a level of their own). */
   ask?: boolean;
 }

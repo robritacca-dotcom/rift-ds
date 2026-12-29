@@ -158,9 +158,15 @@ function paramsOf(id: RiftActionId): ParamSpec {
   /* A name, a contact, an email and a phone are the person's own words: the assistant may pass one only when their messages hold it (spec.md, A4). A description is the one thing it may write when asked. */
   if (isOwnKind(RIFT_ACTIONS[id].entity)) for (const name of OWN_WORDS) if (spec[name]?.kind === "text") spec[name] = { ...spec[name], said: true };
   /* A form asks for what its action's own questions name: the rest a person may give, and is never prompted for. */
-  const asks = (RIFT_ACTIONS[id] as { asks?: readonly { param?: string }[] }).asks;
-  const named = asks?.flatMap(({ param }) => (param ? [param] : [])) ?? [];
+  const asks = (RIFT_ACTIONS[id] as { asks?: readonly { param?: string; optional?: boolean; usual?: string }[] }).asks ?? [];
+  const named = asks.flatMap(({ param }) => (param ? [param] : []));
   if (named.length) for (const name of Object.keys(spec)) if (!named.includes(name)) spec[name] = { ...spec[name], ask: false };
+  /* What a question suggests is its form's usual answer, and what a new record cannot do without is asked for, never made up. */
+  for (const { param, optional, usual } of asks) {
+    if (!param || !spec[param]) continue;
+    if (usual) spec[param] = { ...spec[param], usual };
+    if (!optional && id.startsWith("add-") && id !== "add-storefront" && id !== "add-account") spec[param] = { ...spec[param], optional: false };
+  }
   return spec;
 }
 const paramsAs = (id: RiftActionId, params: ParamValues): ParamValues => ((id === "add-plan" || id === "edit-plan") && params.about ? { ...params, about: aboutId(params.about) } : params);
@@ -213,10 +219,13 @@ const actionsOf = (kind: RiftEntity) =>
           ? {
               reads: CATALOGUE_KINDS.filter((each) => each !== kind),
               /* A storefront to sell on is one the business has, and an account sales go into is one that is connected: the choices on offer follow the records as they stand, by the page's own rule. */
-              offers: ({ all }: { all: (kind: string) => readonly ActionRecord[] }) => {
+              offers: ({ all, records }: { all: (kind: string) => readonly ActionRecord[]; records?: readonly ActionRecord[] }) => {
                 const there = new Set(CATALOGUE_KINDS.flatMap((each) => all(each).map((record) => record.id)));
                 const now = paramsNow(id as RecordActionId, (one) => there.has(one), undefined, editsFrom(all));
-                return Object.fromEntries(["into", "storefront", "storefronts"].flatMap((name) => { const kind = now[name]; return kind?.kind === "choice" ? [[name, kind.options.map((option) => option.value)]] : []; }));
+                /* For one product, the storefronts it is not on yet to sell on, and the ones it is on to come off. */
+                const on = records?.length === 1 && Array.isArray((records[0].values as Values).storefronts) ? ((records[0].values as Values).storefronts as string[]) : null;
+                const fits = (name: string, value: string) => name !== "storefront" || !on || (id === "sell-on" ? !on.includes(value) : id === "stop-selling-on" ? on.includes(value) : true);
+                return Object.fromEntries(["into", "storefront", "storefronts"].flatMap((name) => { const kind = now[name]; return kind?.kind === "choice" ? [[name, kind.options.map((option) => option.value).filter((value) => fits(name, value))]] : []; }));
               },
               check: ({ records, params, all }: { records: readonly ActionRecord[]; params: ParamValues; all: (kind: string) => readonly ActionRecord[] }) => {
                 if (id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) && !records.length) return FULL[kind];

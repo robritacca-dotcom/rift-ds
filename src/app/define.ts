@@ -244,7 +244,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
   check?: (context: { records: readonly ActionRecord<Values>[]; params: ParamsOf<Spec>; today: string; all: AlsoContext<Values, ParamsOf<Spec>>['all']; /** Who the change is for. */ person?: ActingPerson }) => string | ActionProblem<keyof Spec & string> | null;
   /** For a choice whose answers depend on the records as they stand (the services not yet connected, the storefronts a product is not on): the values on offer now, by param. A choice it names is asked with only those, and a value outside them is refused with the ones there are. `all` reads the action's own kind and any it names in `reads`. */
-  offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string }) => Partial<Record<string, readonly string[]>>;
+  offers?: (context: { all: AlsoContext<Values, ParamsOf<Spec>>['all']; today: string; /** The records the change is for, when they are known: a choice can follow them (the storefronts this product is not on yet). */ records?: readonly ActionRecord[] }) => Partial<Record<string, readonly string[]>>;
   /**
    * What the card lists for this change, in place of what the framework works out from the fields that moved. For a change whose point no field-by-field list shows: 69 orders cancelled read "Placed 40 · Picking 29 → Cancelled 69" and "Refund $4,180 across 31 orders", where the fields alone would say "Changed on each". Given the change, it returns the lines, or null for the framework's own.
    */
@@ -268,7 +268,7 @@ export interface AppAction {
   uses: readonly string[];
   usesWhen?: (params: ParamValues) => readonly string[];
   facts?: (change: ChangeContext) => readonly ChangeFact[] | null;
-  offers?: (context: { all: (kind: string) => readonly ActionRecord[]; today: string }) => Partial<Record<string, readonly string[]>>;
+  offers?: (context: { all: (kind: string) => readonly ActionRecord[]; today: string; /** The records the change is for, when they are known: a choice can follow them (the storefronts this product is not on yet). */ records?: readonly ActionRecord[] }) => Partial<Record<string, readonly string[]>>;
   /** The feature it belongs to, by id. */
   feature: string;
   /** Where it sits on the Permissions and Activity pages: its feature's label, unless it names another. */

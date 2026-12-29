@@ -335,9 +335,10 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   const whole = !ask.among && !ask.only && (action.creates || !said);
   /* A change to a record, with nothing said of what: one question, what to change, in place of its whole form. The answer comes back as `asking`, and only that is asked next. */
   const open = Object.entries(action.params ?? {}).filter(([, kind]) => kind.kind !== 'lines' && kind.ask !== false);
-  if (!action.creates && !ask.among && !ask.only && !said && !ask.params.length && open.length > 1) {
-    const which = ask.record ? await questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting) : [];
-    return [...(which ?? []), { id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), ...answers(open.map(([name, kind]) => ({ value: name, label: kind.label })), false) }];
+  if (!action.creates && !ask.among && !ask.only && !said && ask.params.every((name) => action.params[name]?.optional)) {
+    /* Which record comes first, alone: what to change follows from it. */
+    if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting);
+    if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), ...answers(open.map(([name, kind]) => ({ value: name, label: kind.label })), false) }];
   }
   if (ask.record) {
     const entity = app.entity(action.entity)!;
@@ -360,15 +361,17 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   /* The answers on offer now, where a choice follows the records: only those are shown. */
   const kindsRead = new Map<string, readonly ActionRecord[]>();
   if (action.offers) for (const kind of new Set([action.entity, ...action.reads])) kindsRead.set(kind, await server.read(person, kind));
-  const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person) }) ?? {};
+  const offered = action.offers?.({ all: (kind) => kindsRead.get(kind) ?? [], today: server.today(person), records: (kindsRead.get(action.entity) ?? []).filter((row) => acting.includes(row.id)) }) ?? {};
   const unsaid = Object.entries(action.params ?? {}).filter(([name, kind]) => kind.kind !== 'lines' && !ask.params.includes(name) && isCleared(kind, given[name]));
-  const suggested = unsaid.filter(([name, kind]) => !kind.optional && kind.kind === 'choice' && !kind.multiple && typeof usual[name] === 'string' && kind.options.some((option) => option.value === usual[name])).map(([name]) => name);
+  const usualOf = (name: string, kind: ParamKind) => (typeof usual[name] === 'string' ? (usual[name] as string) : kind.usual);
+  const hasUsual = ([name, kind]: [string, ParamKind]) => kind.kind === 'choice' && !kind.multiple && kind.options.some((option) => option.value === usualOf(name, kind));
+  const suggested = unsaid.filter(([name, kind]) => !kind.optional && hasUsual([name, kind])).map(([name]) => name);
   const rest = whole ? unsaid.filter(([, kind]) => kind.optional && kind.ask !== false).map(([name]) => name) : [];
   /* Which of several is the only question when that is what is in the way: every other answer is one record's own. */
   for (const name of (ask.among ? [] : [...ask.params, ...suggested, ...rest]).slice(0, MAX_QUESTIONS - questions.length)) {
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
-    const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(suggested.includes(name) ? { defaultValue: String(usual[name]) } : {}) };
+    const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(hasUsual([name, kind]) ? { defaultValue: String(usualOf(name, kind)) } : {}) };
     if (kind.kind === 'choice') {
       const shown = answers(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, Boolean(kind.other));
       /* A choice of several takes no written answer, so the ones that fit the card are the ones offered. */
@@ -593,7 +596,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* Their last message answers a card of this action's questions: each line opens with one's label. */
       const answered = Object.values(aimedAt?.params ?? {}).some((kind) => lastSaid.some((line) => line.startsWith(`${kind.label} `)));
       if (!agent && aimedAt) {
-        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
+        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => !aimedAt.creates && aimedAt.params[name] && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
         if (naming.length) {
           const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.creates && !aimedAt.finds, only: true }, asked, targets);
           if (questions) return card(questions, aimedAt);

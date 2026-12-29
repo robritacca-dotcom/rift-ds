@@ -233,8 +233,8 @@ export function HospitalTracking() {
 
   const switches = (
     <>
-        <SegmentedControl /* reach: control tracking.group */ aria-label="Group by" size={density} segments={GROUPS} value={group} onValueChange={(next) => setGroup(next === "acuity" ? "acuity" : "stage")} />
-        <SegmentedControl /* reach: control tracking.view */ aria-label="View" size={density} segments={VIEWS} value={view} onValueChange={(next) => setView(next === "table" ? "table" : "board")} />
+        <SegmentedControl /* reach: control tracking.group */ aria-label="Group by" size={density} showLabels={false} segments={GROUPS} value={group} onValueChange={(next) => setGroup(next === "acuity" ? "acuity" : "stage")} />
+        <SegmentedControl /* reach: control tracking.view */ aria-label="View" size={density} showLabels={false} segments={VIEWS} value={view} onValueChange={(next) => setView(next === "table" ? "table" : "board")} />
         {/* A change like any other: asked of the server, logged and undone, so Rift AI and an agent can turn it on too. */}
         <ToggleSwitch /* reach: action set-auto-triage */ size={density} label="Auto triage" checked={autoTriage} onCheckedChange={(on) => void change("set-auto-triage", DEPARTMENT_ID, { on })} />
     </>
@@ -260,7 +260,7 @@ export function HospitalTracking() {
         <FigureCard label="Registrations to finish" caption="Something is still missing" value={String(unfinished)} loading={loading} />
       </FigureRow>
       {/* One bar: the board has only these, and the table takes them into its own toolbar. */}
-      {view === "board" ? <Stack direction="row" gap="200" wrap align="center">{switches}</Stack> : null}
+      {view === "board" ? <Stack direction="row" gap="200" wrap align="center" justify="end">{switches}</Stack> : null}
       {view === "board" ? (
         <Board
           /* reach: action triage, action reassess, action return-to-triage, action move-patient, action mark-left, action mark-returned */

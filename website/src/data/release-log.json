@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.71.1",
+      "date": "2026-12-29",
+      "title": "One read of a kind serves the whole page",
+      "body": [
+        "In an app built with rift-ds/app, every useAppRecords call fetched for itself, so a table whose rows each showed a record of another kind asked the server once per row. Everything on a page that asks for the same kind at once now shares one read, and reads again when a change lands or a caller asks afresh. If your app sits behind a rate limit, upgrade.",
+        "Two layout fixes. In DataTable, the width a narrower table leaves over opens before the trailing columns that align to the end, so a column of figures ends beside the row’s actions. On the chat cards, a fact’s label takes the width it needs up to half the card and wraps past that, so one long label no longer squeezes every value."
+      ]
+    },
+    {
       "version": "1.71.0",
       "date": "2026-12-29",
       "title": "An assistant that asks only what it needs, and a shell that holds when a page arrives late",

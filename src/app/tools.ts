@@ -613,7 +613,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* A record to bring in is named, never filtered for: it is not among the ones there are yet. */
       const given = Array.isArray(args.records) && args.records.length ? args.records.map(String) : aimedAt?.creates && !aimedAt.standalone && typeof args.search === 'string' && args.search.trim() ? [args.search.trim()] : [];
       /* Named in the person's own words and not in the call: the one record their message plainly names is the one meant. */
-      if (!agent && aimedAt && !aimedAt.standalone && !aimedAt.finds && !given.length && !args.where && !args.search && args.pointed !== true && args.all !== true) {
+      if (!agent && aimedAt && !aimedAt.standalone && !aimedAt.finds && !given.length && !(Array.isArray(args.where) && args.where.length) && !(typeof args.search === 'string' && args.search.trim()) && args.pointed !== true && args.all !== true) {
         const entity = app.entity(aimedAt.entity)!;
         const one = namedIn(said?.at(-1), (await server.read(person, aimedAt.entity, { all: true })).filter((row) => { try { return !aimedAt.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
         if (one) given.push(one);

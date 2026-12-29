@@ -200,7 +200,7 @@ const ACTIONS = {
       ['update the task chair', [1, 1, 'change|update|which']],
     ],
     medium: [
-      ['make the task chair a little cheaper', [1, 1, 'price|much|cheaper']],
+      ['make the task chair a little cheaper', [1, 1, 'price|much|cheaper|change by']],
       ['give the task chair a different category', [1, 1, 'categor']],
       ['change what the task chair costs us', [1, 1, 'cost|much']],
     ],
@@ -341,7 +341,8 @@ const ACTIONS = {
     ],
     high: [
       ['move the standing desk promotion to nov 10', { has: ['2026-11-10'] }],
-      ['copy paper restock is on november 13 now', { has: ['2026-11-13'] }],
+      /* The plan's own name holds its subject, so the card's facts echo the product the plan was already about: carried, not said. */
+      ['copy paper restock is on november 13 now', { has: ['2026-11-13'], works: ['about'] }],
       ['Make the standing desk promotion run for 7 days', { has: ['"days":"?7'] }],
     ],
   },

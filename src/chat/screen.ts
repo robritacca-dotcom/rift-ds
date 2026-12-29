@@ -140,7 +140,7 @@ export function sanitiseScreenPress(value: unknown): ChatScreenPress | null {
 /** What the model is told of a press that already moved the screen, and the receipt the reply opens with. `titleAt` names a page from its path; `controls` are the ones on screen with this message. */
 export function screenPressed(press: ChatScreenPress, titleAt: (path: string) => string | undefined, controls: readonly AppControlReading[]): { note: string; receipt: ScreenReceiptData } {
   const opening = "The reader typed none of this message: it is their press on a button of a card in this chat, and their page has already done it:";
-  const closing = 'Say so in one short sentence, and call no tool for it. It confirmed and allowed nothing else.';
+  const closing = 'Say what it did in one short sentence, as done, and call no tool for it. The press did it, so never say they were already there, that it cannot be done or that there is nothing to undo. It confirmed and allowed nothing else.';
   if ('open' in press) {
     const path = bareOf(press.open) ?? press.open;
     /* A page nothing names is called by its path, never by words made up here. */

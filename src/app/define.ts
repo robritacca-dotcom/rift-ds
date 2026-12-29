@@ -41,6 +41,7 @@
  */
 
 import { compareDecimal, formatMoney, sumDecimal } from '../format';
+import type { ChartRules } from './chart';
 import { isDevelopment, warnOnce } from '../behaviors/devWarning';
 import type { ActionImpact } from '../chat/permissions';
 import { checkParamSpec, isCleared, missingParams, validateParams, type ParamKind, type ParamSpec, type ParamsOf, type ParamValues } from './params';
@@ -125,6 +126,8 @@ export interface EntityInput<Values> {
   page?: (id: string, values: Values) => string;
   /** Where the kind is listed: the page a change to several of them leads to, with what to set on it so it shows only those. `show` is given the ids and returns controls of that page to set, by id (a table's filter); left out, the page opens as it is. `table` is the id of that page's table as its controls go by it (DataTable's `appControlsId`, or its caption's slug): with it a chart of the kind leads to the rows it counts, with the table's filters and search set to them. */
   list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  /** The rules every chart of the kind keeps, the ones its page keeps: rows its money leaves out, what an empty column is called, what a rate is a share of, the stages of a status. A chart the assistant or an agent draws follows them with nothing said. */
+  charts?: ChartRules;
   /**
    * Whether a record the store holds is there for a person: false for one
    * that waits to be brought in (a service not connected yet, a place kept
@@ -304,6 +307,8 @@ export interface AppEntity {
   /** Where one record is shown, when it has a place of its own. */
   page?: (id: string, values: RecordValues) => string;
   list?: { path: string; title: string; table?: string; show?: (ids: readonly string[]) => readonly { control: string; value: string }[] };
+  /** The rules every chart of the kind keeps. */
+  charts?: ChartRules;
   /** Whether a record the store holds is there for a person. Left out, every one is. */
   exists?: (values: RecordValues, id: string) => boolean;
   /** Fields worked out as the records are read, and never kept. */
@@ -394,6 +399,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
     ...(input.nextId ? { nextId: input.nextId } : {}),
     ...(input.page ? { page: input.page as AppEntity['page'] } : {}),
     ...(input.list ? { list: input.list } : {}),
+    ...(input.charts ? { charts: input.charts } : {}),
     ...(input.exists ? { exists: input.exists as AppEntity['exists'] } : {}),
     ...(input.derive ? { derive: input.derive as unknown as AppEntity['derive'] } : {}),
     action: (given) => {

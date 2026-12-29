@@ -538,16 +538,74 @@ describe("the Shop asked as its owner asks", () => {
     expect(loose.preview).toBeUndefined();
   });
 
+  it("asks by how sure the request is: the rest for a bare one, nothing for one that came with most of it", async () => {
+    const { tool } = start();
+    const run = (input: Values, said: string) => tool("propose_change").run(input, { person: OWNER, said: [said] });
+    /* A usual answer given says little of what else is known: the rest of the form is still asked, with what was heard said back as a person reads it. */
+    const bare = await run({ action: "add-customer", params: { name: "rosies diner", terms: "Net 30" } }, "add rosies diner as a customer, net 30");
+    expect(bare.preview).toBeUndefined();
+    expect(bare.questions?.questions.map((question) => question.id)).toEqual(["contact", "email", "phone"]);
+    /* Most of it given: made as it stands, and the usual answer left out is said as not set, never one more question. */
+    const sure = await run({ action: "add-customer", params: { name: "Bob Smith", email: "bobsmith@mail.example", phone: "222 222 1111" } }, "create a new customer bob smith email is bobsmith@mail.example 222 222 1111");
+    expect(sure.questions).toBeUndefined();
+    expect(sure.preview).toBeDefined();
+    expect(json(sure.text).not_set).toContain("Payment terms");
+    /* An amount is said back as money. */
+    const mug = await run({ action: "add-product", params: { name: "Camp mug", cost: "4.00" }, asking: ["price"] }, "add a product camp mug, costs us 4 bucks, price somewhere cheap");
+    expect(mug.questions?.intro).toContain("Cost $4.00");
+    /* Named with no value on a new record that is mostly blank: asked with the rest, in one set. */
+    expect(mug.questions?.questions.map((question) => question.id)).toEqual(["category", "description", "price", "storefronts"]);
+  });
+
+  it("makes a batch of new records as given, and still asks one its usual answer", async () => {
+    const { tool } = start();
+    const run = (changes: Values[], said: string) => tool("propose_changes").run({ changes }, { person: OWNER, said: [said] });
+    const three = await run([{ action: "add-product", params: { name: "mug", price: "12.00" } }, { action: "add-product", params: { name: "t-shirt", price: "25.00" } }, { action: "add-product", params: { name: "sticker pack", price: "5.00" } }], "Add 3 products: mug $12, t-shirt $25, sticker pack $5");
+    expect(three.questions).toBeUndefined();
+    expect(three.preview?.steps).toHaveLength(3);
+    const two = await run([{ action: "add-customer", params: { name: "Bluebird Bakery", contact: "Ada Lin" } }, { action: "add-plan", params: { kind: "follow-up", about: "Bluebird Bakery", date: "2026-11-10" } }], "Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10");
+    expect(two.preview).toBeUndefined();
+    expect(two.questions?.questions.map((question) => question.id)).toEqual(["terms"]);
+  });
+
+  it("takes the record a message names whole, past a comma and past a search of part of its name", async () => {
+    const { tool } = start();
+    const run = (name: string, input: Values, said: string) => tool(name).run(input, { person: OWNER, said: [said] });
+    /* A comma after the name is not part of it. */
+    const etsy = await run("propose_change", { action: "add-storefront", asking: ["into"] }, "add etsy, not sure which account it should pay into, what are my options");
+    expect(etsy.questions?.questions.map((question) => question.id)).toEqual(["into"]);
+    const both = await run("propose_changes", { changes: [{ action: "add-storefront", params: { into: "Bank of America Savings" } }, { action: "sell-on", records: ["work-boots"], params: { storefront: "etsy" } }] }, "Connect Etsy, sell Work boots on it and pay it into Bank of America Savings");
+    expect(both.questions).toBeUndefined();
+    expect(both.preview?.steps).toHaveLength(2);
+    /* The search finds its neighbour too; the person wrote one name out whole. */
+    const one = await run("propose_change", { action: "delete-customer", search: "Umbrella Retail" }, "take umbrella retail ltd off our customers");
+    expect(one.preview?.title).toBe("Delete customer: Umbrella Retail Ltd");
+    /* Asked for by part of the name alone, the search stands. */
+    const many = await run("propose_change", { action: "delete-customer", search: "Umbrella Retail" }, "delete the umbrella retail customers");
+    expect(many.preview?.title).toBe("Delete customer: 2 customers");
+  });
+
+  it("draws the orders' money by the page's own rule, cancelled orders left out", async () => {
+    const { tool } = start();
+    const drawn = await tool("draw_chart").run({ records: "orders", measures: [{ metric: "sum", column: "netRevenue" }], group_by: "segment" }, { person: OWNER });
+    const charted = (drawn.chart?.data ?? []).reduce((sum, row) => sum + Number(row.s0 ?? 0), 0);
+    const kept = ledgerRows().filter((row) => row.values.status !== "Cancelled").reduce((sum, row) => sum + Number(row.values.netRevenue), 0);
+    const every = ledgerRows().reduce((sum, row) => sum + Number(row.values.netRevenue), 0);
+    expect(every).toBeGreaterThan(kept);
+    expect(Math.round(charted)).toBe(Math.round(kept));
+  });
+
   it("adds a product, a customer, a report and a plan from what was said, with no record named", async () => {
     const { tool, server } = start();
-    const propose = async (action: string, params: Values) => {
+    const propose = async (action: string, params: Values, said?: string) => {
       /* Said to be all there is: what is asked of a new record with most of its form blank has its own test. */
-      const shown = await tool("propose_change").run({ action, params, complete: true }, { person: OWNER });
+      const shown = await tool("propose_change").run({ action, params, complete: true }, { person: OWNER, ...(said ? { said: [said] } : {}) });
       if (!shown.preview) throw new Error(`${action} proposed nothing: ${shown.text}`);
       return shown.preview.status === "confirmed" ? shown.preview : server.confirm(OWNER, shown.preview.id);
     };
     expect((await propose("add-product", { name: "Trail mug", category: "Camping", price: "18.00" })).status).toBe("confirmed");
-    expect((await propose("add-customer", { name: "Bluebird Bakery", terms: "Net 30" })).status).toBe("confirmed");
+    /* Its usual answer given and nothing else, so the rest would be asked: the person's own words say that is all. */
+    expect((await propose("add-customer", { name: "Bluebird Bakery", terms: "Net 30" }, "add Bluebird Bakery on net 30, nothing else")).status).toBe("confirmed");
     expect((await propose("add-report", { name: "Board pack" })).status).toBe("confirmed");
     expect((await propose("add-plan", { kind: "restock", about: "work-boots", date: "2026-11-20" })).status).toBe("confirmed");
     const named = async (kind: string, search: string) => (json((await tool("find_records").run({ kind, search }, { person: OWNER })).text).records as Values[]).map((row) => row.name);

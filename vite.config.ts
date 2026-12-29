@@ -25,6 +25,10 @@ export default defineConfig({
         name: 'unit',
         environment: 'node',
         include: ['src/**/*.test.ts'],
+        // These run beside the browser story tests, in one run: on a loaded CI
+        // runner a test that takes under a second alone has gone past the
+        // default five (2026-12-29, twice, a different test each time).
+        testTimeout: 30_000,
       }
     }, {
       // The website's pure server modules (the MCP and chat tools in
@@ -36,6 +40,8 @@ export default defineConfig({
         name: 'site',
         environment: 'node',
         include: ['website/src/lib/**/*.test.ts'],
+        // As the unit project's, and for its reason.
+        testTimeout: 30_000,
       }
     }, {
       extends: true,

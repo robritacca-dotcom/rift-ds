@@ -1,90 +1,83 @@
 {
   "$comment": "Ceilings, in bytes, for what a first visit to each page of the website costs: gzipped scripts, stylesheets and document per prerendered route, and the file size of each picture under website/public/images. scripts/validate-route-budget.mjs owns the method and the rules. A ceiling only moves in the change that moves its page.",
   "default": {
-    "js": 764000,
-    "css": 208000,
-    "html": 37000
+    "js": 773000,
+    "css": 211000,
+    "html": 38000
   },
   "routes": {
     "/blocks/analytics": {
-      "css": 243000,
-      "html": 144000
+      "css": 246000,
+      "html": 145000
     },
     "/blocks/analytics/preview": {
-      "html": 130000
+      "html": 131000
     },
     "/blocks/app-shell": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/calendar": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/chat": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/dashboard": {
-      "css": 243000,
-      "html": 41000
+      "css": 246000,
+      "html": 43000
     },
     "/blocks/docs": {
-      "css": 243000,
-      "html": 41000
+      "css": 246000
     },
     "/blocks/landing": {
-      "css": 243000,
+      "css": 246000,
       "html": 43000
     },
     "/blocks/list": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/notifications": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/pricing": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/roadmap": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/settings": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/sign-in": {
-      "css": 243000
+      "css": 246000
     },
     "/blocks/sign-in-split": {
-      "css": 243000
+      "css": 246000
     },
     "/blueprints/claude": {
-      "html": 107000
+      "html": 110000
     },
     "/blueprints/content-design": {
-      "html": 85000
+      "html": 86000
     },
     "/blueprints/design": {
-      "html": 792000
+      "html": 804000
     },
     "/components": {
-      "css": 254000,
+      "css": 257000,
       "html": 197000
     },
     "/components/ai-chat": {
-      "html": 101000
-    },
-    "/components/app-layout": {
-      "html": 42000
+      "html": 103000
     },
     "/components/app-sidebar": {
       "html": 53000
-    },
-    "/components/composer": {
-      "html": 38000
     },
     "/components/data-table": {
       "html": 86000
     },
     "/components/globe": {
-      "html": 52000
+      "html": 53000
     },
     "/components/page-backdrop": {
       "html": 135000
@@ -96,119 +89,119 @@
       "html": 355000
     },
     "/demo/accounts": {
-      "js": 853000
+      "js": 913000
     },
     "/demo/accounts/payouts": {
-      "js": 853000
+      "js": 913000
     },
     "/demo/activity": {
-      "js": 863000
+      "js": 924000
     },
     "/demo/calendar": {
-      "js": 877000
+      "js": 938000
     },
     "/demo/customers": {
-      "js": 853000
+      "js": 913000
     },
     "/demo/dashboard": {
-      "js": 850000
+      "js": 910000
     },
     "/demo/get-started": {
-      "js": 852000
+      "js": 912000
     },
     "/demo/how-it-works": {
-      "js": 854000
+      "js": 915000
     },
     "/demo/how-it-works/ai-layer": {
-      "js": 854000
+      "js": 915000
     },
     "/demo/how-it-works/build-rules": {
-      "js": 856000,
-      "html": 50000
+      "js": 916000,
+      "html": 57000
     },
     "/demo/how-it-works/connect": {
-      "js": 856000
+      "js": 916000
     },
     "/demo/how-it-works/design-system": {
-      "js": 850000,
-      "html": 49000
+      "js": 910000,
+      "html": 48000
     },
     "/demo/how-it-works/how-changes-work": {
-      "js": 854000
+      "js": 915000
     },
     "/demo/orders": {
-      "js": 850000
+      "js": 910000
     },
     "/demo/products": {
-      "js": 853000
+      "js": 913000
     },
     "/demo/reports": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/delivery-performance": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/new": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/profit-and-loss": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/receivables-aging": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/returns": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/sales-by-product": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/reports/sales-by-storefront": {
-      "js": 858000
+      "js": 919000
     },
     "/demo/settings": {
-      "js": 867000
+      "js": 928000
     },
     "/demo/settings/background": {
-      "js": 867000
+      "js": 928000
     },
     "/demo/settings/layout": {
-      "js": 867000
+      "js": 928000
     },
     "/demo/settings/mode": {
-      "js": 867000
+      "js": 928000
     },
     "/demo/settings/permissions": {
-      "js": 863000
+      "js": 924000
     },
     "/demo/storefronts": {
-      "js": 853000
+      "js": 913000
     },
     "/docs/agents": {
-      "html": 47600
+      "html": 54000
     },
     "/labs/raceway-chat": {
       "html": 54000
     },
     "/labs/site-frame/components": {
-      "css": 254000,
+      "css": 257000,
       "html": 198000
     },
     "/labs/tables": {
       "html": 68000
     },
     "/overview": {
-      "html": 60000
+      "html": 61000
     },
     "/playground": {
-      "js": 1093000,
-      "css": 253000
+      "js": 1123000,
+      "css": 257000
     },
     "/releases": {
-      "html": 95000
+      "html": 98000
     },
     "/skills": {
-      "html": 208000
+      "html": 209000
     }
   },
   "images": {

@@ -29,6 +29,7 @@ import { createFamilyServer } from "./family/server";
 import { FAMILY_PATH, familyApp, monthsIn } from "./family/features";
 
 const VANESSA = { id: "vanessa", name: "Vanessa Bennett", team: "bennett" };
+const KURT = { id: "kurt", name: "Kurt Bennett", team: "bennett" };
 const MIA = { id: "mia", name: "Mia Bennett", team: "bennett" };
 
 type Row = Record<string, unknown>;
@@ -413,7 +414,7 @@ const ACTIONS: Record<string, Ask> = {
   "set-account-access": {
     says: "Let Mark see Mia's savings too",
     records: ["mia-savings"],
-    params: { admins: ["vanessa", "kurt"], viewers: ["mia", "mark"] },
+    params: { people: ["mark"], level: "viewer" },
     then: async (h) => {
       const account = await h.one("accounts", "mia-savings");
       expect(account.viewers).toEqual(["mia", "mark"]);
@@ -550,6 +551,12 @@ const ACTIONS: Record<string, Ask> = {
     says: "Cancel the gym, nobody goes",
     records: ["GoodLife Fitness"],
     then: async (h) => expect((await h.one("bills", "gym")).status).toBe("cancelled"),
+  },
+  "resume-bill": {
+    says: "We do want the gym after all, start it again",
+    records: ["GoodLife Fitness"],
+    first: (h) => h.make("cancel-bill", ["gym"]),
+    then: async (h) => expect((await h.one("bills", "gym")).status).toBe("active"),
   },
   "keep-bill": {
     says: "Netflix is fine, keep it",
@@ -929,9 +936,9 @@ describe("honest: what cannot be done is refused in words, and nothing moves", (
     await refused(household(), "schedule-transfer", [], { from: "family", to: "mia-savings", amount: "10.00", cadence: "Weekly", start: "2026-11-01" }, /past|today|after|start/i);
     await refused(household(), "schedule-transfer", [], { from: "family", to: "family", amount: "10.00", cadence: "Weekly", start: "2027-01-01" }, /same|itself|another/i);
   });
-  test("she cannot take herself off an account, nor make a child an admin", async () => {
-    await refused(household(), "set-account-access", ["family"], { admins: ["kurt"] }, /admin|yourself|stay/i);
-    await refused(household(), "set-account-access", ["family"], { admins: ["vanessa", "mia"] }, /parent|mia|admin/i);
+  test("she cannot take herself off an account she owns, nor make a child an admin", async () => {
+    await refused(household(), "set-account-access", ["family"], { people: ["vanessa"], level: "none" }, /owns|always sees/i);
+    await refused(household(), "set-account-access", ["family"], { people: ["mia"], level: "admin" }, /parent|mia|admin/i);
   });
   test("a param the person did not give is asked for, never filled in", async () => {
     const h = household();
@@ -963,6 +970,245 @@ describe("honest: what cannot be done is refused in words, and nothing moves", (
   });
   test("the ledger the cases are checked against is the one the app serves", () => {
     expect(LEDGER.transactions.length).toBe(TRANSACTIONS.length);
+  });
+});
+
+/* ------------------------------------------------------------------ holds */
+
+describe("holds: who is asking decides, and the figures stay one figure", () => {
+  /** Asked for and not made: nothing moves, and the words say why. */
+  const turned = async (h: ReturnType<typeof household>, action: string, records: string[], params: Row, why: RegExp) => {
+    const before = await snapshot(h);
+    const { said, preview } = await h.propose(action, records, params);
+    const words = JSON.stringify(said);
+    expect(preview, `it was proposed: ${words}`).toBeUndefined();
+    expect(words).toMatch(why);
+    expect(await snapshot(h)).toBe(before);
+  };
+  const month = FAMILY_TODAY.slice(0, 7);
+  const thisMonth = async (h: ReturnType<typeof household>) => (await h.find("months", { where: [{ field: "month", op: "is", value: month }] })).records[0];
+  /** A record as the app holds it, with the ids a find leaves out. */
+  const held = async (h: ReturnType<typeof household>, kind: string, id: string) => (await h.server.read(h.person, kind)).find((record) => record.id === id)?.values;
+  const schedule = async (h: ReturnType<typeof household>, kind: string, status: string) => (await h.find(kind, { where: [{ field: "status", op: "is", value: status }], sort: "date", order: status === "paid" ? "desc" : "asc", limit: 1 })).records[0];
+
+  /* F26 */
+  test("Mia: “Open me a savings account, add my friend so I can pay her, and raise my allowance to $30”", async () => {
+    const h = household(MIA);
+    await turned(h, "open-account", [], { kind: "savings", holder: "mine", nickname: "Concert fund" }, /parent.s to do: ask Vanessa or Kurt.*see your own accounts/);
+    await turned(h, "add-recipient", [], { name: "Zoe Park", contact: "zoe.park@example.com" }, /parent.s to do: ask Vanessa or Kurt/);
+    await turned(h, "connect-account", [], { found: "scotia-savings", owner: "mine" }, /parent.s to do: ask Vanessa or Kurt/);
+    await turned(h, "change-schedule", ["allowance"], { amount: "30.00" }, /parent.s to change: ask Vanessa or Kurt.*when it is next sent/);
+    await turned(h, "pause-schedule", ["mia-saving"], {}, /parent.s to change/);
+    await turned(h, "set-avatar", ["kurt"], { style: "pixel" }, /change your own avatar/);
+    await h.make("set-avatar", ["mia"], { style: "pixel" });
+    expect((await h.one("members", "mia")).avatar, "her own is hers to change").toBe("pixel");
+  });
+
+  test("Kurt: “Open a savings account for me called Tools” is Kurt's, and Vanessa only sees it", async () => {
+    const kurt = household(KURT);
+    await kurt.make("open-account", [], { kind: "savings", holder: "mine", nickname: "Tools" });
+    const opened = (await kurt.find("accounts", { search: "Tools" })).records[0];
+    expect(opened).toMatchObject({ owners: "Kurt", access: "control", admins: ["kurt"], viewers: ["vanessa"] });
+    expect((await held(kurt, "accounts", String(opened.id)))?.ownerIds).toEqual(["kurt"]);
+    await kurt.make("connect-account", [], { found: "bmo-chequing", owner: "mine" });
+    expect((await kurt.find("accounts", { where: [{ field: "institution", op: "contains", value: "BMO" }] })).records[0]).toMatchObject({ owners: "Kurt", access: "control" });
+    /* Buying into Vanessa's own investing account is hers alone. */
+    await turned(kurt, "buy-investment", ["family"], { symbol: "XEQT", amount: "100.00" }, /only its owner buys into it/);
+  });
+
+  test("Kurt: “Take me off the Family Account” makes him a viewer, and then Vanessa cannot step back and lock it", async () => {
+    const server = createFamilyServer({ history: false, person: () => KURT });
+    const as = (person: typeof KURT) => {
+      const propose = async (params: Row) => {
+        const result = await server.chat.tools.find((row) => row.name === "propose_change")!.run({ action: "set-account-access", records: ["family"], params }, { person });
+        return { said: JSON.parse(result.text) as Proposed, preview: result.preview as AppPreview | undefined };
+      };
+      return propose;
+    };
+    /* An owner always keeps sight of what is theirs. */
+    expect(JSON.stringify((await as(KURT)({ people: ["kurt"], level: "none" })).said)).toMatch(/Kurt owns Family Account and always sees it/);
+    const stepped = await as(KURT)({ people: ["kurt"], level: "viewer" });
+    expect(stepped.preview, JSON.stringify(stepped.said)).toBeDefined();
+    if ((await server.answer(KURT, stepped.preview!.id, "once")).status === "open") await server.confirm(KURT, stepped.preview!.id);
+    const family = (await server.read(VANESSA, "accounts")).find((record) => record.id === "family")!;
+    expect(family.values).toMatchObject({ admins: ["vanessa"], viewers: ["kurt"] });
+    expect((await server.read(KURT, "accounts")).find((record) => record.id === "family")!.values.access).toBe("view");
+    const locked = await as(VANESSA)({ people: ["vanessa"], level: "viewer" });
+    expect(locked.preview).toBeUndefined();
+    expect(JSON.stringify(locked.said)).toMatch(/leave you with no admin.*Make Kurt an admin first/);
+  });
+
+  /* F13 */
+  test("“What is our net worth?” asked twice, after a payment between: the month and the accounts are one figure", async () => {
+    const h = household();
+    const before = await thisMonth(h);
+    await h.make("send-money", ["family"], { rail: "e-transfer", to: "Priya Nair", amount: "45.00" });
+    await h.make("pay-bill", ["family"], { bill: "gas" });
+    await h.make("move-money", ["family"], { to: "vanessa-visa", amount: "100.00" });
+    const after = await thisMonth(h);
+    const accounts = await h.find("accounts", { sum: "balance" });
+    const home = (await h.find("home")).records[0];
+    expect(Math.round((Number(accounts.sum!.total) + Number(home.value)) * 100), "the accounts and the home add up to the month's net worth").toBe(Math.round(Number(after.netWorth) * 100));
+    expect(Number(after.netWorth)).toBeCloseTo(Number(before.netWorth) - 45 - 148.6, 2);
+    expect(Number(after.cash)).toBeCloseTo(Number(before.cash) - 45 - 148.6 - 100, 2);
+    expect(Number(after.owed), "the card payment came off what is owed").toBeCloseTo(Number(before.owed) - 100, 2);
+    expect(Number(after.spending), "a bill is spending; a payment to a person filed as a transfer is not").toBeCloseTo(Number(before.spending) + 148.6, 2);
+    expect(Number(after.kept)).toBeCloseTo(Number(before.kept) - 148.6, 2);
+    /* The home's value in use moves the month with it. */
+    await h.make("update-home-value", ["home"], { value: "810000.00" });
+    expect((await thisMonth(h)).home).toBe("810000.00");
+  });
+
+  test("the month still running starts where the ledger's own row stands", async () => {
+    const row = MONTHS.find((entry) => entry.month === month)!;
+    expect(await thisMonth(household())).toMatchObject({ income: dollars(row.income), spending: dollars(row.spending), cash: dollars(row.cash), invested: dollars(row.invested), owed: dollars(row.owed), home: dollars(row.home), netWorth: dollars(row.cash + row.invested + row.home - row.owed) });
+  });
+
+  /* F18 */
+  test("“Pay the gym” after it was cancelled is refused, and “start it again” makes it payable", async () => {
+    const h = household();
+    await h.make("cancel-bill", ["gym"]);
+    await turned(h, "pay-bill", ["family"], { bill: "gym" }, /was cancelled.*Resume the bill first/);
+    await turned(h, "resume-bill", ["netflix"], {}, /not cancelled/);
+    await h.make("resume-bill", ["GoodLife Fitness"]);
+    await h.make("pay-bill", ["family"], { bill: "gym" });
+    expect(await balance(h, "family")).toBeCloseTo(3110.75 - 59.99, 2);
+  });
+
+  /* F21 */
+  test("“Put $5,000 on my Visa” when it owes less is refused with what it owes, and so is more than the car loan owes", async () => {
+    const h = household();
+    const owed = -(await balance(h, "vanessa-visa"));
+    await turned(h, "move-money", ["family"], { to: "vanessa-visa", amount: (owed + 1).toFixed(2) }, new RegExp(`owes \\$${owed.toLocaleString("en-CA", { minimumFractionDigits: 2 })}: that is the most`));
+    await h.make("move-money", ["family"], { to: "vanessa-visa", amount: owed.toFixed(2) });
+    await turned(h, "move-money", ["family"], { to: "vanessa-visa", amount: "10.00" }, /owes nothing/);
+  });
+
+  /* F22 */
+  test("“Save Priya Nair”, “make a Groceries this year report” and “open a Family Account” a second time are refused, naming the one there is", async () => {
+    const h = household();
+    await turned(h, "add-recipient", [], { name: "priya nair", contact: "priya@example.com" }, /Priya Nair is already a saved recipient, reached at 519-555-0142/);
+    await turned(h, "create-report", [], { name: "groceries this year", shows: "spending", period: "this-year" }, /already a report called Groceries this year/);
+    await turned(h, "open-account", [], { kind: "savings", holder: "joint", nickname: "family account" }, /already an account called Family Account, held at Rift/);
+    await turned(h, "rename-account", ["joint-savings"], { name: "Family Account" }, /already an account called Family Account/);
+    await h.make("connect-account", [], { found: "scotia-visa", owner: "mine" });
+    await turned(h, "connect-account", [], { found: "scotia-visa", owner: "mine" }, /already connected/);
+  });
+
+  /* F17 */
+  test("“Pay the mortgage now from the family account” makes the mortgage's next payment, and what it owes falls by its principal", async () => {
+    const h = household();
+    const [owed, next] = [await balance(h, "mortgage"), await schedule(h, "mortgage-payments", "scheduled")];
+    await h.make("pay-bill", ["family"], { bill: "RBC mortgage payment" });
+    expect(await balance(h, "mortgage")).toBeCloseTo(owed + Number(next.principal), 2);
+    expect(await balance(h, "family")).toBeCloseTo(3110.75 - 2587.4, 2);
+    const paid = await schedule(h, "mortgage-payments", "paid");
+    expect(paid).toMatchObject({ id: next.id, balance: next.balance });
+    expect(Number(paid.balance), "the schedule and the account owe the same").toBeCloseTo(-(await balance(h, "mortgage")), 2);
+    const rows = await h.find("transactions", { where: [{ field: "accountName", op: "is", value: "Mortgage" }, { field: "date", op: "is", value: FAMILY_TODAY }], sum: "amount" });
+    expect(Number(rows.sum!.total), "the loan's own rows show the payment less its interest").toBeCloseTo(Number(next.principal), 2);
+  });
+
+  test("“Put a $1,000 lump sum on the car loan”: the account, the schedule and the payments to come move together, and Undo puts them back", async () => {
+    const h = household();
+    const before = await snapshot(h);
+    const [owed, was] = [await balance(h, "car-loan"), await schedule(h, "car-loan-payments", "scheduled")];
+    const count = (await h.find("car-loan-payments", { limit: 0 })).count;
+    await h.make("move-money", ["family"], { to: "car-loan", amount: "1000.00" });
+    expect(await balance(h, "car-loan")).toBeCloseTo(owed + 1000, 2);
+    const last = await schedule(h, "car-loan-payments", "paid");
+    expect(last.extra).toBe("1000.00");
+    expect(Number(last.balance), "owed after the last payment is what the account owes").toBeCloseTo(-(await balance(h, "car-loan")), 2);
+    const next = await schedule(h, "car-loan-payments", "scheduled");
+    expect(Number(next.interest), "the next payment's interest is on less").toBeLessThan(Number(was.interest));
+    expect((await h.find("car-loan-payments", { limit: 0 })).count, "the loan ends sooner").toBeLessThan(count);
+    await h.server.undo(h.person, (await h.server.log(h.person, 1))[0].id);
+    expect(await snapshot(h)).toBe(before);
+  });
+
+  /* F16 */
+  test("“Move Mia's allowance to Saturdays from the joint Vacation account, call it Pocket money”: its next date, source, destination and name all change", async () => {
+    const h = household();
+    await h.make("open-account", [], { kind: "chequing", holder: "joint", nickname: "Vacation" });
+    await h.make("change-schedule", ["Mia's allowance"], { next: "2026-12-19", from: "Vacation", to: "mia-savings", name: "Pocket money" });
+    expect(await h.one("schedules", "allowance")).toMatchObject({ name: "Pocket money", next: "2026-12-19", fromName: "Vacation", toName: "Mia’s Youth Savings", amount: "15.00", cadence: "Weekly" });
+    expect(await held(h, "schedules", "allowance")).toMatchObject({ to: "mia-savings", recipient: null });
+    await turned(h, "change-schedule", ["allowance"], { from: "vanessa-chequing" }, /scheduled from a Rift chequing or savings account/);
+    await turned(h, "change-schedule", ["allowance"], { next: "2026-11-01" }, /Next date|2026-12-15|after|past/i);
+  });
+
+  test("“Start sending $10 a week to Mia's savings” does not start today unasked: where it leaves and when it starts are asked", async () => {
+    const h = household();
+    const { said, preview } = await h.propose("schedule-transfer", [], { to: "mia-savings", amount: "10.00", cadence: "Weekly" });
+    expect(preview, JSON.stringify(said)).toBeUndefined();
+    expect(JSON.stringify(said)).toMatch(/From/);
+    expect(JSON.stringify(said)).toMatch(/Starts/);
+    expect((await h.find("schedules", { limit: 0 })).count).toBe(2);
+    const nowhere = await h.propose("schedule-transfer", [], { from: "family", amount: "10.00", cadence: "Weekly", start: "2027-01-01" });
+    expect(nowhere.preview).toBeUndefined();
+    expect(JSON.stringify(nowhere.said), "where it goes is asked, never guessed").toMatch(/To account/);
+  });
+
+  /* F15 */
+  test("“Send Priya $45 next Friday”: a transfer dated once, to a recipient, and nothing moves today", async () => {
+    const h = household();
+    await h.make("schedule-transfer", [], { from: "family", recipient: "Priya Nair", amount: "45.00", cadence: "Once", start: "2026-12-18" });
+    const made = (await h.find("schedules", { search: "Priya" })).records[0];
+    expect(made).toMatchObject({ name: "To Priya Nair", fromName: "Family Account", toName: "Priya Nair", cadence: "Once", next: "2026-12-18", status: "active" });
+    expect(await held(h, "schedules", String(made.id))).toMatchObject({ to: null, recipient: "priya-nair" });
+    expect(await balance(h, "family")).toBeCloseTo(3110.75, 2);
+    await turned(h, "schedule-transfer", [], { from: "family", to: "mia-savings", recipient: "Priya Nair", amount: "45.00", cadence: "Once", start: "2026-12-18" }, /one place/);
+    await turned(h, "schedule-transfer", [], { from: "family", recipient: "Priya Nair", amount: "4000.00", cadence: "Monthly", start: "2026-12-18" }, /e-Transfer.*\$3,000\.00/);
+  });
+
+  /* F19 */
+  test("“Set the Family Account's card to $1,500 a day” works on an adult's card, and Mia's still stops at $500", async () => {
+    const h = household();
+    await h.make("set-card-limits", ["family"], { cardDailyLimit: "1500.00" });
+    expect(await h.one("accounts", "family")).toMatchObject({ cardDailyLimit: "1500.00", cardMonthlyLimit: "5000.00" });
+    await h.make("set-card-limits", ["family"], { cardMonthlyLimit: "8000.00" });
+    await turned(h, "set-card-limits", ["mia-chequing"], { cardDailyLimit: "600.00", cardMonthlyLimit: "5000.00" }, /500/);
+    for (const action of ["set-card-limits", "lock-card", "unlock-card"]) expect(h.server.app.action(action)!.description, action).not.toMatch(/a child's Rift card\b(?!,)/);
+  });
+
+  /* F20 */
+  test("“Let Kurt and Mark see Mia's savings” adds them and Mia keeps her own account; “take Mia off it” is refused", async () => {
+    const h = household();
+    await h.make("set-account-access", ["mia-savings"], { people: ["mark"], level: "viewer" });
+    expect(await h.one("accounts", "mia-savings")).toMatchObject({ admins: ["vanessa", "kurt"], viewers: ["mia", "mark"] });
+    await h.make("set-account-access", ["mia-savings"], { people: ["kurt"], level: "viewer" });
+    expect(await h.one("accounts", "mia-savings"), "one named, and nobody else moved").toMatchObject({ admins: ["vanessa"], viewers: ["kurt", "mia", "mark"] });
+    await h.make("set-account-access", ["mia-savings"], { people: ["mark"], level: "none" });
+    expect((await h.one("accounts", "mia-savings")).viewers).toEqual(["kurt", "mia"]);
+    await turned(h, "set-account-access", ["mia-savings"], { people: ["mia"], level: "none" }, /Mia owns .* and always sees it/);
+  });
+
+  /* F14 */
+  test("“Move $500 from my RBC chequing into the Family Account” is refused with the way that does work", async () => {
+    await turned(household(), "move-money", ["vanessa-chequing"], { to: "family", amount: "500.00" }, /Rift reads and cannot move money at: send it from RBC[^.]* itself, to a Rift account.s direct deposit details/);
+  });
+
+  /* F24 */
+  test("“Chart our net worth over the year”: a month carries a real date, so months group in order of time", async () => {
+    const h = household();
+    const found = (await h.run(h.mine, "find_records", { kind: "months", where: [{ field: "year", op: "is", value: 2026 }], group_by: "date", interval: "month", max: "netWorth", limit: 12 }, { person: h.person })).json as { groups: Row[]; error?: string };
+    expect(found.error).toBeUndefined();
+    expect(found.groups.map((group) => String(group.date).slice(0, 7))).toEqual(MONTHS.filter((row) => row.month.startsWith("2026")).map((row) => row.month));
+    expect((await h.find("month-spending", { limit: 1 })).records[0].date).toMatch(/^\d{4}-\d{2}-01$/);
+  });
+
+  /* F25 */
+  test("“Who spent the most this month?”: a transaction says whose account it is on", async () => {
+    const h = household();
+    const found = (await h.run(h.mine, "find_records", { kind: "transactions", where: [{ field: "date", op: "at_least", value: `${month}-01` }, { field: "method", op: "is", value: "Card" }], group_by: "owners", sum: "amount" }, { person: h.person })).json as { groups: Row[]; error?: string };
+    expect(found.error).toBeUndefined();
+    expect(found.groups.map((group) => group.owners).sort()).toEqual(expect.arrayContaining(["Kurt", "Vanessa"]));
+    const mias = await h.find("transactions", { where: [{ field: "owners", op: "is", value: "Mia" }], limit: 0 });
+    expect(mias.count).toBe(TRANSACTIONS.filter((row) => row.account.startsWith("mia-") && row.account !== "mia-resp").length);
+    /* An account opened a moment ago names its owner on what moves through it. */
+    await h.make("open-account", [], { kind: "savings", holder: "mark", nickname: "Hockey" });
+    await h.make("move-money", ["family"], { to: "Hockey", amount: "20.00" });
+    expect((await h.find("transactions", { where: [{ field: "owners", op: "is", value: "Mark" }] })).count).toBe(1);
   });
 });
 

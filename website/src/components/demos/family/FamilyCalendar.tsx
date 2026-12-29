@@ -99,7 +99,8 @@ export function FamilyCalendar() {
     for (const plan of schedules) {
       if (plan.values.status !== "active") continue;
       const step = (day: string) => (plan.values.cadence === "Monthly" ? addMonths(day, 1) : addDays(day, plan.values.cadence === "Weekly" ? 7 : 14));
-      for (const date of carried(plan.values.next, step)) add("transfer", `plan-${plan.id}-${date}`, date, `${plan.values.name} ${cad(plan.values.amount)}`, toCents(plan.values.amount), besidePath("schedules", plan.id));
+      /* One sent once is on its one date. */
+      for (const date of plan.values.cadence === "Once" ? [plan.values.next].filter((day) => day <= TO) : carried(plan.values.next, step)) add("transfer", `plan-${plan.id}-${date}`, date, `${plan.values.name} ${cad(plan.values.amount)}`, toCents(plan.values.amount), besidePath("schedules", plan.id));
     }
     /* Tax papers: the day each arrived, or the day it is due by. */
     for (const paper of documents.filter((row) => row.values.kind !== "Statement")) add("paper", `paper-${paper.id}`, paper.values.issued, `${paper.values.name}, ${paper.values.issuer}${paper.values.status === "expected" ? " (due)" : ""}`, 0, besidePath("documents", paper.id));

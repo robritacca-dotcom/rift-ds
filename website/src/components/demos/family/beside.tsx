@@ -116,7 +116,7 @@ export function useBesideParts(record: PanelRecord | null, size: Size): RecordPa
       return {
         title: values.payee,
         description: `${values.cadence}, paid from ${values.accountName}`,
-        banner: values.status === "cancelled" ? { variant: "neutral", title: "Cancelled", description: "Nothing more is taken for it." } : values.flag ? { variant: "warning", title: capital(values.flag), description: values.note ?? "" } : null,
+        banner: values.status === "cancelled" ? { variant: "neutral", title: "Cancelled", description: "Nothing more is taken for it, and it cannot be paid until it is resumed." } : values.flag ? { variant: "warning", title: capital(values.flag), description: values.note ?? "" } : null,
         sections: [
           {
             id: "details",
@@ -261,7 +261,8 @@ export function useBesideParts(record: PanelRecord | null, size: Size): RecordPa
             tab: "Details",
             body: recordFacts(size, [
               { term: "From", details: marked(plan.from, plan.fromName) },
-              { term: "To", details: marked(plan.to, plan.toName) },
+              /* One sent to a recipient outside the family has no account to mark. */
+              { term: "To", details: plan.to ? marked(plan.to, plan.toName) : `${plan.toName}, by Interac e-Transfer` },
               { term: "Amount", details: cad(plan.amount) },
               { term: "Repeats", details: plan.cadence },
               { term: "Next", details: plan.status === "active" ? fullDate(plan.next) : "Not while it is paused" },
@@ -309,13 +310,15 @@ export function useBesideParts(record: PanelRecord | null, size: Size): RecordPa
   }, [record, size, transactions, bills, payments, people, accounts, recipients, schedules, documents]);
 }
 
-/** What a bill's panel offers at its foot: pay it now from a Rift account, keep one that was flagged, or cancel it. Each is the app's own action. */
+/** What a bill's panel offers at its foot: pay it now from a Rift account, keep one that was flagged, or cancel it; a cancelled one is resumed. Each is the app's own action. */
 export function BillActions({ id }: { id: string }) {
   const size = useTemplateDensity();
   const { records } = useAppRecords<BillValues>("bills");
   const { records: accounts } = useAppRecords<AccountValues>("accounts");
   const values = records?.find((entry) => entry.id === id)?.values;
-  if (!values || values.status !== "active") return null;
+  if (!values) return null;
+  /* A cancelled bill has one thing to do about it: start it again. */
+  if (values.status !== "active") return <AppActionButton action="resume-bill" records={[id]} label="Resume" iconLeft="play_circle" size={size} variant="primary" />;
   const lenders = ["Housing", "Insurance"].includes(values.category);
   /* A bill is paid from a Rift account this person controls: the only accounts money is sent from. */
   const payFrom = riftCash(accounts);

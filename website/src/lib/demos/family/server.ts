@@ -14,8 +14,8 @@ import { demosEnabled } from "@/lib/demos/guardrails";
 import { DAY, familyStore, withHistory } from "./store";
 import { visitorOf } from "./visitor";
 import type { ActionRecord } from "rift-ds/app";
-import { FAMILY_TODAY, LEDGER_START, accessOf, accountById, memberById, money, type MemberId } from "@/data/family-ledger";
-import { DOCUMENT_SEED, RECIPIENT_SEED, SCHEDULE_SEED, FAMILY_SEED, MONEY_OUT_SEED, PEOPLE_SEED, REPORT_SEED, SIGNED_IN, DERIVED_ACCOUNT_FIELDS, accountFacts, familyApp, nextPayday, spendingOf, type AccountValues, type MemberValues, type MonthSpendingValues, type TransactionValues } from "./features";
+import { FAMILY_TODAY, accessOf, accountById, memberById, type MemberId } from "@/data/family-ledger";
+import { DOCUMENT_SEED, RECIPIENT_SEED, SCHEDULE_SEED, FAMILY_SEED, MONEY_OUT_SEED, PEOPLE_SEED, REPORT_SEED, SIGNED_IN, HOUSEHOLD_MARK, familyApp, memberAsking, type AccountValues, type MemberValues, type TransactionValues } from "./features";
 
 const KEEP = "family-demo";
 const SEED = {
@@ -44,8 +44,6 @@ const accessTo = (id: string, values: AccountValues, viewer: MemberId) => {
   /* The household's rule, for an account in the seed and for one opened or connected since: its owners run it, a partner sees it, and a child sees only what is theirs. */
   return accessOf({ owners: values.ownerIds, beneficiary: accountById(id)?.beneficiary ?? values.beneficiary ?? undefined }, viewer);
 };
-
-const unkept = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([key]) => !(DERIVED_ACCOUNT_FIELDS as readonly string[]).includes(key) && key !== "nextPay"));
 
 const TEAM = "bennett";
 
@@ -204,10 +202,10 @@ function historyLines(team: string): Record<string, unknown>[] {
 export const FAMILY_ON = demosEnabled() && process.env.FAMILY_DEMO !== "off";
 
 /** The parent signed in, in one visitor's household: the id carries whose, so everything the app keeps by person or by team is that household's alone. */
-const SEPARATOR = "~";
+const SEPARATOR = HOUSEHOLD_MARK;
 export const personOf = (visitor: string): AppPerson => ({ id: `${SIGNED_IN.id}${SEPARATOR}${visitor}`, name: SIGNED_IN.name, team: `${TEAM}${SEPARATOR}${visitor}` });
 /** Which member of the family a person is, whichever household they are in. */
-const memberOf = (person: AppPerson) => person.id.split(SEPARATOR)[0] as MemberId;
+const memberOf = (person: AppPerson) => memberAsking(person).id;
 
 /**
  * One household's server. The demo's own keeps its memory across the dev
@@ -230,49 +228,32 @@ export function createFamilyServer({ keep, history = true, person }: { keep?: st
     locale: "en-CA",
     timeZone: "America/Toronto",
     data: {
+      /*
+       * Who may see what, and nothing else: every figure that is worked out (an account's facts, a payday, a month's
+       * spending, the month still running, a loan's schedule) is the kinds' own `derive` in features.ts, which reads
+       * through this, so what it works out is from the records this person sees.
+       */
       read: async (entity, person) => {
-      const viewer = memberOf(person);
-      const child = memberById(viewer)?.role === "child";
-      const accounts = ((await data.read("accounts", person)) as ActionRecord<AccountValues>[]).flatMap((record) => {
-        const access = accessTo(record.id, record.values, viewer);
-        const values = { ...record.values, access } as AccountValues;
-        return access === "none" ? [] : [{ ...record, values: { ...values, ...accountFacts(record.id, values) } }];
-      });
-      if (entity === "accounts") return accounts as unknown as ActionRecord[];
-      const seen = new Set(accounts.map((record) => record.id));
-      const rows = (await data.read(entity, person)) as ActionRecord<TransactionValues>[];
-      /* A row that belongs to an account (a transaction, a holding, a bill) is seen with it. */
-      if (entity === "transactions" || entity === "holdings" || entity === "bills") return rows.filter((record) => seen.has(record.values.account)) as unknown as ActionRecord[];
-      if (entity === "schedules") return (rows as unknown as ActionRecord<{ from: string; to: string }>[]).filter((record) => seen.has(record.values.from) || seen.has(record.values.to)) as unknown as ActionRecord[];
-      if (entity === "documents") return (rows as unknown as ActionRecord<{ account: string | null }>[]).filter((record) => (record.values.account ? seen.has(record.values.account) : !child)) as unknown as ActionRecord[];
-      if (entity === "members") {
-        /* A parent's pay is theirs and their partner's to see, and the next payday follows the pay the transactions show. */
-        const pays = child ? [] : ((await data.read("transactions", person)) as ActionRecord<TransactionValues>[]).filter((row) => row.values.method === "Payroll").map((row) => row.values);
-        return (rows as unknown as ActionRecord<MemberValues>[]).map((record) => ({ ...record, values: child && record.id !== viewer ? { ...record.values, salary: null, netPay: null, employer: null, jobTitle: null, jobSince: null, paySchedule: null, note: null, nextPay: null } : { ...record.values, nextPay: nextPayday(record.values.employer, pays) } })) as unknown as ActionRecord[];
-      }
-      /* The household's own books (its months, its home, its loans, who it pays) are the parents'. */
-      if (child) return [];
-      if (entity === "month-spending") {
-        /* The months the transactions cover are worked out from them, so a transaction filed elsewhere moves its month with it; the months before are the record. */
-        const live = ((await data.read("transactions", person)) as ActionRecord<TransactionValues>[]).map((row) => row.values);
-        return (rows as unknown as ActionRecord<MonthSpendingValues>[]).flatMap((record) => {
-          if (record.values.month < LEDGER_START.slice(0, 7)) return [record];
-          const cents = spendingOf(record.values.month, live).get(record.values.category) ?? 0;
-          return [{ ...record, values: { ...record.values, amount: money(cents) } }];
-        }) as unknown as ActionRecord[];
-      }
-      return rows as unknown as ActionRecord[];
-    },
-    /* `access` is worked out on the way in and never kept. */
-      write: (changes, context) =>
-        data.write(
-          changes.map((change) => {
-            if (change.kind !== "edit") return change;
-            const [before, after] = [unkept(change.before), unkept(change.after)];
-            return { ...change, before, after };
-          }),
-          context,
-        ),
+        const viewer = memberOf(person);
+        const child = memberById(viewer)?.role === "child";
+        /* `access` turns on who is reading, so it is laid on here; the framework keeps it out of what is written (the kind names it in `derive.fields`). */
+        const accounts = ((await data.read("accounts", person)) as ActionRecord<AccountValues>[]).flatMap((record) => {
+          const access = accessTo(record.id, record.values, viewer);
+          return access === "none" ? [] : [{ ...record, values: { ...record.values, access } as AccountValues }];
+        });
+        if (entity === "accounts") return accounts as unknown as ActionRecord[];
+        const seen = new Set<string | null>(accounts.map((record) => record.id));
+        const rows = (await data.read(entity, person)) as ActionRecord<TransactionValues>[];
+        /* A row that belongs to an account (a transaction, a holding, a bill) is seen with it. */
+        if (entity === "transactions" || entity === "holdings" || entity === "bills") return rows.filter((record) => seen.has(record.values.account)) as unknown as ActionRecord[];
+        if (entity === "schedules") return (rows as unknown as ActionRecord<{ from: string; to: string | null }>[]).filter((record) => seen.has(record.values.from) || seen.has(record.values.to)) as unknown as ActionRecord[];
+        if (entity === "documents") return (rows as unknown as ActionRecord<{ account: string | null }>[]).filter((record) => (record.values.account ? seen.has(record.values.account) : !child)) as unknown as ActionRecord[];
+        /* A parent's pay is theirs and their partner's to see. */
+        if (entity === "members") return (rows as unknown as ActionRecord<MemberValues>[]).map((record) => (child && record.id !== viewer ? { ...record, values: { ...record.values, salary: null, netPay: null, employer: null, jobTitle: null, jobSince: null, paySchedule: null, note: null } } : record)) as unknown as ActionRecord[];
+        /* The household's own books (its months, its home, its loans, who it pays) are the parents'. */
+        return child ? [] : (rows as unknown as ActionRecord[]);
+      },
+      write: data.write,
     },
     store,
     /* Whose household: the visitor their cookie names. A request with none is nobody's; the app's own route gives every visitor one (visitor.ts). */

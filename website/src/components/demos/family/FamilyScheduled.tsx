@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Transfers that repeat: an allowance each Friday, an amount put into savings
- * each month. Each row names where the money leaves and where it lands, how
+ * Transfers set for a date ahead: an allowance each Friday, an amount put into
+ * savings each month, one payment dated for next week. Each row names where the money leaves and where it lands, how
  * much, how often and when it is next sent. A schedule is set up, changed,
  * paused, resumed and cancelled here, each as the app's own action, so Rift AI
  * and an agent do the same. A row opens the schedule beside the page.
@@ -24,14 +24,15 @@ import { makeChange } from "./act";
 import { besidePath } from "./beside";
 import { cad, cadRound, shortDate, sum, toCents } from "./money";
 
-/** What a schedule sends in a month, in cents: a weekly one about four and a third times. */
-export const monthlyOf = (schedule: Pick<ScheduleValues, "amount" | "cadence">) => Math.round(toCents(schedule.amount) * (schedule.cadence === "Weekly" ? 52 / 12 : schedule.cadence === "Every two weeks" ? 26 / 12 : 1));
+/** What a schedule sends in a month, in cents: a weekly one about four and a third times, and one sent once is no month's habit. */
+export const monthlyOf = (schedule: Pick<ScheduleValues, "amount" | "cadence">) => Math.round(toCents(schedule.amount) * (schedule.cadence === "Once" ? 0 : schedule.cadence === "Weekly" ? 52 / 12 : schedule.cadence === "Every two weeks" ? 26 / 12 : 1));
 const STATUS = { active: { label: "Active", variant: "positive" }, paused: { label: "Paused", variant: "warning" }, cancelled: { label: "Cancelled", variant: "neutral" } } as const;
 
 const COLUMNS: DataTableColumn[] = [
   { key: "name", header: "Transfer", rowHeader: true, sortable: true, width: "13rem", minWidth: 190, pin: "start", locked: true, cellText: "truncate", render: (row) => <Under line={String(row.values.cadence)}>{String(row.values.name)}</Under> },
   { key: "fromName", header: "From", minWidth: 190, cellText: "truncate", render: (row) => <AccountMarked account={String(row.values.from)}>{String(row.values.fromName)}</AccountMarked> },
-  { key: "toName", header: "To", minWidth: 190, cellText: "truncate", render: (row) => <AccountMarked account={String(row.values.to)}>{String(row.values.toName)}</AccountMarked> },
+  { key: "toName", header: "To", minWidth: 190, cellText: "truncate", /* A recipient outside the family has no account to mark: they are named, with how the money reaches them. */
+    render: (row) => (row.values.to ? <AccountMarked account={String(row.values.to)}>{String(row.values.toName)}</AccountMarked> : <Under line="Recipient, by e-Transfer">{String(row.values.toName)}</Under>) },
   { key: "amount", header: "Amount", align: "end", width: "9rem", minWidth: 136, sortable: true, render: (row) => cad(String(row.values.amountText)) },
   { key: "next", header: "Next", width: "7.5rem", minWidth: 116, sortable: true, cellText: "nowrap", render: (row) => (row.values.status === "active" ? shortDate(String(row.values.next)) : "") },
   { key: "status", header: "Status", width: "7rem", minWidth: 104, render: (row) => <Badge {...STATUS[row.values.status as keyof typeof STATUS]} /> },
@@ -57,7 +58,7 @@ export function FamilyScheduled() {
       {error || problem ? <Banner variant="error" title={error ?? problem ?? ""} /> : null}
       <FigureRow label="Key figures">
         <FigureCard label="Scheduled" caption="Transfers that repeat" value={String(active.length)} loading={loading} />
-        <FigureCard label="Moved a month" caption="Between the family's own accounts" value={cadRound(sum(active.map((row) => monthlyOf(row.values))))} loading={loading} />
+        <FigureCard label="Moved a month" caption="By the transfers that repeat" value={cadRound(sum(active.map((row) => monthlyOf(row.values))))} loading={loading} />
         <FigureCard label="Next" caption={soonest ? `${soonest.values.name}, ${cad(soonest.values.amount)}` : "Nothing is scheduled"} value={soonest ? shortDate(soonest.values.next) : ""} loading={loading} />
         <FigureCard label="Paused" caption="Held until they are resumed" value={String(live.length - active.length)} loading={loading} />
       </FigureRow>

@@ -68,6 +68,8 @@ The Dashboard's composer over the prism (`HomeAssistant`), the figure cards (`Pa
 
 The family has four members and a rule for what each sees (`accessOf`), and the server already reads through it, but there is no way to be Kurt or Mia: `person` is Vanessa. A "Viewing as" in the profile menu, kept in a cookie, is what would show a partner's view and a child's.
 
+Since 2026-12-28 the actions themselves follow who is asking (see "The strict mock evaluation" below), so the rules are in place for the day a second person signs in. What is still open is the page: it signs Vanessa in, so its own words ("Joint with Kurt" and "Kurt can see it" in the Connect dialog, "(you)" beside Vanessa) are written for her.
+
 ### 13. No avatar fits the rail's icon seat
 
 A person in the rail (the family's members, each a filter of Accounts) should wear their initials, as people do everywhere else. Avatar's smallest size is 32px and the seat is an icon's, so an Avatar passed as a row's `icon` sits high and crowds its label. The rail offers `pixelAvatar`, a generated mark, which is what the rows wear for now. Either Avatar gains an icon-seat size or `AppSidebarItem` gains `avatar`, drawn in the seat.
@@ -144,6 +146,16 @@ Real gaps the demo composed around and that are not yet closed: **no toast for a
 
 The Dashboard's growth chart draws a line a member from today's shares of the family's cash and investments, applied to each month's household total (`memberGrowth` in `components/demos/family/figures.ts`), since the ledger holds no balance by account for a past month. The owner chose to keep it (2026-12-26), then had the note under the chart taken out, so nothing on the page says it is an estimate. Real lines would need month-end balances by account in the ledger.
 
+### 31. Left open by the strict mock evaluation (2026-12-28)
+
+- A bill cannot be scheduled, and "the same again next month" for a one-off payment has no action: a dated transfer goes to an account or a recipient, never to a biller.
+- A connected account at another bank is still read-only, by the owner's call of 2026-12-26: money is not pulled in from it. The refusal now says the way that works (send it from that bank to a Rift account's direct deposit details). The ledger's `RAILS` still lists a bank transfer "to and from" a connected account, which nothing uses.
+- A scheduled transfer keeps the names of its two ends, as a transaction and a bill keep their account's name: renaming an account does not rename them.
+- Nothing runs a schedule: the demo's day stands still, so a transfer dated "Once" for next Friday is a row that waits.
+- `reorder-account` is open to anyone who sees the account, a child included: it moves a row in the family's one list.
+- Whether cancel-bill and its like should start on Ask first (F23) is the owner's to decide; nothing changed.
+- In the framework, noted and not worked around: a `check` that returns `ask` for an optional param is never reached when the action makes a record, because the question card asks every unsaid optional param first (schedule-transfer's "To account" and "To recipient" are both asked, with Name); and an amount's own bound (`max`, the source account's balance) is checked before the action's `check`, so paying more than a loan owes from an account that holds less reads "Amount must be at most" the balance, not what the loan owes.
+
 ## Removing this demo
 
 It stands alone. Delete `website/src/app/demo/family/`, `website/src/app/api/demos/family/`, `website/src/components/demos/family/`, `website/src/lib/demos/family/`, `website/src/lib/demos/family-ledger.test.ts` and `website/src/data/family-ledger.ts`; take its row out of `website/src/lib/model-limits.test.ts`; take the Family row out of `website/src/components/demos/demoSwitcher.ts` (with one row left, drop the switcher from `RiftDemo.tsx`); and rebuild the generated files. Nothing else names it.
@@ -197,3 +209,15 @@ The owner's settled rule is that Undo is offered for a day. `rift-ds/app` offere
 ### The chat, every action run through it (2026-12-27)
 
 Each of the 31 actions was asked for in the chat in clear and in vague words, with questions, charts, navigation, undo and several changes at once beside them. What fell short was in the framework, and is fixed there: a wire asked for with no account named failed inside the tool (a bound worked out from a record that was not there yet); a vague request asked only for the account and never the amount or where it goes; the accounts offered included ones the action cannot use; a name that matched nobody was replaced by the person asking; and a card read "Family Account moved". An action can now word its own card (`wording`). Still open: asked to lower a limit for a child with two cards, it picks one and asks only for the figures.
+
+### The strict mock evaluation (F13 to F26, closed 2026-12-28, in this demo)
+
+A strict run of personas over the chat found figures that disagreed and rules that assumed one person. Each is held, with no model, by a test in `website/src/lib/demos/family-ai.test.ts` under "holds".
+
+- [x] Who is asking (F26): a child cannot open or connect an account, save a recipient, change, pause, resume or cancel a scheduled transfer, or change someone else's avatar, and each refusal says what they can do. A parent's new or connected account is that parent's. Access follows the asker: an owner is made a viewer but never taken off, and the last admin cannot step back. Buying into and selling from the Rift Invest TFSA is its owner's.
+- [x] One net worth (F13): the month still running is worked out as it is read, from the accounts, the transactions and the home. An account's facts, a member's next payday, a month's spending and whose account a transaction is on are the kinds' own `derive` now, and the server's hand-written filter on writes is gone: it only decides who sees what.
+- [x] A cancelled bill is not paid and can be resumed (F18, `resume-bill`, on the bill's row and its panel); a card or a loan is not paid more than it owes (F21); a second recipient, report, account or connection of the same name is refused, naming the one there is (F22).
+- [x] Paying the mortgage's or the car loan's bill makes that loan's next payment, and a lump sum goes on its last payment made: a loan's schedule from the ledger's first day is worked out as it is read, so the account, what is owed after the last payment, the payments to come and the day it ends move together (F17).
+- [x] A scheduled transfer's next date, source, destination and name can be changed; a new one never starts today or leaves the Family Account unasked; it can be sent once on a date, and to a saved recipient (F15, F16).
+- [x] Card limits are bounded by whose card it is, so an adult's card can be set; access is given to and taken from the people named and nobody else (F19, F20).
+- [x] The refusal to move money out of a connected account says what does work (F14); a month carries a real date, so net worth groups and charts over time (F24); a transaction says whose account it is on (F25).

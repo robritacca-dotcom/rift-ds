@@ -8,10 +8,10 @@
  * The demo stands alone: nothing outside lib/demos/family, components/demos/family,
  * app/demo/family and app/api/demos/family knows it exists.
  */
-import { defineApp, defineEntity, defineFeature, type ActionRecord } from "rift-ds/app";
+import { defineApp, defineEntity, defineFeature, type ActingPerson, type ActionRecord, type AlsoChange } from "rift-ds/app";
 import {
-  ACCOUNTS, CONNECTABLE, FAMILY_TODAY, CAR_LOAN_SCHEDULE, FUNDS, HOLDINGS, HOME, HOME_SALES, INSTITUTIONS, MONTHS, MONTH_SPENDING, MORTGAGE_SCHEDULE, RECURRING, MEMBERS, RAILS, SPEND_CATEGORIES, TRANSACTIONS,
-  accessOf, balanceOf, estimateFromSales, holdingValue, memberById, money, perSquareFoot, type Account, type Category, type MemberId,
+  ACCOUNTS, CAR_LOAN, CONNECTABLE, FAMILY_TODAY, CAR_LOAN_SCHEDULE, LEDGER_START, MORTGAGE, FUNDS, HOLDINGS, HOME, HOME_SALES, INSTITUTIONS, MONTHS, MONTH_SPENDING, MORTGAGE_SCHEDULE, RECURRING, MEMBERS, RAILS, SPEND_CATEGORIES, TRANSACTIONS,
+  accessOf, balanceOf, estimateFromSales, holdingValue, memberById, money, perSquareFoot, type Account, type Category, type Member, type MemberId,
   TAX_DOCUMENTS,
 } from "@/data/family-ledger";
 
@@ -38,7 +38,7 @@ export type AccountValues = {
   /** Who may change the account and who may only see it, once a parent has set them; null while the household's own rule decides (the ledger's accessOf). */
   admins: MemberId[] | null;
   viewers: MemberId[] | null;
-  /** Worked out as the account is read, never kept: when a credit card's payment is next due and the least it takes, when a mortgage's term renews, and what someone needs to pay into a Rift account. */
+  /** Worked out as the account is read (the kind's `derive`), never kept: when a credit card's payment is next due and the least it takes, when a mortgage's term renews, and what someone needs to pay into a Rift account. */
   paymentDue?: string | null;
   minimumPayment?: string | null;
   renews?: string | null;
@@ -62,6 +62,8 @@ export type TransactionValues = {
   bill: string | null;
   /** A memo the person wrote with a payment or a transfer; absent on what a bank reported. */
   note?: string | null;
+  /** Whose account it is on, by first names, worked out as it is read: what "who spent the most" groups by. */
+  owners?: string;
 };
 
 const first = (id: MemberId) => memberById(id)!.name.split(" ")[0];
@@ -70,6 +72,23 @@ export const accountName = (account: Pick<Account, "name" | "owners">) => (accou
 
 const toCents = (amount: string) => Math.round(Number(amount) * 100);
 const CASH: readonly string[] = ["chequing", "savings"];
+const INVESTED: readonly string[] = ["RRSP", "TFSA", "RESP"];
+const DEBTS: readonly string[] = ["credit card", "mortgage", "loan"];
+
+/** Who is signed in on the demo's own page. One person for now: a parent, so both kinds of access show. */
+export const SIGNED_IN = MEMBERS[0];
+/** What parts a person's id: the member of the family, then whose household it is (server.ts). */
+export const HOUSEHOLD_MARK = "~";
+/** Which member of the family a change is for. A caller that names nobody is the demo's own page, which signs one parent in. */
+export const memberAsking = (person?: Pick<ActingPerson, "id">): Member => memberById((person?.id ?? SIGNED_IN.id).split(HOUSEHOLD_MARK)[0]) ?? SIGNED_IN;
+const PARENT_IDS = MEMBERS.filter((member) => member.role === "parent").map((member) => member.id);
+const PARENT_NAMES = PARENT_IDS.map(first).join(" or ");
+/* Why a child is not the one to make a change, with what they can do instead, or null for a parent. */
+const parentsOnly = (person: ActingPerson | undefined, what: string, instead: string) => (memberAsking(person).role === "child" ? `${what} is a parent’s to do: ask ${PARENT_NAMES}. ${instead}` : null);
+/* A name as it is told from another: case, accents and punctuation apart, so "vacation fund" is "Vacation Fund". */
+const plainName = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/* The record that already goes by a name, if one does: two of a name cannot be told apart when the next request says it. */
+const named = <Values,>(rows: readonly ActionRecord<Values>[], name: string, of: (values: Values) => string, except?: string) => rows.find((row) => row.id !== except && plainName(of(row.values)) === plainName(name));
 const railOf = (id: string) => RAILS.find((rail) => rail.id === id)!;
 
 /** Rift's own investing account, by id. */
@@ -112,12 +131,13 @@ export const RECIPIENT_SEED: { recipients: ActionRecord<RecipientValues>[] } = {
 };
 
 /** A transfer that repeats: from one Rift account to another of the family's accounts, the same amount each time. */
-export type ScheduleValues = { name: string; from: string; fromName: string; to: string; toName: string; amount: string; cadence: "Weekly" | "Every two weeks" | "Monthly"; next: string; last: string | null; status: "active" | "paused" | "cancelled" };
+/** It goes to one of the family's accounts (`to`) or to a saved recipient outside it (`recipient`), never both; `toName` names whichever. Sent "Once", it is a transfer dated ahead. */
+export type ScheduleValues = { name: string; from: string; fromName: string; to: string | null; recipient: string | null; toName: string; amount: string; cadence: "Once" | "Weekly" | "Every two weeks" | "Monthly"; next: string; last: string | null; status: "active" | "paused" | "cancelled" };
 /* The two the ledger already runs: Mia's allowance each Friday, and the $20 she puts away on the 28th. */
 export const SCHEDULE_SEED: { schedules: ActionRecord<ScheduleValues>[] } = {
   schedules: [
-    { id: "allowance", values: { name: "Mia\u2019s allowance", from: "family", fromName: "Family Account", to: "mia-chequing", toName: "Mia\u2019s Youth Account", amount: "15.00", cadence: "Weekly", next: "2026-12-18", last: "2026-12-11", status: "active" } },
-    { id: "mia-saving", values: { name: "Mia\u2019s savings", from: "mia-chequing", fromName: "Mia\u2019s Youth Account", to: "mia-savings", toName: "Mia\u2019s Youth Savings", amount: "20.00", cadence: "Monthly", next: "2026-12-28", last: "2026-11-28", status: "active" } },
+    { id: "allowance", values: { name: "Mia\u2019s allowance", from: "family", fromName: "Family Account", to: "mia-chequing", recipient: null, toName: "Mia\u2019s Youth Account", amount: "15.00", cadence: "Weekly", next: "2026-12-18", last: "2026-12-11", status: "active" } },
+    { id: "mia-saving", values: { name: "Mia\u2019s savings", from: "mia-chequing", fromName: "Mia\u2019s Youth Account", to: "mia-savings", recipient: null, toName: "Mia\u2019s Youth Savings", amount: "20.00", cadence: "Monthly", next: "2026-12-28", last: "2026-11-28", status: "active" } },
   ],
 };
 
@@ -209,8 +229,9 @@ export const FAMILY_SEED: { accounts: ActionRecord<AccountValues>[]; transaction
   })),
 };
 
-export type MonthValues = { month: string; year: number; income: string; spending: string; kept: string; contributed: string; cash: string; invested: string; owed: string; home: string; netWorth: string; partial: boolean };
-export type MonthSpendingValues = { month: string; year: number; category: string; amount: string };
+/** `date` is the month's first day: a real date, so a figure by month draws as a line over time and groups by quarter or year. */
+export type MonthValues = { month: string; date: string; year: number; income: string; spending: string; kept: string; contributed: string; cash: string; invested: string; owed: string; home: string; netWorth: string; partial: boolean };
+export type MonthSpendingValues = { month: string; date: string; year: number; category: string; amount: string };
 export type HoldingValues = { account: string; accountName: string; fund: string; symbol: string; units: number; price: string; value: string; cost: string; gain: string };
 
 /** The reports' records, as the app's data starts: the months, what each spent by category, and what the investment accounts hold. */
@@ -221,6 +242,7 @@ export const REPORT_SEED: { months: ActionRecord<MonthValues>[]; "month-spending
     id: row.month,
     values: {
       month: row.month,
+      date: `${row.month}-01`,
       year: Number(row.month.slice(0, 4)),
       income: money(row.income),
       spending: money(row.spending),
@@ -234,7 +256,7 @@ export const REPORT_SEED: { months: ActionRecord<MonthValues>[]; "month-spending
       partial: row.partial,
     },
   })),
-  "month-spending": MONTH_SPENDING.map((row) => ({ id: `${row.month}-${row.category.toLowerCase().replace(/[^a-z]+/g, "-")}`, values: { month: row.month, year: Number(row.month.slice(0, 4)), category: row.category, amount: money(row.amount) } })),
+  "month-spending": MONTH_SPENDING.map((row) => ({ id: `${row.month}-${row.category.toLowerCase().replace(/[^a-z]+/g, "-")}`, values: { month: row.month, date: `${row.month}-01`, year: Number(row.month.slice(0, 4)), category: row.category, amount: money(row.amount) } })),
   holdings: HOLDINGS.map((holding) => {
     const fund = FUNDS.find((row) => row.symbol === holding.symbol)!;
     const value = holdingValue(holding);
@@ -276,17 +298,53 @@ export const PEOPLE_SEED: { members: ActionRecord<MemberValues>[] } = {
 };
 
 const CAD = { format: "money", currency: "CAD" } as const;
+/** A month's figures that follow the records as they stand: all of them, for the month still running. */
+const LIVE_MONTH_FIELDS = ["income", "spending", "kept", "cash", "invested", "owed", "home", "netWorth"] as const;
+/**
+ * Where the month still running stands, from the accounts, the transactions and the home as they are now: a payment
+ * made a moment ago is in it, so the month's net worth and the accounts' own sum are one figure, never two.
+ */
+export function monthFacts(month: string, accounts: readonly AccountValues[], rows: readonly TransactionValues[], home: string): Pick<MonthValues, (typeof LIVE_MONTH_FIELDS)[number]> {
+  const held = (kinds: readonly string[]) => accounts.filter((account) => kinds.includes(account.kind)).reduce((sum, account) => sum + toCents(account.balance), 0);
+  const income = rows.filter((row) => row.date.startsWith(month) && row.category === "Income").reduce((sum, row) => sum + toCents(row.amount), 0);
+  const spending = [...spendingOf(month, rows).values()].reduce((sum, cents) => sum + cents, 0);
+  const [cash, invested, owed] = [held(CASH), held(INVESTED), -held(DEBTS)];
+  return { income: money(income), spending: money(spending), kept: money(income - spending), cash: money(cash), invested: money(invested), owed: money(owed), home, netWorth: money(cash + invested + toCents(home) - owed) };
+}
+const valuesOf = async <Values,>(all: (kind: string) => Promise<readonly ActionRecord[]>, kind: string) => ((await all(kind)) as unknown as ActionRecord<Values>[]).map((record) => record.values);
+
 const months = defineEntity<MonthValues>("months", {
+  /* The months behind are the record. The one still running is worked out as it is read, from the accounts the person sees. */
+  derive: {
+    fields: LIVE_MONTH_FIELDS,
+    from: async (records, all, { today }) => {
+      const running = records.find((record) => record.id === today.slice(0, 7));
+      if (!running) return {};
+      const [accounts, rows, homes] = await Promise.all([valuesOf<AccountValues>(all, "accounts"), valuesOf<TransactionValues>(all, "transactions"), valuesOf<HomeValues>(all, "home")]);
+      return { [running.id]: monthFacts(running.id, accounts, rows, homes[0]?.value ?? running.values.home) };
+    },
+  },
   one: "month",
   many: "months",
   name: (row) => row.month,
-  fields: { month: "Month", year: "Year", income: { label: "Money in", ...CAD }, spending: { label: "Money out", ...CAD }, kept: { label: "Kept", ...CAD }, contributed: { label: "Put into investments", ...CAD }, cash: { label: "Cash at month end", ...CAD }, invested: { label: "Invested at month end", ...CAD }, owed: { label: "Owed at month end", ...CAD }, home: { label: "Home value", ...CAD }, netWorth: { label: "Net worth at month end", ...CAD }, partial: "Month still running" },
+  fields: { month: "Month", date: { label: "Month, as a date", format: "date" }, year: "Year", income: { label: "Money in", ...CAD }, spending: { label: "Money out", ...CAD }, kept: { label: "Kept", ...CAD }, contributed: { label: "Put into investments", ...CAD }, cash: { label: "Cash at month end", ...CAD }, invested: { label: "Invested at month end", ...CAD }, owed: { label: "Owed at month end", ...CAD }, home: { label: "Home value", ...CAD }, netWorth: { label: "Net worth at month end", ...CAD }, partial: "Month still running" },
 });
 const monthSpending = defineEntity<MonthSpendingValues>("month-spending", {
+  /* The months the transactions cover are worked out from them, so a transaction filed elsewhere moves its month with it; the months before are the record. */
+  derive: {
+    fields: ["amount"],
+    from: async (records, all) => {
+      const live = records.filter((record) => record.values.month >= LEDGER_START.slice(0, 7));
+      if (!live.length) return {};
+      const rows = await valuesOf<TransactionValues>(all, "transactions");
+      const spent = new Map([...new Set(live.map((record) => record.values.month))].map((month) => [month, spendingOf(month, rows)]));
+      return Object.fromEntries(live.map((record) => [record.id, { amount: money(spent.get(record.values.month)!.get(record.values.category) ?? 0) }]));
+    },
+  },
   one: "month's spending in a category",
   many: "months' spending by category",
   name: (row) => `${row.category}, ${row.month}`,
-  fields: { month: "Month", year: "Year", category: "Category", amount: { label: "Spent", ...CAD } },
+  fields: { month: "Month", date: { label: "Month, as a date", format: "date" }, year: "Year", category: "Category", amount: { label: "Spent", ...CAD } },
 });
 const holdings = defineEntity<HoldingValues>("holdings", {
   one: "holding",
@@ -298,7 +356,17 @@ const holdings = defineEntity<HoldingValues>("holdings", {
 /** Each member by id, as a card and a reply name them. */
 const MEMBER_NAMES: Record<string, string> = Object.fromEntries(MEMBERS.map((member) => [member.id, member.name.split(" ")[0]]));
 
+/**
+ * What an account says about itself that is worked out, not kept: read with
+ * it by the page, Rift AI and an agent alike, and never written. `access` is
+ * the one the kind's `derive` does not work out: it turns on who is reading,
+ * so the server lays it on as it reads (server.ts), and naming it here keeps
+ * it out of what is written all the same.
+ */
+export const DERIVED_ACCOUNT_FIELDS = ["access", "paymentDue", "minimumPayment", "renews", "depositDetails"] as const;
+
 const accounts = defineEntity<AccountValues>("accounts", {
+  derive: { fields: DERIVED_ACCOUNT_FIELDS, from: (records, _all, { today }) => Object.fromEntries(records.map((record) => [record.id, accountFacts(record.id, record.values, today)])) },
   page: (id) => `${FAMILY_PATH}/accounts/${id}`,
   one: "account",
   many: "accounts",
@@ -351,12 +419,20 @@ const schedules = defineEntity<ScheduleValues>("schedules", {
   one: "scheduled transfer",
   many: "scheduled transfers",
   name: (row) => row.name,
-  fields: { name: "Name", from: { label: "From account id", hidden: true }, fromName: "From", to: { label: "To account id", hidden: true }, toName: "To", amount: { label: "Amount", format: "money", currency: "CAD" }, cadence: "Repeats", next: { label: "Next", format: "date" }, last: { label: "Last sent", format: "date" }, status: { label: "Status", options: { active: "Active", paused: "Paused", cancelled: "Cancelled" } } },
+  fields: { name: "Name", from: { label: "From account id", hidden: true }, fromName: "From", to: { label: "To account id", hidden: true }, recipient: { label: "To recipient id", hidden: true }, toName: "To", amount: { label: "Amount", format: "money", currency: "CAD" }, cadence: "Repeats", next: { label: "Next", format: "date" }, last: { label: "Last sent", format: "date" }, status: { label: "Status", options: { active: "Active", paused: "Paused", cancelled: "Cancelled" } } },
 });
-const CADENCES = [{ value: "Weekly", label: "Weekly" }, { value: "Every two weeks", label: "Every two weeks" }, { value: "Monthly", label: "Monthly" }] as const;
+const CADENCES = [{ value: "Once", label: "Once, on its date" }, { value: "Weekly", label: "Weekly" }, { value: "Every two weeks", label: "Every two weeks" }, { value: "Monthly", label: "Monthly" }] as const;
 const notRunning = (schedule: ScheduleValues) => (schedule.status === "cancelled" ? "cancelled" : null);
 
 const transactions = defineEntity<TransactionValues>("transactions", {
+  /* Whose account each is on, from the accounts as they stand: an account connected or opened since is named too. */
+  derive: {
+    fields: ["owners"],
+    from: async (records, all) => {
+      const whose = new Map(((await all("accounts")) as unknown as ActionRecord<AccountValues>[]).map((account) => [account.id, account.values.owners]));
+      return Object.fromEntries(records.flatMap((record) => (whose.has(record.values.account) ? [[record.id, { owners: whose.get(record.values.account)! }]] : [])));
+    },
+  },
   page: (id) => `${FAMILY_PATH}/accounts/transactions?beside=${encodeURIComponent(`transactions:${id}`)}`,
   one: "transaction",
   many: "transactions",
@@ -366,6 +442,7 @@ const transactions = defineEntity<TransactionValues>("transactions", {
     date: { label: "Date", format: "date" },
     account: { label: "Account id", hidden: true },
     accountName: "Account",
+    owners: { label: "Whose account", derived: true },
     payee: "To or from",
     category: "Category",
     amount: { label: "Amount", format: "money", currency: "CAD" },
@@ -379,11 +456,7 @@ const transactions = defineEntity<TransactionValues>("transactions", {
 export const CARD_DUE_DAY = 24;
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/**
- * What an account says about itself that is worked out, not kept: read with
- * it by the page, Rift AI and an agent alike, and dropped before a write.
- */
-export const DERIVED_ACCOUNT_FIELDS = ["access", "paymentDue", "minimumPayment", "renews", "depositDetails"] as const;
+/** An account's worked-out facts, from the account as it stands on a day. */
 export function accountFacts(id: string, values: AccountValues, today = FAMILY_TODAY): Pick<AccountValues, "paymentDue" | "minimumPayment" | "renews" | "depositDetails"> {
   const owed = values.kind === "credit card" ? Math.max(0, -Math.round(Number(values.balance) * 100)) : 0;
   const thisMonth = `${today.slice(0, 8)}${CARD_DUE_DAY}`;
@@ -425,8 +498,13 @@ export function accessLists(account: Pick<AccountValues, "ownerIds" | "beneficia
 
 /* Why money cannot leave an account, or null when it can. */
 const cannotPay = (account: AccountValues) => (account.access !== "control" ? "view only for you" : !CASH.includes(account.kind) ? `not an account money is sent from (${account.kind})` : null);
-const notRift = (account: AccountValues) => cannotPay(account) ?? (account.institution !== INSTITUTIONS.hearth.name ? "held at another bank: move the money to a Rift account first" : null);
+/* An account at another bank is read here and managed there (owner, 2026-12-26), so the way to bring its money in is said: sent from that bank, to a Rift account's own details. */
+const notRift = (account: AccountValues) => cannotPay(account) ?? (account.institution !== INSTITUTIONS.hearth.name ? `held at ${account.institution}, which Rift reads and cannot move money at: send it from ${account.institution} itself, to a Rift account’s direct deposit details` : null);
 const noCard = (account: AccountValues) => (account.access !== "control" ? "view only for you" : account.cardLocked === null ? "has no card that Rift issued" : null);
+const childs = (account: Pick<AccountValues, "ownerIds">) => account.ownerIds.some((owner) => memberById(owner)?.role === "child");
+/* The most a Rift card may be set to spend: a child's is kept small, an adult's goes as far as a card just issued does. */
+const CARD_BOUNDS = { child: { daily: "500.00", monthly: "5000.00" }, adult: { daily: "5000.00", monthly: "25000.00" } } as const;
+const cardBound = (limit: "daily" | "monthly") => (values: Record<string, unknown>) => CARD_BOUNDS[childs(values as unknown as AccountValues) ? "child" : "adult"][limit];
 const row = (account: ActionRecord<AccountValues>, today: string, payee: string, category: Category, cents: number, method: string): TransactionValues => ({ date: today, account: account.id, accountName: account.values.name, payee, category, amount: money(cents), method, bill: null });
 
 /* A due date moved on by one cycle: a month, or a year. */
@@ -440,6 +518,52 @@ const cycleOn = (date: string, cadence: string) => {
 /** An amount as a card and a refusal write it: "$3,000.00". */
 const dollarsOf = (amount: string) => Number(amount).toLocaleString("en-CA", { style: "currency", currency: "CAD" }).replace(/^CA/, "");
 const overLimit = (account: AccountValues | undefined, cents: number) => (account?.sendLimit && cents > toCents(account.sendLimit) ? `This account sends at most ${dollarsOf(account.sendLimit)} in one payment. Its limit is changed under Account limits.` : null);
+/* Why a payment onto a card or a loan is more than it takes, or null: nothing is paid past what is owed. */
+const overpaid = (account: AccountValues, cents: number) => {
+  if (!DEBTS.includes(account.kind)) return null;
+  const owed = Math.max(0, -toCents(account.balance));
+  return cents <= owed ? null : owed === 0 ? `${account.name} owes nothing, so there is nothing to pay onto it.` : `${account.name} owes ${dollarsOf(money(owed))}: that is the most that can be paid onto it.`;
+};
+/* The two loans with a schedule of their own, by the id the account and its bill share: the kind that holds each one's payments. */
+const LOAN_SCHEDULES: Readonly<Record<string, string>> = { mortgage: "mortgage-payments", "car-loan": "car-loan-payments" };
+const byDate = (rows: readonly ActionRecord<MortgagePaymentValues>[]) => [...rows].sort((a, b) => a.values.date.localeCompare(b.values.date));
+/* A loan's next payment still to come, and its last one made. */
+const nextPayment = (rows: readonly ActionRecord<MortgagePaymentValues>[]) => byDate(rows).find((row) => row.values.status === "scheduled" && toCents(row.values.payment) > 0);
+const lastPayment = (rows: readonly ActionRecord<MortgagePaymentValues>[]) => byDate(rows).filter((row) => row.values.status === "paid").at(-1);
+/* A lump sum onto a loan goes on its last payment made, so the schedule's "owed after it" falls with the account's balance and every payment to come is worked out from there. */
+const lumpSum = (loan: string, cents: number, all: <Other>(entity: string) => readonly ActionRecord<Other>[]): AlsoChange[] => {
+  const kind = LOAN_SCHEDULES[loan];
+  const last = kind ? lastPayment(all<MortgagePaymentValues>(kind)) : undefined;
+  return last ? [{ entity: kind, id: last.id, set: { extra: money(toCents(last.values.extra) + cents) } }] : [];
+};
+
+/* Why the person asking is not the one to change a scheduled transfer, or null: it is run by whoever controls the account it leaves. */
+const notTheirs = (schedules: readonly ActionRecord<ScheduleValues>[], accounts: readonly ActionRecord<AccountValues>[], person?: ActingPerson) => {
+  const held = schedules.find((schedule) => accounts.find((account) => account.id === schedule.values.from)?.values.access !== "control");
+  if (!held) return null;
+  return memberAsking(person).role === "child"
+    ? `${held.values.name} is a parent’s to change: ask ${PARENT_NAMES}. You can see how much it sends and when it is next sent.`
+    : `${held.values.name} leaves ${held.values.fromName}, which is view only for you: whoever controls that account changes it.`;
+};
+/* What stands in the way of a scheduled transfer as it would be: where it leaves, and the one place it goes. */
+const scheduleProblem = (plan: { from: string; to: string | null; recipient: string | null; amount: string }, accounts: readonly ActionRecord<AccountValues>[]) => {
+  const source = accounts.find((account) => account.id === plan.from);
+  const why = source && notRift(source.values);
+  if (plan.to && plan.recipient) return "A scheduled transfer goes to one place: one of the family’s accounts, or a saved recipient, not both.";
+  if (plan.from === plan.to) return "Pick a different account to send it to: it cannot go to the same account it leaves.";
+  if (why) return `A transfer is scheduled from a Rift chequing or savings account, and ${source.values.name} is ${why}.`;
+  if (plan.recipient && toCents(plan.amount) > railOf("e-transfer").limit!) return `It reaches a recipient by Interac e-Transfer, which sends at most ${dollarsOf(money(railOf("e-transfer").limit!))} at a time.`;
+  return overLimit(source?.values, toCents(plan.amount));
+};
+
+/* An account's admins and viewers once some of the family are given a level of access, or none: the rest stay as they were, in the family's own order. */
+const accessAfter = (account: Pick<AccountValues, "ownerIds" | "beneficiary" | "admins" | "viewers">, people: readonly string[], level: string): { admins: MemberId[]; viewers: MemberId[] } => {
+  const now = accessLists(account);
+  const kept = (list: readonly MemberId[], joins: boolean) => MEMBERS.map((member) => member.id).filter((id) => (people.includes(id) ? joins : list.includes(id)));
+  return { admins: kept(now.admins, level === "admin"), viewers: kept(now.viewers, level === "viewer") };
+};
+const namesOf = (ids: readonly string[]) => ids.map((id) => first(id as MemberId)).join(" and ");
+
 const riftOnly = (account: AccountValues) => (account.access !== "control" ? "view only for you" : account.institution !== INSTITUTIONS.hearth.name ? "held at another bank, where it is managed" : null);
 const PEOPLE = MEMBERS.map((member) => ({ value: member.id, label: member.name.split(" ")[0] }));
 
@@ -451,7 +575,7 @@ export const money_ = defineFeature({
   label: "Accounts",
   icon: "account_balance",
   path: `${FAMILY_PATH}/accounts`,
-  about: `Every account the Bennett family holds: those at Rift, which is this bank, and those connected from other banks. Today is ${FAMILY_TODAY}. A parent controls their own, the joint and the children's accounts, and can only view their partner's. Money is sent only from a Rift account.`,
+  about: `Every account the Bennett family holds: those at Rift, which is this bank, and those connected from other banks. Today is ${FAMILY_TODAY}. A parent controls their own, the joint and the children's accounts, and can only view their partner's; a child sees their own and changes nothing. Money is sent only from a Rift account: an account at another bank is read here, and its money is moved at that bank.`,
   records: [accounts, transactions, recipients, schedules, documents],
   prompts: [
     { say: "Move $50 to Mia’s savings", action: "move-money", records: ["family"], params: { to: "mia-savings", amount: "50.00" } },
@@ -463,7 +587,7 @@ export const money_ = defineFeature({
     accounts.action({
       id: "move-money",
       label: "Move money",
-      description: "Moves money from one of the family's Rift chequing or savings accounts to another of their accounts, at Rift or at a connected bank: a transfer, a top-up of a child's account, a payment onto a card or a loan, a contribution to an RRSP, TFSA or RESP. Acts on the account the money leaves.",
+      description: "Moves money today from one of the family's Rift chequing or savings accounts to another of their accounts, at Rift or at a connected bank: a transfer, a top-up of a child's account, a payment onto a card or a loan (never more than it owes; onto the mortgage or the car loan it is a lump sum that its schedule follows), a contribution to an RRSP, TFSA or RESP. Acts on the account the money leaves. For a later date, use schedule-transfer with Once.",
       done: "moved",
       wording: { title: (name) => `Move money from ${name}`, done: (name) => `Money moved from ${name}`, record: "From which account?" },
       icon: "swap_horiz",
@@ -471,14 +595,19 @@ export const money_ = defineFeature({
       impact: "high",
       single: true,
       params: { to: { kind: "record", entity: "accounts", label: "To", description: "The account the money goes to." }, amount: AMOUNT, note: MEMO },
-      reads: ["transactions"],
+      reads: ["transactions", "mortgage-payments", "car-loan-payments"],
       skip: notRift,
-      check: ({ records, params }) => (records[0]?.id === params.to ? "Pick a different account to move it to." : overLimit(records[0]?.values, toCents(params.amount))),
+      check: ({ records, params, all }) => {
+        if (records[0]?.id === params.to) return "Pick a different account to move it to.";
+        const to = all<AccountValues>("accounts").find((account) => account.id === params.to);
+        return (to ? overpaid(to.values, toCents(params.amount)) : null) ?? overLimit(records[0]?.values, toCents(params.amount));
+      },
       apply: (account, { amount }) => ({ balance: money(toCents(account.balance) - toCents(amount)) }),
       also: ({ records: [from], params, all, today }) => {
         const to = all<AccountValues>("accounts").find((account) => account.id === params.to)!;
         const cents = toCents(params.amount);
         return [
+          ...lumpSum(to.id, cents, all),
           { entity: "accounts", id: to.id, set: { balance: money(toCents(to.values.balance) + cents) } },
           { entity: "transactions", create: { ...row(from, today, `To ${to.values.name}`, "Transfer", -cents, "Transfer"), note: params.note ?? null } },
           { entity: "transactions", create: { ...row(to, today, `From ${from.values.name}`, "Transfer", cents, "Transfer"), note: params.note ?? null } },
@@ -540,14 +669,14 @@ export const money_ = defineFeature({
     accounts.action({
       id: "set-card-limits",
       label: "Set card limits",
-      description: "Changes what a child's Rift card may spend in a day and in a month. Only a parent who controls the account can. Anything left out stays as it is.",
+      description: "Changes what a Rift debit card may spend in a day and in a month: a child's card, or an adult's own. Only someone who controls the account can. A child's card goes up to $500 a day and $5,000 a month, an adult's to $5,000 and $25,000. Anything left out stays as it is.",
       done: "limits changed",
       icon: "tune",
       impact: "medium",
-      category: "Children's cards",
+      category: "Cards",
       params: {
-        cardDailyLimit: { kind: "amount", label: "Daily limit", description: "The most the card spends in a day.", min: "0.00", max: "500.00" },
-        cardMonthlyLimit: { kind: "amount", label: "Monthly limit", description: "The most the card spends in a calendar month.", min: "0.00", max: "5000.00" },
+        cardDailyLimit: { kind: "amount", label: "Daily limit", description: "The most the card spends in a day.", min: "0.00", max: cardBound("daily") },
+        cardMonthlyLimit: { kind: "amount", label: "Monthly limit", description: "The most the card spends in a calendar month.", min: "0.00", max: cardBound("monthly") },
       },
       skip: noCard,
       check: ({ params }) => (toCents(params.cardDailyLimit) > toCents(params.cardMonthlyLimit) ? "The daily limit cannot be more than the monthly limit." : null),
@@ -556,22 +685,22 @@ export const money_ = defineFeature({
     accounts.action({
       id: "lock-card",
       label: "Lock card",
-      description: "Locks a child's Rift card, so every purchase is refused until a parent unlocks it. The account and its balance are untouched.",
+      description: "Locks a Rift debit card, a child's or an adult's own, so every purchase is refused until someone who controls the account unlocks it. The account and its balance are untouched.",
       done: "card locked",
       icon: "lock",
       impact: "medium",
-      category: "Children's cards",
+      category: "Cards",
       skip: (account) => noCard(account) ?? (account.cardLocked ? "already locked" : null),
       apply: () => ({ cardLocked: true }),
     }),
     accounts.action({
       id: "unlock-card",
       label: "Unlock card",
-      description: "Unlocks a child's Rift card that a parent locked, so it can be used again.",
+      description: "Unlocks a Rift debit card that was locked, so it can be used again.",
       done: "card unlocked",
       icon: "lock_open",
       impact: "medium",
-      category: "Children's cards",
+      category: "Cards",
       skip: (account) => noCard(account) ?? (account.cardLocked ? null : "not locked"),
       apply: () => ({ cardLocked: false }),
     }),
@@ -585,6 +714,10 @@ export const money_ = defineFeature({
       single: true,
       params: { name: { kind: "text", label: "Nickname", description: "What the family calls it.", maxLength: 40, singleLine: true } },
       skip: (account) => (account.access !== "control" ? "view only for you" : null),
+      check: ({ records, params, all }) => {
+        const other = named(all<AccountValues>("accounts"), params.name, (account) => account.name, records[0]?.id);
+        return other ? `There is already an account called ${other.values.name}, held at ${other.values.institution}. Pick a nickname that tells them apart.` : null;
+      },
       apply: (_account, { name }) => ({ name }),
     }),
     accounts.action({
@@ -614,12 +747,18 @@ export const money_ = defineFeature({
       category: "Connections",
       params: {
         found: { kind: "choice", label: "Account", description: "The account to connect, of those its bank reports.", options: CONNECTABLE.map((account) => ({ value: account.id, label: `${INSTITUTIONS[account.institution].name}: ${account.name} ••${account.last4}` })) },
-        owner: { kind: "choice", label: "Whose it is", description: "Vanessa's own, or held jointly with Kurt.", options: [{ value: "mine", label: "Mine" }, { value: "joint", label: "Joint with Kurt" }] },
+        owner: { kind: "choice", label: "Whose it is", description: "The own account of the parent connecting it, or one both parents hold jointly.", options: [{ value: "mine", label: "Mine" }, { value: "joint", label: "Joint, both parents" }] },
       },
       defaults: () => ({ owner: "mine" }),
-      create: ({ found, owner }, { all }) => {
+      check: ({ params, all, person }) => {
+        const account = CONNECTABLE.find((row) => row.id === params.found);
+        const there = account && all<AccountValues>("accounts").find((row) => row.values.institution === INSTITUTIONS[account.institution].name && row.values.last4 === account.last4);
+        return parentsOnly(person, "Connecting an account from another bank", "You can see your own accounts and what is in them.") ?? (there ? `That account is already connected: it is ${there.values.name} in the family’s list.` : null);
+      },
+      create: ({ found, owner }, { all, person }) => {
         const account = CONNECTABLE.find((row) => row.id === found)!;
-        const owners: MemberId[] = owner === "joint" ? ["vanessa", "kurt"] : ["vanessa"];
+        /* It is the parent's who connects it, whichever of them that is. */
+        const owners: MemberId[] = owner === "joint" ? [...PARENT_IDS] : [memberAsking(person).id];
         return {
           name: accountName({ name: account.name, owners }),
           institution: INSTITUTIONS[account.institution].name,
@@ -657,20 +796,32 @@ export const money_ = defineFeature({
     accounts.action({
       id: "set-account-access",
       label: "Change who has access",
-      description: "Sets who in the family may change a Rift account (its admins) and who may only see it (its viewers). Only for an account held at Rift. The person making the change stays an admin, and only a parent can be one.",
+      description: "Gives one or more of the family a level of access to a Rift account, or takes it away: admin (may move money and change the account, parents only), viewer (sees its balance and transactions and changes nothing), or none. Only the people named change: everyone else keeps the access they have, so a list is added to and taken from, never replaced. \"Take me off\" names the person asking. An owner always sees their own account, and an account always keeps one admin.",
       done: "access changed",
       icon: "group",
       impact: "high",
       single: true,
-      effect: "An admin can move money and change the account. A viewer sees its balance and transactions and can change nothing.",
+      effect: "An admin can move money and change the account. A viewer sees its balance and transactions and can change nothing. Everyone not named keeps the access they have.",
       params: {
-        admins: { kind: "choice", multiple: true, label: "Admins", description: "Who may change the account. Parents only.", options: PEOPLE.filter((person) => memberById(person.value)!.role === "parent") },
-        viewers: { kind: "choice", multiple: true, label: "Viewers", description: "Who may see it and change nothing. Leave empty for nobody else.", optional: true, options: PEOPLE },
+        people: { kind: "choice", multiple: true, label: "Who", description: "The members of the family whose access changes. \"Me\" is the person asking.", options: PEOPLE },
+        level: { kind: "choice", label: "Access", description: "What they may do with the account from now on.", options: [{ value: "admin", label: "Admin: can change it" }, { value: "viewer", label: "Viewer: sees it only" }, { value: "none", label: "No access" }] },
       },
-      defaults: (account) => (account ? accessLists(account) : {}),
       skip: riftOnly,
-      check: ({ params }) => (!params.admins.includes(MEMBERS[0].id) ? `${MEMBERS[0].name.split(" ")[0]} stays an admin: another admin can remove you, you cannot remove yourself.` : (params.viewers ?? []).some((id) => params.admins.includes(id)) ? "An admin already sees the account: pick each person as an admin or a viewer, not both." : null),
-      apply: (_account, { admins, viewers }) => ({ admins: [...admins], viewers: [...(viewers ?? [])] }),
+      check: ({ records: [account], params, person }) => {
+        if (!account) return null;
+        const me = memberAsking(person).id;
+        const children = params.people.filter((id) => memberById(id)?.role === "child");
+        if (params.level === "admin" && children.length) return `Only a parent can be an admin: ${namesOf(children)} can be a viewer.`;
+        /* An owner keeps sight of what is theirs, and a child of the account held in their name. */
+        const owners = params.people.filter((id) => account.values.ownerIds.includes(id as MemberId));
+        if (params.level === "none" && owners.length) return `${namesOf(owners)} ${owners.length === 1 ? "owns" : "own"} ${account.values.name} and always ${owners.length === 1 ? "sees" : "see"} it: an owner can be made a viewer, never taken off.`;
+        if (!accessAfter(account.values, params.people, params.level).admins.length) {
+          const others = PARENT_IDS.filter((id) => !params.people.includes(id));
+          return `${params.people.includes(me) ? "That would leave you" : "That would leave the account"} with no admin, and nobody could change ${account.values.name} again. ${others.length ? `Make ${namesOf(others)} an admin first, then ${params.people.includes(me) ? "you can step back" : "this can be done"}.` : "Keep one parent as an admin."}`;
+        }
+        return null;
+      },
+      apply: (account, { people, level }) => accessAfter(account, people, level),
     }),
     accounts.action({
       id: "add-card",
@@ -719,13 +870,18 @@ export const money_ = defineFeature({
       effect: "It opens with nothing in it and no fee. A chequing account can have a card added.",
       params: {
         kind: { kind: "choice", label: "Type", description: "Chequing for day-to-day money, savings for money set aside.", options: [{ value: "chequing", label: "Chequing" }, { value: "savings", label: "Savings, 2.25%" }] },
-        holder: { kind: "choice", label: "Who it is for", description: "The person signed in alone, both parents jointly, or a child with both parents in control.", options: [{ value: "mine", label: "Me" }, { value: "joint", label: "Joint with Kurt" }, { value: "mia", label: "Mia" }, { value: "mark", label: "Mark" }] },
+        holder: { kind: "choice", label: "Who it is for", description: "The parent asking alone, both parents jointly, or a child with both parents in control.", options: [{ value: "mine", label: "Me" }, { value: "joint", label: "Joint, both parents" }, { value: "mia", label: "Mia" }, { value: "mark", label: "Mark" }] },
         nickname: { kind: "text", label: "Nickname", description: "What the family calls it: Vacation, Hockey fees.", maxLength: 30, singleLine: true },
       },
       defaults: () => ({ kind: "savings", holder: "mine" }),
-      create: ({ kind, holder, nickname }, { all }) => {
+      check: ({ params, all, person }) => {
+        const other = named(all<AccountValues>("accounts"), params.nickname, (account) => account.name);
+        return parentsOnly(person, "Opening an account", "You can see your own accounts and what is in them.") ?? (other ? `There is already an account called ${other.values.name}, held at ${other.values.institution}. Pick a nickname that tells them apart.` : null);
+      },
+      create: ({ kind, holder, nickname }, { all, person }) => {
         const child = holder === "mia" || holder === "mark";
-        const owners: MemberId[] = child ? [holder] : holder === "joint" ? ["vanessa", "kurt"] : ["vanessa"];
+        /* "Me" is whichever parent is asking: Kurt's new account is Kurt's. */
+        const owners: MemberId[] = child ? [holder] : holder === "joint" ? [...PARENT_IDS] : [memberAsking(person).id];
         const count = all("accounts").length;
         return {
           name: nickname,
@@ -764,7 +920,10 @@ export const money_ = defineFeature({
       },
       reads: ["holdings", "transactions"],
       skip: notRift,
-      check: ({ records, params }) => overLimit(records[0]?.values, toCents(params.amount)),
+      check: ({ records, params, all }) => {
+        const invest = all<AccountValues>("accounts").find((account) => account.id === INVEST_ACCOUNT);
+        return invest?.values.access !== "control" ? `The Rift Invest TFSA is ${invest?.values.owners ?? "its owner"}’s, and only its owner buys into it. You can move money to one of your own accounts instead.` : overLimit(records[0]?.values, toCents(params.amount));
+      },
       apply: (account, { amount }) => ({ balance: money(toCents(account.balance) - toCents(amount)) }),
       also: ({ records: [from], params, all, today }) => {
         const ticker = tickerOf(params.symbol);
@@ -785,7 +944,7 @@ export const money_ = defineFeature({
     accounts.action({
       id: "pay-bill",
       label: "Pay a bill",
-      description: "Pays one of the family's bills today from a Rift account, ahead of the date its biller would take it. Acts on the Rift account the money leaves; `bill` names the bill. The payment shows in that account's transactions and the bill's next due date moves on by one cycle.",
+      description: "Pays one of the family's bills today from a Rift account, ahead of the date its biller would take it. Acts on the Rift account the money leaves; `bill` names the bill. The payment shows in that account's transactions and the bill's next due date moves on by one cycle. Paying the mortgage's or the car loan's bill makes that loan's next payment, so what it owes falls by the payment's principal. A cancelled bill cannot be paid until it is resumed (resume-bill).",
       done: "paid a bill from",
       wording: { title: (name) => `Pay a bill from ${name}`, done: (name) => `Bill paid from ${name}`, record: "From which account?" },
       icon: "payments",
@@ -793,18 +952,33 @@ export const money_ = defineFeature({
       impact: "high",
       single: true,
       params: { bill: { kind: "record", entity: "bills", label: "Bill", description: "The bill to pay." } },
-      reads: ["bills", "transactions"],
+      reads: ["bills", "transactions", "mortgage-payments", "car-loan-payments"],
       skip: notRift,
-      check: ({ records, params }) => {
+      check: ({ records, params, all }) => {
         const bill = RECURRING.find((row) => row.id === params.bill);
+        const held = all<BillValues>("bills").find((row) => row.id === params.bill);
+        if (held?.values.status === "cancelled") return `${held.values.payee} was cancelled, so there is nothing to pay. Resume the bill first, and it can be paid again.`;
+        if (held && LOAN_SCHEDULES[held.id] && !nextPayment(all<MortgagePaymentValues>(LOAN_SCHEDULES[held.id]))) return `${held.values.payee} has no payment left to make: the loan is paid off.`;
         return bill && records[0] && bill.amount > toCents(records[0].values.balance) ? `That account holds less than the bill, ${dollarsOf(money(bill.amount))}.` : overLimit(records[0]?.values, bill?.amount ?? 0);
       },
       apply: (account, { bill }) => ({ balance: money(toCents(account.balance) - (RECURRING.find((row) => row.id === bill)?.amount ?? 0)) }),
       also: ({ records: [from], params, all, today }) => {
         const bill = all<BillValues>("bills").find((row) => row.id === params.bill)!;
+        /* A loan's bill is that loan's next payment: it is marked paid, its principal comes off what the account owes, and the account shows the payment and its interest as the lender's own rows do. */
+        const kind = LOAN_SCHEDULES[bill.id];
+        const loan = kind ? all<AccountValues>("accounts").find((account) => account.id === bill.id) : undefined;
+        const next = kind ? nextPayment(all<MortgagePaymentValues>(kind)) : undefined;
         return [
           { entity: "bills", id: bill.id, set: { nextDue: cycleOn(bill.values.nextDue, bill.values.cadence) } },
           { entity: "transactions", create: { ...row(from, today, bill.values.payee, bill.values.category as Category, -toCents(bill.values.amount), "Bill payment"), bill: bill.id } },
+          ...(loan && next
+            ? ([
+                { entity: kind, id: next.id, set: { status: "paid" } },
+                { entity: "accounts", id: loan.id, set: { balance: money(toCents(loan.values.balance) + toCents(next.values.principal)) } },
+                { entity: "transactions", create: row(loan, today, "Payment received", "Debt payment", toCents(next.values.payment), "Bill payment") },
+                { entity: "transactions", create: row(loan, today, "Interest charged", "Interest", -toCents(next.values.interest), "Interest") },
+              ] satisfies AlsoChange[])
+            : []),
         ];
       },
     }),
@@ -821,42 +995,48 @@ export const money_ = defineFeature({
         contact: { kind: "text", label: "Email or phone", description: "Where the money is sent.", maxLength: 80, singleLine: true, check: (text: string) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text) || /^[0-9+()\-. ]{10,}$/.test(text) ? null : "must be an email address or a phone number") },
         relation: { kind: "text", label: "What for", description: "Who they are to the family: Babysitter, Piano lessons.", maxLength: 60, singleLine: true, optional: true },
       },
+      check: ({ params, all, person }) => {
+        const saved = named(all<RecipientValues>("recipients"), params.name, (recipient) => recipient.name);
+        return parentsOnly(person, "Saving someone to send money to", "You can see who the family already pays.") ?? (saved ? `${saved.values.name} is already a saved recipient, reached at ${saved.values.contact}. Send to them as they are, or save this one under a name that tells the two apart.` : null);
+      },
       create: ({ name, contact, relation }) => ({ name, contact, relation: relation ?? "", lastPaid: null }),
     }),
     schedules.action({
       id: "schedule-transfer",
       label: "Schedule a transfer",
-      description: "Sets up a transfer that repeats: the same amount from one of the family's Rift chequing or savings accounts to another of their accounts, weekly, every two weeks or monthly, from a start date. An allowance and a regular amount put into savings are both this.",
+      description: "Sets up a transfer for a date ahead: an amount from one of the family's Rift chequing or savings accounts to another of their accounts (`to`) or to a saved recipient (`recipient`), once on its date, or repeating weekly, every two weeks or monthly. An allowance, a babysitter paid each week and a transfer for next Friday are all this. Never assume the account it leaves or the day it starts: they are asked. A day said in words (\"next Friday\") is given as its date.",
       done: "set up",
       icon: "event_repeat",
       impact: "medium",
       category: "Scheduled transfers",
-      effect: "It is sent on the start date and then on each cycle, until it is paused or cancelled. Nothing moves today unless today is the start date.",
+      effect: "It is sent on the start date and then on each cycle, until it is paused or cancelled; one set to Once is sent on its date and not again. Nothing moves today unless today is the start date.",
       params: {
         from: { kind: "record", entity: "accounts", label: "From", description: "The Rift chequing or savings account the money leaves each time." },
-        to: { kind: "record", entity: "accounts", label: "To", description: "The account the money goes to." },
+        to: { kind: "record", entity: "accounts", label: "To account", description: "The family's account the money goes to. Leave out when it goes to a recipient.", optional: true },
+        recipient: { kind: "record", entity: "recipients", label: "To recipient", description: "The saved recipient outside the family it is sent to, by Interac e-Transfer. Leave out when it goes to one of the family's accounts.", optional: true },
         amount: { kind: "amount", label: "Amount", description: "How much each time, in Canadian dollars.", min: "1.00", max: "10000.00" },
-        cadence: { kind: "choice", label: "Repeats", description: "How often it is sent.", options: CADENCES },
-        start: { kind: "date", label: "Starts", description: "The first day it is sent.", min: FAMILY_TODAY },
+        cadence: { kind: "choice", label: "Repeats", description: "How often it is sent: once on its date, or again each cycle.", options: CADENCES },
+        start: { kind: "date", label: "Starts", description: "The first day it is sent: the one day, for a transfer sent once.", min: FAMILY_TODAY },
         name: { kind: "text", label: "Name", description: "What the family calls it: Allowance, Vacation fund.", maxLength: 40, singleLine: true, optional: true },
       },
-      defaults: () => ({ from: "family", cadence: "Weekly", start: FAMILY_TODAY }),
-      reads: ["accounts"],
+      /* Where it leaves and when it starts are the person's to say, so neither has a default: a schedule that began today unasked was money moved by a guess. */
+      defaults: () => ({ cadence: "Weekly" }),
+      reads: ["accounts", "recipients"],
       check: ({ params, all }) => {
-        const source = all<AccountValues>("accounts").find((account) => account.id === params.from);
-        const why = source && notRift(source.values);
-        return params.from === params.to ? "Pick a different account to send it to: it cannot go to the same account it leaves." : why ? `A transfer is scheduled from a Rift chequing or savings account, and ${source.values.name} is ${why}.` : null;
+        if (!params.to && !params.recipient) return { problem: "Say where it goes: one of the family’s accounts, or a saved recipient.", ask: ["to"] };
+        return scheduleProblem({ from: params.from, to: params.to ?? null, recipient: params.recipient ?? null, amount: params.amount }, all<AccountValues>("accounts"));
       },
-      create: ({ from, to, amount, cadence, start, name }, { all }) => {
+      create: ({ from, to, recipient, amount, cadence, start, name }, { all }) => {
         const every = all<AccountValues>("accounts");
-        const [source, target] = [every.find((account) => account.id === from)!, every.find((account) => account.id === to)!];
-        return { name: name ?? `To ${target.values.name}`, from, fromName: source.values.name, to, toName: target.values.name, amount, cadence, next: start, last: null, status: "active" };
+        const source = every.find((account) => account.id === from)!;
+        const target = recipient ? all<RecipientValues>("recipients").find((row) => row.id === recipient)! : every.find((account) => account.id === to)!;
+        return { name: name ?? `To ${target.values.name}`, from, fromName: source.values.name, to: recipient ? null : target.id, recipient: recipient ?? null, toName: target.values.name, amount, cadence, next: start, last: null, status: "active" };
       },
     }),
     schedules.action({
       id: "change-schedule",
       label: "Change a scheduled transfer",
-      description: "Changes how much a scheduled transfer sends, or how often, from its next date on. Anything left out stays as it is.",
+      description: "Changes a scheduled transfer from its next date on: how much it sends, how often, the next day it is sent, the Rift account it leaves, where it goes (another of the family's accounts with `to`, or a saved recipient with `recipient`) and what it is called. Anything left out stays as it is. Only someone who controls the account it leaves can.",
       done: "changed",
       icon: "edit_calendar",
       impact: "medium",
@@ -864,9 +1044,29 @@ export const money_ = defineFeature({
       params: {
         amount: { kind: "amount", label: "Amount", description: "How much each time.", min: "1.00", max: "10000.00" },
         cadence: { kind: "choice", label: "Repeats", description: "How often it is sent.", options: CADENCES },
+        next: { kind: "date", label: "Next date", description: "The next day it is sent.", min: FAMILY_TODAY },
+        from: { kind: "record", entity: "accounts", label: "From", description: "The Rift chequing or savings account the money leaves each time." },
+        /* Where it goes is said anew or left alone: one of the two, so neither starts from the record and each clears the other. */
+        to: { kind: "record", entity: "accounts", label: "To account", description: "The family's account it goes to from now on. Leave out to keep where it goes.", optional: true, fresh: true, ask: false },
+        recipient: { kind: "record", entity: "recipients", label: "To recipient", description: "The saved recipient it goes to from now on. Leave out to keep where it goes.", optional: true, fresh: true, ask: false },
+        name: { kind: "text", label: "Name", description: "What the family calls it.", maxLength: 40, singleLine: true },
       },
+      reads: ["accounts", "recipients"],
       skip: notRunning,
-      apply: (_schedule, params) => params,
+      check: ({ records, params, all, person }) => {
+        const [schedule] = records;
+        if (!schedule) return null;
+        const moved = Boolean(params.to || params.recipient);
+        return notTheirs(records, all<AccountValues>("accounts"), person) ?? scheduleProblem({ from: params.from, to: moved ? (params.to ?? null) : schedule.values.to, recipient: moved ? (params.recipient ?? null) : schedule.values.recipient, amount: params.amount }, all<AccountValues>("accounts"));
+      },
+      apply: (_schedule, { amount, cadence, next, name }) => ({ amount, cadence, next, name }),
+      /* The names kept beside each end are looked up as the ends move, so the record changes in one piece. */
+      also: ({ records: [schedule], params, all }) => {
+        const every = all<AccountValues>("accounts");
+        const source = every.find((account) => account.id === params.from);
+        const target = params.recipient ? all<RecipientValues>("recipients").find((row) => row.id === params.recipient) : params.to ? every.find((account) => account.id === params.to) : undefined;
+        return [{ entity: "schedules", id: schedule.id, set: { from: params.from, ...(source ? { fromName: source.values.name } : {}), ...(target ? { to: params.recipient ? null : target.id, recipient: params.recipient ? target.id : null, toName: target.values.name } : {}) } }];
+      },
     }),
     schedules.action({
       id: "pause-schedule",
@@ -875,7 +1075,9 @@ export const money_ = defineFeature({
       done: "paused",
       icon: "pause_circle",
       impact: "low",
+      reads: ["accounts"],
       skip: (schedule) => notRunning(schedule) ?? (schedule.status === "paused" ? "already paused" : null),
+      check: ({ records, all, person }) => notTheirs(records, all<AccountValues>("accounts"), person),
       apply: () => ({ status: "paused" }),
     }),
     schedules.action({
@@ -885,7 +1087,9 @@ export const money_ = defineFeature({
       done: "resumed",
       icon: "play_circle",
       impact: "low",
+      reads: ["accounts"],
       skip: (schedule) => notRunning(schedule) ?? (schedule.status === "active" ? "not paused" : null),
+      check: ({ records, all, person }) => notTheirs(records, all<AccountValues>("accounts"), person),
       apply: () => ({ status: "active" }),
     }),
     schedules.action({
@@ -897,7 +1101,9 @@ export const money_ = defineFeature({
       destructive: true,
       impact: "medium",
       effect: (count) => `${count === 1 ? "It is" : "They are"} not sent again. Undo brings ${count === 1 ? "it" : "them"} back.`,
+      reads: ["accounts"],
       skip: notRunning,
+      check: ({ records, all, person }) => notTheirs(records, all<AccountValues>("accounts"), person),
       apply: () => ({ status: "cancelled" }),
     }),
     transactions.action({
@@ -920,7 +1126,38 @@ const home = defineEntity<HomeValues>("home", {
   name: (row) => row.address,
   fields: { address: "Address", kind: "Type", built: "Built", bedrooms: "Bedrooms", bathrooms: "Bathrooms", area: "Floor area (sq ft)", lot: "Lot", value: { label: "Value in use", ...CAD }, estimate: { label: "Estimate from nearby sales", ...CAD }, low: { label: "Estimate, low", ...CAD }, high: { label: "Estimate, high", ...CAD }, valueFrom: { label: "Value comes from", options: { sales: "Recent sales nearby", own: "The family's own figure" } }, bought: { label: "Bought", format: "date" }, paid: { label: "Price paid", ...CAD }, downPayment: { label: "Down payment", ...CAD }, propertyTax: { label: "Property tax a year", ...CAD } },
 });
+/** What a loan's payment has that is worked out from the payments before it. */
+const SCHEDULE_FIELDS = ["payment", "interest", "principal", "balance"] as const;
+/**
+ * A loan's schedule from the ledger's first day on, worked out as it is read:
+ * each payment's interest is on what was owed before it, and a lump sum on a
+ * payment comes straight off. The payments before the ledger are the record
+ * it starts from. So a lump sum paid today moves what is owed after the last
+ * payment made, every payment to come, and the day the loan ends, together.
+ */
+export function scheduleFacts(rows: readonly ActionRecord<MortgagePaymentValues>[], payment: number): Record<string, Pick<MortgagePaymentValues, (typeof SCHEDULE_FIELDS)[number]>> {
+  const facts: Record<string, Pick<MortgagePaymentValues, (typeof SCHEDULE_FIELDS)[number]>> = {};
+  let owed: number | null = null;
+  for (const { id, values } of byDate(rows)) {
+    if (values.date < LEDGER_START) {
+      owed = toCents(values.balance);
+      continue;
+    }
+    owed ??= toCents(values.balance) + toCents(values.principal) + toCents(values.extra);
+    const interest = owed > 0 ? Math.round(owed * (values.rate / 100 / 12)) : 0;
+    const paid = owed > 0 ? Math.min(payment, owed + interest) : 0;
+    owed = Math.max(0, owed - (paid - interest) - toCents(values.extra));
+    facts[id] = { payment: money(paid), interest: money(interest), principal: money(paid - interest), balance: money(owed) };
+  }
+  return facts;
+}
+const scheduleOf = (kind: string, payment: number) => ({
+  derive: { fields: SCHEDULE_FIELDS, from: async (_records: readonly ActionRecord<MortgagePaymentValues>[], all: (kind: string) => Promise<readonly ActionRecord[]>) => scheduleFacts((await all(kind)) as unknown as ActionRecord<MortgagePaymentValues>[], payment) },
+  /* A payment the loan no longer needs, once a lump sum has ended it sooner, is not there. */
+  exists: (values: MortgagePaymentValues) => !(values.status === "scheduled" && toCents(values.payment) === 0),
+});
 const mortgagePayments = defineEntity<MortgagePaymentValues>("mortgage-payments", {
+  ...scheduleOf("mortgage-payments", MORTGAGE.payment),
   one: "mortgage payment",
   many: "mortgage payments",
   name: (row) => `Payment ${row.number}, ${row.date}`,
@@ -928,6 +1165,7 @@ const mortgagePayments = defineEntity<MortgagePaymentValues>("mortgage-payments"
 });
 const PAYMENT_FIELDS = { number: "Payment number", date: { label: "Date", format: "date" }, year: "Year", payment: { label: "Paid", ...CAD }, interest: { label: "Interest", ...CAD }, principal: { label: "Principal", ...CAD }, extra: { label: "Lump sum", ...CAD }, balance: { label: "Owed after it", ...CAD }, rate: "Rate (%)", status: { label: "Status", options: { paid: "Paid", scheduled: "To come" } } } as const;
 const carLoanPayments = defineEntity<MortgagePaymentValues>("car-loan-payments", {
+  ...scheduleOf("car-loan-payments", CAR_LOAN.payment),
   one: "car loan payment",
   many: "car loan payments",
   name: (row) => `Payment ${row.number}, ${row.date}`,
@@ -952,7 +1190,7 @@ export const debts = defineFeature({
   label: "Liabilities",
   icon: "home_work",
   path: `${FAMILY_PATH}/accounts/debts`,
-  about: "What the family owes: the mortgage, the car loan and the credit cards (their balances are accounts). The home's details, the nearby sales its value is estimated from (the middle price a square foot of them, times its floor area), and whether the value in use is that estimate or the family's own figure. The car loan's schedule, a record a payment, as the mortgage's is. The mortgage's whole schedule, one record a payment from July 2019 to the last, each with its interest, principal and what is owed after it; `status` says whether it is paid or still to come, and the payments to come run at today's rate, which the renewal on June 1, 2028 will change. Total the interest with the find tool, never by hand.",
+  about: "What the family owes: the mortgage, the car loan and the credit cards (their balances are accounts). The home's details, the nearby sales its value is estimated from (the middle price a square foot of them, times its floor area), and whether the value in use is that estimate or the family's own figure. The car loan's schedule, a record a payment, as the mortgage's is. The mortgage's whole schedule, one record a payment from July 2019 to the last, each with its interest, principal and what is owed after it; `status` says whether it is paid or still to come, and the payments to come run at today's rate, which the renewal on June 1, 2028 will change. A lump sum (move-money onto the mortgage or the car loan) comes off what is owed at once, and the payments to come and the day the loan ends follow it. Total the interest with the find tool, never by hand.",
   records: [home, homeSales, mortgagePayments, carLoanPayments],
   actions: [
     home.action({
@@ -984,7 +1222,7 @@ export const expenses = defineFeature({
   label: "Expenses",
   icon: "receipt_long",
   path: `${FAMILY_PATH}/accounts/expenses`,
-  about: "Where the money goes: spending by category is worked out from the transactions, and the bills are the charges that come back on a schedule, found in those same transactions (each payment names its bill). A bill's `flag` says why it may be money leaking: a price that went up, a duplicate, a forgotten trial, or something not used.",
+  about: "Where the money goes: spending by category is worked out from the transactions, and the bills are the charges that come back on a schedule, found in those same transactions (each payment names its bill). A bill's `flag` says why it may be money leaking: a price that went up, a duplicate, a forgotten trial, or something not used. A cancelled bill is not charged and cannot be paid until it is resumed.",
   records: [bills],
   prompts: [{ say: "Cancel the gym membership", action: "cancel-bill", records: ["gym"] }, { say: "Pay the gas bill now", action: "pay-bill", records: ["family"], params: { bill: "gas" } }],
   actions: [
@@ -1001,6 +1239,17 @@ export const expenses = defineFeature({
       apply: () => ({ status: "cancelled" }),
     }),
     bills.action({
+      id: "resume-bill",
+      label: "Resume bill",
+      description: "Starts a cancelled bill again: Rift asks the biller to take it back up, so it is charged on its next date and can be paid from a Rift account once more. Only for a bill that was cancelled.",
+      done: "resumed",
+      icon: "play_circle",
+      impact: "medium",
+      effect: (count) => `Rift asks ${count === 1 ? "the biller" : "each biller"} to start again, so ${count === 1 ? "it is" : "they are"} charged from ${count === 1 ? "its" : "their"} next date. Undo leaves ${count === 1 ? "it" : "them"} cancelled.`,
+      skip: (bill) => (bill.status === "cancelled" ? null : "not cancelled, so there is nothing to resume"),
+      apply: () => ({ status: "active" }),
+    }),
+    bills.action({
       id: "keep-bill",
       label: "Keep bill",
       description: "Clears the flag on a bill the family has looked at and wants to keep, so it stops being counted as a possible saving.",
@@ -1014,6 +1263,14 @@ export const expenses = defineFeature({
 });
 
 const members = defineEntity<MemberValues>("members", {
+  /* A parent's next payday follows the pay the transactions show: read through the person's own access, so a child, who sees no pay, is told none. */
+  derive: {
+    fields: ["nextPay"],
+    from: async (records, all, { today }) => {
+      const pays = (await valuesOf<TransactionValues>(all, "transactions")).filter((row) => row.method === "Payroll");
+      return Object.fromEntries(records.map((record) => [record.id, { nextPay: nextPayday(record.values.employer, pays, today) }]));
+    },
+  },
   page: (id) => `${FAMILY_PATH}/people/${id}`,
   one: "family member",
   many: "family members",
@@ -1038,6 +1295,11 @@ export const people = defineFeature({
       single: true,
       params: { style: { kind: "choice", label: "Avatar", description: "Initials, a pixel character, or the picture uploaded on this device.", options: [{ value: "initials", label: "Initials" }, { value: "pixel", label: "Pixel art" }, { value: "picture", label: "Picture" }] } },
       defaults: (member) => ({ style: member?.avatar ?? "initials" }),
+      /* A parent sets anyone's; a child sets their own. */
+      skip: (member, _params, context) => {
+        const me = memberAsking(context?.person);
+        return me.role === "child" && member.name !== me.name ? `${member.name.split(" ")[0]}’s to change, or a parent’s: you can change your own avatar` : null;
+      },
       apply: (_member, { style }) => ({ avatar: style }),
     }),
   ],
@@ -1112,7 +1374,14 @@ export const reports = defineFeature({
         period: { kind: "choice", label: "Period", description: "The months it covers.", options: [...REPORT_PERIODS] },
         category: { kind: "choice", label: "Category", description: "One spending category alone. Leave out for all of them. Only for a spending report.", options: SPEND_CATEGORIES.map((category) => ({ value: category, label: category })), optional: true },
       },
-      check: ({ params }) => (params.category && !String(params.shows).startsWith("spending") ? "A category only narrows a spending report. Leave it out, or make it a spending report." : null),
+      check: ({ params, all, person }) => {
+        const made = named(all<SavedReportValues>("saved-reports"), params.name, (report) => report.name);
+        return (
+          parentsOnly(person, "Making a report of the household’s money", "You can ask about your own accounts and what you spent.") ??
+          (made ? `There is already a report called ${made.values.name}. Open that one, or give this one a name that tells them apart.` : null) ??
+          (params.category && !String(params.shows).startsWith("spending") ? "A category only narrows a spending report. Leave it out, or make it a spending report." : null)
+        );
+      },
       create: ({ name, shows, period, category }, { today }) => ({ name, shows, period, category: category ?? null, made: today }),
     }),
     savedReports.action({
@@ -1138,6 +1407,10 @@ export const reports = defineFeature({
       params: { amount: { kind: "amount", label: "Amount", description: "How much of it to sell, in Canadian dollars.", min: "0.01", max: (values: Record<string, unknown>) => String(values.value) } },
       reads: ["accounts", "transactions"],
       skip: (holding) => (holding.account === INVEST_ACCOUNT ? null : "held at another brokerage, where it is sold"),
+      check: ({ all }) => {
+        const invest = all<AccountValues>("accounts").find((account) => account.id === INVEST_ACCOUNT);
+        return invest?.values.access !== "control" ? `The Rift Invest TFSA is ${invest?.values.owners ?? "its owner"}’s, and only its owner sells what it holds.` : null;
+      },
       apply: (holding, { amount }) => {
         const [sold, value] = [toCents(amount), toCents(holding.value)];
         const left = value - sold;
@@ -1198,5 +1471,3 @@ export const familyApp = defineApp({
   pages: FAMILY_PAGES,
 });
 
-/** Who is signed in. One person for now: a parent, so both kinds of access show. */
-export const SIGNED_IN = MEMBERS[0];

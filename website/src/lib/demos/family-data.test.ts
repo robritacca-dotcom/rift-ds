@@ -107,7 +107,7 @@ describe("the family demo's records", () => {
   it("a scheduled transfer is one the transactions already show, last sent when they say and next due one cycle on", () => {
     for (const { id, values } of SCHEDULE_SEED.schedules) {
       expect(accounts.get(values.from)?.name, `${id} from`).toBe(values.fromName);
-      expect(accounts.get(values.to)?.name, `${id} to`).toBe(values.toName);
+      expect(accounts.get(values.to ?? "")?.name, `${id} to`).toBe(values.toName);
       const sent = transactions.filter((row) => row.values.account === values.from && row.values.payee === `To ${values.toName}` && cents(row.values.amount) === -cents(values.amount)).map((row) => row.values.date).sort();
       expect(sent.length, `${id} has been sent`).toBeGreaterThan(1);
       expect(values.last, `${id} last sent`).toBe(sent.at(-1));

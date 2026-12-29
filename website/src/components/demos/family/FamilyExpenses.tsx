@@ -133,6 +133,7 @@ export function FamilyExpenses() {
         rowActions={(row) => [
           ...(row.values.status === "active" && payFrom.length ? [{ /* reach: action pay-bill */ id: "pay", label: "Pay now", icon: "payments", onSelect: () => pay.run({ startWith: { bill: row.id } }) }] : []),
           ...(row.values.status === "active" && !["Housing", "Insurance"].includes(String(row.values.category)) ? [{ /* reach: action cancel-bill */ id: "cancel", label: "Cancel", icon: "cancel", destructive: true, onSelect: () => void change("cancel-bill", row.id) }] : []),
+          ...(row.values.status === "cancelled" ? [{ /* reach: action resume-bill */ id: "resume", label: "Resume", icon: "play_circle", onSelect: () => void change("resume-bill", row.id) }] : []),
           ...(row.values.status === "active" && row.values.flag ? [{ /* reach: action keep-bill */ id: "keep", label: "Keep it", icon: "check_circle", onSelect: () => void change("keep-bill", row.id) }] : []),
         ]}
         toolbar={<TableToolbar /* density: follows its DataTable */ command={DESCRIBE.command} labels={{ search: "Search bills", commandPlaceholder: DESCRIBE.commandPlaceholder }} />}

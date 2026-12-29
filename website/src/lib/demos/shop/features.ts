@@ -160,7 +160,7 @@ function paramsOf(id: RiftActionId): ParamSpec {
   /* A form asks for what its action's own questions name: the rest a person may give, and is never prompted for. */
   const asks = (RIFT_ACTIONS[id] as { asks?: readonly { param?: string; optional?: boolean; usual?: string }[] }).asks ?? [];
   const named = asks.flatMap(({ param }) => (param ? [param] : []));
-  if (named.length) for (const name of Object.keys(spec)) if (!named.includes(name)) spec[name] = { ...spec[name], ask: false };
+  if (id.startsWith("add-") && asks.length) for (const name of Object.keys(spec)) if (!named.includes(name)) spec[name] = { ...spec[name], ask: false };
   /* What a question suggests is its form's usual answer, and what a new record cannot do without is asked for, never made up. */
   for (const { param, optional, usual } of asks) {
     if (!param || !spec[param]) continue;
@@ -214,6 +214,8 @@ const actionsOf = (kind: RiftEntity) =>
         skip: (values: Values) => row.skip?.(values) ?? null,
         /* Adding a product, a customer, a report or a plan names no record: it takes a place of its own, found here. */
         ...(kind !== "orders" && id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) ? { find: placeFor(kind), brings: true } : {}),
+        /* Connecting a storefront or an account brings in one of the services that wait unseen: asked as a new record is, which one and what its form asks. */
+        ...(id === "add-storefront" || id === "add-account" ? { brings: true } : {}),
         /* The Shop's own rules over a change, as the page holds them: read over every catalogue record as it stands. */
         ...(kind !== "orders"
           ? {

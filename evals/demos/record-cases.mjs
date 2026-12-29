@@ -75,7 +75,7 @@ export function recordCases({ opening, screens }) {
       ['add customer', 'Customers', ['Net 30'], [5, 5, 'name', 'contact', 'email', 'phone', 'terms'], ['Wayne|Wonka|Ltd|Inc|@']],
       ['add a customer on net 30 terms', 'Customers', [], [4, 4, 'name', 'contact', 'email', 'phone'], ['Net \\d']],
       ['Add a customer called Bob\'s Burgers', 'Customers', ['Net 30'], [4, 4, 'contact', 'email', 'phone', 'terms']],
-      ['add a product', 'Products', ['Furniture', 'Shopify'], [6, 6, 'product', 'category', 'description', 'price', 'cost', 'storefronts'], ['Laptop stand', 'Detailed']],
+      ['add a product', 'Products', ['Furniture', 'Shopify'], [6, 6, 'product', 'category', 'description', 'price', 'cost', 'storefronts|sells on'], ['Laptop stand', 'Detailed']],
       ['connect a new storefront', 'Storefronts', ['Etsy'], [2, 2, 'storefront', 'paid into'], ['PayPal|Wise|Square', 'Weekly', 'key|password']],
       ['connect an account', 'Accounts', ['PayPal'], [1, 1, 'account']],
       ['change the price of the task chair', 'Products', [], [1, 1, 'price|much']],

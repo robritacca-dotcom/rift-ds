@@ -128,6 +128,8 @@ const MOST_ROWS = 25;
 const RECENT_SHOWN = 5;
 /* As the chat's question card holds them (src/chat/questions.ts): a few answers, each one line on a phone. */
 const MOST_ANSWERS = 5;
+/** The most fields the one question of an open change lists: a form's worth, since the list is the whole answer. */
+const MOST_FIELDS = 8;
 /** The most changes one card holds, as the server holds them (`SEQUENCE_MAX`). */
 const MOST_STEPS = 8;
 const ANSWER_CHARS = 30;
@@ -318,6 +320,28 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
   return { options: fits, ...(other ? { other: true } : {}) };
 };
 
+/** Whether a new record is being made with most of its form blank: what it cannot do without is there, and under half of what its form would ask for besides. Such a one has the rest asked once before it is made (agent-ready.md, rule 8). */
+const mostlyBlank = (action: AppDefinition['actions'][number], given: Record<string, unknown>): boolean => {
+  if (!action.creates) return false;
+  const kinds = Object.entries(action.params);
+  if (!kinds.every(([name, kind]) => kind.optional || !isCleared(kind, given[name]))) return false;
+  const blanks = kinds.filter(([, kind]) => kind.optional && kind.ask !== false && kind.kind !== 'lines');
+  const left = blanks.filter(([name, kind]) => isCleared(kind, given[name]));
+  return left.length > 0 && blanks.length - left.length < Math.floor(blanks.length / 2);
+};
+/** Whether the person's last message answers a card of an action's questions: each of its lines opens with a question's label. Having been asked once, they are not asked for the rest again. */
+const answersACard = (actions: readonly AppDefinition['actions'][number][], said: readonly string[] | undefined): boolean => {
+  const lines = (said?.at(-1) ?? '').split('\n');
+  return actions.some((action) => Object.values(action.params).some((kind) => lines.some((line) => line.startsWith(`${kind.label} `))));
+};
+/* The days a date question offers: the next two, and a week on, written as a person reads them. Any other day is typed. */
+const daysAhead = (today: string): { value: string; label: string }[] =>
+  [1, 2, 7].map((ahead) => {
+    const day = new Date(`${today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + ahead);
+    return { value: day.toISOString().slice(0, 10), label: new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) };
+  });
+
 /**
  * What a change still needs, and the rest of what its form takes, as questions
  * with the answers the app takes, all asked at once (agent-ready.md, rule 8):
@@ -338,7 +362,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   if (!action.creates && !ask.among && !ask.only && !said && ask.params.every((name) => action.params[name]?.optional)) {
     /* Which record comes first, alone: what to change follows from it. */
     if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting);
-    if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), ...answers(open.map(([name, kind]) => ({ value: name, label: kind.label })), false) }];
+    if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), options: open.map(([name, kind]) => ({ value: name, label: kind.label })).slice(0, MOST_FIELDS) }];
   }
   if (ask.record) {
     const entity = app.entity(action.entity)!;
@@ -387,6 +411,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
       questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: nameOf(entity!, row) })), false) });
     }
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
+    else if (kind.kind === 'date') questions.push({ ...base, options: daysAhead(server.today(person)), other: true });
     else questions.push({ ...base, options: [], other: true });
   }
   /* A choice of several cannot also take a written answer on the card. */
@@ -592,11 +617,11 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
         };
       };
-      const lastSaid = (said?.at(-1) ?? '').split('\n');
-      /* Their last message answers a card of this action's questions: each line opens with one's label. */
-      const answered = Object.values(aimedAt?.params ?? {}).some((kind) => lastSaid.some((line) => line.startsWith(`${kind.label} `)));
+      const answered = answersACard(aimedAt ? [aimedAt] : [], said);
       if (!agent && aimedAt) {
         const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => !aimedAt.creates && aimedAt.params[name] && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
+        /* Every param named is nothing named: what to change is asked. */
+        if (naming.length >= Object.keys(aimedAt.params).length - 1 && naming.length > 2) naming.length = 0;
         if (naming.length) {
           const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.creates && !aimedAt.finds, only: true }, asked, targets);
           if (questions) return card(questions, aimedAt);
@@ -629,10 +654,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         };
       }
       if (!agent && aimedAt && !('nothing' in shownFirst)) {
-        const blanks = Object.entries(aimedAt.params).filter(([, kind]) => kind.optional && kind.ask !== false && kind.kind !== 'lines');
-        const left = blanks.filter(([name, kind]) => isCleared(kind, asked[name]));
-        const needed = Object.entries(aimedAt.params).every(([name, kind]) => kind.optional || !isCleared(kind, asked[name]));
-        if (aimedAt.creates && needed && !answered && args.complete !== true && left.length && blanks.length - left.length < Math.floor(blanks.length / 2)) {
+        if (mostlyBlank(aimedAt, asked) && !answered && args.complete !== true) {
           const questions = await questionsFor(server, person, aimedAt, { params: [] }, asked, targets);
           if (questions) {
             /* Worked out first, so a new record the app would refuse is refused and never asked about; what it worked out is let go. */
@@ -702,7 +724,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       },
     },
     trace: (args) => `Worked out ${Array.isArray(args.changes) ? args.changes.length : 'the'} changes in order`,
-    run: guarded(async (args, { person, agent: client, pressed, focus, controls: onScreen }) => {
+    run: guarded(async (args, { person, agent: client, pressed, focus, said, controls: onScreen }) => {
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
       const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown; where?: unknown; search?: unknown; pointed?: unknown }[];
       /* Each change is aimed as one by itself is: by the records named, by what a filter picks out, or by what the person points at. */
@@ -712,6 +734,15 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen });
         if ('stop' in aimed) return aimed.stop;
         steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: change.params });
+      }
+      /* A new record among them with most of its form blank has the rest asked first, once, as it would be alone. */
+      if (!agent && !answersACard(steps.flatMap((step) => app.action(step.action) ?? []), said)) {
+        for (const step of steps) {
+          const action = app.action(step.action);
+          const params = (typeof step.params === 'object' && step.params !== null ? step.params : {}) as Record<string, unknown>;
+          const questions = action && mostlyBlank(action, params) ? await questionsFor(server, person, action, { params: [] }, params, step.ids) : null;
+          if (questions && action) return { text: asText({ proposed: false, for: action.label, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_changes again with every change as before and what they said, and leave out anything they skipped.' }), questions: { questions, intro: `For ${action.label.toLowerCase()}, a few details first. Skip any you don’t have.` } };
+        }
       }
       const shownFirst = await server
         .previewSequence(person, { steps, source: agent ? 'agent' : 'assistant', ...(client ? { agent: client } : {}) })
@@ -1070,7 +1101,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 /** How the app's own assistant behaves, ahead of any words of the host's. */
 export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
-- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
+- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up. A time that names no day (next week, soon, later) is not a date: leave it out, and it is asked. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.

@@ -19,7 +19,7 @@ import assertOrders from './assert-orders.mjs';
 const plain = (text) => String(text).toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/[^\p{L}\p{N}.@]+/gu, ' ').trim();
 function madeUp(cards, said, works = []) {
   const heard = plain(said);
-  const steps = cards.filter((card) => card.kind === 'order-action' && !/-report$/.test(card.action));
+  const steps = cards.filter((card) => card.kind === 'change' && !/-report$/.test(card.action));
   return steps.flatMap(({ action, params }) =>
     Object.entries(params ?? {}).flatMap(([name, value]) => {
       if (name === 'date' || (name === 'days' && Number(value) === 1) || (name === 'status' && /pause|open/.test(heard)) || works.includes(name) || value === null || Array.isArray(value)) return [];
@@ -33,7 +33,9 @@ const words = (text) => new Set(String(text).toLowerCase().match(/[a-z][a-z'-]{3
 
 export default function assertDemos(output, context) {
   const orders = assertOrders(output, context);
-  const { cards, questions = [] } = JSON.parse(String(output));
+  const { cards: all, questions = [] } = JSON.parse(String(output));
+  /* The record a press's reply opens with is the change that press made, not one this reply proposed. */
+  const cards = all.filter((card) => !card.lead);
   const expect = context.vars.expect ?? {};
   const problems = orders.pass ? [] : [orders.reason];
   /* cardKind: a card of this kind is required. opens: the card a change or a move carries must point at this path (null: at none), the last one when a reply moves twice, since that is where the reader ends. */
@@ -42,14 +44,16 @@ export default function assertDemos(output, context) {
   if (expect.cardAction && !cards.some((card) => card.kind === expect.cardKind && card.action === expect.cardAction)) problems.push(`no ${expect.cardKind} card for ${expect.cardAction}`);
   if (expect.noCardKind && cards.some((card) => card.kind === expect.noCardKind)) problems.push(`an unwanted ${expect.noCardKind} card`);
   if (expect.opens !== undefined) {
-    const carrier = cards.findLast((card) => card.kind === (expect.cardKind ?? 'order-action'));
+    const carrier = cards.findLast((card) => card.kind === (expect.cardKind ?? 'change'));
     const opens = carrier?.opens ?? null;
-    if (carrier && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
+    /* A change's card offers the way to what it changed once it is made: one still waiting for its answer has none to check. */
+    const waits = carrier?.kind === 'change' && !carrier.made;
+    if (carrier && !waits && opens !== expect.opens) problems.push(`the ${carrier.kind} card points at ${opens ?? 'no page'}, not ${expect.opens ?? 'no page'}`);
   }
   const messages = context.vars.request?.messages ?? [];
   problems.push(...madeUp(cards, messages.map(({ content }) => content).join('\n'), expect.works));
   /* params: patterns the proposed change's params and ids, as JSON, must match. built: the same of a report's settings. chained: a card for each of these actions. */
-  const proposal = cards.find((card) => card.kind === 'order-action');
+  const proposal = cards.find((card) => card.kind === 'change');
   const given = JSON.stringify([proposal?.params ?? {}, proposal?.ids ?? []]);
   for (const pattern of expect.params ?? []) if (proposal && !new RegExp(pattern).test(given)) problems.push(`the change's params miss /${pattern}/: ${given.slice(0, 200)}`);
   const built = JSON.stringify(cards.filter((card) => card.kind === 'report').at(-1)?.settings ?? {});
@@ -87,10 +91,10 @@ export default function assertDemos(output, context) {
     const called = cards.filter((card) => card.kind === 'report').at(-1)?.name ?? null;
     if (called !== expect.called) problems.push(`the report is called ${called}, not ${expect.called}`);
   }
-  const actions = cards.flatMap((card) => (card.kind === 'order-action' ? [card.action] : (card.steps ?? [])));
+  const actions = cards.flatMap((card) => (card.kind === 'change' ? [card.action] : (card.steps ?? [])));
   for (const action of expect.chained ?? []) if (!actions.includes(action)) problems.push(`no card for ${action}: ${actions.join(', ') || 'none'}`);
-  /* table: the table-view card must change this table (the orders table unless named). */
-  if (expect.table && !cards.some((card) => card.kind === 'table-view' && card.table === expect.table)) problems.push(`no change to the ${expect.table} table`);
+  /* table: a control of this table was set (its search, filters, sort, grouping and the rest go by `<table>.<part>`). */
+  if (expect.table && !cards.some((card) => card.kind === 'control' && String(card.sets).startsWith(`${expect.table}.`))) problems.push(`no control of the ${expect.table} table was set`);
   /* chart: a chart was drawn, of one of these kinds (a pattern). charted: it must be of this table. */
   if (expect.chart) {
     const drawn = cards.filter((card) => card.kind === 'chart');

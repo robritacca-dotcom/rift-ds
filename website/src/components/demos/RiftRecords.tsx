@@ -219,13 +219,13 @@ function OrderActions({ id, shown }: { id: string; /** How many stand as buttons
       {offered.slice(0, shown).map((action) => {
         const { icon, destructive } = ORDER_ACTIONS[action];
         const primary = action === "fulfil";
-        return <Button /* reach: tool propose_order_action */ key={action} size={density} variant={primary ? "primary" : "secondary"} tone={primary ? "default" : destructive ? "destructive" : "neutral"} iconLeft={icon} label={labelOf(action)} onClick={() => act(action, [id])} />;
+        return <Button /* reach: tool propose_change */ key={action} size={density} variant={primary ? "primary" : "secondary"} tone={primary ? "default" : destructive ? "destructive" : "neutral"} iconLeft={icon} label={labelOf(action)} onClick={() => act(action, [id])} />;
       })}
       {more.length > 0 ? (
         <DropdownMenu
           trigger={<IconButton icon="more_horiz" variant="secondary" tone="neutral" size={density} label="More actions" />}
           size={density}
-          items={more.map((action) => ({ /* reach: tool propose_order_action */ label: labelOf(action), icon: ORDER_ACTIONS[action].icon, destructive: Boolean(ORDER_ACTIONS[action].destructive), onClick: () => act(action, [id]) }))}
+          items={more.map((action) => ({ /* reach: tool propose_change */ label: labelOf(action), icon: ORDER_ACTIONS[action].icon, destructive: Boolean(ORDER_ACTIONS[action].destructive), onClick: () => act(action, [id]) }))}
         />
       ) : null}
       {dialog}
@@ -261,7 +261,7 @@ function AllOrders({ page, name, total }: { page: Summed; name: string; total: n
         }),
       ),
     );
-  return <Button /* reach: tool set_table */ size={density} variant="secondary" tone="neutral" label={total === 1 ? "Show it in Orders" : `Show all ${total.toLocaleString("en-US")} in Orders`} onClick={show} />;
+  return <Button /* reach: tool use_controls */ size={density} variant="secondary" tone="neutral" label={total === 1 ? "Show it in Orders" : `Show all ${total.toLocaleString("en-US")} in Orders`} onClick={show} />;
 }
 
 /** The latest of a customer's or a product's orders, each a link, with the way to all of them. */

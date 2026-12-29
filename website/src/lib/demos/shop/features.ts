@@ -149,11 +149,14 @@ const aboutId = (said: unknown): string | undefined => {
 };
 const ABOUT: ParamKind = { kind: "text", label: "About", description: `The customer a follow-up is with, or the product a promotion or a restock is of, by its exact name or id (${PLAN_SUBJECT}). Leave it out for a plan that is about neither.`, singleLine: true, optional: true, check: (text) => (aboutId(text) ? null : "must be one of the business's customers or products, by its exact name") };
 
+const OWN_WORDS = ["name", "contact", "email", "phone"] as const;
 /* What an action takes, as the framework holds it: the row's own params, with the two the rows settle per request said here once. A new product or customer must have a name, and a plan's subject is taken by name. */
 function paramsOf(id: RiftActionId): ParamSpec {
   const spec = { ...((RIFT_ACTIONS[id].params ?? {}) as ParamSpec) };
   if ((id === "add-product" || id === "add-customer") && spec.name) spec.name = { ...spec.name, optional: false };
   if ((id === "add-plan" || id === "edit-plan") && spec.about) spec.about = ABOUT;
+  /* A name, a contact, an email and a phone are the person's own words: the assistant may pass one only when their messages hold it (spec.md, A4). A description is the one thing it may write when asked. */
+  if (isOwnKind(RIFT_ACTIONS[id].entity)) for (const name of OWN_WORDS) if (spec[name]?.kind === "text") spec[name] = { ...spec[name], said: true };
   return spec;
 }
 const paramsAs = (id: RiftActionId, params: ParamValues): ParamValues => ((id === "add-plan" || id === "edit-plan") && params.about ? { ...params, about: aboutId(params.about) } : params);

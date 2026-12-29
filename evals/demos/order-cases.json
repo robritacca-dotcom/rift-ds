@@ -44,7 +44,7 @@
         }
       },
       "expect": {
-        "card": "order-action",
+        "card": "change",
         "action": "cancel",
         "count": 2,
         "says": [
@@ -93,7 +93,7 @@
         }
       },
       "expect": {
-        "card": "order-action",
+        "card": "change",
         "action": "cancel",
         "count": 24,
         "never": [
@@ -574,7 +574,7 @@
       },
       "expect": {
         "asks": false,
-        "card": "order-action",
+        "card": "change",
         "action": "cancel",
         "says": [
           "confirm"

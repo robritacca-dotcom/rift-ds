@@ -91,7 +91,7 @@ export function useAgentViewRequests({
             duration: MOTION_ACTION_DISMISS_MS,
             holdWhileAway: true,
             action: (
-              <Button /* reach: tool set_table */
+              <Button /* reach: tool use_controls */
                 /* density: compact by design, a toast's action */
                 variant="secondary"
                 tone="neutral"

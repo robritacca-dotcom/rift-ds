@@ -26,6 +26,22 @@ Each case is named for the rule of [`spec.md`](../../spec.md) it tests, so the r
 goal: K (knows the data), A (acts), T (truth), Q (asks) and W (plain words). `--filter-pattern '^T'`
 runs one goal.
 
+## How a case reaches the route
+
+The chat is the engine's handler over the Shop's server, so the provider (`provider.mjs`) sends what a page sends
+and reads the engine's cards as the kinds the cases name (`change`, `changes`, `undone`, `chart`, `record`,
+`open-page`, `control`, and the Shop's own `report`):
+
+- **A case with no history** sends no cookie. The route gives it a visitor and takes up, once, the edits and the
+  settings its context carries, as it does for a page the server has not met.
+- **A case with a history** (`made`: changes made before the message, for undo) **or a press on a change's card**
+  (`confirmation`) is given a visitor first, and those changes are made for them through the Shop's own route
+  (`/api/demos/shop/app`), which calls no model. The message then goes with the visitor's cookie and, for a press,
+  the change's id.
+- **A press that only moved the screen** (`did`) is sent as the engine's own mark of it.
+- **Every case carries the controls of the tables on its page** (`tableControls` in `cases.mjs`), since a table's
+  view is set through them.
+
 ## What it holds the assistant to
 
 `spec.md` owns the rules and what the evals expect. In short, by where a case comes from:
@@ -59,9 +75,8 @@ runs one goal.
 - **Where the reader is:** each case is asked from a page, its screen as that
   page's components report it (the manifest's `shows`). "What am I looking
   at?" names what the page shows; "show orders over $50,000" from a page
-  without the orders table takes the reader to it (a table card pointing at its
-  page), and on its own page changes it in place; a change proposed off the
-  table's page links there; every page can be opened by name.
+  without the orders table takes the reader to it (a page opened), and on its
+  own page sets the table's own controls; every page can be opened by name.
 - **When unsure, it asks; when it is not, it does not:** "this chart" with two
   charts on screen, and "what drove this?" with four figures and no focus, end
   in a question card; a plain question about a figure does not.

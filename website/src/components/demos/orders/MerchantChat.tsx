@@ -1,13 +1,16 @@
 "use client";
 
 /**
- * The Rift demo's live assistant: the package's provider and widget
- * over /api/merchant-chat. A table change reaches the page as a `table-view`
- * card. The transport applies each one once as it arrives, through the bridge
- * OrdersTable keeps up to date, and swaps the card's data for the setup it
- * replaced, so the receipt in the thread can undo it. When the reply ends it
- * reports the change the way Describe does, when the table is in view: a success
- * toast carrying the reply's words and an Undo, in one stack with Describe's.
+ * The Rift demo's live assistant: the package's provider and widget over
+ * /api/merchant-chat, which is the engine's handler given the Shop's server.
+ * The engine draws every card for a record read, a change, an undo in words,
+ * a chart, a page opened and a control set, and this file registers none of
+ * them. What is here is the page's half of the Shop's own business: its
+ * context (which of its parts are on screen, the focus as the Shop counts
+ * it), the two cards its own presses open a reply with, and the way a change
+ * made on the page from a card (a report saved, a request answered on
+ * Activity) is said as the reader's message with the change's id, so the reply
+ * is told what the press did from the store.
  *
  * The chat also follows what the reader is looking at (chatFocus.tsx): the
  * composer's note names it, the welcome chips ask about it, each message sent
@@ -36,21 +39,15 @@ import {
 } from "rift-ds/chat";
 import { ActionCard, type ActionCardProps } from "rift-ds/components/ActionCard/ActionCard";
 import { ActionReadout as ActionReadoutCard } from "rift-ds/components/ActionReadout/ActionReadout";
-import { Button } from "rift-ds/components/Button/Button";
-import { Skeleton } from "rift-ds/components/Skeleton/Skeleton";
-import { ToastProvider, useToast } from "rift-ds/components/Toast/Toast";
-import { MOTION_ACTION_DISMISS_MS, MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
-import { deferComponent } from "rift-ds/behaviors/deferComponent";
-import { usePathname } from "next/navigation";
-import type { ChartSpec } from "@/lib/demos/engine/chart";
-import type { AppChartCardProps, ChartRowsButtonProps } from "rift-ds/chat/charts";
-import { NO_TABLE_CHANGE, nextView, viewChangeFacts, type TableChange } from "@/lib/demos/engine/table-change";
+import { ToastProvider } from "rift-ds/components/Toast/Toast";
+import { MOTION_TABLE_COMMAND_SKELETON_MS } from "rift-ds/tokens/motion";
+import { chartRenderers } from "rift-ds/chat/charts";
+import { nextView, type TableChange } from "@/lib/demos/engine/table-change";
 import type { DataTableHandle, DataTableView as TableView } from "rift-ds/components/DataTable/DataTable";
-import { ChatFocusProvider, SentFocusChip, flashRows, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
+import { ChatFocusProvider, SentFocusChip, flashRows, focusForEngine, focusForRequest, focusLabel, useFocusStarters, namedOrders, useChatFocus } from "./chatFocus";
 import { newChangeId, useOrderEdits } from "./orderEdits";
 import type { ParamValues } from "@/lib/demos/engine/params";
 import { RIFT_ACTIONS, countOf, isOrderAction, planOrderSequence, permissionsFor, planTitle, whichRecords, readoutFor, recordWord, sequenceSteps, theseOrders, undoReadoutFor, type ActionPlan, type ActionReadout, type ActionStepReadout, type RiftActionId } from "@/lib/order-actions";
-import { confirmSequence } from "rift-ds/chat/actions";
 import { kindOfId } from "@/lib/demos/rift-catalogue";
 import { PermissionGate, useAllowCard, useDemoPermissions, useMadeAtOnce } from "@/components/demos/permissionGate";
 import { namesOf, standingApproval } from "@/lib/demos/engine/permissions";
@@ -79,16 +76,6 @@ export type OpenPage = (path: string, run?: (table: TableBridge) => void, table?
  */
 export type OtherTables = { get: (id: string) => TableBridge | null; drawn: () => [string, TableBridge][] };
 
-/* The setup of a table as a request carries it: what the reader can see changed, never widths. */
-const setupOf = (view: TableView) => ({ search: view.search, filters: view.filters, sorts: view.sorts, grouping: view.grouping, columnOrder: view.columnOrder, hiddenColumns: view.hiddenColumns });
-
-/* A table change as the route sent it, less where it lives. */
-function viewChange(data: unknown): TableChange {
-  const change = { ...(data as TableChange & { open?: OpenTarget }) };
-  delete change.open;
-  return change;
-}
-
 /* A filter to these orders alone, as the table's own view change. */
 const onlyOrders = (ids: string[]): TableChange => ({
   search: "",
@@ -100,10 +87,7 @@ const onlyOrders = (ids: string[]): TableChange => ({
   density: null,
 });
 
-/* As many of a confirmed change's ids as its request carries, for the server to say what could be done next. */
-const MAX_CONFIRMED_IDS = 500;
-
-/* The latest changes the chat is told about; older ones are already in the edits it is sent. */
+/* The latest controls set in a conversation that the chat is told about. */
 const MAX_LOGGED = 10;
 
 /** What the chat needs of the table: set by OrdersTable's bridge while it is mounted. */
@@ -114,11 +98,6 @@ type BridgeRef = React.RefObject<TableBridge | null>;
 
 /* A change is undone from its receipt or its toast, so the two share the record. */
 const ChangesContext = React.createContext<{
-  reportCovered: (covered: boolean) => void;
-  undone: ReadonlySet<string>;
-  undo: (id: string, before: TableView, open?: OpenTarget) => boolean | void;
-  /** Holds a confirmed change's record for the reply its confirmation message is about to get. */
-  stageRecord: (data: OrderCardData) => void;
   /** Stages the readout an undo's reply opens with. */
   stageReadout: (readout: ActionReadout) => void;
   /** Stages any card a reply opens with, as a lead card under its status line: an app's own record of a change it confirmed or undid. */
@@ -127,16 +106,10 @@ const ChangesContext = React.createContext<{
   showOrders: (ids: string[]) => void;
   /** A toast's Show: these orders on the Orders table, filtered and pulsed, taking the reader there where the app has pages. */
   showChange: (ids: string[]) => boolean | void;
-  /** Turns a table to the rows behind a chart, on its page when it is not on screen, and gives the receipt of it. */
-  showRows: (rows: ChartSpec["rows"], open?: OpenTarget) => { went: boolean; receipt?: { kind: string; data: unknown } };
   /** The page in front. */
   whereNow: () => OpenTarget;
   /** Takes the reader to a page, then runs this on its table; null where the app has one page. */
   openPage: OpenPage | null;
-  /** The table's setup before a change applied on another page, once that page has drawn it. */
-  beforeOf: (id: string) => TableView | undefined;
-  /** Sets a control back to its value before a change, withdrawing that change's toast. */
-  undoControl: (key: string, control: string, before: string) => void;
 } | null>(null);
 
 /** The changes a card reaches. A press that takes the reader to a page also makes room for it: a chat that covers the page folds to its panel, or closes where there is no room beside it. */
@@ -188,19 +161,12 @@ const useDocked = () => React.useSyncExternalStore(subscribeDock, readDocked, ()
 
 /**
  * Where the panel leaves the page's toasts. Docked, they sit beside it rather
- * than over its composer, as the site's stylesheet does for its own. Covering the
- * table, a change gets no toast: it would sit on the composer to repeat the reply
- * above it, and the receipt already has the way back.
+ * than over its composer, as the site's stylesheet does for its own.
  */
 export function useToastsClearOfPanel() {
   const { open, view } = useChatWidget();
   const docked = useDocked();
   const clear = open && docked && view !== "full";
-  const covered = open && (!docked || view === "full");
-  const reportCovered = useChanges()?.reportCovered;
-  React.useEffect(() => {
-    reportCovered?.(covered);
-  }, [reportCovered, covered]);
   React.useEffect(() => {
     if (!clear) return;
     const root = document.documentElement.style;
@@ -209,76 +175,6 @@ export function useToastsClearOfPanel() {
       root.removeProperty("--ds-toast-inset-right");
     };
   }, [clear]);
-}
-
-/**
- * A table change in the thread: each setting it moved, before → after, and only
- * the actions that help from where the reader is. On this page, Show table only
- * while the chat covers the table; on another page the reader was taken there,
- * so the card says which page from and to, and offers the way back. Undo while
- * it stands.
- */
-function TableReceipt({ id, before: sent, open, from, change, summary }: { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string }) {
-  const changes = useChanges();
-  const { view, setView, setOpen } = useChatWidget();
-  const docked = useDocked();
-  const undone = Boolean(changes?.undone.has(id));
-  const covered = view === "full" || !docked;
-  /* A change made on another page knows its before only once that page has drawn the table. */
-  const before = sent ?? changes?.beforeOf(id) ?? null;
-  const name = open ? `${open.title} table` : "Table";
-  const facts = [
-    ...(open && from ? [{ label: "Page", value: `${from.title} → ${open.title}` }] : []),
-    ...(change ? viewChangeFacts(before, change, { undone }) : []),
-  ];
-
-  return (
-    /* The card the engine draws for a view it set itself (rift-ds/chat's receipt for several controls of one table): what each part read before and reads now, the read-out, and the ways on. */
-    <ActionCard
-      title={`${name} updated`}
-      receipt={`${name} updated`}
-      /* A thread written before the change carried its settings has only its summary to say. */
-      detail={change ? undefined : summary}
-      icon="tune"
-      status={undone ? "undone" : "confirmed"}
-      confirmedLabel="Done"
-      facts={facts.length ? facts : undefined}
-      actions={<>
-      {open && from && changes?.openPage && (
-        <CardAction iconLeft="arrow_back" label={`Back to ${from.title}`} says={`Take me back to ${from.title}`} press={() => changes.goTo(from)} />
-      )}
-      {!open && covered && (
-        <CardAction
-          variant="primary"
-          iconLeft="table_view"
-          label="Show table"
-          says="Show me the table"
-          press={() => {
-            setView("panel");
-            if (!docked) setOpen(false);
-            return { did: "The chat made room for the table, which is on their screen now." };
-          }}
-        />
-      )}
-      {!undone && before && (
-        <CardAction
-          label="Undo"
-          iconLeft="undo"
-          says="Undo that change"
-          press={async () => {
-            const back = change ? viewChangeFacts(before, change, { undone: true }) : [];
-            const title = `${name} change undone`;
-            if (changes?.undo(id, before, open) === true && open) await arrivedAt(open.path);
-            return {
-              did: `The change to the ${open ? open.title : "page's"} table is undone, and it is back as it was${back.length ? `: ${back.map((fact) => `${fact.label} ${fact.value}`).join("; ")}` : ""}.`,
-              ...(back.length ? { card: undoneCard(title, back) } : {}),
-            };
-          }}
-        />
-      )}
-      </>}
-    />
-  );
 }
 
 /** The assistant took the reader to a page: the engine's one-row receipt (ActionCard, compact, in the chat's own words), with the way back to the page they left at its end. */
@@ -306,9 +202,6 @@ function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) 
 const ReadoutBlock = ({ readout }: { readout: ActionReadout }) => (
   <ActionReadoutCard title={readout.title} facts={readout.facts.map(([label, value]) => ({ label, value }))} steps={drawnSteps(readout.steps)} />
 );
-
-/* What an undo's reply opens with: each setting, going back. */
-const undoneCard = (title: string, facts: { label: string; value: string }[]) => ({ kind: "action-readout", data: { title, summary: title, facts: facts.map(({ label, value }) => [label, value]) } });
 
 const factsOf = (readout: ActionReadout) => readout.facts.map(([label, value]) => ({ label, value }));
 
@@ -368,11 +261,11 @@ function OrderSequenceCard(props: SequenceCardData & Drawn) {
 export function useConfirmChange() {
   const approvedFor = useApproval();
   const gate = useDemoPermissions();
-  const { plan, run, valuesOf, setCard, markConfirmation, markUndo } = useOrderEdits();
+  const { plan, run, valuesOf, setCard } = useOrderEdits();
   const say = useSay();
   const changes = useChanges();
   const { show: showOrderToast } = useOrderChangeToast();
-  return ({ id, action, ids, params, skipped, open }: OrderCardData, { unsaid = false, always = false }: { unsaid?: boolean; /** Pressed as Always allow, which the reader's words then say. */ always?: boolean } = {}) => {
+  return ({ id, action, ids, params }: OrderCardData, { unsaid = false, always = false }: { unsaid?: boolean; /** Pressed as Always allow, which the reader's words then say. */ always?: boolean } = {}) => {
     const now = plan(action, ids, params);
     if (unsaid && !now.ids.length) return setCard(id, { status: "cancelled", moot: true });
     /* Read before the change lands: the readout says what the orders were and what they became. */
@@ -381,13 +274,10 @@ export function useConfirmChange() {
     setCard(id, { status: "confirmed", changes: [undo.change], undo, readout, answered: always ? "always" : "once" });
     changes?.showOrders(now.ids);
     if (!unsaid) {
-      /* The confirmation is the reader's own message, so the reply answers it, opening with the record. */
-      changes?.stageRecord({ id, action, ids, ...(params ? { params } : {}), skipped, ...(open ? { open } : {}) });
-      /* The request says this message was confirmed on its card; a typed "yes" never is. */
-      markConfirmation({ action, count: now.ids.length, ids: now.ids.slice(0, MAX_CONFIRMED_IDS) });
       /* Always allow is kept for what asked, which an edit that sets a price is not alone in. */
       const asked = permissionsFor(action, params).filter((id) => !gate || !standingApproval(gate.assistant, RIFT_ACTIONS[id]));
-      say(`${RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action))}${always ? `, and always allow ${namesOf(asked, (one) => RIFT_ACTIONS[one as RiftActionId].label)}` : ""}`);
+      /* The confirmation is the reader's own message, sent with the change it made by its id on the server: the reply is told what the press did from the store, and opens with the engine's record of it. A typed "yes" carries none. */
+      say(`${RIFT_ACTIONS[action].confirm(theseOrders(now.ids.length, action))}${always ? `, and always allow ${namesOf(asked, (one) => RIFT_ACTIONS[one as RiftActionId].label)}` : ""}`, { change: undo.change });
     }
     /* The toast every change lands with (agent-ready.md rule 5); a host that keeps an activity log words and places it (ChangeLandingContext). Its Undo takes the card's own path. */
     showOrderToast({
@@ -401,8 +291,7 @@ export function useConfirmChange() {
         undo();
         setCard(id, { status: "undone" });
         changes?.stageReadout(undoReadoutFor(before, now.ids.map((orderId) => valuesOf(orderId) ?? {})));
-        markUndo({ action, count: now.ids.length });
-        say("Undo that change");
+        say("Undo that change", { change: undo.change });
       },
     });
   };
@@ -422,7 +311,7 @@ export function useConfirmChange() {
  * made, and the reply says so under its own status line.
  */
 function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, record: asRecord = false, open, draw: Card = ActionCard }: OrderCardData & { record?: boolean } & Drawn) {
-  const { plan, valuesOf, cards, setCard, markUndo } = useOrderEdits();
+  const { plan, valuesOf, cards, setCard } = useOrderEdits();
   const { streaming } = useChatWidget();
   const say = useSay();
   const make = useConfirmChange();
@@ -488,8 +377,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
       onConfirm={() => make({ id, action, ids, params, skipped })}
       onDismiss={() => {
         setCard(id, { status: "cancelled" });
-        /* The way out is an action too, so it is the reader's message and gets its reply, marked so the model knows the card is already put away. */
-        markUndo({ action, count: ids.length, dismissed: true });
+        /* The way out is an action too, so it is the reader's message and gets its reply. */
         say(`No, leave ${theseOrders(ids.length, action)} as ${ids.length === 1 ? "it is" : "they are"}`);
       }}
       onUndo={
@@ -502,10 +390,8 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
               /* Undone here, its toast offers no second way back. */
               withdrawOrderToast(id);
               changes?.stageReadout(undoReadoutFor(before, ids.map((orderId) => valuesOf(orderId) ?? {})));
-              /* Undo takes Confirm's path: the press is the reader's own message, marked on the request it
-                 sends, and the reply answers it under its own status line. */
-              markUndo({ action, count: ids.length });
-              say("Undo that change");
+              /* Undo takes Confirm's path: the press is the reader's own message, sent with the change it took back, and the reply answers it under its own status line. */
+              say("Undo that change", { change: confirmed.changes[0] });
             }
           : undefined
       }
@@ -531,7 +417,7 @@ const recordsOf = (steps: SequenceCardData["steps"], valuesOf: ReturnType<typeof
 /** Makes a sequence the reader confirmed on a card, as `useConfirmChange` does one change. `unsaid`: made as the card arrived, so the card is the record and there is no press to say. */
 export function useConfirmSequence() {
   const approvedFor = useApproval();
-  const { valuesOf, run, setCard, markConfirmation, markUndo } = useOrderEdits();
+  const { valuesOf, run, setCard } = useOrderEdits();
   const say = useSay();
   const changes = useChanges();
   const { show: showOrderToast } = useOrderChangeToast();
@@ -556,9 +442,7 @@ export function useConfirmSequence() {
     changes?.showOrders([...new Set(now.flatMap((plan) => plan.ids))]);
     if (!unsaid) {
       changes?.stageReadout(readout);
-      const mark = confirmSequence<RiftActionId>({ steps: now });
-      if (mark) markConfirmation(mark);
-      say(`${words.join(", then ")}${always ? ", and always allow them" : ""}`);
+      say(`${words.join(", then ")}${always ? ", and always allow them" : ""}`, { change: undos[0].change });
     }
     /* The same toast as every order change: Show, then Undo, by the card's own Undo path. */
     const touched = [...new Set(now.flatMap((plan) => plan.ids))];
@@ -571,8 +455,7 @@ export function useConfirmSequence() {
       onUndo: () => {
         [...undos].reverse().forEach((undo) => undo());
         setCard(id, { status: "undone" });
-        markUndo({ action: steps[0].action, count: new Set(steps.flatMap((step) => step.ids)).size });
-        say("Undo those changes");
+        say("Undo those changes", { change: undos[0].change });
       },
     });
   };
@@ -587,7 +470,7 @@ export function useConfirmSequence() {
  * reverse.
  */
 function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCard }: SequenceCardData & Drawn) {
-  const { valuesOf, cards, setCard, markUndo } = useOrderEdits();
+  const { valuesOf, cards, setCard } = useOrderEdits();
   const { streaming } = useChatWidget();
   const say = useSay();
   const allowCard = useAllowCard();
@@ -637,7 +520,6 @@ function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCa
         onConfirm={() => makeAll()}
         onDismiss={() => {
           setCard(id, { status: "cancelled" });
-          markUndo({ action: steps[0].action, count: all.length, dismissed: true });
           say(mixed ? "No, leave everything as it is" : `No, leave ${theseOrders(all.length, steps[0].action)} as ${all.length === 1 ? "it is" : "they are"}`);
         }}
         onUndo={
@@ -646,8 +528,7 @@ function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCa
                 confirmed.undo();
                 setCard(id, { status: "undone" });
                 withdrawOrderToast(id);
-                markUndo({ action: steps[0].action, count: all.length });
-                say("Undo those changes");
+                say("Undo those changes", { change: confirmed.changes[0] });
               }
             : undefined
         }
@@ -668,120 +549,33 @@ export function useChatChanges() {
   return changes ? { stageCard: changes.stageCard, openPage: changes.openPage, goTo: changes.goTo } : null;
 }
 
-/* The chart card is the engine's (rift-ds/chat/charts), and loads with the first one drawn: a chat that draws none never pays for the charts. */
-const deferredChartCard = deferComponent<AppChartCardProps>(() => import("rift-ds/chat/charts").then((module) => module.AppChartCard));
-const deferredRowsButton = deferComponent<ChartRowsButtonProps>(() => import("rift-ds/chat/charts").then((module) => module.ChartRowsButton));
-
-/**
- * A chart the assistant drew (draw_chart): the engine's chart card, with the way
- * to the rows it counts in its foot. The spec carries every
- * figure, so nothing here works one out.
- */
-function ChartCard({ spec, open, shown }: { spec: ChartSpec; open?: OpenTarget; shown?: boolean }) {
-  const pathname = usePathname();
-  /* The way to the rows it counts is the engine's own (rift-ds/chat/charts): the table's page, with the table's filters and search set to what the chart ran over, by the controls the table registers under its id. */
-  const rows = {
-    path: open?.path ?? pathname,
-    title: open?.title ?? "",
-    noun: spec.rows.noun,
-    controls: [
-      { control: `${spec.rows.table}.filters`, value: spec.rows.filters.length ? JSON.stringify(spec.rows.filters) : "none" },
-      { control: `${spec.rows.table}.search`, value: spec.rows.search || "none" },
-    ],
-  };
-  return (
-    <React.Suspense fallback={<Skeleton variant="rectangular" height={CHART_WAIT_HEIGHT} />}>
-      <deferredChartCard.Component spec={spec} actions={shown ? <deferredRowsButton.Component rows={rows} /> : undefined} />
-    </React.Suspense>
-  );
-}
-/* The room the chart will take, header and plot, so the reply does not jump when it is drawn. */
-const CHART_WAIT_HEIGHT = "340px";
-
-/* A change's card in the thread, by its id, so the way back to it from the Activity page finds it. */
-const inThread = (data: unknown, card: React.ReactNode) => (
-  <div data-change-card={(data as { id: string }).id}>
-    {card}
-  </div>
-);
-
+/* The cards the Shop's own presses open a reply with. Every card for a record read, a change, an undo in words, a chart, a page opened or a control set is the engine's, drawn with nothing registered here; its charts are drawn once the host passes the engine's own renderers (rift-ds/chat/charts). */
 const RENDERERS: ChatRenderers = {
-  chart: (data: unknown) => <ChartCard {...(data as React.ComponentProps<typeof ChartCard>)} />,
-  "table-view": (data: unknown) => {
-    const { id, before, open, from, change, summary } = data as { id: string; before: TableView | null; open?: OpenTarget; from?: OpenTarget; change?: TableChange; summary?: string };
-    return <TableReceipt id={id} before={before} open={open} from={from} change={change} summary={summary} />;
-  },
   "open-page": (data: unknown) => <PageReceipt {...(data as OpenTarget & { from?: OpenTarget })} />,
-  "order-action": (data: unknown) => inThread(data, <ProposedChange kind="order-action" data={data} />),
-  "order-sequence": (data: unknown) => inThread(data, <ProposedChange kind="order-sequence" data={data} />),
-  "order-record": (data: unknown) => inThread(data, <OrderActionCard {...(data as OrderCardData)} record />),
   "action-readout": (data: unknown) => <ReadoutBlock readout={data as ActionReadout} />,
 };
 
-/** The controls Rift AI set in a conversation, oldest first, with whether each was undone, for the context it reads next. */
+/** The controls Rift AI set in a conversation, oldest first, for the context it reads next. */
 function createControlLog() {
   let entries: { key: string; label: string; change: string; undone: boolean }[] = [];
   return {
     push: (entry: { key: string; label: string; change: string }) => {
       entries = [...entries, { ...entry, undone: false }];
     },
-    markUndone: (key: string) => {
-      entries = entries.map((entry) => (entry.key === key ? { ...entry, undone: true } : entry));
-    },
     recent: (count: number) => entries.slice(-count).map(({ label, change, undone }) => ({ label, change, undone })),
   };
 }
 
-function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; tables?: OtherTables; storeCode?: () => string | null; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => boolean | void; context?: (said: readonly string[]) => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
-  const allRenderers = React.useMemo(() => ({ ...RENDERERS, ...renderers }), [renderers]);
-  /* A table by its id: the orders table, or one of the app's others. */
-  const tableFor = React.useCallback((id: string) => (id === "orders" ? bridge.current : (tables?.get(id) ?? null)), [bridge, tables]);
-  /* Which table each change in the thread was made on, for its Undo. */
-  const tableOfChange = React.useRef(new Map<string, string>());
+function ChatWithToasts({ bridge, storeCode, demo, pageTitle, openPage = null, showChange, context, renderers, children }: { bridge: BridgeRef; storeCode?: () => string | null; demo?: string; pageTitle?: () => string; openPage?: OpenPage | null; showChange?: (ids: string[]) => boolean | void; context?: (said: readonly string[]) => Record<string, unknown>; renderers?: ChatRenderers; children: React.ReactNode }) {
+  const allRenderers = React.useMemo(() => ({ ...chartRenderers, ...RENDERERS, ...renderers }), [renderers]);
   const { getFocus, getAlso } = useChatFocus();
   /* What is on the reader's screen when a message goes: the parts that report themselves (engine/context.tsx). */
   const readOnScreen = useAppContextReader();
-  /* The before of a change applied on another page, kept once that page has drawn the table. */
-  const befores = React.useRef(new Map<string, TableView>());
-  const { getEdits, getLog, getEvents, valuesOf, undoChange, takeConfirmation, takeUndo, settled } = useOrderEdits();
-  /* The latest changes and undos, each named in words, so "undo the price change" can be matched to the one it means. */
-  const loggedChanges = React.useCallback(() => {
-    const events = getEvents();
-    return getLog().slice(-MAX_LOGGED).map((entry) => {
-      const made = events.find((event) => event.kind === "change" && event.id === entry.id);
-      return made?.kind === "change" ? { ...entry, ...(made.group ? { group: made.group } : {}), title: planTitle(made, made.ids.map((id) => valuesOf(id) ?? {})) } : entry;
-    });
-  }, [getEvents, getLog, valuesOf]);
-  /* A change taken back by the words of the chat: undone as its card's own Undo does it, and answered with the same readout. */
-  const undoById = React.useCallback(
-    (id: string): ActionReadout | null => {
-      /* One change, or every one made together on a card, by its group. */
-      const records = [...new Set(getEvents().flatMap((event) => (event.kind === "change" && (event.id === id || event.group === id) ? event.ids : [])))];
-      if (!records.length) return null;
-      const read = () => records.map((record) => valuesOf(record) ?? {});
-      const before = read();
-      undoChange(id, "chat");
-      return undoReadoutFor(before, read());
-    },
-    [getEvents, valuesOf, undoChange],
-  );
-  const { toast, dismiss } = useToast();
-  const [undone, setUndone] = React.useState<ReadonlySet<string>>(new Set());
+  const { getEdits, settled } = useOrderEdits();
   /* Any control on screen, set by its registration with the same toast and Undo an agent's gets (controlChange.tsx). */
   const controlChange = useControlChange();
   /* The controls changed in this conversation, oldest first, so the assistant knows a value it reads now is one it set (and one undone). */
   const controlLog = React.useMemo(() => createControlLog(), []);
-  const undoControl = React.useCallback(
-    (key: string, control: string, before: string) => {
-      controlChange.undo(control, before, key);
-      setUndone((current) => new Set(current).add(key));
-      controlLog.markUndone(key);
-    },
-    [controlChange, controlLog],
-  );
-  const lastToast = React.useRef<string | null>(null);
-  const tableCoveredRef = React.useRef(false);
-  const stagedRecord = React.useRef<OrderCardData | null>(null);
   const stagedReadout = React.useRef<ActionReadout | null>(null);
   const stagedCard = React.useRef<{ kind: string; data: unknown } | null>(null);
   /* What a card's press just did, told with the message it sends (cardPress.tsx). */
@@ -796,32 +590,16 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
   /* The message going now, when an agent sent it (lib/demos/agentMessage.ts): the request says so, and the reply goes back to the agent. */
   const agentMessage = React.useMemo(() => createAgentMessageSlot(), []);
 
-  const undo = React.useCallback(
-    (id: string, before: TableView, open?: OpenTarget) => {
-      const tableId = tableOfChange.current.get(id) ?? "orders";
-      const table = tableFor(tableId);
-      /* Off its page, the undo takes the reader back to the table it changes, as the change did. */
-      if (!table) {
-        if (!open || !openPage) return;
-      } else applyToTable(table, before);
-      setUndone((current) => new Set(current).add(id));
-      if (lastToast.current) dismiss(lastToast.current);
-      lastToast.current = null;
-      return table ? undefined : openPage?.(open!.path, (drawn) => applyToTable(drawn, before), tableId);
-    },
-    [tableFor, dismiss, openPage],
-  );
-
   const transport = React.useMemo<ChatTransport>(() => {
     /* The reader's messages in the request going now, for the host's part of its context. */
     const said: string[] = [];
     const inner = createFetchTransport("/api/merchant-chat", {
       /* The controls on screen, in the engine's own field, for its use_control and use_controls. */
       getControls: () => controlChange.list().map(({ id, label, does, accepts, value, settable, values }) => ({ id, label, does, accepts, value, settable, values })),
+      /* What the reader points at, in the engine's own field: the rows they ticked or the record they have open, by id, so a change to "these" is aimed from the store (propose_change's `pointed`). */
+      getFocus: () => focusForEngine(getFocus(), getAlso(), getEdits()),
       getContext: () => {
-        /* The table's setup when the page has one; the rest (the focus, the edits, the changes, who the
-           assistant is and the page) always, so a page without a table (the Rift demo's Dashboard) still has it. */
-        const view = bridge.current?.view;
+        /* What the Shop's own parts say of the page: the focus as the Shop counts it, the parts on screen, and the page. A table's view is its controls, which go in the engine's field above. The edits are sent for a visitor the server has not met, which takes them up once (lib/demos/shop/adopt.ts); for one it knows they are its own already. */
         const focus = getFocus();
         /* What else a panel beside the page shows, by its title. */
         const openItem = [focus, ...getAlso()].find((entry) => entry?.kind === "item");
@@ -829,7 +607,7 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
         const host = context?.(said);
         /* A record pointed at from a sent chip, whose panel has since closed, is still the one meant. */
         const record = host?.record ?? (focus?.kind === "record" ? { kind: { orders: "order", customers: "customer", products: "product", storefronts: "storefront", accounts: "account" }[focus.page], id: focus.id } : undefined);
-        return JSON.stringify({ ...(view ?? {}), columnWidths: undefined, tables: tables ? Object.fromEntries(tables.drawn().map(([id, table]) => [id, setupOf(table.view)])) : undefined, focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), changes: loggedChanges(), confirmation: takeConfirmation(), undo: takeUndo(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...(openItem?.kind === "item" ? { openItem: openItem.name } : {}), ...host, ...(record ? { record } : {}) });
+        return JSON.stringify({ focus: focusForRequest(focus), ...(also.length ? { also } : {}), edits: getEdits(), pressed: press.take() ?? undefined, store: storeCode?.() ?? undefined, demo, page: pageTitle?.(), onScreen: readOnScreen?.(), controls: controlChange.list().map(({ id, label, accepts, value, settable }) => ({ id, label, accepts, value, settable })), controlChanges: controlLog.recent(MAX_LOGGED), agentMessage: agentMessage.get() ?? undefined, ...(openItem?.kind === "item" ? { openItem: openItem.name } : {}), ...host, ...(record ? { record } : {}) });
       },
     });
     return async function* merchantTransport(messages, signal) {
@@ -840,66 +618,25 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
       said.splice(0, said.length, ...messages.flatMap((message) => (message.role === "user" ? [message.content] : [])));
       const fromAgent = latest?.role === "user" ? takeAgentMessage(latest.content) : null;
       agentMessage.set(fromAgent);
-      /* A confirmation's reply opens with the change's record, worked out on the page, as a lead card under the model's thinking line. */
-      const record = stagedRecord.current;
-      stagedRecord.current = null;
-      if (record) yield { type: "card", card: { kind: "order-record", data: record, lead: true } };
-      /* An undo's reply opens the same way, with the readout of what went back. */
+      /* An undo's reply opens with the readout of what went back, worked out on the page, as a lead card under the model's thinking line. A change made opens with the engine's own record of it. */
       const readout = stagedReadout.current;
       stagedReadout.current = null;
       if (readout) yield { type: "card", card: { kind: "action-readout", data: readout, lead: true } };
       const staged = stagedCard.current;
       stagedCard.current = null;
       if (staged) yield { type: "card", card: { ...staged, lead: true } };
-      let change: { id: string; before: TableView } | null = null;
-      let landed = Promise.resolve();
       let words = "";
       try {
         for await (const event of inner(messages, signal)) {
-          /* A table change names its table; one that names none is for the orders table. */
-          const tableId = (event.type === "card" && event.card.kind === "table-view" ? (event.card.data as { table?: string } | null)?.table : undefined) ?? "orders";
-          const table = tableFor(tableId);
           if (event.type === "delta") words += event.text;
-          const open = event.type === "card" ? (event.card.data as { open?: OpenTarget } | null)?.open : undefined;
-          if (event.type === "card" && event.card.kind === "table-view" && !table && open && openPage) {
-            /* The table is on another page: the reader asked to see it, so they are taken there, and the change lands once it is drawn. */
-            const asked = viewChange(event.card.data);
-            const id = `table-change-${Date.now()}-${Math.random()}`;
-            tableOfChange.current.set(id, tableId);
-            /* The page the reader was on, read before the move, so the receipt can say where from and offer the way back. */
-            const from: OpenTarget | undefined = pageTitle && window.location.pathname !== open.path ? { title: pageTitle(), path: window.location.pathname } : undefined;
-            openPage(
-              open.path,
-              (drawn) => {
-                befores.current.set(id, drawn.view);
-                applyToTable(drawn, nextView(drawn.view, asked));
-              },
-              tableId,
-            );
-            yield { type: "card", card: { kind: "table-view", data: { id, before: null, open, from, change: asked } } };
-          } else if (event.type === "card" && (event.card.data as { sets?: unknown } | null)?.sets) {
-            /* A demo's own card that also sets a control, such as a report it opens: set as any other, then drawn as its kind, which is the receipt. */
+          if (event.type === "card" && (event.card.data as { sets?: unknown } | null)?.sets) {
+            /* The Shop's own card that also sets a control, a report it opens: set as any other, then drawn as its kind, which is the receipt. */
             const { control, value } = (event.card.data as { sets: { control: string; value: string } }).sets;
             const key = `control-${Date.now()}-${Math.random()}`;
             const result = controlChange.apply(control, value, { key, quiet: true });
             if (result.ok) controlLog.push({ key, label: result.control.label, change: controlFact(result).value });
-            yield event;
-          } else if (event.type === "card" && event.card.kind === "undo-change") {
-            const readout = undoById((event.card.data as { change: string }).change);
-            if (readout) yield { type: "card", card: { kind: "action-readout", data: readout } };
-          } else if (event.type === "card" && event.card.kind === "table-view" && table) {
-            const before = table.view;
-            const id = `table-change-${Date.now()}-${Math.random()}`;
-            tableOfChange.current.set(id, tableId);
-            /* Several in one reply share one toast, whose Undo goes back to the start of the reply. */
-            change = change ? { id, before: change.before } : { id, before };
-            const asked = viewChange(event.card.data);
-            applyToTable(table, nextView(before, asked));
-            landed = new Promise((resolve) => setTimeout(resolve, MOTION_TABLE_COMMAND_SKELETON_MS));
-            yield { type: "card", card: { kind: "table-view", data: { id, before, change: asked } } };
-          } else {
-            yield event;
           }
+          yield event;
         }
       } finally {
         agentMessage.set(null);
@@ -909,36 +646,13 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
           void fetch("/api/demos/store", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "reply", code, id: fromAgent.id, text: words }) }).catch(() => {});
         }
         flashRows(namedOrders(words));
-        if (change) {
-          /* In Describe's order: the skeleton, the new rows, then the toast. */
-          const { id, before } = change;
-          const description = words.trim() || "Table updated";
-          void landed.then(() => {
-            if (tableCoveredRef.current) return;
-            if (lastToast.current) dismiss(lastToast.current);
-            lastToast.current = toast({
-              variant: "positive",
-              description,
-              duration: MOTION_ACTION_DISMISS_MS,
-              action: <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="undo" label="Undo" onClick={() => undo(id, before)} />,
-            });
-          });
-        }
       }
     };
-  }, [settled, bridge, tables, tableFor, getFocus, getAlso, getEdits, loggedChanges, undoById, takeConfirmation, takeUndo, press, toast, dismiss, undo, storeCode, demo, pageTitle, readOnScreen, openPage, controlChange, controlLog, context, agentMessage]);
+  }, [settled, getFocus, getAlso, getEdits, press, storeCode, demo, pageTitle, readOnScreen, controlChange, controlLog, context, agentMessage]);
 
   const whereNow = React.useCallback((): OpenTarget => ({ title: pageTitle?.() ?? "the page", path: window.location.pathname }), [pageTitle]);
   const changes = React.useMemo(
     () => ({
-      reportCovered: (covered: boolean) => {
-        tableCoveredRef.current = covered;
-      },
-      undone,
-      undo,
-      stageRecord: (data: OrderCardData) => {
-        stagedRecord.current = data;
-      },
       stageReadout: (readout: ActionReadout) => {
         stagedReadout.current = readout;
       },
@@ -956,35 +670,10 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
         if (showChange) return showChange(ids);
         if (bridge.current) showOrdersIn(bridge.current, ids);
       },
-      showRows: ({ table: tableId, filters, search }: ChartSpec["rows"], open?: OpenTarget) => {
-        const change: TableChange = { ...NO_TABLE_CHANGE, filters, search, grouping: [] };
-        const id = `table-change-${Date.now()}-${Math.random()}`;
-        tableOfChange.current.set(id, tableId);
-        const table = tableFor(tableId);
-        if (table) {
-          const before = table.view;
-          applyToTable(table, nextView(before, change));
-          /* Already showing them, nothing moved, so there is nothing to show or undo. */
-          return viewChangeFacts(before, change).length ? { went: false, receipt: { kind: "table-view", data: { id, before, change } } } : { went: false };
-        }
-        if (!open || !openPage) return { went: false };
-        const from = whereNow();
-        const went = openPage(
-          open.path,
-          (drawn) => {
-            befores.current.set(id, drawn.view);
-            applyToTable(drawn, nextView(drawn.view, change));
-          },
-          tableId,
-        );
-        return { went: went === true, receipt: { kind: "table-view", data: { id, before: null, open, from, change } } };
-      },
       openPage,
       whereNow,
-      beforeOf: (id: string) => befores.current.get(id),
-      undoControl,
     }),
-    [undone, undo, bridge, tableFor, openPage, showChange, undoControl, whereNow],
+    [bridge, openPage, showChange, whereNow],
   );
 
   /* What the engine's screen tools ask of the page (rift-ds/chat: open_page, use_control), done the demo's way: a page
@@ -1019,13 +708,10 @@ function ChatWithToasts({ bridge, tables, storeCode, demo, pageTitle, openPage =
 }
 
 /**
- * `storeCode`, on the Rift demo, reads the code of the demo store the page is
- * paired with (lib/demos/client.tsx); each request carries it, and the route reads
- * the orders' changes from that store. `openPage`, also
- * the demo's, takes the reader to another of its pages: a "show" asked for off
- * the table's page goes there, and an off-screen change's card links to it.
- * `tables`, also the demo's, are its tables besides Orders: a change the route
- * names one of them for lands there, and each request carries their setups.
+ * `storeCode`, on the Rift demo, reads the code an agent joined the page's Shop
+ * by, for a message an agent sent through the chat. `openPage`, also the
+ * demo's, takes the reader to another of its pages through its own router.
+ * `tables` are its tables besides Orders, whose ticked rows the chat follows.
  * Inside, the parts on screen report themselves (engine/context.tsx), and each
  * request carries their ids, so the route knows what is in front of the reader.
  */
@@ -1034,7 +720,7 @@ export function MerchantChatProvider({ bridge, tables, storeCode, demo, pageTitl
     <AppContextProvider>
       <ChatFocusProvider bridge={bridge} tables={tables} follow={follow}>
         <ToastProvider position="bottom-right">
-          <ChatWithToasts bridge={bridge} tables={tables} storeCode={storeCode} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
+          <ChatWithToasts bridge={bridge} storeCode={storeCode} demo={demo} pageTitle={pageTitle} openPage={openPage} showChange={showChange} context={context} renderers={renderers}>{children}</ChatWithToasts>
         </ToastProvider>
       </ChatFocusProvider>
     </AppContextProvider>

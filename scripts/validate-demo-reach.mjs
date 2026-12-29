@@ -78,10 +78,11 @@ for (const file of [...registering, ...walk(site('components', 'demos'), isCode)
 }
 const controls = controlSource.join('\n');
 const actions = [site('lib', 'order-actions.ts'), site('lib', 'demos', 'rift-record-actions.ts')].map(read).join('\n');
-/* The assistant's tools: the ones its route writes, and the engine's own screen tools (open_page, use_control,
-   use_controls: src/chat/screen.ts), which every chat has once its route passes `screen`. */
+/* The assistant's tools: the Shop's own (lib/demos/shop/chat.ts), and the engine's, which its route takes with the
+   Shop's server (`app:`): every read and change of a record (src/app/tools.ts) and the screen's own tools (open_page,
+   use_control, use_controls: src/chat/screen.ts). */
 const routeSource = read(site('app', 'api', 'merchant-chat', 'route.ts'));
-const tools = [routeSource, read(site('lib', 'order-ledger-tools.ts')), /^\s*screen: /m.test(routeSource) ? read(fromRoot('src', 'chat', 'screen.ts')) : ''].join('\n');
+const tools = [read(site('lib', 'demos', 'shop', 'chat.ts')), ...(/^\s*app: /m.test(routeSource) ? [read(fromRoot('src', 'app', 'tools.ts')), read(fromRoot('src', 'chat', 'screen.ts'))] : [])].join('\n');
 /* A demo built on rift-ds/app declares its actions in its own features file (lib/demos/<demo>/features.ts), as `entity.action({ id: "…" })`. */
 const appActions = walk(site('lib', 'demos'), (name) => name === 'features.ts').map(read).join('\n');
 const quoted = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -92,7 +93,8 @@ const KINDS = {
     return new RegExp(`["'\`]${quoted(id)}["'\`]`).test(controls) || controls.includes(`\`${id.slice(0, at + 1)}\${`) || (at > 0 && controls.includes(`}${id.slice(at)}\``));
   },
   action: (id) => new RegExp(`^\\s*["']?${quoted(id)}["']?:\\s*(\\{ \\.\\.\\.)?(row|adding|editing|deleting|defineAppAction)\\b`, 'm').test(actions) || new RegExp(`\\.action\\(\\{\\s*id: ["']${quoted(id)}["']`).test(appActions),
-  tool: (id) => new RegExp(`name: ["']${quoted(id)}["']`).test(tools),
+  /* A tool's name, written outright or as the assistant's half of a pair (`agent ? 'preview_change' : 'propose_change'`). */
+  tool: (id) => new RegExp(`name: [^,\\n]*["']${quoted(id)}["']`).test(tools),
 };
 
 const errors = [];

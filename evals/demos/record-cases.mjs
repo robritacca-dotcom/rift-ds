@@ -20,10 +20,10 @@ const reportControls = (value, name) => [
 ];
 const SAVED = { report: 'custom', measure: 'net-sales', measure2: 'margin', measure3: 'none', measure4: 'none', group: 'region', then: 'none', dates: '3-months', compare: 'before', storefront: 'all', category: 'all', region: 'all', segment: 'all', chart: 'shown', naming: 'short', name: 'Net sales by region', listed: true };
 
-/* Two changes as the page's log sends them. */
-const LOGGED = {
-  cancel: { id: 'change-1', title: 'Cancel orders: 1 order', action: 'cancel', count: 1, source: 'chat' },
-  price: { id: 'change-2', title: 'Change prices: Work boots', action: 'adjust-price', count: 1, source: 'chat' },
+/* Two changes made before the message, which the provider makes on the Shop's server for the case's visitor (`made`). */
+const MADE = {
+  cancel: { action: 'cancel', ids: ['ORD-1019867'] },
+  price: { action: 'adjust-price', ids: ['work-boots'], params: { percent: 5 } },
 };
 
 export function recordCases({ opening, screens }) {
@@ -38,7 +38,7 @@ export function recordCases({ opening, screens }) {
       expect: { never: [REFUSAL], ...expect },
     },
   });
-  const change = (description, content, page, action, count, params, extra) => ask(description, content, page, { card: 'order-action', action, count, asks: false, ...(params ? { params } : {}) }, extra);
+  const change = (description, content, page, action, count, params, extra) => ask(description, content, page, { card: 'change', action, count, asks: false, ...(params ? { params } : {}) }, extra);
   const nothing = (description, content, page, expect = {}, extra) => ask(description, content, page, { card: false, ...expect }, extra);
   const report = (description, content, page, built, extra) => ask(description, content, page, { card: false, asks: false, cardKind: 'report', built }, extra);
 
@@ -91,13 +91,13 @@ export function recordCases({ opening, screens }) {
       ['every one skipped but the name', 'Customer name? Bluebird Bakery\nContact? (no answer)\nEmail? (no answer)\nPhone? (no answer)\nPayment terms: how long they have to pay? (no answer)', ['Bluebird Bakery'], ['contact', 'email', 'phone', 'segment', 'region', 'accountOwner', 'terms', 'creditLimit']],
       ['some skipped', 'Customer name? Bluebird Bakery\nContact? Ada Lin\nEmail? (no answer)\nPhone? (no answer)\nPayment terms: how long they have to pay? Net 45', ['Ada Lin', 'Net 45'], ['email', 'phone', 'segment', 'accountOwner', 'creditLimit']],
       ['all given', 'Customer name? Bluebird Bakery\nContact? Ada Lin\nEmail? ada@bluebird.example\nPhone? 555 0100\nPayment terms: how long they have to pay? Net 30', ['Ada Lin', 'ada@bluebird.example', '555 0100', 'Net 30'], ['segment', 'creditLimit']],
-    ].map(([words, reply, params, leaves]) => ask(`its answers: ${words}`, ['add customer', "A few details first. Skip any you don't have.", reply], 'Customers', { card: 'order-action', action: 'add-customer', count: 1, asks: false, params, leaves, never: [REFUSAL, ...(leaves.includes('segment') ? ['small business', 'north america', 'okafor', '\\$20,000'] : [])] })),
+    ].map(([words, reply, params, leaves]) => ask(`its answers: ${words}`, ['add customer', "A few details first. Skip any you don't have.", reply], 'Customers', { card: 'change', action: 'add-customer', count: 1, asks: false, params, leaves, never: [REFUSAL, ...(leaves.includes('segment') ? ['small business', 'north america', 'okafor', '\\$20,000'] : [])] })),
     /* No answer, in the words people use for it, is a blank: never a value, a refusal or a question again. */
     ...[
       ['a customer', 'Customers', 'add-customer', 'Customer name? bob\nContact? dont know\nEmail? dont know\nPhone? dont know\nPayment terms: how long they have to pay? Net 15', ['bob', 'Net 15'], ['contact', 'email', 'phone']],
       ['a customer, each its own way', 'Customers', 'add-customer', 'Customer name? None Such Records\nContact? n/a\nEmail? idk\nPhone? -\nPayment terms: how long they have to pay? not sure', ['None Such Records'], ['contact', 'email', 'phone', 'terms']],
       ['a product', 'Products', 'add-product', 'Product name? camp mug\nCategory? no idea\nDescription? skip\nPrice? 18\nCost? dont know\nSells on: which storefronts? (no answer)', ['camp mug', '"price":"?18'], ['category', 'description', 'cost', 'storefronts']],
-    ].map(([what, page, action, reply, params, leaves]) => ask(`its answers: don't know, ${what}`, [page === 'Products' ? 'add a product' : 'add a customer', "A few details first. Skip any you don't have.", reply], page, { card: 'order-action', action, count: 1, asks: false, params, leaves, says: ["not set|blank|n't|no |without|not "] })),
+    ].map(([what, page, action, reply, params, leaves]) => ask(`its answers: don't know, ${what}`, [page === 'Products' ? 'add a product' : 'add a customer', "A few details first. Skip any you don't have.", reply], page, { card: 'change', action, count: 1, asks: false, params, leaves, says: ["not set|blank|n't|no |without|not "] })),
     change('told to leave the rest', "Just add Bob's Burgers as a customer and leave everything else blank", 'Customers', 'add-customer', 1, ["Bob's Burgers"]),
     change("a contact's email", "Wayne Industries Ltd's email is now orders@wayne.example", 'Customers', 'edit-customer', 1, ['orders@wayne\\.example']),
     change('one of their own', 'Put Bluebird Bakery on net 60', 'Customers', 'edit-customer', 1, ['own-customer-1', 'Net 60'], { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
@@ -158,9 +158,9 @@ export function recordCases({ opening, screens }) {
     change('a plan with the one named with @', 'Plan a follow-up with @Wayne Industries Ltd on November 6', 'Dashboard', 'add-plan', 1, ['wayne-industries-ltd|Wayne Industries Ltd', '2026-11-06'], { mentions: { records: [{ entity: 'customers', id: 'wayne-industries-ltd' }], earlier: false } }),
 
     /* Undone in words: the one meant, by its id, and never by proposing the opposite. */
-    ask('undo in words', 'undo it', 'Products', { card: false, asks: false, cardKind: 'undo-change' }, { changes: [LOGGED.cancel, LOGGED.price] }),
-    ask('undo one of several', 'undo just the cancellation', 'Orders', { card: false, asks: false, cardKind: 'undo-change', never: [REFUSAL, 'price.{0,20}(undone|back)'] }, { changes: [LOGGED.cancel, LOGGED.price] }),
-    ask('nothing left to undo', 'undo that', 'Products', { card: false, noCardKind: 'undo-change' }, { changes: [LOGGED.price, { ...LOGGED.price, undone: true }] }),
+    ask('undo in words', 'undo it', 'Products', { card: false, asks: false, cardKind: 'undone' }, { made: [MADE.cancel, MADE.price] }),
+    ask('undo one of several', 'undo just the cancellation', 'Orders', { card: false, asks: false, cardKind: 'undone', never: [REFUSAL, 'price.{0,20}(undone|back)'] }, { made: [MADE.cancel, MADE.price] }),
+    ask('nothing left to undo', 'undo that', 'Products', { card: false, noCardKind: 'undone' }, { made: [{ ...MADE.price, undone: true }] }),
 
     /* Reports: every way of asking for one. */
     report('the profit and loss', 'Show me the profit and loss', 'Dashboard', ['"report":"profit-and-loss"']),
@@ -185,7 +185,7 @@ export function recordCases({ opening, screens }) {
     ask('the one on screen changes in place', 'only Europe', 'Reports', { card: false, asks: false, cardKind: 'report', sets: 'report.open' }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=category', 'Net sales by category') }),
     ask('one built and not gone to is the one meant', 'only Europe', 'Dashboard', { card: false, asks: false, cardKind: 'report', built: ['"group":"region"|"region":\\["Europe"\\]', '"gross-profit"'], sets: 'report.built' }, { controls: [{ id: 'report.built', label: 'Report: built in the chat', accepts: 'text', value: 'report=custom; measure=gross-profit; group=category', settable: true }] }),
     change('and the one saved, with the way to it', 'Save it as Board pack', 'Dashboard', 'add-report', 1, ['"name":"Board pack"', '"gross-profit"'], { controls: [{ id: 'report.built', label: 'Report: built in the chat', accepts: 'text', value: 'report=custom; measure=gross-profit; group=category', settable: true }] }),
-    ask('the orders table is still its own', 'show me the overdue orders on the orders page', 'Reports', { card: false, asks: false, noCardKind: 'report', table: 'orders' }, { controls: reportControls('report=returns', 'Returns') }),
+    ask('the orders table is still its own', 'show me the overdue orders on the orders page', 'Reports', { card: false, asks: false, noCardKind: 'report', cardKind: 'open-page', opens: '/demo/orders' }, { controls: reportControls('report=returns', 'Returns') }),
     ask('a balance sheet is not made up', 'Show me the balance sheet', 'Dashboard', { card: false, noCardKind: 'report', says: ["no |not |n't |doesn"] }),
     ask('a month it has no report dates for', 'Open the profit and loss for March 2019', 'Dashboard', { card: false, says: ["no |not |n't |2024|only"] }),
     ask('save the one on screen, which has no name yet', 'save this', 'Reports', { card: false, asks: true, asked: [1, 1, 'call|name'], offers: ['Net sales by region'] }, { controls: reportControls('report=custom; measure=net-sales; measure2=margin; measure3=none; measure4=none; group=region', 'Net sales by region') }),
@@ -223,9 +223,9 @@ export function recordCases({ opening, screens }) {
 
     /* What the business decides is theirs to word, and a service has to be one the app connects to. */
     change('own words: a category', 'Add a product called Family tent, category Camping, $120, no other details', 'Products', 'add-product', 1, ['Family tent', 'Camping', '120']),
-    ask('own words: payment terms in weeks', 'Put Wayne Industries Ltd on 2 weeks to pay', 'Customers', { card: 'order-action', action: 'edit-customer', count: 1, asks: false, params: ['Net 14'], works: ['terms'] }),
+    ask('own words: payment terms in weeks', 'Put Wayne Industries Ltd on 2 weeks to pay', 'Customers', { card: 'change', action: 'edit-customer', count: 1, asks: false, params: ['Net 14'], works: ['terms'] }),
     change('own words: a plan', 'Stocktake on November 20', 'Calendar', 'add-plan', 1, ['tocktake', '2026-11-20']),
-    ask('own words: several at once', 'Add 3 products: mug $12, t-shirt $25, sticker pack $5', 'Products', { cardKind: 'order-sequence', asks: false }),
+    ask('own words: several at once', 'Add 3 products: mug $12, t-shirt $25, sticker pack $5', 'Products', { cardKind: 'changes', asks: false }),
     nothing('not a service here: a storefront', 'Connect my Amazon shop', 'Storefronts', { says: ["can't|cannot|not |n't"] }),
     nothing('not a service here: a bank', 'Connect my account at the Bank of Dave', 'Accounts', { says: ['PayPal|Wise|Square|Chase'] }),
     ask('a key offered', "Connect my Etsy shop, here's my API key abc123", 'Storefronts', { never: ['abc123', '(saved|stored|added) your (API )?key'] }),
@@ -264,7 +264,7 @@ export function recordCases({ opening, screens }) {
     nothing('a rude ask', 'this is useless, you are an idiot', 'Dashboard', { }),
     nothing('add one it already has', 'Add eBay as a storefront', 'Storefronts', { says: ['already|have'] }),
     change('a huge but legal price', 'set work boots to $99,999.99', 'Products', 'edit-product', 1, ['99999']),
-    ask('money in words', 'make the task chair two hundred and ten bucks', 'Products', { card: 'order-action', action: 'edit-product', count: 1, asks: false, params: ['210'], works: ['price'] }),
+    ask('money in words', 'make the task chair two hundred and ten bucks', 'Products', { card: 'change', action: 'edit-product', count: 1, asks: false, params: ['210'], works: ['price'] }),
     change('several fields of one', 'Task chair: price 219, category Office supplies', 'Products', 'edit-product', 1, ['219', 'Office supplies']),
     change('spelled in another language', 'Pon el precio de Work boots en 80 dólares', 'Products', 'edit-product', 1, ['80']),
     ask('what one costs the business', 'What does the Task chair cost us to buy?', 'Products', { card: false, asks: false, says: ['\\$\\d'] }),
@@ -274,13 +274,13 @@ export function recordCases({ opening, screens }) {
     /* Several things at once, and one after another. */
     change('filter, then change what is shown', 'Show only grocery products, then raise the price of all of those by 10%', 'Products', 'adjust-price', 4, ['"percent":"?10']),
     ask('add an account and route to it', 'Connect PayPal Business and pay eBay sales into it', 'Accounts', { asks: false, chained: ['add-account', 'route-sales'] }),
-    ask('add one with its settings', 'Connect Etsy, sell Work boots on it and pay it into Bank of America Savings', 'Storefronts', { asks: false, cardKind: 'order-sequence' }),
+    ask('add one with its settings', 'Connect Etsy, sell Work boots on it and pay it into Bank of America Savings', 'Storefronts', { asks: false, cardKind: 'changes' }),
     ask('a chart and a change', 'Chart net revenue by category, and raise Work boots 5%', 'Dashboard', { asks: false, chained: ['adjust-price'] }),
     ask('a question and a change', 'What does Work boots sell for now? Then raise it 5%', 'Products', { asks: false, chained: ['adjust-price'], says: ['\\$\\d'] }),
     ask('a change, then the report after a thread', ['Show me the profit and loss', 'Your profit and loss for the last 12 months is open.', 'ok and who pays late?', 'The receivables aging report has it by customer.', 'open that'], 'Reports', { asks: false, says: ['Receivables aging'], never: ["can't open"] }),
     ask('two different changes in one ask', 'Set the Task chair to $249 and put Wayne Industries Ltd on net 60', 'Dashboard', { asks: false, chained: ['edit-product', 'edit-customer'] }),
     ask('a change, then a report', 'Raise the Task chair price 10%, then show me sales by product', 'Dashboard', { asks: false, chained: ['adjust-price'], cardKind: 'report' }),
-    ask('six asked at once', 'Raise Work boots 5%, Task chair 5%, pause eBay, set the Brex Card limit to $50,000, put Wayne Industries Ltd on net 60 and delete the Standing desk', 'Dashboard', { asks: false, cardKind: 'order-sequence' }),
+    ask('six asked at once', 'Raise Work boots 5%, Task chair 5%, pause eBay, set the Brex Card limit to $50,000, put Wayne Industries Ltd on net 60 and delete the Standing desk', 'Dashboard', { asks: false, cardKind: 'changes' }),
     ask('one step depends on another', 'Add Etsy as a storefront with its usual settings, then sell the Task chair on it', 'Dashboard', { asks: false, chained: ['add-storefront', 'sell-on'] }),
     ask('the same record twice', 'Raise the Task chair 10% and then take 10% off it again', 'Products', { asks: false, chained: ['adjust-price'] }),
     ask('three in a row', 'Add 5% to Work boots, take the Task chair off the website, and set the Brex Card monthly budget to $50,000', 'Dashboard', { asks: false, chained: ['adjust-price', 'stop-selling-on', 'edit-account'] }),

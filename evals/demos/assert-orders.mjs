@@ -1,6 +1,6 @@
 /**
  * Rift AI's behaviour held to each case's `expect` var:
- *   card: an order-action card is required ("order-action"), or forbidden (false).
+ *   card: a change's card is required ("change"), or forbidden (false).
  *   action / count: the proposed card's action and how many orders it changes.
  *   asks: the reply must end in a question card (true), or must not (false).
  *   options: patterns the card's answers, joined, must match (case-insensitive).
@@ -8,12 +8,14 @@
  * A notice or an error fails every case: a guardrail or an outage is not an answer.
  */
 export default function assertOrders(output, context) {
-  const { text, cards, questions = [] } = JSON.parse(String(output));
+  const { text, cards: all, questions = [] } = JSON.parse(String(output));
+  /* The record a press's reply opens with is the change that press made, not one this reply proposed. */
+  const cards = all.filter((card) => !card.lead);
   const expect = context.vars.expect ?? {};
   const problems = [];
   if (text.startsWith('[error]')) problems.push(text);
-  const proposal = cards.find((card) => card.kind === 'order-action');
-  if (expect.card === 'order-action' && !proposal) problems.push('no proposal card');
+  const proposal = cards.find((card) => card.kind === 'change');
+  if (expect.card === 'change' && !proposal) problems.push('no proposal card');
   if (expect.card === false && proposal) problems.push(`an unwanted proposal card (${proposal.action}, ${proposal.count})`);
   if (expect.action && proposal && proposal.action !== expect.action) problems.push(`proposed ${proposal.action}, not ${expect.action}`);
   if (expect.count != null && proposal && proposal.count !== expect.count) problems.push(`proposed ${proposal.count} orders, not ${expect.count}`);

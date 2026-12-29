@@ -11,51 +11,6 @@
   "shop": {
     "route": "website/src/app/api/merchant-chat/route.ts",
     "tools": {
-      "find_orders": {
-        "owed": true,
-        "by": "find_records",
-        "why": "Reads records. The framework's find_records does it for any kind."
-      },
-      "list_records": {
-        "owed": true,
-        "by": "find_records",
-        "why": "Reads records of the demo's other kinds."
-      },
-      "propose_order_action": {
-        "owed": true,
-        "by": "propose_change",
-        "why": "A change on a card. The framework's propose_change does it for any action."
-      },
-      "propose_record_change": {
-        "owed": true,
-        "by": "propose_change",
-        "why": "The same, for the demo's other kinds."
-      },
-      "propose_order_sequence": {
-        "owed": true,
-        "by": "propose_changes",
-        "why": "Several changes on one card. The framework has propose_changes since 2026-12-27: worked out in order, one answer, one log line, one undo."
-      },
-      "undo_change": {
-        "owed": true,
-        "by": "undo_change",
-        "why": "Undo in words. The framework's assistant has undo_change since 2026-12-27, with its card."
-      },
-      "set_table": {
-        "owed": true,
-        "by": "use_control",
-        "why": "A table's view. Every DataTable registers its search, sort, filters, hidden columns, page and pins as controls, so use_control reaches each; use_controls sets a whole view in one call since 2026-12-27; grouping is owed."
-      },
-      "reset_table": {
-        "owed": true,
-        "by": "use_control",
-        "why": "Puts a table's view back, the same way: one call for it is owed."
-      },
-      "draw_chart": {
-        "owed": true,
-        "by": "draw_chart",
-        "why": "A chart worked out from the records. The engine is the framework's since 2026-12-27 (rift-ds/app/chart), and its assistant draws one over any kind of record."
-      },
       "build_report": {
         "owed": true,
         "by": null,
@@ -85,53 +40,18 @@
         "owed": false,
         "by": null,
         "why": "The Shop's payouts, worked out from its ledger."
-      },
-      "query_data": {
-        "owed": true,
-        "by": "find_records",
-        "why": "Counts and calculations over a table's rows, grouped. Written in lib/order-ledger-tools.ts, so the list missed it until 2026-12-28. The framework's find_records has a count and one sum; grouping and the other metrics are owed there."
-      },
-      "column_values": {
-        "owed": true,
-        "by": "find_records",
-        "why": "A column's distinct values with how many rows hold each. Written in lib/order-ledger-tools.ts, so the list missed it until 2026-12-28. Owed to find_records."
       }
     },
     "cards": {
       "open-page": {
         "owed": true,
         "by": "app-receipt (page)",
-        "why": "The receipt a press on another of the Shop's cards opens its reply with (Back from a table's card, Go to from a change's). A page the assistant opens is the engine's own since 2026-12-27; this goes when those cards' presses are the engine's."
-      },
-      "table-view": {
-        "owed": true,
-        "by": "app-receipt (controls)",
-        "why": "A table's view changed. The engine draws several controls set together; the Shop's adds table facts and Show table."
-      },
-      "order-action": {
-        "owed": true,
-        "by": "app-change",
-        "why": "A change proposed and answered. The engine's AppChangeCard draws it for any action."
-      },
-      "order-sequence": {
-        "owed": true,
-        "by": "app-change (steps)",
-        "why": "Several changes under one answer. The engine's AppChangeCard draws steps."
-      },
-      "order-record": {
-        "owed": true,
-        "by": "app-change (lead)",
-        "why": "The record a confirmed change's reply opens with. The engine sends it from the server."
+        "why": "The receipt a press on one of the Shop's own cards opens its reply with (Go to report, the way to a change on Activity). A page the assistant opens is the engine's own since 2026-12-27; this goes when those presses are sent as the engine's own screen press."
       },
       "action-readout": {
         "owed": true,
         "by": "chat-readout",
-        "why": "What a change did, read back. The engine's built-in chat-readout is the same card."
-      },
-      "chart": {
-        "owed": true,
-        "by": "app-chart",
-        "why": "A chart of the records. The engine draws it; the Shop's adds table rules and the way to a chart's rows."
+        "why": "What an undo pressed on the page read back, as the reply's opening card. The engine's built-in chat-readout is the same card; this goes when the page's own undo is the engine's."
       }
     }
   },

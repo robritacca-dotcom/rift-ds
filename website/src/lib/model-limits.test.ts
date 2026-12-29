@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FAMILY_TABLES } from "./demos/family/tables";
 import { MODEL_TABLE_IDS } from "./model-tables";
+import { SET_TABLE_SCHEMA } from "./demos/table-capabilities";
 
 const FAMILY_TABLE_IDS = Object.keys(FAMILY_TABLES);
 
@@ -155,17 +156,23 @@ describe("a request it would refuse", () => {
     return tools.map((tool) => (tool.name === name ? { ...tool, strict: true } : tool));
   };
 
+  /* Rift AI sends no strict tool of its own now (its tools are the engine's and six of the Shop's, each checked where it runs), so the breaks are made from the table's own strict schema, which Describe still sends. */
+  const tableTool = (name: string): Tool => ({ name, strict: true, input_schema: SET_TABLE_SCHEMA as unknown as Schema });
+
   it("is caught when each table brings a strict tool of its own", () => {
-    const found = riftAI((tools) => [...tools, ...["customers", "products"].map((id) => ({ ...tools.find((tool) => tool.name === "set_table")!, name: `set_${id}_table` }))]);
+    const found = riftAI((tools) => [...tools, ...["orders", "customers", "products"].map((id) => tableTool(`set_${id}_table`))]);
     expect(found.join()).toMatch(/unions of 16/);
   });
 
   it("is caught when a tool too many is strict for the compiled size, under every published limit", () => {
-    expect(riftAI(strict("find_orders"))).toEqual([expect.stringMatching(/parameters of 32/)]);
+    /* Plain required fields alone: no optional one, no union, nothing the API names, and still too much to compile. */
+    const fields = Array.from({ length: LIMITS.parameters + 1 }, (_, at) => `field_${at}`);
+    const wide: Tool = { name: "wide", strict: true, input_schema: { type: "object", additionalProperties: false, required: fields, properties: Object.fromEntries(fields.map((name) => [name, { type: "string" }])) } };
+    expect(riftAI((tools) => [...tools, wide])).toEqual([expect.stringMatching(/parameters of 32/)]);
   });
 
   it("is caught when a strict schema uses what the API does not take", () => {
     expect(riftAI(strict("build_report")).join()).toMatch(/uses maxItems/);
-    expect(riftAI(strict("list_records")).join()).toMatch(/needs additionalProperties: false/);
+    expect(riftAI(strict("propose_change")).join()).toMatch(/needs additionalProperties: false/);
   });
 });

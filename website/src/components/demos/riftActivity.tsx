@@ -424,7 +424,7 @@ export function ActivityActions({ item, here = false, onShow }: { item: RiftActi
     <Stack direction="row" gap="200" justify={here ? "end" : "start"} wrap>
       {here || mine ? null : <Button /* reach: control activity.open */ variant="secondary" tone="neutral" size={size} iconLeft="history" label="Activity" onClick={() => activity.openActivity(item.id)} />}
       <Button /* reach: control chat.open */ variant="secondary" tone="neutral" size={size} iconLeft="chat_bubble" label="Chat" onClick={() => activity.discuss(item)} />
-      {(here || mine) && item.ids.length ? <Button /* reach: tool set_table */ variant="secondary" tone="neutral" size={size} iconLeft="visibility" label="Show" onClick={() => onShow(item.ids)} /> : null}
+      {(here || mine) && item.ids.length ? <Button /* reach: tool use_controls */ variant="secondary" tone="neutral" size={size} iconLeft="visibility" label="Show" onClick={() => onShow(item.ids)} /> : null}
       {activity.undoable.has(item.id) ? <Button /* reach: tool undo_change */ variant="secondary" tone="neutral" size={size} iconLeft="undo" label={undoWords(item)} onClick={() => activity.undo(item)} /> : null}
     </Stack>
   );

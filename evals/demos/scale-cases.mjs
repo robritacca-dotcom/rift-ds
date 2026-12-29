@@ -28,7 +28,7 @@ const asked = (_, expect) => {
 };
 /* One with everything it needs: the change itself, and nothing asked. */
 const made = ({ action, built }, { has = [], called, ...rest }) =>
-  built ? { card: false, cardKind: 'report', asks: false, built: has, ...(called ? { called } : {}), ...rest } : { card: 'order-action', action, count: 1, asks: false, params: has, ...rest };
+  built ? { card: false, cardKind: 'report', asks: false, built: has, ...(called ? { called } : {}), ...rest } : { card: 'change', action, count: 1, asks: false, params: has, ...rest };
 
 /** What each level comes to by type of action. Removing one needs only which, so a name that fits several is all that medium can be, and the real ones are offered. */
 const TYPES = {

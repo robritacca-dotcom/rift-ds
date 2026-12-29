@@ -12,13 +12,16 @@
  * sent message, the welcome chips), what the request carries, and the page
  * effects that answer it: a flash on the rows an answer names, and the way a
  * sent message's chip brings its focus back. The server rebuilds every part of
- * it from the ledger (app/api/merchant-chat/route.ts).
+ * it from the ledger (lib/merchant-chat-context.ts), and the engine reads the rows
+ * and the record by their ids from the store.
  */
 
 import React from "react";
 import { ReaderFocusProvider, useGeneratedStarters, useReaderFocus, type ReaderFocus, type Starter } from "rift-ds/chat";
 import { DocumentChip } from "rift-ds/components/DocumentChip/DocumentChip";
-import type { ChatSelection } from "rift-ds/chat";
+import type { ChatSelection, SentReaderFocus, SentReaderFocusState } from "rift-ds/chat";
+import type { FlatEdits } from "@/lib/demos/rift-catalogue";
+import { riftRecordId } from "@/lib/demos/rift-records";
 import { LEDGER_COLUMNS } from "@/data/order-ledger";
 import { MERCHANT_KPIS } from "@/data/merchant-sales";
 import type { DataTableHandle } from "rift-ds/components/DataTable/DataTable";
@@ -325,6 +328,24 @@ export function focusForRequest(focus: ChatFocus | null) {
   if (!focus || focus.kind === "record" || focus.kind === "item") return undefined;
   if (focus.kind === "text") return { ...focus, text: focus.text.slice(0, MAX_FOCUS_TEXT) };
   return { kind: focus.kind, ...(focus.kind === "rows" ? { table: focus.table } : {}), count: focus.ids.length, all: focus.all, ids: focus.all ? [] : focus.ids.slice(0, MAX_FOCUS_IDS) };
+}
+
+/* The most ids a request carries for one table, as the engine holds them. */
+const MAX_ENGINE_IDS = 500;
+
+/* One thing pointed at as the engine's own focus has it: rows or a record, by the ids the Shop's server keeps its records under. A highlight and a panel that is no record are the Shop's own to say, in its context. */
+function engineFocus(focus: ChatFocus, edits: FlatEdits): SentReaderFocus | null {
+  if (focus.kind === "orders") return { kind: "rows", table: "orders", label: `${focus.ids.length} ${focus.ids.length === 1 ? "order" : "orders"}`, ids: focus.all ? [] : focus.ids.slice(0, MAX_ENGINE_IDS), count: focus.ids.length, all: focus.all };
+  /* A table that adds the orders up keys its rows by name; the record behind each goes by its id. */
+  if (focus.kind === "rows") return { kind: "rows", table: focus.table, label: `${focus.ids.length} ${focus.ids.length === 1 ? ROW_NOUNS[focus.table] : focus.table}`, ids: focus.all ? [] : focus.ids.slice(0, MAX_ENGINE_IDS).map((name) => riftRecordId(focus.table, name, edits)), count: focus.ids.length, all: focus.all };
+  if (focus.kind === "record") return { kind: "record", id: focus.id, label: focus.name, recordKind: focus.page };
+  return null;
+}
+
+/** What the reader points at, for the request's own `focus` field: what the engine aims a change to "these" at (`pointed`), read from the store by id. Undefined while they point at no row and no record. */
+export function focusForEngine(focus: ChatFocus | null, also: readonly ChatFocus[], edits: FlatEdits): SentReaderFocusState | undefined {
+  const [first, ...others] = [focus, ...also].flatMap((entry) => (entry ? [engineFocus(entry, edits)] : [])).filter((entry) => entry !== null);
+  return first ? { focus: first, ...(others.length ? { others: others.slice(0, 4) } : {}) } : undefined;
 }
 
 /* ----------------------------------------------- generated starters */

@@ -83,7 +83,7 @@ export type SummaryProps = { period: StatsPeriod; /** Takes the reader to a page
 export function NarrowedLink({ page, change, openPage, ...rest }: { page: RiftRecordPage; change: Partial<TableChange>; openPage: OpenPage; className?: string; "aria-label"?: string; children: ReactNode }) {
   const href = riftListPath(page);
   return (
-    <NextLink /* reach: tool set_table */
+    <NextLink /* reach: tool use_controls */
       {...rest}
       href={href}
       onClick={(event) => {

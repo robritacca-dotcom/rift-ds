@@ -10,7 +10,7 @@
  */
 
 import React from "react";
-import { useChatWidget } from "rift-ds/chat";
+import { useChatWidget, type ChatSendOptions } from "rift-ds/chat";
 import { Button, type ButtonProps } from "rift-ds/components/Button/Button";
 
 /** What a press did, for its reply: `did` tells the model, as a fact about the reader, and `card` opens the reply. */
@@ -31,7 +31,9 @@ export function createPressSlot() {
   };
 }
 
-type Presses = { say: (text: string) => void; speak: (text: string, done: Pressed) => void };
+/** What a press is said with: the change it made or took back, by its id on the server, so the reply is told what the press did from the store. */
+type Said = Pick<ChatSendOptions, "change">;
+type Presses = { say: (text: string, said?: Said) => void; speak: (text: string, done: Pressed) => void };
 const PressContext = React.createContext<Presses | null>(null);
 
 /**
@@ -42,13 +44,13 @@ const PressContext = React.createContext<Presses | null>(null);
 export function CardPresses({ stage, children }: { stage: (done: Pressed) => void; children: React.ReactNode }) {
   const { send, streaming } = useChatWidget();
   const latest = React.useRef({ send, streaming, stage });
-  const queued = React.useRef<{ text: string; done?: Pressed }[]>([]);
+  const queued = React.useRef<{ text: string; done?: Pressed; said?: Said }[]>([]);
   const next = React.useCallback(() => {
     if (latest.current.streaming) return;
     const first = queued.current.shift();
     if (!first) return;
     if (first.done) latest.current.stage(first.done);
-    if (!latest.current.send(first.text)) queued.current.unshift(first);
+    if (!latest.current.send(first.text, first.said)) queued.current.unshift(first);
   }, []);
   React.useEffect(() => {
     latest.current = { send, streaming, stage };
@@ -56,7 +58,7 @@ export function CardPresses({ stage, children }: { stage: (done: Pressed) => voi
   }, [send, streaming, stage, next]);
   const presses = React.useMemo<Presses>(
     () => ({
-      say: (text) => (queued.current.push({ text }), next()),
+      say: (text, said) => (queued.current.push({ text, said }), next()),
       speak: (text, done) => (queued.current.push({ text, done }), next()),
     }),
     [next],

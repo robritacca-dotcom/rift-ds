@@ -158,7 +158,7 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
             appControlsId={id}
             /* A row opens its record beside the table (RiftRecords.tsx). */
             rowHref={ROLLUP_HREFS[id]}
-            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: () => start(action, [idOf(row.id)]) }))}
+            rowActions={own ? own.row : (row: DataTableRow) => changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_change */ id: action, label, icon, destructive, onSelect: () => start(action, [idOf(row.id)]) }))}
             defaultSort={spec.sort}
             defaultPageSize={25}
             multiSort
@@ -184,11 +184,11 @@ export function DemoTableView({ id, own }: { id: DrawnTableId; /** The page's ow
                     },
                   }}
                   labels={{ search: drawn.searchPlaceholder, commandPlaceholder: drawn.describePlaceholder }}
-                  primaryAction={own?.primary ?? { /* reach: tool propose_record_change */ id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
+                  primaryAction={own?.primary ?? { /* reach: tool propose_change */ id: add.id, label: add.label, icon: add.icon, onSelect: () => start(add.id) }}
                   bulkActions={[
                     { /* reach: control chat.open */ id: "ask", label: "Ask AI", icon: "auto_awesome", onSelect: () => setOpen(true) },
-                    ...(HAS_ORDERS.includes(id) ? [{ /* reach: tool set_table */ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
-                    ...changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_record_change */ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(idOf)) })),
+                    ...(HAS_ORDERS.includes(id) ? [{ /* reach: tool use_controls */ id: "orders", label: "Show in Orders", icon: "receipt_long", onSelect: showOrders }] : []),
+                    ...changes.map(({ id: action, label, icon, destructive }) => ({ /* reach: tool propose_change */ id: action, label, icon, destructive, onSelect: (selection: TableToolbarSelection) => start(action, namesIn(selection).map(idOf)) })),
                   ]}
                 />
               </>

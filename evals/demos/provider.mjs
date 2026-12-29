@@ -1,14 +1,117 @@
 /**
  * promptfoo provider for /api/merchant-chat. Each case's `request` var holds
- * `messages` and `context`, what the page would send (the conversation, and the
- * table's setup with the reader's focus, edits, change log and any card
- * confirmation). The output is JSON: the reply's words, the cards it carried
- * and the questions it ended in, each reduced to what the assertions read. One object var, because
- * promptfoo expands a top-level array var into one test per item.
+ * `messages` and `context`, what the page would send: the conversation, and
+ * what the Shop's own parts say of the page (the reader's focus, the controls
+ * on screen, and for a visitor the server has not met, the edits the page held
+ * and what it lets Rift AI do, which the route takes up once). The output is
+ * JSON: the reply's words, the cards it carried and the questions it ended in,
+ * each reduced to what the assertions read. One object var, because promptfoo
+ * expands a top-level array var into one test per item.
+ *
+ * The chat is the engine's handler over the Shop's server, so two things a
+ * page does are done here the same way:
+ *   - what the reader points at goes in the request's own `focus` field too
+ *     (rows ticked, a record open), which is what a change to "these" is aimed
+ *     at;
+ *   - a press on a change's card is a change the server holds, and so is every
+ *     change made before the message. A case whose context carries
+ *     `confirmation` (the action and the records a card's yes made) or `made`
+ *     (earlier changes, for undo) is given a visitor, the changes are made for
+ *     them through the Shop's own route (/api/demos/shop/app) as a card or the
+ *     page would make them, and the message goes with the visitor's cookie and,
+ *     for a press, that change's id. A case with `did` sends the engine's mark
+ *     of a press that moved the screen.
+ *
+ * The engine's cards are read as the kinds the cases name: `change` (one
+ * action, with its ids and params) or `changes` (several steps), `undone`,
+ * `chart`, `record`, `open-page` and `control`.
  */
-const URL = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
+const URL_CHAT = process.env.MERCHANT_CHAT_URL ?? 'http://localhost:3000/api/merchant-chat';
+const URL_APP = new URL('/api/demos/shop/app', URL_CHAT).href;
 /* Haiku, the page's default; EVAL_MODEL=sonnet measures the other model on offer. */
 const MODEL = process.env.EVAL_MODEL ?? 'haiku';
+
+const BLANK = { action: null, steps: null, ids: null, params: null, settings: null, name: null, count: null, skipped: null, sets: null, value: null, opens: null, chart: null, charted: null, made: null, blocked: null };
+/* A record's id from the name its table's row is keyed on, as the Shop slugs one. */
+const slug = (name) => String(name).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** What the reader points at, as the engine's own focus field has it: rows or a record, by id. */
+function engineFocus(page) {
+  const one = (focus) => {
+    if (!focus) return null;
+    if (focus.kind === 'orders') return { kind: 'rows', table: 'orders', label: 'orders', ids: focus.all ? [] : (focus.ids ?? []), count: focus.count ?? focus.ids?.length ?? 0, all: focus.all === true };
+    if (focus.kind === 'rows') return { kind: 'rows', table: focus.table, label: focus.table, ids: focus.all ? [] : (focus.ids ?? []).map(slug), count: focus.count ?? focus.ids?.length ?? 0, all: focus.all === true };
+    return null;
+  };
+  const record = page?.record ? { kind: 'record', id: page.record.id, label: page.record.id, recordKind: `${page.record.kind}s` } : null;
+  const [first, ...others] = [one(page?.focus), record, ...(page?.also ?? []).map(one)].filter(Boolean);
+  return first ? { focus: first, ...(others.length ? { others } : {}) } : undefined;
+}
+
+/** One card of the reply, as the cases read it. */
+function read(card) {
+  const data = card.data ?? {};
+  if (card.kind === 'app-receipt') {
+    if (data.kind === 'page') return [{ ...BLANK, kind: 'open-page', opens: data.path ?? null }];
+    if (data.kind === 'control') return [{ ...BLANK, kind: 'control', sets: data.control ?? null, value: data.value ?? null }];
+    if (data.kind === 'controls') return (data.items ?? []).map((item) => ({ ...BLANK, kind: 'control', sets: item.control ?? null, value: item.value ?? null }));
+    if (data.kind === 'undone') return [{ ...BLANK, kind: 'undone', name: data.title ?? null }];
+    return [];
+  }
+  if (card.kind === 'app-change') {
+    const made = data.status === 'confirmed';
+    const blocked = data.step?.step === 'refuse';
+    const opens = data.opens?.path ?? null;
+    /* One action asked of a few records, a step each, is still that one change: the action, over all of them. */
+    const same = (data.steps?.length ?? 0) > 1 && data.steps.every((step) => step.action === data.steps[0].action);
+    if (same) return [{ ...BLANK, kind: 'change', action: data.steps[0].action, ids: data.steps.flatMap((step) => step.ids ?? []), params: data.steps[0].params ?? null, count: data.steps.flatMap((step) => step.ids ?? []).length, skipped: data.skipped ?? null, made, blocked, opens }];
+    /* Several different steps are one card; one step is the change itself. */
+    if ((data.steps?.length ?? 0) > 1) return [{ ...BLANK, kind: 'changes', steps: data.steps.map((step) => step.action), ids: [...new Set(data.steps.flatMap((step) => step.ids ?? []))], made, blocked, opens }];
+    const step = data.steps?.[0] ?? data;
+    return [{ ...BLANK, kind: 'change', action: step.action ?? data.action ?? null, ids: step.ids ?? data.ids ?? [], params: step.params ?? data.params ?? null, count: (step.ids ?? data.ids ?? []).length, skipped: data.skipped ?? null, made, blocked, opens }];
+  }
+  if (card.kind === 'app-chart') return [{ ...BLANK, kind: 'chart', chart: data.spec?.kind ?? null, charted: data.spec?.rows?.table ?? null, opens: data.rows?.path ?? null }];
+  if (card.kind === 'app-record') return [{ ...BLANK, kind: 'record', name: data.title ?? null, ids: data.id ? [data.id] : null, opens: data.opens?.path ?? null }];
+  /* The Shop's own: a report, with the control it sets. */
+  return [{ ...BLANK, kind: card.kind, settings: data.settings ?? null, name: data.name ?? null, sets: data.sets?.control ?? null, value: data.sets?.value ?? null }];
+}
+
+/**
+ * A visitor of their own with a history on the server, made through the Shop's own route as a page makes it: what
+ * they let Rift AI do (`settings`), the changes the case says were made before the message (`made`, each an action
+ * with its ids and params, `undone` for one since taken back), and the change a card's press just made
+ * (`confirmation`), whose id the message is then sent with.
+ */
+async function visitorWith({ confirmation, settings, made = [] }) {
+  const reset = await fetch(URL_APP, { method: 'DELETE' });
+  const cookie = (reset.headers.get('set-cookie') ?? '').split(';')[0];
+  if (!cookie) throw new Error('The Shop gave no visitor.');
+  const call = async (body) => {
+    const response = await fetch(URL_APP, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body) });
+    if (!response.ok) throw new Error(`${body.op}: HTTP ${response.status} ${await response.text()}`);
+    return response.json();
+  };
+  const actionsIn = (keys = []) => keys.filter((key) => key.startsWith('act:')).map((key) => key.slice(4));
+  const assistant = settings?.assistant ?? {};
+  for (const [permission, keys] of [['blocked', assistant.block], ['ask', assistant.ask], ['always', assistant.always]]) {
+    if (actionsIn(keys).length) await call({ op: 'permission', actor: 'assistant', action: actionsIn(keys), permission });
+  }
+  /* A change as a card makes it: asked first where the action is, then made. What the case says is always allowed is pressed as Always allow. */
+  const make = async (step, source) => {
+    let shown = await call({ op: 'preview', action: step.action, ids: step.ids, params: step.params ?? {}, ...source });
+    if (shown.status === 'open' && shown.step?.step === 'ask') shown = await call({ op: 'answer', preview: shown.id, answer: actionsIn(assistant.always).includes(step.action) ? 'always' : 'once' });
+    if (shown.status === 'open' && shown.step?.step === 'confirm') shown = await call({ op: 'confirm', preview: shown.id });
+    if (shown.status !== 'confirmed') throw new Error(`${step.action} was not made: ${shown.status ?? JSON.stringify(shown).slice(0, 200)}`);
+    return shown.id;
+  };
+  for (const step of made) {
+    const id = await make(step, {});
+    if (step.undone) await call({ op: 'undo', entry: id });
+  }
+  let change = null;
+  for (const step of confirmation ? (confirmation.steps ?? [confirmation]) : []) change = await make(step, { scripted: true });
+  return { cookie, change };
+}
 
 export default class MerchantChatProvider {
   id() {
@@ -16,12 +119,23 @@ export default class MerchantChatProvider {
   }
 
   async callApi(_prompt, context) {
-    const { messages, context: page } = context.vars.request;
-    const response = await fetch(URL, {
+    const { messages, context: sent, did } = context.vars.request;
+    let page = sent;
+    let visitor = null;
+    if (sent?.confirmation || sent?.made) {
+      try {
+        visitor = await visitorWith(sent);
+      } catch (error) {
+        return { error: `The visitor's history could not be made: ${error.message}` };
+      }
+      /* The server holds the visitor and their changes now: nothing of either is sent as the page's word. */
+      page = Object.fromEntries(Object.entries(sent).filter(([key]) => !['confirmation', 'made', 'edits', 'changes', 'settings'].includes(key)));
+    }
+    const response = await fetch(URL_CHAT, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      /* The controls on screen go twice, as the page sends them: in its own context, and in the engine's field for its use_control. */
-      body: JSON.stringify({ messages, path: JSON.stringify(page), model: MODEL, controls: page?.controls }),
+      headers: { 'content-type': 'application/json', ...(visitor ? { cookie: visitor.cookie } : {}) },
+      /* The controls on screen go in the engine's field, for its use_control; the Shop's own parts read them from the context. */
+      body: JSON.stringify({ messages, path: JSON.stringify(page), model: MODEL, controls: page?.controls, focus: engineFocus(page), ...(visitor?.change ? { change: visitor.change } : {}), ...(did ? { did } : {}) }),
     });
     if (!response.ok) return { error: `HTTP ${response.status}` };
     let text = '';
@@ -38,16 +152,8 @@ export default class MerchantChatProvider {
           questions.push({ prompt: question.prompt, other: Boolean(question.other), options: (question.options ?? []).map((option) => option.label) });
         }
       } else if (event.type === 'card') {
-        const data = event.card.data ?? {};
-        /* The engine's screen receipts, read as the kinds the cases name: a page opened, a control set, or several, a card each. */
-        if (event.card.kind === 'app-receipt') {
-          const blank = { action: null, steps: null, ids: null, params: null, settings: null, name: null, count: null, skipped: null, sets: null, value: null, opens: null, table: null, chart: null, charted: null };
-          if (data.kind === 'page') cards.push({ ...blank, kind: 'open-page', opens: data.path ?? null });
-          else if (data.kind === 'control') cards.push({ ...blank, kind: 'control', sets: data.control ?? null, value: data.value ?? null });
-          else if (data.kind === 'controls') for (const item of data.items ?? []) cards.push({ ...blank, kind: 'control', sets: item.control ?? null, value: item.value ?? null });
-          continue;
-        }
-        cards.push({ kind: event.card.kind, action: data.action ?? null, steps: data.steps?.map((step) => step.action) ?? null, ids: data.ids ?? null, params: data.params ?? null, settings: data.settings ?? null, name: data.name ?? null, count: Array.isArray(data.ids) ? data.ids.length : null, skipped: data.skipped ?? null, sets: data.sets?.control ?? data.control ?? null, value: data.sets?.value ?? data.value ?? null, opens: data.open?.path ?? data.path ?? null, table: event.card.kind === 'table-view' ? (data.table ?? 'orders') : null, chart: data.spec?.kind ?? null, charted: data.spec?.rows?.table ?? null });
+        /* The record a press's reply opens with is the change already made, not one this reply proposed. */
+        cards.push(...read(event.card).map((card) => (event.card.lead ? { ...card, lead: true } : card)));
       }
     }
     if (error) return { output: JSON.stringify({ text: `[error] ${error}`, cards, questions }) };

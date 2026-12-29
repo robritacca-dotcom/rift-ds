@@ -155,7 +155,7 @@ function EventPanel({ event, onAct }: { event: ResolvedEvent; onAct: ReturnType<
     openPage(pageOf("orders").path, (table) => table.applyView(nextView(table.view, { search: "", filters: filters as never, sorts: null, visibleColumns: null, pinnedColumns: null, grouping: [], density: null })));
   const subject = plan && planSubject(plan.about);
   const go = (label: string, onClick: () => void) => (
-    <Button /* reach: control record.panel, tool set_table, tool open_page */
+    <Button /* reach: control record.panel, tool use_controls, tool open_page */
       size={size}
       variant="secondary"
       tone="neutral"

@@ -5,7 +5,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ActorSettings } from "./engine/permissions";
-import type { AppPerson } from "rift-ds/app/server";
+import type { AppPerson, AppPreview } from "rift-ds/app/server";
 import type { SaidMessage } from "./said-name";
 
 export interface DemoViewer {
@@ -16,8 +16,12 @@ export interface DemoViewer {
   said?: readonly string[];
   /** The conversation as the page sent it, to tell a name the reader gave from one the model chose. */
   messages?: readonly SaidMessage[];
-  /** The visitor, where the demo's own server knows them (the Shop on rift-ds/app): a change the assistant proposes is held there, and its card is the engine's. */
+  /** The visitor, where the demo's own server knows them (the Shop on rift-ds/app). */
   person?: AppPerson;
+  /** The change whose card this message is a press on, as the server holds it: the engine tells the model what the press did, and the demo reads it for what follows from it. */
+  change?: AppPreview | null;
+  /** The request carries the reader's focus in the engine's own field, so the engine says what they point at. */
+  pointed?: boolean;
 }
 
 const request = new AsyncLocalStorage<DemoViewer>();

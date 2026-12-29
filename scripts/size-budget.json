@@ -25,10 +25,10 @@
   },
   "subpaths": {
     ".": 429700,
-    "./app": 9900,
+    "./app": 10400,
     "./app/chart": 10500,
-    "./app/client": 38300,
-    "./app/server": 47900,
+    "./app/client": 38700,
+    "./app/server": 51400,
     "./app/upstash": 500,
     "./behaviors/AppControls": 1500,
     "./behaviors/AppShellSize": 500,

@@ -93,8 +93,6 @@ export interface DemoControl {
   does: string;
   /** The catalogue actions it performs (lib/order-actions.ts), so the assistant and an agent can do the same. */
   actions?: string[];
-  /** How the demo's How it works page lists it: the group it sits in, its icon, and one short sentence. `does` stays the whole account, which the assistant and an agent read. */
-  guide?: { group: string; icon: string; brief: string };
 }
 
 /** A named sequence of actions, in order: proposed as one card, confirmed once, undone together. */

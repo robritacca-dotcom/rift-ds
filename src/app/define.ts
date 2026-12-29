@@ -775,6 +775,8 @@ export interface ChangeAsk {
   options?: Record<string, string[]>;
   /** Which change of several this is about, counting from 0. */
   step?: number;
+  /** Nothing was said of what to change, and every param left out keeps the record's own value: what to change is the one thing to ask. */
+  open?: boolean;
 }
 
 /**
@@ -996,7 +998,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
 
   /* Asked for with nothing said about what to change (a limit to lower, with no figure): nothing would move, so what it could change is what is left to ask. */
   const open = Object.entries(action.params).filter(([name, kind]) => kind.kind !== 'lines' && isCleared(kind, given[name])).map(([name]) => name);
-  if (!real.length && takes.length && open.length && open.length === Object.keys(action.params).length) return { ...fail(`Say what to change: ${open.map((name) => action.params[name].label).join(', ')}.`), ask: { params: open } };
+  if (!real.length && takes.length && open.length && open.length === Object.keys(action.params).length) return { ...fail(`Say what to change: ${open.map((name) => action.params[name].label).join(', ')}.`), ask: { params: open, open: true } };
 
   const shown = takes.filter((target) => ids.includes(target.id));
   /* A record brought in is named as it will be, never as whatever held its place before. */

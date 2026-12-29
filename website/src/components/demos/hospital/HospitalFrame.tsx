@@ -63,11 +63,12 @@ const SETTINGS = [
   { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${HOSPITAL_PATH}/permissions` },
 ];
 const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${HOSPITAL_PATH}/how-it-works` };
-const SEARCH_PAGES = [...PAGES, ...APPEARANCE, SETTINGS[1], HOW_IT_WORKS];
+const GET_STARTED = { key: "get-started", label: "Get started", icon: "rocket_launch", href: `${HOSPITAL_PATH}/get-started` };
+const SEARCH_PAGES = [...PAGES, ...APPEARANCE, SETTINGS[1], HOW_IT_WORKS, GET_STARTED];
 const SECTIONS = [
   { items: PAGES },
-  /* The same two pages every demo's rail has: how this demo works, a page of its own, and how to start with the library, which is the Rift demo's page and opens in its shell. */
-  { category: "About", items: [HOW_IT_WORKS, { key: "get-started", label: "Get started", icon: "rocket_launch", href: "/demo/get-started" }] },
+  /* The same two pages every demo's rail has: how this demo works, a page of its own, and how to start with the library, each a page of this demo's own. */
+  { category: "About", items: [HOW_IT_WORKS, GET_STARTED] },
   { category: "Settings", items: SETTINGS, placement: "end" as const },
 ];
 
@@ -136,7 +137,7 @@ function Shell({ children }: { children: ReactNode }) {
   }, [asked, pathname, router, setBeside]);
   /* A visit's own page sits under Tracking, where visits are listed. */
   const onVisit = pathname.startsWith(`${HOSPITAL_PATH}/visits/`);
-  const page = onVisit ? PAGES[1] : ([...PAGES, ...SETTINGS, HOW_IT_WORKS].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0]);
+  const page = onVisit ? PAGES[1] : ([...PAGES, ...SETTINGS, HOW_IT_WORKS, GET_STARTED].filter((row) => pathname === row.href || (row.href !== HOSPITAL_PATH && pathname.startsWith(`${row.href}/`))).at(-1) ?? PAGES[0]);
   /* A record's own page ends the trail with its name. */
   const onRecord = pathname.match(/\/(visits|patients)\/([^/]+)$/);
   const { records: everyVisit } = useAppRecords<VisitValues>("visits");

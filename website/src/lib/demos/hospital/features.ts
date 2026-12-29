@@ -622,6 +622,7 @@ export const HOSPITAL_PAGES = [
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${HOSPITAL_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${HOSPITAL_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
   { id: "how-it-works", label: "How it works", icon: "school", path: `${HOSPITAL_PATH}/how-it-works`, about: "How this demo works: the three ways to change the department's records, what each permission setting does, and how to connect an agent over MCP." },
+  { id: "get-started", label: "Get started", icon: "rocket_launch", path: `${HOSPITAL_PATH}/get-started`, about: "The short way to build your own app with Rift, the system this demo is made of: install it, hand it to an agent, build an app like this one, and theme it." },
 ] as const;
 
 export const hospitalApp = defineApp({

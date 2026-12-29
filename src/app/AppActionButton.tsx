@@ -19,7 +19,8 @@ export function AppActionButton({ action, records, recordChoice, startWith, labe
   const { run, dialog } = useAppAction(action, { records, recordChoice, startWith, label, currency, onMade, cancelLabel, reviewLabel, confirmLabel, backLabel, previewLabel, nothingLabel });
   return (
     <>
-      <Button {...button} size={size} label={label} onClick={(event) => run({ from: event.currentTarget })} />
+      {/* Named by its action, so a test or a walk of the app finds every action a page offers with no list kept beside it. */}
+      <Button {...button} data-app-action={action} size={size} label={label} onClick={(event) => run({ from: event.currentTarget })} />
       {dialog}
     </>
   );

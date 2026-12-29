@@ -91,14 +91,6 @@ describe("every demo's manifest", () => {
     for (const part of manifest.parts) expect(pagesShowing(manifest, part.id).length).toBeGreaterThan(0);
   });
 
-  /* How it works lists every control from its registry row, so one with no line of its own would be missing from the page. */
-  it("gives every control of the Rift demo its line on How it works", () => {
-    for (const control of demoById("rift")!.controls) {
-      expect(control.guide, control.id).toBeDefined();
-      expect(control.guide!.brief.length, control.id).toBeLessThanOrEqual(90);
-    }
-  });
-
   /* The Dashboard draws the pages with a section of their own, so one left out would be missing with no error. */
   it("gives every business page of the Rift demo its section of the Dashboard", () => {
     const business = demoById("rift")!.pages.filter((page) => page.feature !== null).map(({ id }) => id);

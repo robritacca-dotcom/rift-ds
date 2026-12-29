@@ -1463,6 +1463,7 @@ export const FAMILY_PAGES = [
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${FAMILY_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${FAMILY_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
   { id: "how-it-works", label: "How it works", icon: "school", path: `${FAMILY_PATH}/how-it-works`, about: "How this demo works: the three ways to change the household, what each permission setting does, and how to connect an agent over MCP." },
+  { id: "get-started", label: "Get started", icon: "rocket_launch", path: `${FAMILY_PATH}/get-started`, about: "The short way to build your own app with Rift, the system this demo is made of: install it, hand it to an agent, build an app like this one, and theme it." },
 ] as const;
 
 export const familyApp = defineApp({

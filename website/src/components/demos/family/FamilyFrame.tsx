@@ -117,7 +117,8 @@ const SETTINGS = [
   { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${FAMILY_PATH}/permissions` },
 ];
 const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${FAMILY_PATH}/how-it-works` };
-const SEARCH_PAGES = [...flat(PAGES), ...flat(SETTINGS), HOW_IT_WORKS];
+const GET_STARTED = { key: "get-started", label: "Get started", icon: "rocket_launch", href: `${FAMILY_PATH}/get-started` };
+const SEARCH_PAGES = [...flat(PAGES), ...flat(SETTINGS), HOW_IT_WORKS, GET_STARTED];
 const firstName = (name: string) => name.split(" ")[0];
 /** A member's own dashboard. */
 export const memberPath = (id: string) => `${FAMILY_PATH}/people/${id}`;
@@ -125,8 +126,8 @@ const SECTIONS = [
   { items: PAGES },
   /* Each member as they chose to be drawn (MemberAvatar), at an icon's size, so the rail matches every other place they are named. */
   { category: "Family", items: MEMBERS.map((member) => ({ key: `member-${member.id}`, label: firstName(member.name), avatar: <MemberAvatar name={member.name} size="icon" />, href: memberPath(member.id) })) },
-  /* The same two pages the Shop's rail has: how this demo works, a page of its own, and how to start with the library, which is the Rift demo's page and opens in its shell. */
-  { category: "About", items: [HOW_IT_WORKS, { key: "get-started", label: "Get started", icon: "rocket_launch", href: "/demo/get-started" }] },
+  /* The same two pages the Shop's rail has: how this demo works, a page of its own, and how to start with the library, each a page of this demo's own. */
+  { category: "About", items: [HOW_IT_WORKS, GET_STARTED] },
   /* At the foot of the rail, as the Shop keeps its own. */
   { category: "Settings", items: SETTINGS, placement: "end" as const },
 ];
@@ -192,7 +193,7 @@ function Shell({ children }: { children: ReactNode }) {
     setBeside({ page: kind, id: rest.join(":") });
     router.replace(pathname);
   }, [asked, pathname, router, setBeside]);
-  const page = [...PAGES, ...SETTINGS, HOW_IT_WORKS].filter((row) => pathname === row.href || pathname.startsWith(`${row.href}/`)).at(-1) ?? PAGES[0];
+  const page = [...PAGES, ...SETTINGS, HOW_IT_WORKS, GET_STARTED].filter((row) => pathname === row.href || pathname.startsWith(`${row.href}/`)).at(-1) ?? PAGES[0];
   /* The member whose dashboard is open, or whose accounts Accounts is narrowed to. */
   const onPerson = MEMBERS.find((row) => pathname === memberPath(row.id));
   /* An account's page ends the trail with the account's own name; a member's view, with theirs. */

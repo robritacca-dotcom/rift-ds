@@ -378,15 +378,15 @@ const daysAhead = (today: string, locale = 'en'): { value: string; label: string
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]>; /** Only what is named here is asked: the person said what to change, and not to what. */ only?: boolean }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]>; open?: boolean; /** Only what is named here is asked: the person said what to change, and not to what. */ only?: boolean }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
   const { app } = server;
   const questions: AppQuestion[] = [];
   /* The rest of the form is asked along with what is missing only where the whole form is the point: a new record, or a change nothing was said about. Once the person has said what to change, only what stands in the way is asked. */
   const said = Object.entries(action.params ?? {}).some(([name, kind]) => !isCleared(kind, given[name]));
   const whole = !ask.among && !ask.only && (action.creates || !said);
-  /* A change to a record, with nothing said of what: one question, what to change, in place of its whole form. The answer comes back as `asking`, and only that is asked next. */
+  /* A change to a record, with nothing said of what: one question, what to change, in place of its whole form, whether its inputs can be skipped or each keeps the record's own value when left out (`ask.open`). The answer comes back as `asking`, and only that is asked next. */
   const open = Object.entries(action.params ?? {}).filter(([, kind]) => kind.kind !== 'lines' && kind.ask !== false);
-  if (!action.creates && !ask.among && !ask.only && !said && ask.params.every((name) => action.params[name]?.optional)) {
+  if (!action.creates && !ask.among && !ask.only && !said && (ask.open || ask.params.every((name) => action.params[name]?.optional))) {
     /* Which record comes first, alone: what to change follows from it. */
     if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting);
     if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), options: open.map(([name, kind]) => ({ value: name, label: kind.label })).slice(0, MOST_ANSWERS), ...(open.length > MOST_ANSWERS || open.length < Object.keys(action.params).length ? { other: true } : {}) }];

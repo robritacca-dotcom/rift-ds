@@ -70,7 +70,7 @@ Company ▾                           [+ Add member]
   Reports
 
 ─── (foot)
-  How it works ›
+  How it works                 (one page, since 2026-12-29)
   Appearance ›
 [Connect an agent]
 [Maya Patel · Account manager]      (View as)
@@ -228,7 +228,7 @@ Insights ▾
 
 ──────────── (placement: end)
   Settings
-  How it works ›               (keeps its four pages as children)
+  How it works                 (one short page per demo, since 2026-12-29)
   Appearance ›                 (as today)
 [Connect an agent]             (footerButton: the agent's mark once connected)
 [Maya Patel · Account manager] (profile: View as another team member)

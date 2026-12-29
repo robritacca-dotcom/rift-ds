@@ -722,78 +722,43 @@
           "id": "search",
           "label": "Search",
           "where": "the top bar, or Cmd+K",
-          "does": "Finds orders by id, customer or product, the customers, products, storefronts and accounts by name, the reports, the demo's pages and its actions. Picking an order shows it alone in the Orders table; picking any other record opens it beside the page. Its last row asks Rift AI the query.",
-          "guide": {
-            "group": "The top bar",
-            "icon": "search",
-            "brief": "Find an order, a customer, a product or a page, or ask Rift AI. Opens with Cmd+K."
-          }
+          "does": "Finds orders by id, customer or product, the customers, products, storefronts and accounts by name, the reports, the demo's pages and its actions. Picking an order shows it alone in the Orders table; picking any other record opens it beside the page. Its last row asks Rift AI the query."
         },
         {
           "id": "activity",
           "label": "Activity",
           "where": "the bell in the top bar",
-          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks everything read, and keeps every line.",
-          "guide": {
-            "group": "The top bar",
-            "icon": "notifications",
-            "brief": "What needs your answer, and every change with who made it."
-          }
+          "does": "Lists what changed, newest first, with who made it (you on the page, you on Rift AI's card, or an agent over MCP) and the requests that need your answer, in the Activity page's own tabs: All, Needs you and Closed. A red count shows how many need you, here and in the side rail; a dot means a change you haven't seen. Each line leads to the Activity page and to the chat, with an Undo while it still makes sense. Its menu marks everything read, and keeps every line."
         },
         {
           "id": "reset",
           "label": "Reset demo",
           "where": "the side rail's Settings, under AI permissions, on every page",
-          "does": "Asks to confirm first. Undoes every change, an agent's included, puts the table back how it opened, clears the selection, puts the theme and every other Appearance setting back to how the demo starts (a DESIGN.md the person gave it is removed from their browser), and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read.",
-          "guide": {
-            "group": "Settings",
-            "icon": "restart_alt",
-            "brief": "Puts every record, table and appearance setting back, with a new chat. Asks first."
-          }
+          "does": "Asks to confirm first. Undoes every change, an agent's included, puts the table back how it opened, clears the selection, puts the theme and every other Appearance setting back to how the demo starts (a DESIGN.md the person gave it is removed from their browser), and starts Rift AI on a new conversation. A connected agent stays connected and sees the reset on its next read."
         },
         {
           "id": "connect",
           "label": "MCP",
           "where": "the top bar, just before Agent, on every page",
-          "does": "Hands this page to your own agent, such as Claude, over MCP, by a code (SHOP- and six characters) that names your Shop. Once an agent joins, it wears the agent's logo and its ring shows what the agent is doing; its panel gives the prompt to paste, the code, the MCP address, a guide and Disconnect all. Your Shop keeps the records you changed, the log of changes and each agent's permissions for a day after its last use, never what you type to Rift AI.",
-          "guide": {
-            "group": "The top bar",
-            "icon": "link",
-            "brief": "Hands this page to your own agent, then shows what it is doing."
-          }
+          "does": "Hands this page to your own agent, such as Claude, over MCP, by a code (SHOP- and six characters) that names your Shop. Once an agent joins, it wears the agent's logo and its ring shows what the agent is doing; its panel gives the prompt to paste, the code, the MCP address, a guide and Disconnect all. Your Shop keeps the records you changed, the log of changes and each agent's permissions for a day after its last use, never what you type to Rift AI."
         },
         {
           "id": "assistant",
           "label": "Agent",
           "where": "the top bar",
-          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and makes changes, each on a card. The dashboard has a composer of its own, which opens the same conversation full screen.",
-          "guide": {
-            "group": "The top bar",
-            "icon": "auto_awesome",
-            "brief": "Opens Rift AI beside the page."
-          }
+          "does": "Opens Rift AI, the assistant built into the demo, in a panel beside the page. It answers from the orders, draws charts of them, sets the tables and makes changes, each on a card. The dashboard has a composer of its own, which opens the same conversation full screen."
         },
         {
           "id": "describe",
           "label": "Describe",
           "where": "above every table",
-          "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand.",
-          "guide": {
-            "group": "The tables",
-            "icon": "edit_note",
-            "brief": "Turns a sentence into the table's own filters, sort and grouping."
-          }
+          "does": "Turns a sentence such as \"overdue orders over $50,000, largest first\" into the table's own filters, sort and grouping, which you can then change by hand."
         },
         {
           "id": "selection-bar",
           "label": "The selection bar",
           "where": "the Orders table, once orders are ticked",
           "does": "Fulfils, cancels or refunds the ticked orders directly, each with a notice: Show, then Undo.",
-          "guide": {
-            "group": "The tables",
-            "icon": "check_box",
-            "brief": "Fulfils, cancels or refunds the orders you tick."
-          },
           "actions": [
             "fulfil",
             "cancel",
@@ -805,11 +770,6 @@
           "label": "Add, edit and delete",
           "where": "the Customers, Products, Storefronts and Accounts tables, and each record's own page and panel",
           "does": "The table's own button adds a record. Each row's menu, the bar once rows are ticked, and the record's page edit any of its fields, or delete it. Products can also be repriced by a percentage and moved between storefronts. A form shows what will change first, and the change lands with a notice: Show, then Undo.",
-          "guide": {
-            "group": "The tables",
-            "icon": "edit",
-            "brief": "Adds a record, edits any of its fields, or deletes it."
-          },
           "actions": [
             "add-product",
             "edit-product",
@@ -834,11 +794,6 @@
           "label": "A report's own actions",
           "where": "the bar over a report, and New report, with Create with AI in its menu, in the bar over All reports",
           "does": "Customise sets everything a report is: its dates, comparison, filters and, on one built from scratch, its measures and groups. Save keeps it as a report of its own, under Saved in the list, by the name its settings give it or one you type, which Rename changes; the ones that come with the demo are never overwritten. A saved one offers Save changes, and Delete under More. Each lands with a notice: Show and Undo. Export CSV downloads the table, and a line's name opens the orders it counts.",
-          "guide": {
-            "group": "The tables",
-            "icon": "lab_profile",
-            "brief": "Sets, saves, changes and deletes a report, or downloads its table."
-          },
           "actions": [
             "add-report",
             "edit-report",
@@ -850,11 +805,6 @@
           "label": "The calendar",
           "where": "the Calendar page",
           "does": "The Layers chips show or hide Deliveries, Money and Plans; the arrows and Today move it; Day, Week, Month and Schedule set how it reads. New plan adds a follow-up with a customer, or a promotion or a restock of a product. A plan opens to Edit and Delete, and drags to another day or out over more. Each lands with a notice: Show and Undo. Deliveries and money are worked out from the records, so they stay where they are and open what is behind them.",
-          "guide": {
-            "group": "The tables",
-            "icon": "calendar_month",
-            "brief": "Shows deliveries, money and your plans by day, and adds, moves or deletes a plan."
-          },
           "actions": [
             "add-plan",
             "edit-plan",
@@ -866,11 +816,6 @@
           "label": "Rift AI's proposal card",
           "where": "in Rift AI's replies",
           "does": "Shows what a change does and what it leaves alone. On Ask first it asks to be allowed: Allow once makes it, Always allow makes it and stops asking for that action, and Don't allow leaves things as they are. An action on Always allow is made at once. Either way the card then offers Undo. For a Blocked action it leads to the AI permissions page instead.",
-          "guide": {
-            "group": "Changes and who may make them",
-            "icon": "fact_check",
-            "brief": "Shows what a change does. On Ask first it waits for you, and after it offers Undo."
-          },
           "actions": [
             "fulfil",
             "cancel",
@@ -903,89 +848,49 @@
           "id": "agent-change",
           "label": "An agent's change",
           "where": "a notice at the bottom of the page",
-          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Activity to see what it did, Chat to talk about it, and an Undo; a table view an agent sets gets the same notice.",
-          "guide": {
-            "group": "Changes and who may make them",
-            "icon": "campaign",
-            "brief": "Names the agent and what it changed, with Activity, Chat and Undo."
-          }
+          "does": "Appears when a connected agent changes something, naming the agent and what changed, with Activity to see what it did, Chat to talk about it, and an Undo; a table view an agent sets gets the same notice."
         },
         {
           "id": "agents",
           "label": "Agents",
           "where": "the AI permissions page, under Settings at the foot of the side rail",
-          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with.",
-          "guide": {
-            "group": "Changes and who may make them",
-            "icon": "smart_toy",
-            "brief": "Every agent that may act for you, with a way to disconnect it."
-          }
+          "does": "Lists every agent that may act for the person, Rift AI first, with how it connects, whether it is connected or disconnected, and when it was last used. Manage opens what one may do, with Disconnect, which ends its access at once, or Reconnect agent and Remove once it is disconnected. Connect an agent gives the code a new one joins with."
         },
         {
           "id": "ai-permissions",
           "label": "Permissions",
           "where": "the AI permissions page, under Settings at the foot of the side rail, opened with Manage on an agent's row",
-          "does": "One table, a row for each action. Each is Blocked (never), Ask first (you confirm each change) or Always allow (made at once). Those that can do real harm start on Ask first, the rest on Always allow. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it.",
-          "guide": {
-            "group": "Changes and who may make them",
-            "icon": "shield_person",
-            "brief": "Blocked, Ask first or Always allow, for each action and each agent."
-          }
+          "does": "One table, a row for each action. Each is Blocked (never), Ask first (you confirm each change) or Always allow (made at once). Those that can do real harm start on Ask first, the rest on Always allow. Rift AI has its own and so does each connected agent. Everything the person can read, they can read. Only a person can change it."
         },
         {
           "id": "storefronts",
           "label": "Storefronts",
           "where": "the side rail, under its pages",
-          "does": "A row for each storefront the business sells through now: its own website, Shopify, TikTok Shop, Instagram and eBay at first. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. One added since has no orders yet, so its row opens its record. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too.",
-          "guide": {
-            "group": "The side rail",
-            "icon": "storefront",
-            "brief": "Opens the orders bought on one storefront, such as Shopify."
-          }
+          "does": "A row for each storefront the business sells through now: its own website, Shopify, TikTok Shop, Instagram and eBay at first. Each opens Orders narrowed to what was bought there, its key stats and its table together, and Orders goes back to all of them. One added since has no orders yet, so its row opens its record. Phone, partner and field sales orders come from no storefront. Rift AI and a connected agent can set it too."
         },
         {
           "id": "account",
           "label": "Account",
           "where": "the foot of the side rail, above Back to Rift",
-          "does": "Names the person using the app and opens a menu with the way to Appearance and AI permissions.",
-          "guide": {
-            "group": "The side rail",
-            "icon": "account_circle",
-            "brief": "Who is using the app, with the way to Appearance and AI permissions."
-          }
+          "does": "Names the person using the app and opens a menu with the way to Appearance and AI permissions."
         },
         {
           "id": "appearance",
           "label": "Appearance",
           "where": "the Theme, Background, Mode and Layout pages, under Appearance in the side rail's Settings, and the menus in the top bar, one for each choice",
-          "does": "Theme (the look, with three examples read from a DESIGN.md), Background (the light behind the dashboard, On or Off, in dark mode only) and Mode (System, Light or Dark) each have a page. On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo.",
-          "guide": {
-            "group": "Settings",
-            "icon": "palette",
-            "brief": "Theme, background, mode, shell, density and content width."
-          }
+          "does": "Theme (the look, with three examples read from a DESIGN.md), Background (the light behind the dashboard, On or Off, in dark mode only) and Mode (System, Light or Dark) each have a page. On Layout: Shell (Classic, Modern or Floating), Density (Compact or Comfortable, for every control) and Content width (Narrow, Wide or Full width). A pick applies at once and is kept in this browser. Rift AI and a connected agent can read and set each one, with the same notice and Undo."
         },
         {
           "id": "design-md",
           "label": "Your DESIGN.md",
           "where": "the Theme page, under Appearance in the side rail's Settings, above the themes",
-          "does": "Takes a DESIGN.md the person drops or picks and puts the demo in that look: its colours, type, corners, spacing and depth. The file is read in their browser and never uploaded, and the look joins the themes, kept in this browser. Three examples (Apple, Spotify and Meta) can be tried with a press and are on the theme list too. Rift AI and a connected agent can put on an example or the person's own look, and export the look on screen. Only the person can give it a file.",
-          "guide": {
-            "group": "Settings",
-            "icon": "upload_file",
-            "brief": "Drop your DESIGN.md to see the demo in your own brand."
-          }
+          "does": "Takes a DESIGN.md the person drops or picks and puts the demo in that look: its colours, type, corners, spacing and depth. The file is read in their browser and never uploaded, and the look joins the themes, kept in this browser. Three examples (Apple, Spotify and Meta) can be tried with a press and are on the theme list too. Rift AI and a connected agent can put on an example or the person's own look, and export the look on screen. Only the person can give it a file."
         },
         {
           "id": "back",
           "label": "Back to Rift",
           "where": "the foot of the left rail",
-          "does": "Leaves the demo for the Rift design system's site.",
-          "guide": {
-            "group": "The side rail",
-            "icon": "arrow_back",
-            "brief": "Returns to the design system's site."
-          }
+          "does": "Leaves the demo for the Rift design system's site."
         }
       ],
       "instructions": [

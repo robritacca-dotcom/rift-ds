@@ -63,6 +63,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.70.0. The same dat
 | weekdayLabels | `string[]` | no |  | The weekday headers above the grid: seven entries, Sunday first, laid out from `weekStartsOn`. Defaults to the short weekday names in `locale` ("Sun" to "Sat" in `en-US`), or its narrow names where the short ones are whole words (Arabic); a list of any other length falls back to the default. |
 | locale | `string` | no |  | The BCP 47 locale the calendar is written and laid out in, such as `de-DE`: the month heading, the weekday names, the spoken dates and the first day of the week. Defaults to the nearest LocaleProvider's, else `en-US`. |
 | weekStartsOn | `Weekday` | no |  | The first column of the grid, 0 (Sunday) to 6 (Saturday). Defaults to the first day of the week in `locale`: Sunday in `en-US`, Monday in `de-DE`. |
+| appControlsId | `string` | no | `'calendar'` | What the calendar's own settings go by among the screen's app controls, so an app's assistant and a connected agent can read and set the month it shows (`<id>.month`). `calendar` when left out; give two calendars on one screen an id each. |
 | className | `string` | no | `''` | Additional CSS classes |
 
 ## Keyboard

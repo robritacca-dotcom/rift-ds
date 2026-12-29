@@ -11464,6 +11464,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             ]
           },
           {
+            "name": "appControlsId",
+            "type": "string",
+            "required": false,
+            "description": "What the calendar's own settings go by among the screen's app controls,\nso an app's assistant and a connected agent can read and set the month it\nshows (`<id>.month`). `calendar` when left out; give two calendars on one\nscreen an id each.",
+            "defaultValue": "'calendar'"
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false,

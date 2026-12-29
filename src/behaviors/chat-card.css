@@ -99,7 +99,8 @@
 
 .ds-chat-card-facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  /* A label takes the room it needs up to half the card, and wraps past that: one long label never squeezes every value into a sliver. */
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--gap-500);
   row-gap: var(--gap-200);
   font-family: var(--font-paragraph-sm-family);

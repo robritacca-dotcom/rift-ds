@@ -184,7 +184,7 @@ const visits = defineEntity<VisitValues>("visits", {
     mode: { label: "Mode of arrival", options: Object.fromEntries(ARRIVAL_MODES.map((value) => [value, value])) },
     complaint: "Complaint",
     level: { label: "Triage level", options: LEVEL_NAMES },
-    provisional: { label: "Provisional level (auto triage, not yet confirmed by a nurse)" },
+    provisional: { label: "Provisional", format: (value) => (value ? "Yes, until a nurse confirms" : "No") },
     calculated: { label: "Calculated level", options: LEVEL_NAMES, derived: true },
     overrideReason: "Override reason",
     triagedAt: { label: "Triaged", format: time },

@@ -1787,11 +1787,13 @@ export function DataTable<R extends DataTableRow = DataTableRow>({
      edge, so those sit at the edge and the space opens between the columns
      that flow, never between an end column and the row's actions. */
   const firstEnd = visibleKeys.findIndex((key) => regionOf(key) === 'end');
-  const cellKeys = !withFiller
-    ? visibleKeys
-    : firstEnd < 0
-      ? [...visibleKeys, FILLER_KEY]
-      : [...visibleKeys.slice(0, firstEnd), FILLER_KEY, ...visibleKeys.slice(firstEnd)];
+  /* With nothing pinned to the end, the columns that close the row and align to the end (figures, as a rule) sit at
+     the edge the same way: the space opens before them, so a column of numbers ends where the table does and never
+     hangs in the middle with a gap after it. A table of nothing but such columns keeps the space at its end. */
+  let trailing = visibleKeys.length;
+  while (trailing > 0 && ['end', 'right'].includes(String(byKey.get(visibleKeys[trailing - 1])?.align))) trailing -= 1;
+  const fillerAt = firstEnd >= 0 ? firstEnd : trailing > 0 ? trailing : visibleKeys.length;
+  const cellKeys = !withFiller ? visibleKeys : [...visibleKeys.slice(0, fillerAt), FILLER_KEY, ...visibleKeys.slice(fillerAt)];
 
   /* A column never gets narrower than its header needs: its padding, a
        little of its label, and the controls it carries, so a resize can

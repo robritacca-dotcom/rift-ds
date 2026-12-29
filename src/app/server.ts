@@ -596,7 +596,12 @@ export function createAppServer(options: AppServerOptions): AppServer {
       })
     );
     /* Of several, the one that holds back the most decides: blocked, then asked, then confirmed. */
-    return each.find((step) => step.step === 'refuse') ?? each.find((step) => step.step === 'ask') ?? each.find((step) => step.step === 'confirm') ?? each[0];
+    const step = each.find((one) => one.step === 'refuse') ?? each.find((one) => one.step === 'ask') ?? each.find((one) => one.step === 'confirm') ?? each[0];
+    /* Something that cannot be put right by looking again (records removed, money sent), asked of several records at once, always waits on the person, whatever they allow for one: "always" was said of a change they could picture, not of every record a filter reaches. */
+    const allowed = preview.answer === 'once' || preview.answer === 'always';
+    const many = (preview.steps ?? [preview]).some((one) => one.ids.length > 1 && app.action(one.action)?.destructive);
+    if (step.step === 'apply' && many && !allowed) return agent ? { step: 'ask', because: 'first' } : { step: 'confirm' };
+    return step;
   };
   /* Every action a held change makes: its own, or each step's. */
   /* The actions a change goes by: its own, and any whose work it does with the values it was given (`usesWhen`), so an edit that sets a price waits where price changes wait. Of several, each step's. */

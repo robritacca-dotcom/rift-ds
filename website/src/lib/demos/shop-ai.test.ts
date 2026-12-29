@@ -267,6 +267,15 @@ describe("the Shop's rules, for an agent through the demo tools", () => {
     expect((await h.change("add-plan", { params: { kind: "Trade show", date: "2026-11-12" } })).refused).toBeUndefined();
   });
 
+  it("takes a later step that names a record an earlier step adds", async () => {
+    const h = await open();
+    const planned = await h.preview({ steps: [{ action: "add-customer", params: { name: "Bluebird Bakery" } }, { action: "add-plan", params: { kind: "follow-up", about: "Bluebird Bakery", date: "2026-11-10" } }] });
+    expect(planned.refused, planned.error).toBeUndefined();
+    await h.tools.apply({ store: h.code, agent_name: AGENT, plan_id: planned.plan_id });
+    const plans = ((await h.tools.query({ store: h.code, agent_name: AGENT, table: "plans", list_orders: true })) as unknown as { rows: Values[] }).rows;
+    expect(plans.map((row) => row.name).join(" | ")).toMatch(/Bluebird Bakery/);
+  });
+
   it("tells an agent as a change is worked out that it does blocked work", async () => {
     const h = await open();
     await h.permit("adjust-price", "blocked");
@@ -490,6 +499,15 @@ describe("the Shop asked as its owner asks", () => {
     const listed = (kind: "products" | "customers" | "storefronts" | "accounts" | "reports" | "plans", ids: readonly string[]) => ids.filter((id) => seededRecord(id)?.listed || seededRecord(id)?.direct).length;
     const { catalogueIds } = await import("./rift-catalogue");
     for (const kind of ["products", "customers", "storefronts", "accounts", "reports", "plans"] as const) expect(await count(kind), kind).toBe(listed(kind, catalogueIds(kind)));
+  });
+
+  it("holds a destructive change to several records for the person, though the action is always allowed", async () => {
+    const { tool, server } = start();
+    await server.setPermission(OWNER, "assistant", "delete-product", "always");
+    const one = await tool("propose_change").run({ action: "delete-product", records: ["task-chair"] }, { person: OWNER, said: ["delete the task chair"] });
+    expect(one.preview?.status).toBe("confirmed");
+    const two = await tool("propose_change").run({ action: "delete-product", records: ["work-boots", "air-compressor"] }, { person: OWNER, said: ["delete work boots and the air compressor"] });
+    expect(two.preview?.status).toBe("open");
   });
 
   it("reaches every record only when the person said all, and takes a record their words plainly name", async () => {

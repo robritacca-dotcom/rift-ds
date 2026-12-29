@@ -84,7 +84,7 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
   const joined = (code: string, name: string | undefined) => guarded(() => pairing.join(code, name));
   const call = (code: string, name: string | undefined, tool: string, args: Json) => guarded(() => pairing.call(code, name, tool, args));
   const HOW =
-  `How the demo tools read this demo. demo_query: table is a kind of record from \`about\` (${kinds.slice(0, 3).join(", ")}${kinds.length > 3 ? " and the rest" : ""}; ${kinds[0]} when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between with two values, or any_of with a list), search for words in any field, sort_by with order, metric count, sum, average, min or max with metric_column, group_by for one figure a group, and chart for a drawn one; it has no report, calendar or payments here. demo_preview: action and params as \`about\` lists each action, aimed by record_ids (ids or names), by filters and search for every record that matches (filters: [] for all of them), or by selected true for the rows the person has ticked; or steps, two to eight changes held as one, each aimed the same way. demo_apply: the plan_id. demo_undo: a change_id, or none for the latest change that still stands. demo_show: table is a page's id from \`pages\` and opens it on the person's screen, and controls sets any control \`page.controls\` lists, by its id as listed there; both need the person to have the demo open, and a table's search, sort, filters and hidden columns are controls here, so its search, filters, sorts, grouping and columns fields are not read.`;
+  `How the demo tools read this demo. demo_query: table is a kind of record from \`about\` (${kinds.slice(0, 3).join(", ")}${kinds.length > 3 ? " and the rest" : ""}; ${kinds[0]} when left out), with list_orders true for the rows themselves, filters of { column, operator, value } where the operator is is, is_not, contains, above, below, at_least, at_most, empty or not_empty (or between with two values, or any_of with a list), search for words in any field, sort_by with order, metric count, sum, average, min or max with metric_column, group_by for one figure a group, and chart for a drawn one; a report, the calendar and payments are read only where demo_overview says the demo has them. demo_preview: action and params as \`about\` lists each action, aimed by record_ids (ids or names), by filters and search for every record that matches (filters: [] for all of them), or by selected true for the rows the person has ticked; or steps, two to eight changes held as one, each aimed the same way. demo_apply: the plan_id. demo_undo: a change_id, or none for the latest change that still stands. demo_show: table is a page's id from \`pages\` and opens it on the person's screen, and controls sets any control \`page.controls\` lists, by its id as listed there; both need the person to have the demo open, and a table's view is its own controls, so search, filters, sorts, grouping, columns (their order), pinned_columns, density and reset are each set through them, on the table named or the main one.`;
 
 
   /* Which records a change is for, as the demo tools let an agent say it: by ids (record_ids, or order_ids for orders), by filters and a search, or the ones the person has ticked, read from what their page last reported. */
@@ -141,12 +141,25 @@ export function appDemoTools({ label, server, pairing, path, on, joined: joinedN
   async show(input: Json) {
     const code = String(input.store);
     const name = input.agent_name as string | undefined;
-    for (const key of ["search", "filters", "sorts", "grouping", "columns", "pinned_columns", "density", "reset"] as const)
-      if (input[key] !== undefined) throw new DemoStoreError(`${demo} sets a table through its controls. Give controls: [{ control, value }] with an id from demo_overview's page.controls, such as ${kinds[0]}.search or ${kinds[0]}.sort, in place of ${key}.`);
-    const asked = Array.isArray(input.controls) ? (input.controls as { control?: unknown; value?: unknown }[]).slice(0, 10) : [];
+    /* A table's view is its own controls: what demo_show is given for one is said to them, each in the form the control takes, so an agent sets a table the way it always has and a person's own setter does the work. */
+    const table = String(input.table ?? kinds[0]);
+    const list = (value: unknown) => (Array.isArray(value) ? value.map(String).join(",") : "");
+    const view: { control: string; value: string }[] = [];
+    if (input.reset === true) view.push({ control: `${table}.search`, value: "" }, { control: `${table}.filters`, value: "" }, { control: `${table}.sort`, value: "" }, { control: `${table}.grouping`, value: "none" }, { control: `${table}.hidden-columns`, value: "" }, { control: `${table}.density`, value: "default" });
+    const set = (control: string, value: string) => { const at = view.findIndex((one) => one.control === control); if (at >= 0) view[at] = { control, value }; else view.push({ control, value }); };
+    if (input.search !== undefined) set(`${table}.search`, String(input.search));
+    if (input.filters !== undefined) set(`${table}.filters`, Array.isArray(input.filters) && input.filters.length ? JSON.stringify(input.filters) : "");
+    if (input.sorts !== undefined) set(`${table}.sort`, Array.isArray(input.sorts) ? (input.sorts as { key?: unknown; direction?: unknown }[]).map((sort) => `${String(sort.key)}:${sort.direction === "desc" ? "desc" : "asc"}`).join(",") : "");
+    if (input.grouping !== undefined) set(`${table}.grouping`, Array.isArray(input.grouping) && input.grouping.length ? String(input.grouping[0]) : "none");
+    if (input.pinned_columns !== undefined) set(`${table}.pin-start`, list(input.pinned_columns));
+    if (input.density !== undefined) set(`${table}.density`, String(input.density));
+    /* The columns to show are an order and what is left out of it: the order is set here, and hiding is the table's own list. */
+    if (input.columns !== undefined) set(`${table}.column-order`, list(input.columns));
+    const asked = [...view, ...(Array.isArray(input.controls) ? (input.controls as { control?: unknown; value?: unknown }[]).slice(0, 10) : [])];
     if (!input.table && !asked.length) throw new DemoStoreError("Give table, a page's id from demo_overview's pages, to open it, or controls to set.");
     const done: Json[] = [];
-    if (input.table) done.push(await call(code, name, "open_page", { page: String(input.table) }));
+    /* The page is opened when a table is named with nothing to set on it: its controls are there once it is in front. */
+    if (input.table && !view.length) done.push(await call(code, name, "open_page", { page: String(input.table) }));
     for (const one of asked) done.push(await call(code, name, "use_control", { control: String(one.control ?? ""), value: String(one.value ?? "") }));
     return { store: normaliseCode(code), asked: done.map(({ next: _next, ...rest }) => rest), next: "Their page does each within a few seconds and tells them you asked. demo_overview's page shows the result." };
   },

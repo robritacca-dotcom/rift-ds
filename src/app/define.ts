@@ -228,7 +228,7 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   /** Why a record is left alone ("already paid"), or null when the action applies. */
   skip?: (values: Values, params: ParamsOf<Spec>, context?: { /** Who the change is for. */ person?: ActingPerson }) => string | null;
   /** What it writes to each record it applies to. */
-  apply?: (values: Values, params: ParamsOf<Spec>, /** The record it is applied to, for a rule that turns on which one it is. */ record?: { id: string }) => Partial<Values>;
+  apply?: (values: Values, params: ParamsOf<Spec>, /** The record it is applied to, for a rule that turns on which one it is, and the other kinds the action reads, as they stand. */ record?: { id: string; all: AlsoContext<Values, ParamsOf<Spec>>['all'] }) => Partial<Values>;
   /** Takes each record it applies to away ("Delete report", "Close account") in place of writing to it. Undo puts the record back as it was. */
   remove?: boolean;
   /** Makes a new record from the params alone, so it acts on no record ("Add expense"). */
@@ -284,7 +284,7 @@ export interface AppAction {
   reads: readonly string[];
   defaults: (values: RecordValues | undefined, today: string) => ParamValues;
   skip: (values: RecordValues, params: ParamValues, context?: { person?: ActingPerson }) => string | null;
-  apply: (values: RecordValues, params: ParamValues, record?: { id: string }) => RecordValues;
+  apply: (values: RecordValues, params: ParamValues, record?: { id: string; all: (kind: string) => readonly ActionRecord[] }) => RecordValues;
   /** Takes its records away in place of writing to them. */
   removes: boolean;
   create?: (params: ParamValues, context: AlsoContext<RecordValues, ParamValues>) => RecordValues;
@@ -546,6 +546,7 @@ export function defineApp({ name, assistant = 'Assistant', permissionsPath, acti
     if (typeof action.undo === 'object' && !action.undo.irreversible.trim()) problems.push(`${at} cannot be undone but gives no reason`);
     if (typeof action.undo === 'object' && action.impact !== 'high') problems.push(`${at} cannot be undone, so its impact is high`);
     if (action.standalone && action.find) problems.push(`${at} both creates a record and finds records to change`);
+    for (const [name, kind] of Object.entries(action.params)) for (const each of kind.kind === 'record' ? (kind.also ?? []) : []) if (!byEntity.has(each)) problems.push(`${at}'s param "${name}" also names "${each}", which is no kind of record`);
     for (const [name, kind] of Object.entries(action.params)) if (kind.kind === 'record' && !byEntity.has(kind.entity)) problems.push(`${at}'s param "${name}" names "${kind.entity}", which is not in \`entities\``);
     try {
       checkParamSpec(action.id, action.params);
@@ -731,7 +732,7 @@ export interface ChangePlan {
 
 /** The kinds of record planning an action reads, its own first. */
 export const planReads = (action: AppAction) => [
-  ...new Set([action.entity, ...action.reads, ...Object.values(action.params).flatMap((kind) => (kind.kind === 'record' ? [kind.entity] : []))]),
+  ...new Set([action.entity, ...action.reads, ...Object.values(action.params).flatMap((kind) => (kind.kind === 'record' ? [kind.entity, ...(kind.also ?? [])] : []))]),
 ];
 
 /** What an action's params start from: the record's own fields of the same names, then the action's defaults. An edit that names one field leaves the others as they are. */
@@ -863,7 +864,10 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   for (const [key, value] of Object.entries(given)) if (value === undefined) delete given[key];
   for (const [name, kind] of Object.entries(action.params)) {
     if (kind.kind !== 'record' || given[name] === undefined || given[name] === null || given[name] === '') continue;
-    const { one: named, several } = match(kind.entity, String(given[name]));
+    /* The first of its kinds that holds a record of this name: a plan's subject is a customer, or failing that a product. */
+    const kindsNamed = [kind.entity, ...(kind.also ?? [])];
+    const found = kindsNamed.map((each) => match(each, String(given[name]))).find((hit) => hit.one || hit.several) ?? {};
+    const { one: named, several } = found as ReturnType<typeof match>;
     if (several) {
       const fits = several.filter((record) => !kind.takes?.(record.values, record.id) && !targets.some((target) => target.id === record.id && kind.entity === action.entity));
       if (fits.length !== 1) {
@@ -964,7 +968,7 @@ export function planChange(app: AppDefinition, input: ChangePlanInput): { ok: tr
   };
   for (const target of takes) {
     if (action.removes) changes.push({ kind: 'remove', entity: action.entity, id: target.id, values: target.values });
-    else edit(action.entity, target, action.apply(target.values, its.get(target.id)!, { id: target.id }));
+    else edit(action.entity, target, action.apply(target.values, its.get(target.id)!, { id: target.id, all: context.all as (kind: string) => readonly ActionRecord[] }));
   }
   if (action.create) changes.push({ kind: 'create', entity: action.entity, id: newId(action.entity), values: action.create(params, context) });
   if (takes.length || action.standalone)

@@ -72,7 +72,7 @@ export type ParamKind =
       /** Words of the person's own (a name, a note): an assistant may pass it only when the person's own messages hold it. One it thought up is left out, and asked for if it is needed. */
       said?: boolean;
     })
-  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string; /** A rule of its own: what is wrong with the id, completing "Customer …" ("is not a customer"), or null when nothing is. */ check?: (id: string) => string | null; /** Why a record cannot be the one, from what it holds, completing "Paid into …" ("is a credit card"), or null when it can. Only the records it takes are offered as answers. */ takes?: (values: Values, id: string) => string | null })
+  | (ParamBase & { kind: 'record'; /** The kind of record it names, whose id is the value. */ entity: string; /** Other kinds of record it may name beside that one: what a plan is about, a customer or a product. A name is looked for in each in turn. */ also?: readonly string[]; /** A rule of its own: what is wrong with the id, completing "Customer …" ("is not a customer"), or null when nothing is. */ check?: (id: string) => string | null; /** Why a record cannot be the one, from what it holds, completing "Paid into …" ("is a credit card"), or null when it can. Only the records it takes are offered as answers. */ takes?: (values: Values, id: string) => string | null })
   | (ParamBase & {
       kind: 'lines';
       /** The most lines a list may hold. */

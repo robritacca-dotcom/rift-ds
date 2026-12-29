@@ -147,7 +147,8 @@ const aboutId = (said: unknown): string | undefined => {
   const slug = slugOf(text);
   return planSubject(slug) ? slug : undefined;
 };
-const ABOUT: ParamKind = { kind: "text", label: "About", description: `The customer a follow-up is with, or the product a promotion or a restock is of, by its exact name or id (${PLAN_SUBJECT}). Leave it out for a plan that is about neither.`, singleLine: true, optional: true, check: (text) => (aboutId(text) ? null : "must be one of the business's customers or products, by its exact name") };
+/* A record of either kind, by its name or id as the framework finds any record: one added a step earlier in the same ask is found too. */
+const ABOUT: ParamKind = { kind: "record", label: "About", description: `The customer a follow-up is with, or the product a promotion or a restock is of, by its name or id (${PLAN_SUBJECT}). Leave it out for a plan that is about neither.`, entity: "customers", also: ["products"], optional: true };
 
 const OWN_WORDS = ["name", "contact", "email", "phone"] as const;
 /* What an action takes, as the framework holds it: the row's own params, with the two the rows settle per request said here once. A new product or customer must have a name, and a plan's subject is taken by name. */
@@ -206,6 +207,8 @@ const actionsOf = (kind: RiftEntity) =>
         icon: row.icon,
         destructive: row.risk === "destructive",
         impact: row.impact,
+        /* What a row calls destructive (records removed, an order cancelled or refunded) the framework holds as such: asked of several at once, it always waits on the person. */
+        ...((row as { risk?: string }).risk === "destructive" ? { destructive: true } : {}),
         ...(row.effect ? { effect: row.effect } : {}),
         /* What its card asks to be allowed, from the words its yes would say: "Yes, refund ORD-1019956" asks "Allow Rift AI to refund ORD-1019956?". */
         wording: { ask: (name: string) => row.confirm(name).replace(/^Yes, /, "") },
@@ -247,7 +250,9 @@ const actionsOf = (kind: RiftEntity) =>
             }
           : {}),
         /* One brought back under its own name comes back as it was, so the name is not said again to the row, which starts any other clean. */
-        apply: (values: Values, params: ParamValues) => {
+        apply: (values: Values, params: ParamValues, record?: { id: string; all?: (kind: string) => readonly ActionRecord[] }) => {
+          /* A plan is named from who or what it is about as they are called now: a customer added a step earlier, by that name. */
+          if (kind === "plans" && record?.all) return moved(values, row.apply({ ...values, called: Object.fromEntries([...record.all("customers"), ...record.all("products")].map((one) => [one.id, String((one.values as Values).name ?? one.id)])) }, paramsAs(id, params)) as Values);
           const back = kind !== "orders" && id === addActionOf(kind) && typeof params.name === "string" && slugOf(String(values.name ?? "")) === slugOf(params.name);
           const rest = Object.fromEntries(Object.entries(params).filter(([name]) => name !== "name"));
           return moved(values, row.apply(values, paramsAs(id, back ? rest : params)) as Values);

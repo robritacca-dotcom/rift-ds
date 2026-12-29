@@ -143,7 +143,7 @@ const paramText = (name: string, kind: ParamKind): string => {
         : kind.kind === 'date'
           ? 'YYYY-MM-DD'
           : kind.kind === 'record'
-            ? `the id or name of one of ${kind.entity}`
+            ? `the id or name of one of ${[kind.entity, ...(kind.also ?? [])].join(' or ')}`
             : kind.kind === 'lines'
               ? `a list of { ${Object.entries(kind.fields).map(([field, spec]) => paramText(field, spec)).join('; ')} }`
               : kind.kind;
@@ -431,8 +431,9 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
       const could = ask.options?.[name];
       const mine = acting.map(plainWords);
       /* Never the record the change is for (money is not moved into the account it leaves), and only the ones a name as it was typed could mean, when it was typed. */
-      const rows = entity ? (await server.read(person, kind.entity)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id) && (!could || could.includes(row.id)) && !(kind.entity === action.entity && (mine.includes(plainWords(row.id)) || mine.includes(plainWords(nameOf(entity, row)))))) : [];
-      questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: nameOf(entity!, row) })), false) });
+      const pool = entity ? (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => (await server.read(person, each)).map((row) => ({ ...row, label: nameOf(app.entity(each)!, row) }))))).flat() : [];
+      const rows = pool.filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id) && (!could || could.includes(row.id)) && !(kind.entity === action.entity && (mine.includes(plainWords(row.id)) || mine.includes(plainWords(row.label)))));
+      questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: row.label })), false) });
     }
     else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
     else if (kind.kind === 'date') questions.push({ ...base, options: daysAhead(server.today(person)), other: true });
@@ -650,14 +651,15 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
           text: asText({ proposed: false, asked: questions.map((question) => question.prompt), ...(kept.length ? { so_far: kept } : {}), next: `Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, leaving out what they skipped. Say one short sentence${kept.length ? ' that says back what you have so far, each detail as they gave it' : ''}, and do not repeat the questions.` }),
-          questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
+          questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : heardFirst ? { intro: `${heardFirst}One more thing.` } : {}) },
         };
       };
       const answered = answersACard(aimedAt ? [aimedAt] : [], said);
       if (!agent && aimedAt) {
         const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
         /* Every param named is nothing named: what to change is asked. */
-        if (naming.length >= Object.keys(aimedAt.params).length - 1 && naming.length > 2) naming.length = 0;
+        const askable = Object.values(aimedAt.params).filter((kind) => kind.kind !== 'lines' && kind.ask !== false).length;
+        if (!aimedAt.creates && askable > 1 && (naming.length >= askable || (naming.length >= askable - 1 && naming.length > 2))) naming.length = 0;
         /* On a new record, only once what it cannot do without is there: until then its own form is what is asked. */
         const ready = !aimedAt.creates || Object.entries(aimedAt.params).every(([name, kind]) => kind.optional || !isCleared(kind, asked[name]));
         if (naming.length && ready) {
@@ -776,6 +778,13 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const given = Array.isArray(change.records) ? change.records.map(String) : [];
         const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
         if ('stop' in aimed) return aimed.stop;
+        /* A record a step brings in, named in the person's own words and not in the call. */
+        const stepAction = app.action(String(change.action));
+        if (!agent && stepAction?.creates && !stepAction.standalone && !stepAction.finds && !given.length && !aimed.aim) {
+          const entity = app.entity(stepAction.entity)!;
+          const one = namedIn(said?.at(-1), (await server.read(person, stepAction.entity, { all: true })).filter((row) => { try { return !stepAction.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
+          if (one) given.push(one);
+        }
         steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: change.params });
       }
       /* A new record among them with most of its form blank has the rest asked first, once, as it would be alone. */

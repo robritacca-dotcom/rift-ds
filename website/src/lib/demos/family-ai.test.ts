@@ -1325,7 +1325,7 @@ describe("by code: an agent joins a household through the site's shared demo too
     expect(asked.asked).toHaveLength(2);
     const { shows } = await familyServer.state(person);
     expect(shows.map((show) => show.open?.path ?? `${show.control!.id}=${show.control!.value}`)).toEqual([`${FAMILY_PATH}/cards`, "transactions.search=costco"]);
-    await expect(familyTools.show({ store: code, agent_name: "Claude", search: "costco" })).rejects.toThrow(/sets a table through its controls/);
+    await expect(familyTools.show({ store: code, agent_name: "Claude", search: "costco" })).rejects.toThrow(/No control accounts\.search/);
     await expect(familyTools.show({ store: code, agent_name: "Claude", controls: [{ control: "nothing.here", value: "x" }] })).rejects.toThrow(/No control nothing.here/);
   });
 });

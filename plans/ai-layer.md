@@ -125,8 +125,8 @@ It builds on `defineAction` from `rift-ds/chat/actions`. Sequences (several acti
 ### The store, and many people at once
 
 - **The seed is shared and read-only**, generated the same way every time, so it costs nothing per visitor.
-- **Local until an agent joins.** A visitor who never connects an agent keeps their edits in the browser; no server store exists. A store opens only when they connect or an agent calls `demo_start`, and their edits go up into it then.
-- **Paired: one store per code** (`RIFT-…`) in Redis. The page, Rift AI and the agent all read and write it. Joining by code is also how two people share one on purpose.
+- **Kept from the first change.** A visitor who only looks keeps nothing. From their first change the server keeps a Shop for them under a cookie, and an agent joins it by a code.
+- **Paired: one Shop per visitor**, joined by a code (`SHOP-…`) the framework's pairing hands out. The page, Rift AI and the agent all read and write it. Joining by code is also how two people share one on purpose.
 - **Structured values only:** ids, action ids, numbers, enum values, never free text, so a store can't carry prompt injection to the next reader. The exceptions: a saved report's name (owner, 2026-12-23), and a customer's name, contact, email and phone (owner, 2026-12-24), a product's name and description, and a person's own answer where a list is only a start (owner, 2026-12-24), each one short line held to a shape (`website/src/lib/demos/typed-text.ts`) and on /privacy; and (owner, 2026-12-17) an agent's message to the page's assistant and that assistant's reply, the last few, length-capped, kept so the agent that sent it can read the answer, and handed back as data, never instructions. Size-capped, expiring a day after its last change.
 - **Reads go through edits:** the seed with the store's edits applied.
 - **Plans:** a preview stores its plan under a short-lived id, and an apply runs the stored plan, never fresh arguments, so what was confirmed is what runs. A stale or spent plan is refused.
@@ -195,7 +195,7 @@ The recipes carry every layer, so nothing is fed by hand:
 
 **What a recipe never touches is the measure of the plumbing:** if adding a feature needs an engine, route, MCP or guardrail change, the plumbing has a gap, and that gap is fixed in the engine first.
 
-**Held by:** the type (required fields); the round-trip unit test (every action and workflow previews, applies and undoes through the MCP handler, and every logged change carries its page); the manifest generator, which fails on a control naming a missing action, a page with no route or a section over budget; an extension of an existing validator, never a new CI step; and `eval:demos`, generated from the manifest (what each control does, an act case per action and workflow, page and asking cases, a design-system case, a refusal case) plus the order cases (`evals/demos/order-cases.json`), which runs before and after every change to the layer.
+**Held by:** the type (required fields); `shop-ai.test.ts` (every action proposed, made, logged and undone on the framework, for Rift AI and for an agent through the demo tools); the manifest generator, which fails on a control naming a missing action, a page with no route or a section over budget; an extension of an existing validator, never a new CI step; and `eval:demos`, generated from the manifest (what each control does, an act case per action and workflow, page and asking cases, a design-system case, a refusal case) plus the order cases (`evals/demos/order-cases.json`), which runs before and after every change to the layer.
 
 ## Brand-neutral at the consumer end
 

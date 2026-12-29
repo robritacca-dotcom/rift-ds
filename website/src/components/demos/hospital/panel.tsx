@@ -32,7 +32,7 @@ export const recordAt = (href: string): PanelRecord | null => {
 
 /** A record's own page, and the list it is shown beside. */
 export const recordPath = (kind: string, id: string) => `${HOSPITAL_PATH}/${kind}/${encodeURIComponent(id)}`;
-export const listPath = (kind: string) => (kind === "patients" ? `${HOSPITAL_PATH}/patients` : `${HOSPITAL_PATH}/check-in`);
+export const listPath = (kind: string) => (kind === "patients" ? `${HOSPITAL_PATH}/patients` : `${HOSPITAL_PATH}/tracking`);
 
 const fullDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 

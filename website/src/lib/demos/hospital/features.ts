@@ -262,7 +262,6 @@ export const checkIn = defineFeature({
   id: "check-in",
   label: "Check-in",
   icon: "how_to_reg",
-  path: `${HOSPITAL_PATH}/check-in`,
   about: `The registration desk of the emergency department at ${HOSPITAL_NAME}, a fictional Toronto hospital. Today is ${HOSPITAL_TODAY} and the department's clock reads ${HOSPITAL_NOW}. A visit is one person's time in the department tonight; a patient is the person, on file across visits. A registration is complete once the card is checked and the patient has a phone, an address, an emergency contact and a family doctor on file; what it lacks is a visit's and a patient's "Still missing". Someone with no Ontario card is still checked in.`,
   records: [patients, visits],
   prompts: [
@@ -415,7 +414,6 @@ export const triage = defineFeature({
   id: "triage",
   label: "Triage",
   icon: "monitor_heart",
-  path: `${HOSPITAL_PATH}/triage`,
   about: `The triage nurse's queue. A nurse takes the vital signs, and the department's rules calculate a level from the complaint and those vital signs, from 1 (resuscitation, seen at once) to 5 (non-urgent): ${TRIAGE_LEVELS.map((row) => `${row.level} ${row.name}, seen within ${row.seenWithin} minutes`).join("; ")}. The nurse may give another level with an override reason; that judgment is the nurse's alone. You record the vital signs a nurse gives you and let the rules calculate; you never suggest a level, an override, a diagnosis or a treatment, and you say so when asked for one. When the nurse states a level for patients who are still waiting for triage and gives no vital signs, record it with give-level, for one of them or for all of them at once: the level is theirs, so it needs no vital signs first. A patient waiting to be seen is reassessed at their level's interval: "Reassessment due in" is the minutes left, negative once overdue. "Waited" is minutes since arrival.`,
   prompts: [
     { say: "Who has waited longest for triage?" },
@@ -572,7 +570,7 @@ export const triage = defineFeature({
  */
 export const HOSPITAL_PAGES = [
   { id: "dashboard", label: "Dashboard", icon: "home", path: HOSPITAL_PATH, about: "The department at a glance: how many are in the waiting room, who has waited longest, how many stand at each triage level, where everyone is and what the desk still owes." },
-  { id: "tracking", label: "Tracking", icon: "view_kanban", path: `${HOSPITAL_PATH}/tracking`, about: "The department's tracking board: every patient by the stage of their visit tonight (waiting for triage, waiting to be seen, in treatment, departed), with their triage level on their card." },
+  { id: "tracking", label: "Tracking", icon: "view_kanban", path: `${HOSPITAL_PATH}/tracking`, about: "The department's tracking board, where the desk checks patients in and the nurse triages them: every patient tonight by the stage of their visit (waiting for triage, waiting to be seen, in treatment, departed) or by acuity (the patients who wait, by triage level), as a board or as a table with what each registration still lacks. Its controls are tracking.group (stage or acuity) and tracking.view (board or table)." },
   { id: "patients", label: "Patients", icon: "group", path: `${HOSPITAL_PATH}/patients`, about: "Every patient on file, with their card, their contacts and what their registration lacks." },
   { id: "activity", label: "Activity", icon: "history", path: `${HOSPITAL_PATH}/activity`, about: "Every change made, by whom, with Undo." },
   { id: "settings-theme", label: "Theme", icon: "palette", path: `${HOSPITAL_PATH}/settings`, about: "The app's theme." },

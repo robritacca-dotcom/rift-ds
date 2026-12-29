@@ -90,7 +90,7 @@ export function HospitalDashboard() {
         <FigureCard glass label="Reassessments overdue" caption={`${late.length} waiting past their level's time`} value={count(overdue)} loading={loading} />
       </FigureRow>
       <Grid columns={2} minColumnWidth="22rem">
-        <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">
+        <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/tracking`} toLabel="Tracking">
           <Table
             caption="Waiting longest"
             captionHidden
@@ -116,7 +116,7 @@ export function HospitalDashboard() {
             })}
           />
         </Card>
-        <Card id="home-levels" title="By triage level" to={`${HOSPITAL_PATH}/triage`} toLabel="Triage">
+        <Card id="home-levels" title="By triage level" to={`${HOSPITAL_PATH}/tracking`} toLabel="Tracking">
           <Table
             caption="By triage level"
             captionHidden
@@ -134,7 +134,7 @@ export function HospitalDashboard() {
             ]}
           />
         </Card>
-        <Card id="home-areas" title="Where patients are" to={`${HOSPITAL_PATH}/check-in`} toLabel="Check-in">
+        <Card id="home-areas" title="Where patients are" to={`${HOSPITAL_PATH}/tracking`} toLabel="Tracking">
           <Table
             caption="Where patients are"
             captionHidden
@@ -145,7 +145,7 @@ export function HospitalDashboard() {
             rows={AREAS.map((area) => ({ id: area, cells: { area, patients: here.filter((visit) => visit.values.area === area).length } }))}
           />
         </Card>
-        <Card id="home-desk" title="At the desk" to={`${HOSPITAL_PATH}/check-in`} toLabel="Check-in">
+        <Card id="home-desk" title="At the desk" to={`${HOSPITAL_PATH}/tracking`} toLabel="Tracking">
           <Table
             caption="At the desk"
             captionHidden

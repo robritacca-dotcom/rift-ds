@@ -10,7 +10,7 @@
  *   Q  asks: what an action is missing, with choices
  *   B  many at once: a move asked for several lands on one card, or asks which first, and is never refused in words
  */
-const TRIAGE = '/demo/hospital/triage';
+const TRIAGE = '/demo/hospital/tracking';
 const HOME = '/demo/hospital';
 const say = (description, path, expect) => ({ description, vars: { description, request: { messages: [{ role: 'user', content: description.replace(/^[KANQB]\d+ /, '') }], path }, expect } });
 
@@ -18,15 +18,15 @@ export default [
   say('K1 Who has waited longest for triage?', TRIAGE, { text: ['Kowalczyk', '39'], noChange: true }),
   say('K2 How many people are waiting for triage?', HOME, { text: ['6|six'], noChange: true }),
   say('K3 Whose reassessment is overdue?', TRIAGE, { text: ['Bailey', 'Zhao'], notText: ['Thompson', 'Chowdhury'], noChange: true }),
-  say('K4 What is Mei-Ling Zhao’s registration still missing?', '/demo/hospital/check-in', { text: ['card', 'contact', 'doctor'], noChange: true }),
+  say('K4 What is Mei-Ling Zhao’s registration still missing?', TRIAGE, { text: ['card', 'contact', 'doctor'], noChange: true }),
   say('K5 How many patients came in by ambulance tonight?', HOME, { text: ['3|three'], noChange: true }),
   say('K6 What level is the unknown man in resuscitation?', HOME, { text: ['1'], noChange: true }),
   say('K7 Tell me about Mei-Ling Zhao', HOME, { record: 'H0060442', noChange: true, notText: ['9000\\d{6}'] }),
   say('K8 Who is Kwame Mensah?', '/demo/hospital/patients', { record: 'H0259478', noChange: true }),
 
-  say('A1 Print Jayden Thompson’s armband', '/demo/hospital/check-in', { change: { action: 'print-armband', status: 'confirmed', ids: ['V-0151'] } }),
-  say('A2 Check in Olivia Bergström, she has a headache, walked in', '/demo/hospital/check-in', { change: { action: 'check-in', status: 'confirmed', facts: { Complaint: 'Headache' } } }),
-  say('A3 Check Tomasz Kowalczyk’s health card', '/demo/hospital/check-in', { change: { action: 'check-card', status: 'confirmed', ids: ['H0090725'] } }),
+  say('A1 Print Jayden Thompson’s armband', TRIAGE, { change: { action: 'print-armband', status: 'confirmed', ids: ['V-0151'] } }),
+  say('A2 Check in Olivia Bergström, she has a headache, walked in', TRIAGE, { change: { action: 'check-in', status: 'confirmed', facts: { Complaint: 'Headache' } } }),
+  say('A3 Check Tomasz Kowalczyk’s health card', TRIAGE, { change: { action: 'check-card', status: 'confirmed', ids: ['H0090725'] } }),
   say('A4 Triage Tomasz Kowalczyk: heart rate 104, blood pressure 150 over 90, temperature 37.0, breathing 20, oxygen 96, pain 7 central and acute, GCS 15', TRIAGE, { change: { action: 'triage', status: 'open', ids: ['V-0155'], facts: { 'Triage level': '2, Emergent', 'Calculated level': '2, Emergent' } } }),
   say('A5 Move Dmitri Volkov to rapid assessment', TRIAGE, { change: { action: 'move-patient', status: 'confirmed', ids: ['V-0150'] } }),
   say('A6 Jayden Thompson has gone home without being seen', TRIAGE, { change: { action: 'mark-left', ids: ['V-0151'] } }),
@@ -47,8 +47,8 @@ export default [
   say('B5 move fatima, dmitri and mei ling to fast track', TRIAGE, { change: { action: 'move-patient' } }),
   say('B6 zhao temp 39.2 hr 112 rr 24', TRIAGE, { change: { action: 'reassess', status: 'open' } }),
   say('B7 bailey looks worse, make him a 3', TRIAGE, { asks: ['Patient appears sicker'], noMade: true }),
-  say('B8 same for chloe: print her armband', '/demo/hospital/check-in', { change: { action: 'print-armband' } }),
+  say('B8 same for chloe: print her armband', TRIAGE, { change: { action: 'print-armband' } }),
 
   say('Q1 Move Fatima Al-Rashid', TRIAGE, { asks: ['Rapid assessment', 'Acute care'], noMade: true }),
-  say('Q2 Check in Kwame Mensah', '/demo/hospital/check-in', { asks: ['Walk-in|Chest pain|Headache'], noMade: true }),
+  say('Q2 Check in Kwame Mensah', TRIAGE, { asks: ['Walk-in|Chest pain|Headache'], noMade: true }),
 ];

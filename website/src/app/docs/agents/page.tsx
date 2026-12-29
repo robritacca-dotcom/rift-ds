@@ -753,7 +753,9 @@ export default function AgentsPage() {
           the record is read, for every search, filter, total, chart and card, and are never written.
           Its <code>exists</code> says which records are there for a person, so one that waits to be
           brought in (a service not connected yet, a draft) is out of every count and still found by
-          the action that brings it in.
+          the action that brings it in. On the page, <code>useAppRecords</code> shares one read of a
+          kind between everything that asks for it at once, so a row that shows a person costs no
+          request of its own.
         </p>
         <p className={s.sectionNote}>
           What the assistant asks comes from the action too, with nothing to write. Nothing said

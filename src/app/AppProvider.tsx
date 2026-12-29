@@ -95,10 +95,12 @@ export function useAppRecords<Values = Record<string, unknown>>(kind: string): {
   const connection = useAppConnection();
   const version = useSyncExternalStore(connection.subscribe, connection.getVersion, zero);
   const [asked, setAsked] = useState(0);
+  const lastAsked = useRef(0);
   const [held, setHeld] = useState<{ kind: string; records: readonly ActionRecord<Values>[] | null; error: string | null }>({ kind, records: null, error: null });
   useEffect(() => {
     let current = true;
-    connection.records(kind).then(
+    /* Asked again by the caller (`refresh`), it reads afresh; otherwise it shares the page's one read of this kind. */
+    connection.records(kind, { fresh: asked !== lastAsked.current }).then(
       (records) => {
         if (current) setHeld({ kind, records: records as readonly ActionRecord<Values>[], error: null });
       },
@@ -106,6 +108,7 @@ export function useAppRecords<Values = Record<string, unknown>>(kind: string): {
         if (current) setHeld((was) => ({ kind, records: was.kind === kind ? was.records : null, error: failure instanceof Error ? failure.message : 'These could not be read.' }));
       }
     );
+    lastAsked.current = asked;
     return () => {
       current = false;
     };

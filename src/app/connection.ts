@@ -29,7 +29,7 @@ export interface AppConnection {
   /** Runs for each change and undo that reaches the log from now on, whoever made it. */
   onChange: (listener: (entry: AppLogEntry) => void) => () => void;
   refresh: () => Promise<void>;
-  records: (kind: string) => Promise<readonly ActionRecord[]>;
+  records: (kind: string, options?: { /** Read from the server again, though a read of this kind was just made. */ fresh?: boolean }) => Promise<readonly ActionRecord[]>;
   /** How the person's records differ from where everyone's start, by kind, for a page that holds the starting records itself (`createOverlayData` on the server). */
   changed: () => Promise<Record<string, RecordsChanged>>;
   /** Moves on whenever the records may have changed. */
@@ -81,6 +81,9 @@ async function readReply(response: Response): Promise<unknown> {
 }
 
 /** Connects to the app's route, or to a server run in this browser. */
+/** How long one read of a kind is shared after it lands, in milliseconds: long enough for everything a page mounts together, short enough that nothing is shown stale. A network window, not a motion timing. */
+const READS_SHARED_MS = 2000;
+
 export function connectApp(source: string | { server: AppServer; person: AppPerson } = APP_ENDPOINT): AppConnection {
   const local = typeof source === 'string' ? null : source;
   const endpoint = typeof source === 'string' ? source : '';
@@ -110,6 +113,7 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
   let error: string | null = null;
   let version = 0;
   const previews = new Map<string, AppPreview>();
+  const reads = new Map<string, { version: number; settledAt: number; promise: Promise<readonly ActionRecord[]> }>();
   const listeners = new Set<() => void>();
   const changeListeners = new Set<(entry: AppLogEntry) => void>();
   const tell = () => listeners.forEach((listener) => listener());
@@ -169,13 +173,26 @@ export function connectApp(source: string | { server: AppServer; person: AppPers
       return () => changeListeners.delete(listener);
     },
     refresh,
-    records: async (kind) => {
-      if (local) {
-        const entity = local.server.app.entity(kind);
-        return (await local.server.read(localPerson(), kind)).map((record) => ({ ...record, ...(entity ? { name: entity.name(record.values, record.id) } : {}) }));
-      }
-      const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
-      return body.records;
+    records: (kind, options) => {
+      /* One read of a kind serves everything on the page that asks for it at once: a table, its header and every row that shows a person each ask, and each asking the server made a page of forty rows a hundred requests. A read is shared while it is in flight and for a moment after, for as long as nothing has changed; a change (the version moves) or a caller that asks afresh reads again. */
+      const held = reads.get(kind);
+      if (held && !options?.fresh && held.version === version && (held.settledAt === 0 || Date.now() - held.settledAt < READS_SHARED_MS)) return held.promise;
+      const read = async (): Promise<readonly ActionRecord[]> => {
+        if (local) {
+          const entity = local.server.app.entity(kind);
+          return (await local.server.read(localPerson(), kind)).map((record) => ({ ...record, ...(entity ? { name: entity.name(record.values, record.id) } : {}) }));
+        }
+        const body = (await readReply(await fetch(`${endpoint}?records=${encodeURIComponent(kind)}`, { cache: 'no-store', headers: timeZoneHeader(endpoint) }))) as { records: ActionRecord[] };
+        return body.records;
+      };
+      const entry = { version, settledAt: 0, promise: read() };
+      reads.set(kind, entry);
+      entry.promise.then(
+        () => { entry.settledAt = Date.now(); },
+        /* A read that failed is never handed on: the next caller tries again. */
+        () => { if (reads.get(kind) === entry) reads.delete(kind); }
+      );
+      return entry.promise;
     },
     changed: async () => {
       if (local) {

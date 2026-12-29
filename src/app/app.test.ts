@@ -477,6 +477,24 @@ describe('permission', () => {
     expect((await server.state(ADA)).permissions.assistant.map((row) => row.permission)).toEqual(ids.map(() => 'always'));
   });
 
+  it('serves everything on a page that asks for a kind at once from one read, and reads again when asked afresh', async () => {
+    const { server } = start(biggerShop);
+    let reads = 0;
+    const counted = { ...server, whoIs: async () => ADA, read: (...args: Parameters<typeof server.read>) => { reads += 1; return server.read(...args); } };
+    const { connectApp } = await import('./connection');
+    const connection = connectApp({ server: counted, person: ADA });
+    const kind = server.app.entities[0].id;
+    /* A table, its header and forty rows each ask: the server is asked once. */
+    const all = await Promise.all(Array.from({ length: 40 }, () => connection.records(kind)));
+    expect(reads).toBe(1);
+    expect(new Set(all).size).toBe(1);
+    await connection.records(kind);
+    expect(reads).toBe(1);
+    /* A caller that asks afresh is given a new read. */
+    await connection.records(kind, { fresh: true });
+    expect(reads).toBe(2);
+  });
+
   it('blocks an action with any other that does its work', async () => {
     const { server } = start(biggerShop);
     await server.setPermission(ADA, 'assistant', 'edit-product', 'blocked');

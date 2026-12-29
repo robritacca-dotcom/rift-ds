@@ -108,8 +108,11 @@ export function HospitalTracking() {
   const autoTriage = Boolean(useAppRecords<DepartmentValues>("department").records?.[0]?.values.autoTriage);
   const [view, setView] = useState<"board" | "table">("board");
   const [group, setGroup] = useState<"stage" | "acuity">("stage");
+  /* The board's own search, over what a card says: the patient, their complaint and where they are. The table keeps its own, in its toolbar. */
+  const [query, setQuery] = useState("");
   useAppControl({ id: "tracking.view", label: "Tracking: view", does: "Shows tonight's patients as a board of cards or as a table.", values: ["board", "table"], value: view, set: (next) => setView(next === "table" ? "table" : "board") });
   useAppControl({ id: "tracking.group", label: "Tracking: grouped by", does: "Groups the patients by the stage of their visit (waiting for triage, waiting to be seen, in treatment, departed), or by acuity: the patients who wait, by triage level.", values: ["stage", "acuity"], value: group, set: (next) => setGroup(next === "acuity" ? "acuity" : "stage") });
+  useAppControl({ id: "tracking.search", label: "Tracking: search the board", does: "Shows only the cards whose patient, complaint, area or status holds these words. Empty shows every card.", values: { kind: "text", maxLength: 200 }, value: query, set: (next) => setQuery(String(next ?? "")) });
 
   const triage = useAppAction("triage", { label: "Triage" });
   const giveLevel = useAppAction("give-level", { label: "Give a level" });
@@ -129,9 +132,11 @@ export function HospitalTracking() {
   const shown = useMemo(() => (group === "acuity" ? everyone.filter((visit) => waits(visit.values.status)) : everyone), [everyone, group]);
   const columnOf = (visit: VisitRecord) => (group === "acuity" ? levelOf(visit.values.level) : stageOf(visit.values.status));
 
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const found = (visit: VisitRecord) => { const text = `${visit.values.patientName} ${visit.values.complaint} ${visit.values.area} ${visit.values.status}`.toLowerCase(); return words.every((word) => text.includes(word)); };
   const cards = useMemo<BoardCard[]>(
     () =>
-      shown.map((visit) => {
+      shown.filter(found).map((visit) => {
         const { values } = visit;
         const patient = patientOf(visit)?.values;
         /* Where they stand in the stage they are in: a wait while they wait, the area while they are treated, how the visit ended once they have departed. */
@@ -161,7 +166,8 @@ export function HospitalTracking() {
           href: besideHref(pathname, "visits", visit.id),
         };
       }),
-    [shown, group, patientOf, pathname],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `found` reads only `query`
+    [shown, group, patientOf, pathname, query],
   );
 
   /* A card or a row moved to another group is an action asked for, by what the groups are. */
@@ -260,7 +266,7 @@ export function HospitalTracking() {
         <FigureCard label="Registrations to finish" caption="Something is still missing" value={String(unfinished)} loading={loading} />
       </FigureRow>
       {/* One bar: the board has only these, and the table takes them into its own toolbar. */}
-      {view === "board" ? <Stack direction="row" gap="200" wrap align="center" justify="end">{switches}</Stack> : null}
+      {view === "board" ? <TableToolbar /* reach: control tracking.search */ size={density} search={query} onSearchChange={setQuery} filterable={false} sortable={false} groupable={false} columnsPanel={false} densitySwitch={false} showCount={false} labels={{ search: "Search tonight's patients" }} actions={switches} /> : null}
       {view === "board" ? (
         <Board
           /* reach: action triage, action reassess, action return-to-triage, action move-patient, action mark-left, action mark-returned */

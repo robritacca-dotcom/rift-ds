@@ -33,8 +33,9 @@ const MODEL = process.env.EVAL_MODEL ?? 'haiku';
 
 /* A change to one record is worked out from what the record holds, so its params carry every field as it stands beside what was asked. What was asked is what the card says moved: a param whose value no fact shows was only carried. */
 const flat = (text) => String(text).toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/[^\p{L}\p{N}.@]+/gu, ' ').trim();
-function asked(params, facts, count) {
-  if (!params || count !== 1 || !facts?.length) return params;
+function asked(params, facts, count, action) {
+  /* Only an edit carries its record's fields: any other action's params are what was asked. */
+  if (!params || count !== 1 || !facts?.length || !/^edit-/.test(String(action))) return params;
   const moved = flat(facts.map((fact) => `${fact.label} ${fact.value}`).join(' '));
   return Object.fromEntries(Object.entries(params).filter(([, value]) => value === null || typeof value === 'object' || typeof value === 'boolean' || moved.includes(/^-?\d+(\.\d+)?$/.test(String(value)) ? String(Math.abs(Number(value))) : flat(value))));
 }
@@ -75,7 +76,7 @@ function read(card) {
     /* Several different steps are one card; one step is the change itself. */
     if ((data.steps?.length ?? 0) > 1) return [{ ...BLANK, kind: 'changes', steps: data.steps.map((step) => step.action), ids: [...new Set(data.steps.flatMap((step) => step.ids ?? []))], made, blocked, opens }];
     const step = data.steps?.[0] ?? data;
-    return [{ ...BLANK, kind: 'change', action: step.action ?? data.action ?? null, ids: step.ids ?? data.ids ?? [], params: asked(step.params ?? data.params ?? null, step.facts ?? data.facts, (step.ids ?? data.ids ?? []).length), count: (step.ids ?? data.ids ?? []).length, skipped: data.skipped ?? null, made, blocked, opens }];
+    return [{ ...BLANK, kind: 'change', action: step.action ?? data.action ?? null, ids: step.ids ?? data.ids ?? [], params: asked(step.params ?? data.params ?? null, step.facts ?? data.facts, (step.ids ?? data.ids ?? []).length, step.action ?? data.action), count: (step.ids ?? data.ids ?? []).length, skipped: data.skipped ?? null, made, blocked, opens }];
   }
   if (card.kind === 'app-chart') return [{ ...BLANK, kind: 'chart', chart: data.spec?.kind ?? null, charted: data.spec?.rows?.table ?? null, opens: data.rows?.path ?? null }];
   if (card.kind === 'app-record') return [{ ...BLANK, kind: 'record', name: data.title ?? null, ids: data.id ? [data.id] : null, opens: data.opens?.path ?? null }];

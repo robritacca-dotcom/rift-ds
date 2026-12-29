@@ -329,7 +329,8 @@ const mostlyBlank = (action: AppDefinition['actions'][number], given: Record<str
   if (!action.creates) return false;
   const kinds = Object.entries(action.params);
   if (!kinds.every(([name, kind]) => kind.optional || !isCleared(kind, given[name]))) return false;
-  const blanks = kinds.filter(([, kind]) => kind.optional && kind.ask !== false && kind.kind !== 'lines');
+  /* One with a usual answer is not a blank: its question shows the suggestion whenever it is left out. */
+  const blanks = kinds.filter(([, kind]) => kind.optional && kind.ask !== false && kind.kind !== 'lines' && !kind.usual);
   const left = blanks.filter(([name, kind]) => isCleared(kind, given[name]));
   return left.length > 0 && blanks.length - left.length < Math.floor(blanks.length / 2);
 };
@@ -512,7 +513,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
   type Aim = { ids: string[]; by: 'filter' | 'pointed' };
   const aimFor = async (aimedAt: AppDefinition['actions'][number] | undefined, args: Record<string, unknown>, given: readonly string[], { person, focus, onScreen }: { person: AppPerson; focus?: Parameters<AppTool['run']>[1]['focus']; onScreen?: readonly AppControlReading[] }): Promise<{ aim: Aim | null } | { stop: AppToolResult }> => {
     const stop = (message: string) => ({ stop: failed(message) });
-    if (aimedAt && !aimedAt.standalone && !given.length && (args.where || args.search)) {
+    /* For the assistant, conditions that pick nothing out are no aim: every record of a kind is changed only when the person said all of them, and `all` says so. Anything less is asked. */
+    const conditions = (Array.isArray(args.where) && args.where.length > 0) || (typeof args.search === 'string' && args.search.trim().length > 0);
+    if (aimedAt && !aimedAt.standalone && !given.length && (conditions || (agent ? Boolean(args.where || args.search) : args.all === true))) {
       const picked = await matching(server, person, aimedAt.entity, args);
       if ('problem' in picked) return stop(picked.problem);
       if (!picked.rows.length) return stop(picked.hint ? `${picked.hint} Nothing was proposed: try again with one of those.` : `No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
@@ -573,10 +576,11 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         where: { ...WHERE_SCHEMA, description: `Aims the change at every record of the action's kind that these conditions pick out, as find_records reads them, in place of \`records\`: for a change to all that match (every unpaid one, all in a category), however many. ${WHERE_SCHEMA.description}` },
         search: { type: 'string', description: 'With or without `where`: only the records these words are found in.' },
         pointed: { type: 'boolean', description: 'True to aim it at what the person points at on their page: the rows they ticked, or the record they have open. In place of `records`.' },
+        ...(agent ? {} : { all: { type: 'boolean', description: 'True to aim it at every record of the kind, only when the person said all or every one of them. Never when they named none: leave it out and they are asked which.' } }),
         params: { type: 'object', description: "The action's params by name, as listed for it." },
         ...(agent ? {} : {
           asking: { type: 'array', items: { type: 'string' }, maxItems: 8, description: 'Params the person named with no value ("change the price", or their answer to What should change?): each is asked on a card, and nothing else is.' },
-          complete: { type: 'boolean', description: 'True only when the person said this is all there is to it (leave the rest blank, just the name): nothing more is asked that the change can do without.' },
+          complete: { type: 'boolean', description: 'True only when the person’s own message says to leave the rest out, in words like "just the name", "nothing else" or "leave the rest blank". Never because they gave few details: then leave it out, and the rest is asked.' },
         }),
       },
     },
@@ -586,7 +590,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
       /* Which records: the ones named, or the ones a filter picks out or the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
       const aimedAt = app.action(String(args.action));
-      const given = Array.isArray(args.records) ? args.records.map(String) : [];
+      /* A record to bring in is named, never filtered for: it is not among the ones there are yet. */
+      const given = Array.isArray(args.records) && args.records.length ? args.records.map(String) : aimedAt?.creates && !aimedAt.standalone && typeof args.search === 'string' && args.search.trim() ? [args.search.trim()] : [];
       const aimed = await aimFor(aimedAt, args, given, { person, focus, onScreen });
       if ('stop' in aimed) return aimed.stop;
       const { aim } = aimed;
@@ -660,8 +665,11 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         };
       }
       if (!agent && aimedAt && !('nothing' in shownFirst)) {
-        if (mostlyBlank(aimedAt, asked) && !answered && args.complete !== true) {
-          const questions = await questionsFor(server, person, aimedAt, { params: [] }, asked, targets);
+        /* A usual answer is a suggestion the person sees, never one filled in unseen: where the rest is there, it alone is asked. */
+        const usualLeft = aimedAt.creates ? Object.entries(aimedAt.params).filter(([name, kind]) => kind.usual && kind.ask !== false && isCleared(kind, asked[name])).map(([name]) => name) : [];
+        const rest = mostlyBlank(aimedAt, asked);
+        if ((rest || usualLeft.length) && !answered && args.complete !== true) {
+          const questions = await questionsFor(server, person, aimedAt, { params: rest ? [] : usualLeft, ...(rest ? {} : { only: true }) }, asked, targets);
           if (questions) {
             /* Worked out first, so a new record the app would refuse is refused and never asked about; what it worked out is let go. */
             await server.dismiss(person, shownFirst.id).catch(() => null);
@@ -674,7 +682,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const done = made.status === 'confirmed';
       const shown = agent || made.step.step !== 'refuse';
       /* What a new record was made without: each detail its form has that nobody gave. */
-      const blank = aimedAt ? Object.entries(aimedAt.params).flatMap(([name, kind]) => (kind.optional && kind.kind !== 'lines' && isCleared(kind, asked[name]) ? [kind.label] : [])) : [];
+      const blank = aimedAt ? Object.entries(aimedAt.params).flatMap(([name, kind]) => (kind.optional && kind.ask !== false && kind.kind !== 'lines' && isCleared(kind, asked[name]) ? [kind.label] : [])) : [];
       return {
         preview: made,
         text: asText({
@@ -683,7 +691,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           title: made.title,
           /* What was left out, said so: a detail the person never gave, and what a new record was made without. Never told as if it were set. */
           ...(notSaid.length ? { left_out: notSaid, because: 'The person did not say these, so they were not set. Say so; do not say they were set.' } : {}),
-          ...(aimedAt?.standalone && blank.length ? { not_set: blank, say_not_set: 'Say in a few words that these are not set yet.' } : {}),
+          ...(aimedAt?.creates && blank.length ? { not_set: blank, say_not_set: 'Say in a few words that these are not set yet.' } : {}),
           /* How far it reached, so the reply says what "all of them" came to and never leaves the person to find out from the card. */
           ...(aim ? { aimed_at: aim.by === 'filter' ? `the ${aim.ids.length} that match what was asked` : `the ${aim.ids.length} the person points at`, changes: made.ids.length, say: 'Say in the reply what was matched and how many it changes.' } : {}),
           /* Blocked, the reply is about that alone, so the change's figures stay out of it. */

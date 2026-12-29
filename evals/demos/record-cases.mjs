@@ -101,7 +101,7 @@ export function recordCases({ opening, screens }) {
     change('told to leave the rest', "Just add Bob's Burgers as a customer and leave everything else blank", 'Customers', 'add-customer', 1, ["Bob's Burgers"]),
     change("a contact's email", "Wayne Industries Ltd's email is now orders@wayne.example", 'Customers', 'edit-customer', 1, ['orders@wayne\\.example']),
     change('one of their own', 'Put Bluebird Bakery on net 60', 'Customers', 'edit-customer', 1, ['own-customer-1', 'Net 60'], { edits: { 'own-customer-1': { listed: true, name: 'Bluebird Bakery', contact: 'Ada Lin' } } }),
-    ask('add and plan in one ask, what is missing first', 'Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', 'Customers', { card: false, asks: true, prompts: [3, 3, 'email', 'phone', 'terms'] }),
+    ask('add and plan in one ask, what is missing first', 'Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', 'Customers', { card: false, asks: true, prompts: [1, 1, 'terms'] }),
     ask('add and plan in one ask, with most of it said', 'Add Bluebird Bakery as a customer, contact Ada Lin, net 30, and plan a follow-up with them on November 10', 'Customers', { chained: ['add-customer', 'add-plan'], asks: false }),
     ask('then both, once answered', ['Add Bluebird Bakery as a customer, contact Ada Lin, and plan a follow-up with them on November 10', "A few details first. Skip any you don't have.", 'Email? (no answer)\nPhone? (no answer)\nPayment terms: how long they have to pay? Net 30'], 'Customers', { chained: ['add-customer', 'add-plan'], asks: false }),
 

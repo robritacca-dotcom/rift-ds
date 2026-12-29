@@ -146,9 +146,9 @@ const ACTIONS = {
       ['run a promo on the task chair towards the end of november', { asks: [1, 1, 'day|date|when'] }],
     ],
     high: [
-      ['follow up with wayne industries ltd nov 6', { has: ['follow-up', 'wayne-industries-ltd', '2026-11-06'] }],
-      ['restock work boots on november 12', { has: ['restock', 'work-boots', '2026-11-12'] }],
-      ['Run a promotion on the Task chair from November 16 for 5 days', { has: ['promotion', 'task-chair', '2026-11-16', '"days":"?5'] }],
+      ['follow up with wayne industries ltd nov 6', { has: ['follow-up', '[Ww]ayne[- ][Ii]ndustries[- ][Ll]td', '2026-11-06'] }],
+      ['restock work boots on november 12', { has: ['restock', '[Ww]ork[- ]boots', '2026-11-12'] }],
+      ['Run a promotion on the Task chair from November 16 for 5 days', { has: ['promotion', '[Tt]ask[- ]chair', '2026-11-16', '"days":"?5'] }],
     ],
   },
   'add-report': {

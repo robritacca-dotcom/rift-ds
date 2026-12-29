@@ -229,7 +229,8 @@ describe("the Shop asked as its owner asks", () => {
   it("adds a product, a customer, a report and a plan from what was said, with no record named", async () => {
     const { tool, server } = start();
     const propose = async (action: string, params: Values) => {
-      const shown = await tool("propose_change").run({ action, params }, { person: OWNER });
+      /* Said to be all there is: what is asked of a new record with most of its form blank has its own test. */
+      const shown = await tool("propose_change").run({ action, params, complete: true }, { person: OWNER });
       if (!shown.preview) throw new Error(`${action} proposed nothing: ${shown.text}`);
       return shown.preview.status === "confirmed" ? shown.preview : server.confirm(OWNER, shown.preview.id);
     };

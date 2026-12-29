@@ -327,12 +327,18 @@ const answers = (all: readonly { value: string; label: string }[], open: boolean
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]> }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]>; /** Only what is named here is asked: the person said what to change, and not to what. */ only?: boolean }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
   const { app } = server;
   const questions: AppQuestion[] = [];
   /* The rest of the form is asked along with what is missing only where the whole form is the point: a new record, or a change nothing was said about. Once the person has said what to change, only what stands in the way is asked. */
   const said = Object.entries(action.params ?? {}).some(([name, kind]) => !isCleared(kind, given[name]));
-  const whole = !ask.among && (action.standalone || !said);
+  const whole = !ask.among && !ask.only && (action.creates || !said);
+  /* A change to a record, with nothing said of what: one question, what to change, in place of its whole form. The answer comes back as `asking`, and only that is asked next. */
+  const open = Object.entries(action.params ?? {}).filter(([, kind]) => kind.kind !== 'lines' && kind.ask !== false);
+  if (!action.creates && !ask.among && !ask.only && !said && !ask.params.length && open.length > 1) {
+    const which = ask.record ? await questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting) : [];
+    return [...(which ?? []), { id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), ...answers(open.map(([name, kind]) => ({ value: name, label: kind.label })), false) }];
+  }
   if (ask.record) {
     const entity = app.entity(action.entity)!;
     /* Only the records the action would take: one it would leave alone (an account at another bank, for a payment out of one) is never offered. */
@@ -534,6 +540,10 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         search: { type: 'string', description: 'With or without `where`: only the records these words are found in.' },
         pointed: { type: 'boolean', description: 'True to aim it at what the person points at on their page: the rows they ticked, or the record they have open. In place of `records`.' },
         params: { type: 'object', description: "The action's params by name, as listed for it." },
+        ...(agent ? {} : {
+          asking: { type: 'array', items: { type: 'string' }, maxItems: 8, description: 'Params the person named with no value ("change the price", or their answer to What should change?): each is asked on a card, and nothing else is.' },
+          complete: { type: 'boolean', description: 'True only when the person said this is all there is to it (leave the rest blank, just the name): nothing more is asked that the change can do without.' },
+        }),
       },
     },
     trace: (args) => `Worked out what ${app.action(String(args.action))?.label.toLowerCase() ?? 'the change'} would do`,
@@ -570,6 +580,25 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* The only record of its kind is the one meant: nothing is asked that has one answer. */
       const only = aimedAt && !aimedAt.standalone && !aimedAt.finds && !aim && !given.length ? await server.read(person, aimedAt.entity) : [];
       const targets = aim ? aim.ids : given.length ? given : only.length === 1 ? [only[0].id] : given;
+      /* How sure the request is decides what is asked (agent-ready.md, rule 8). What the person named without a value is asked, and only that. A new record with most of its form blank has the rest asked once, in one set; with most of it given, or once they have answered, it is made as it stands. */
+      const card = (questions: AppQuestion[], action: AppDefinition['actions'][number]): AppToolResult => {
+        const kept = Object.entries(action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${String(asked[name])}`] : []));
+        const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
+        return {
+          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, leaving out what they skipped. Say one short sentence, and do not repeat the questions.' }),
+          questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
+        };
+      };
+      const lastSaid = (said?.at(-1) ?? '').split('\n');
+      /* Their last message answers a card of this action's questions: each line opens with one's label. */
+      const answered = Object.values(aimedAt?.params ?? {}).some((kind) => lastSaid.some((line) => line.startsWith(`${kind.label} `)));
+      if (!agent && aimedAt) {
+        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
+        if (naming.length) {
+          const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.creates && !aimedAt.finds, only: true }, asked, targets);
+          if (questions) return card(questions, aimedAt);
+        }
+      }
       const shownFirst = await server
         .preview(person, {
           action: String(args.action),
@@ -595,6 +624,19 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
           questions: { questions, ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { intro: `${shownFirst.oneAtATime} Which one first?` } : questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
         };
+      }
+      if (!agent && aimedAt && !('nothing' in shownFirst)) {
+        const blanks = Object.entries(aimedAt.params).filter(([, kind]) => kind.optional && kind.ask !== false && kind.kind !== 'lines');
+        const left = blanks.filter(([name, kind]) => isCleared(kind, asked[name]));
+        const needed = Object.entries(aimedAt.params).every(([name, kind]) => kind.optional || !isCleared(kind, asked[name]));
+        if (aimedAt.creates && needed && !answered && args.complete !== true && left.length && blanks.length - left.length < Math.floor(blanks.length / 2)) {
+          const questions = await questionsFor(server, person, aimedAt, { params: [] }, asked, targets);
+          if (questions) {
+            /* Worked out first, so a new record the app would refuse is refused and never asked about; what it worked out is let go. */
+            await server.dismiss(person, shownFirst.id).catch(() => null);
+            return card(questions, aimedAt);
+          }
+        }
       }
       const made = 'nothing' in shownFirst ? shownFirst : await server.settle(person, shownFirst);
       if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
@@ -1025,7 +1067,7 @@ export async function requestLines(server: AppServer, person: AppPerson, { path,
 /** How the app's own assistant behaves, ahead of any words of the host's. */
 export const ASSISTANT_RULES = `You can read the app's records, chart them, propose changes to them, open its pages and records, and set the controls on the person's screen. propose_change puts a change on a card, and only the person's answer on the card makes it. An action they always allow is made at once, and the tool says so.
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
-- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
+- When asked for a change an action covers, in whatever words, call propose_change. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.

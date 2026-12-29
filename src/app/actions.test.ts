@@ -187,7 +187,13 @@ describe('what a change may be given', () => {
     expect(invented.questions?.intro).toBe('So far I have Terms Net 30. A few more details. Skip any you don’t have.');
 
     /* Said, in any case and with a curly apostrophe or a straight one, it stands. A contact and a segment nobody said are left out, and said to be. */
-    const said = await propose.run({ action: 'add-customer', params: { name: "Bob's Burgers", contact: 'Bob Belcher', segment: 'Restaurants' } }, { person: ADA, said: ['Add a customer called bob’s burgers'] });
+    /* A name alone leaves most of the form blank: the rest is asked once, and nothing is made yet. */
+    const partly = await propose.run({ action: 'add-customer', params: { name: "Bob's Burgers" } }, { person: ADA, said: ['Add a customer called bob’s burgers'] });
+    expect(partly.preview).toBeUndefined();
+    expect(partly.questions?.questions.map((question) => question.id)).not.toContain('name');
+    expect(partly.questions?.intro).toMatch(/^So far I have Customer name Bob's Burgers\. /);
+    /* Told that is all there is, or once they have answered, it is made as it stands. */
+    const said = await propose.run({ action: 'add-customer', complete: true, params: { name: "Bob's Burgers", contact: 'Bob Belcher', segment: 'Restaurants' } }, { person: ADA, said: ['Add a customer called bob’s burgers, just the name'] });
     expect(said.preview?.params).toEqual({ name: "Bob's Burgers" });
     expect(JSON.parse(said.text)).toMatchObject({ made: true, left_out: ['Contact', 'Segment'], not_set: ['Contact', 'Segment', 'Terms'] });
     /* A value that is one of the list is not the person's own words, and needs no saying. */

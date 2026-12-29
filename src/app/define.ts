@@ -87,6 +87,8 @@ export interface ActionWording {
   done?: (name: string, change: ChangeContext) => string;
   /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
   record?: string;
+  /** The one question asked when a change is asked for with nothing said of what: "What should change?" unless it says another. */
+  change?: string;
   /** What the assistant asks to be allowed, said as the thing it would do, to follow "Allow Rift AI to": "refund ORD-1019956", "cancel 3 orders". Its card then asks "Allow Rift AI to refund ORD-1019956?". Left out, the card asks to allow the change by its title. */
   ask?: (name: string, change: ChangeContext) => string;
 }
@@ -235,6 +237,8 @@ export interface EntityActionInput<Values, Spec extends ParamSpec = ParamSpec> {
   find?: (records: readonly ActionRecord<Values>[], params: ParamsOf<Spec>, today: string) => readonly string[];
   /** The other kinds of record `also` and `create` read through `all`. */
   reads?: readonly string[];
+  /** True for an action that brings in a record that was not there yet (one its entity's `exists` hid, which `find` picks a place for): it is asked about as a new record is, the rest of its form with what is missing. */
+  brings?: boolean;
   /** What else changes with it: a payment added beside the invoice it pays, time marked billed. One change, undone together. */
   also?: (context: AlsoContext<Values, ParamsOf<Spec>>) => readonly AlsoChange[];
   /** A problem no one param shows (a project that is not this client's, a day's payments over a limit), or null. `all` reads any kind the action names in `reads`, as `also` does. */
@@ -275,6 +279,8 @@ export interface AppAction {
   standalone: boolean;
   /** Finds its own records when none are named. */
   finds: boolean;
+  /** Makes a record or brings one in: its form is a new record's. */
+  creates: boolean;
   reads: readonly string[];
   defaults: (values: RecordValues | undefined, today: string) => ParamValues;
   skip: (values: RecordValues, params: ParamValues, context?: { person?: ActingPerson }) => string | null;
@@ -416,6 +422,7 @@ export function defineEntity<Values extends object = RecordValues>(id: string, i
         single: row.single ?? false,
         standalone: Boolean(row.create),
         finds: Boolean(row.find),
+        creates: Boolean(row.create) || Boolean(row.brings),
         reads: row.reads ?? [],
         defaults: (row.defaults as AppAction['defaults'] | undefined) ?? (() => ({})),
         skip: (row.skip as AppAction['skip'] | undefined) ?? (() => null),

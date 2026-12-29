@@ -157,6 +157,10 @@ function paramsOf(id: RiftActionId): ParamSpec {
   if ((id === "add-plan" || id === "edit-plan") && spec.about) spec.about = ABOUT;
   /* A name, a contact, an email and a phone are the person's own words: the assistant may pass one only when their messages hold it (spec.md, A4). A description is the one thing it may write when asked. */
   if (isOwnKind(RIFT_ACTIONS[id].entity)) for (const name of OWN_WORDS) if (spec[name]?.kind === "text") spec[name] = { ...spec[name], said: true };
+  /* A form asks for what its action's own questions name: the rest a person may give, and is never prompted for. */
+  const asks = (RIFT_ACTIONS[id] as { asks?: readonly { param?: string }[] }).asks;
+  const named = asks?.flatMap(({ param }) => (param ? [param] : [])) ?? [];
+  if (named.length) for (const name of Object.keys(spec)) if (!named.includes(name)) spec[name] = { ...spec[name], ask: false };
   return spec;
 }
 const paramsAs = (id: RiftActionId, params: ParamValues): ParamValues => ((id === "add-plan" || id === "edit-plan") && params.about ? { ...params, about: aboutId(params.about) } : params);
@@ -203,7 +207,7 @@ const actionsOf = (kind: RiftEntity) =>
         undo: typeof row.undo === "object" ? row.undo : "fields",
         skip: (values: Values) => row.skip?.(values) ?? null,
         /* Adding a product, a customer, a report or a plan names no record: it takes a place of its own, found here. */
-        ...(kind !== "orders" && id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) ? { find: placeFor(kind) } : {}),
+        ...(kind !== "orders" && id === addActionOf(kind) && (isOwnKind(kind) || isMade(kind)) ? { find: placeFor(kind), brings: true } : {}),
         /* The Shop's own rules over a change, as the page holds them: read over every catalogue record as it stands. */
         ...(kind !== "orders"
           ? {

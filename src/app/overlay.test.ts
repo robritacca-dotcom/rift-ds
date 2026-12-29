@@ -4,9 +4,12 @@
  * never written, a person's changes are theirs alone, two sets of records on
  * one store never meet, and what is kept is small however large the seed is.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineApp, defineEntity, defineFeature, type ActionRecord, type RecordChange } from './index';
 import { appTools, createAppServer, createMemoryStore, createOverlayData, requestLines, type AppStore } from './server';
+
+/* These work over a kind of thousands of records beside the story tests, in the same run: on a loaded CI runner one took past the default five seconds (2026-12-29) where it takes well under one alone. */
+vi.setConfig({ testTimeout: 30_000 });
 
 type Order = { status: string; total: string; note: string | null };
 const orders = defineEntity<Order>('orders', { one: 'order', many: 'orders' });

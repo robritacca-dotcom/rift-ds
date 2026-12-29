@@ -25,6 +25,7 @@ const PAGES: readonly (readonly [path: string, starters: readonly string[]])[] =
   ["/reports", ["2026 income against 2025?", "Best month for saving?", "Which holding is down?"]],
   ["/documents", ["What is missing for taxes?", "When does the T4 arrive?", "Total RRSP contributions?"]],
   ["/activity", ["What did Kurt change?", "What can still be undone?", "What did Rift AI do lately?"]],
+  ["/how-it-works", ["What do you need to ask for?", "Which agents are connected?", "What can still be undone?"]],
   ["/permissions", ["What do you need to ask for?", "What is blocked?", "Which agents are connected?"]],
 ];
 /* The dashboard's: its figures are already on the page, so these ask what the page does not say. */

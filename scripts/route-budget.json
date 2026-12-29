@@ -112,23 +112,6 @@
     "/demo/how-it-works": {
       "js": 915000
     },
-    "/demo/how-it-works/ai-layer": {
-      "js": 915000
-    },
-    "/demo/how-it-works/build-rules": {
-      "js": 916000,
-      "html": 57000
-    },
-    "/demo/how-it-works/connect": {
-      "js": 916000
-    },
-    "/demo/how-it-works/design-system": {
-      "js": 910000,
-      "html": 48000
-    },
-    "/demo/how-it-works/how-changes-work": {
-      "js": 915000
-    },
     "/demo/orders": {
       "js": 910000
     },

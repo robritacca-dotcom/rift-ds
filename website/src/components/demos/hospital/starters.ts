@@ -10,6 +10,7 @@ const PAGES: readonly (readonly [path: string, starters: readonly string[]])[] =
   ["/tracking", ["Who has waited longest?", "Who still needs an armband?", "Check in Olivia Bergström"]],
   ["/patients", ["Who has no family doctor?", "Which cards are not checked?", "Register a new patient"]],
   ["/activity", ["What did Rift AI change?", "What can still be undone?", "Who was triaged last?"]],
+  ["/how-it-works", ["What do you need to ask for?", "Which agents are connected?", "What can still be undone?"]],
   ["/permissions", ["What do you need to ask for?", "What is blocked?", "Which agents are connected?"]],
 ];
 const HOME = ["Whose reassessment is overdue?", "Chart visits by triage level", "Check in a patient"];

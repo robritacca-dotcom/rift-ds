@@ -12,11 +12,11 @@
 
 import { createAppPairing } from "rift-ds/app/server";
 import { appDemoTools } from "../app-bridge";
-import { FAMILY_PATH } from "./features";
+import { FAMILY_CODE_PREFIX, FAMILY_PATH } from "./features";
 import { FAMILY_ON, familyServer, personOf } from "./server";
 import { DAY, familyStore } from "./store";
 
-const PREFIX = "FAM";
+const PREFIX = FAMILY_CODE_PREFIX;
 
 const pairing = createAppPairing({
   server: familyServer,

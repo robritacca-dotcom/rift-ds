@@ -582,7 +582,7 @@
           "railGroup": "About",
           "title": "How it works",
           "icon": "school",
-          "description": "How the demo works, and the system it is built with.",
+          "description": "How this demo works: three ways to change it, what each permission setting does, and how to connect an agent.",
           "feature": null,
           "chatStarters": [
             "How does this demo work?",
@@ -590,78 +590,6 @@
             "How do I connect Claude?",
             "Is any of this real data?",
             "What is the Rift system?"
-          ],
-          "children": [
-            {
-              "id": "connect",
-              "path": "/demo/how-it-works/connect",
-              "title": "Connect an agent",
-              "icon": "add_link",
-              "description": "Set up Claude or another agent, hand it this demo, and what to try.",
-              "feature": null,
-              "chatStarters": [
-                "How do I connect Claude?",
-                "What does the store code do?",
-                "What should I try first?",
-                "How do I disconnect?"
-              ]
-            },
-            {
-              "id": "how-changes-work",
-              "path": "/demo/how-it-works/how-changes-work",
-              "title": "How changes work",
-              "icon": "account_tree",
-              "description": "What happens between an agent's request and the change on the page.",
-              "feature": null,
-              "chatStarters": [
-                "What happens when I confirm?",
-                "Can an agent act without me?",
-                "How does undo work?",
-                "What does the store keep?"
-              ]
-            },
-            {
-              "id": "design-system",
-              "path": "/demo/how-it-works/design-system",
-              "title": "The design system",
-              "icon": "design_services",
-              "description": "The tokens, themes, shell and components every page here is drawn with.",
-              "feature": null,
-              "chatStarters": [
-                "Which components are here?",
-                "How do themes work here?",
-                "What is the action colour for?",
-                "What does Density change?"
-              ]
-            },
-            {
-              "id": "ai-layer",
-              "path": "/demo/how-it-works/ai-layer",
-              "title": "The AI layer",
-              "icon": "auto_awesome",
-              "description": "The assistant, the actions it shares with the page, and how agents reach it.",
-              "feature": null,
-              "chatStarters": [
-                "How does Rift AI see the page?",
-                "What can Rift AI change?",
-                "How do agents reach this app?",
-                "Which changes ask me first?"
-              ]
-            },
-            {
-              "id": "build-rules",
-              "path": "/demo/how-it-works/build-rules",
-              "title": "The build rules",
-              "icon": "checklist",
-              "description": "The rules every part of this demo is built by, and the file that holds them.",
-              "feature": null,
-              "chatStarters": [
-                "What are the build rules?",
-                "Can I use these rules?",
-                "How is each rule checked?",
-                "What can only I do here?"
-              ]
-            }
           ]
         },
         {

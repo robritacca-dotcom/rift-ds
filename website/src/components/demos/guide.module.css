@@ -1,5 +1,5 @@
-/* The How it works pages (guide.tsx, guidePictures.tsx): sections a rule apart,
-   and words beside pictures. */
+/* The demos' reading pages (guide.tsx; guidePictures.tsx, the picture on How it
+   works): sections a rule apart, and words beside pictures. */
 
 .section {
   display: flex;
@@ -92,64 +92,6 @@
   gap: var(--gap-200) var(--gap-400);
 }
 
-/* ---------------------------------------------- the controls, by where they sit */
-
-.controls {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-}
-
-.controlGroup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  gap: var(--gap-300) var(--gap-1000);
-  padding-block: var(--padding-500);
-  border-block-start: var(--border-025) solid var(--color-divider);
-}
-
-.controlList {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.control {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
-  align-items: center;
-  gap: var(--gap-100) var(--gap-400);
-  padding-block: var(--padding-300);
-  border-block-end: var(--border-025) solid var(--color-divider);
-}
-
-.control:first-child {
-  padding-block-start: 0;
-}
-
-.control:last-child {
-  padding-block-end: 0;
-  border-block-end: 0;
-}
-
-.control :is(dt, dd) {
-  margin: 0;
-}
-
-@container (max-width: 700px) {
-  .controlGroup {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .control {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .control dd {
-    grid-column: 2;
-  }
-}
-
 /* ---------------------------------------------- pictures */
 
 .logo {
@@ -221,83 +163,4 @@
 .logRow:last-child {
   padding-block-end: 0;
   border-block-end: 0;
-}
-
-.agentName,
-.notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-200);
-}
-
-.noticeActions {
-  display: flex;
-  gap: var(--gap-100);
-  margin-inline-start: auto;
-}
-
-.states {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-400);
-}
-
-.stateRow {
-  display: grid;
-  grid-template-columns: 6rem 4rem minmax(0, 1fr);
-  align-items: center;
-  gap: var(--gap-400);
-}
-
-.prompts {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.prompt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-400);
-  padding-block: var(--padding-300);
-  border-block-end: var(--border-025) solid var(--color-divider);
-}
-
-.prompt:first-child {
-  padding-block-start: 0;
-}
-
-.prompt:last-child {
-  padding-block-end: 0;
-  border-block-end: 0;
-}
-
-.point {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--gap-300);
-}
-
-.bubble {
-  align-self: flex-end;
-  padding: var(--padding-200) var(--padding-400);
-  border-radius: var(--radius-400);
-  background-color: var(--color-bg-container-tertiary);
-  font-family: var(--font-paragraph-sm-family);
-  font-size: var(--font-paragraph-sm-size);
-  line-height: var(--font-paragraph-sm-line-height);
-  color: var(--color-text-primary);
-}
-
-.chips,
-/* Two pictures of one step, the setting over what it does. */
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-300);
 }

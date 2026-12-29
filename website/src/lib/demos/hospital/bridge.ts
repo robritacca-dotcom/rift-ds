@@ -11,11 +11,11 @@
 
 import { createAppPairing } from "rift-ds/app/server";
 import { appDemoTools } from "../app-bridge";
-import { HOSPITAL_PATH } from "./features";
+import { HOSPITAL_CODE_PREFIX, HOSPITAL_PATH } from "./features";
 import { HOSPITAL_ON, hospitalServer, personOf } from "./server";
 import { DAY, hospitalStore } from "./store";
 
-const PREFIX = "HSP";
+const PREFIX = HOSPITAL_CODE_PREFIX;
 
 const pairing = createAppPairing({
   server: hospitalServer,

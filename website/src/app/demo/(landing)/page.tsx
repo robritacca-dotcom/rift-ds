@@ -32,7 +32,7 @@ export default function DemoLandingPage() {
         </p>
         <div className={styles.introActions}>
           <Button href="/demo/dashboard" variant="primary" label="Open the demo" iconRight="open_in_new" target="_blank" rel="noopener noreferrer" />
-          <Button href="/demo/how-it-works/connect" variant="secondary" tone="neutral" label="Connect your agent" iconRight="open_in_new" target="_blank" rel="noopener noreferrer" />
+          <Button href="/demo/how-it-works#connect" variant="secondary" tone="neutral" label="Connect your agent" iconRight="open_in_new" target="_blank" rel="noopener noreferrer" />
         </div>
       </div>
 

@@ -42,7 +42,7 @@ Tools are general: find, preview, apply, undo, open, set. A new action or contro
 
 - **Blocked:** never.
 - **Ask first:** each change waits on a card until the person allows it.
-- **Always allow:** made at once, and the card says what changed.
+- **Always allow:** made at once, and the card says what changed. One exception: a destructive action asked of several records at once (records removed, orders cancelled) still waits on the person, since Always allow was said of a change they could picture and not of every record a filter reaches.
 
 Say how much harm an action's worst use can do. Money that moves, prices changed across many records, a core record deleted and anything that cannot be undone start on Ask first. The rest start on Always allow. An action that does another's work needs that one's permission too, so a workflow is never a way round.
 
@@ -84,7 +84,9 @@ If two readings would lead to different things, the whole reply is one short que
 
 A request can also leave out something the action needs. "Add customer" does not say which one, or on what terms. Each action's definition says what to ask then: which record, and the inputs its form has, by the form's own labels and with values the form would take. Ask for all of it at once, leave out what the person already said, and fill in what a record already says of itself. A usual answer is shown picked and marked as suggested, never filled in unseen, and what the action can do without can be skipped. On `rift-ds/app` this comes with the action's `params` and `defaults`. Naming the record and the new value is enough to act on.
 
-The record is asked for in the same set as whatever no record could answer (an amount, where it goes), and only the records the action would take are offered: an account at another bank is never a choice for a payment out of one. A name that matches nothing changes nothing: the reply says what did not match and what there is, and a usual answer or the person themself never stands in for it. A change asked for with nothing said about what to change (a limit to lower, with no figure) asks for what it could change.
+The record is asked for in the same set as whatever no record could answer (an amount, where it goes), and only the records the action would take are offered: an account at another bank is never a choice for a payment out of one. A name that matches nothing changes nothing: the reply says what did not match and what there is, and a usual answer or the person themself never stands in for it. A change asked for with nothing said about what to change asks one question, what should change, with the action's own fields as the answers; one that names what and not to what (a limit to lower, with no figure) asks for that alone.
+
+How sure the request is decides how much is asked. Nothing said about a new record asks for its whole form. Some of it said keeps what was clear and asks for the rest once, in one set, when most of the form would be blank; most of it said, or an answer already given, makes it as it stands. A new record the app would refuse is refused before anything is asked. A usual answer left out is always put to the person as a suggestion, and never filled in unseen. A change reaches every record of a kind only when the person said all of them; named none, they are asked which.
 
 Words of the person's own are kept only when the person said them. A name, a note or a category outside the list that the assistant passes is held to the person's own messages; one it thought up is left out, said to be left out, and asked for if the change needs it. What a new record was made without is said too, never told as if it were set.
 
@@ -149,7 +151,7 @@ useAppControl({
 
 **Say what is worked out, and what is not there yet.** A figure a page shows is one the assistant can read only if a record carries it. `defineEntity`'s `derive` names the fields a kind works out from other records as it is read (a balance, what a customer's orders add up to, how long someone has waited): they reach every search, filter, total, chart, card and an action's own `skip` and `check`, and are never written. Its `exists` says which records the store holds are there for a person, so one that waits to be brought in (a service not connected, a draft) is out of every count and still found by the action that brings it in.
 
-**Let an action ask for what it lacks.** A required param nobody gave is asked for on a card already. An action's `check` can also return `{ problem, ask }`, naming the params whose answer would settle a rule (a reason for an override), and they are asked the same way. A param marked `fresh` is said anew each time and never starts from the record's own field; one marked `ask: false` is never prompted for. `skip`, `check` and `create` are handed the `person` the change is for, so a rule that turns on who is asking is the action's own.
+**Let an action ask for what it lacks.** A required param nobody gave is asked for on a card already. An action's `check` can also return `{ problem, ask }`, naming the params whose answer would settle a rule (a reason for an override), and they are asked the same way. A param marked `fresh` is said anew each time and never starts from the record's own field; a `record` param can name one of several kinds with `also` (what a plan is about, a customer or a product), `apply` is handed the record's id and the kinds the action reads; one marked `ask: false` is never prompted for, and a choice's `usual` is the answer its question suggests where `defaults` give none. An action that brings in a record its entity's `exists` hid is marked `brings`, and is asked about as a new record is. `offers` is handed the `records` the change is for, so a choice can follow them (the storefronts this product is not on yet). A date is asked with the next few days as answers. `skip`, `check` and `create` are handed the `person` the change is for, so a rule that turns on who is asking is the action's own.
 
 **Sign-in is yours.** Every tool runs for a person and, for an outside agent, an agent's identity, and never asks how they were established. `createAppMcpHandler`'s `authenticate` takes your own sign-in (an OAuth token, a session) ahead of the keys the app's own page makes. `createAppPairing` is one more way in, a short code for an agent that cannot send a header, and nothing else in the app knows it exists.
 
@@ -203,7 +205,7 @@ How Rift DS holds its own demos (`/demo`, `/demo/family` and `/demo/hospital`) t
 | 2 and 3, written once, few tools | the action row's type, `website/src/lib/demos/manifest.test.ts`, `website/src/lib/demos/table-capabilities.test.ts` |
 | 4, one permission | `nextActionStep` in `src/chat/permissions.ts`, the one place that decides, and its tests |
 | 5, every press on a card is said | `scripts/validate-demo-reach.mjs`, which refuses a card button that sends no message |
-| 5 and 6, shown, undone and recorded | `website/src/lib/demos/record-round-trip.test.ts`, `src/app/app.test.ts` |
+| 5 and 6, shown, undone and recorded | `website/src/lib/demos/shop-ai.test.ts`, `src/app/app.test.ts` |
 | 7 and 8, where the person is, and asking | `npm run eval:demos` |
 | 8, asking only for what an action takes | `website/src/lib/demos/record-questions.test.ts` |
 | 9, no written figures | `website/src/lib/demos/chart.test.ts` |

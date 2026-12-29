@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.72.0",
+      "date": "2026-12-29",
+      "title": "One request for a page’s reads, one question for an edit",
+      "body": [
+        "In an app built with rift-ds/app, every kind of record a page mounts together now travels as one request, and what was read is kept until something changes, so moving from page to page reads nothing twice. A hard load of a page with a dozen lists made a dozen requests and now makes two. A change by anyone, an undo and a reset included, is read again at once.",
+        "The assistant asks fewer and better questions. Asked to change a record with nothing said of what, it asks the single question “What should change?” in every app, with nothing to declare. A new record given most of its form is made as it stands, and one given little is asked for the rest in one set. A tool given an argument under a name it does not take says which names it does take.",
+        "New for builders: defineEntity names its derived fields in its type, so a sample record and a new one are written without them; an entity’s charts option says how its records are charted; AppActionButton carries data-app-action; Stack gains grow, which lines up the buttons of cards in a row; and the list page init app --ai writes has its table’s search, sort and row ticks on. A Stat’s figure now stays inside a narrow card."
+      ]
+    },
+    {
       "version": "1.71.1",
       "date": "2026-12-29",
       "title": "One read of a kind serves the whole page",

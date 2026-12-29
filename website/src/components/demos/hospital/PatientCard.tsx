@@ -13,6 +13,7 @@
  * a message, and the assistant does the rest.
  */
 
+import { hasGone } from "@/data/hospital-ledger";
 import { AppRecordCard, useSay, type AppRecordCardProps } from "rift-ds/chat";
 import { Badge } from "rift-ds/components/Badge/Badge";
 import { Button } from "rift-ds/components/Button/Button";
@@ -36,9 +37,9 @@ function PatientCard({ record }: { record: Shown }) {
   const patient = patients?.find((row) => row.id === patientId)?.values;
   /* Still arriving, or gone since: the engine's own card, which holds what the server sent. */
   if (!patient || !patientId) return <AppRecordCard record={record} icon="person" />;
-  const visit = asked ?? visits?.find((row) => row.values.patient === patientId && row.values.status !== "Left without being seen");
+  const visit = asked ?? visits?.find((row) => row.values.patient === patientId && !hasGone(row.values.status));
   const tonight = visit?.values;
-  const waiting = tonight && tonight.status !== "In care" && tonight.status !== "Left without being seen";
+  const waiting = tonight && tonight.status !== "In care" && !hasGone(tonight.status);
   const button = { variant: "secondary", tone: "neutral" } as const;
   return (
     <AppRecordCard

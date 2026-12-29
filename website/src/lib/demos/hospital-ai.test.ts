@@ -57,6 +57,7 @@ function department() {
 const QUEUE = VISITS.filter((visit) => visit.status === "Waiting for triage");
 const WAITING = VISITS.filter((visit) => visit.status === "Waiting to be seen");
 const GONE = VISITS.find((visit) => visit.status === "Left without being seen")!;
+const CARED = VISITS.find((visit) => visit.status === "In care")!;
 const VITALS = { heartRate: 96, systolic: 138, diastolic: 86, temperature: 37.1, respRate: 18, oxygen: 97, pain: 6, painSite: "Central", painKind: "Acute", gcs: 15 } as const;
 
 describe("adds up: the seeded evening holds together", () => {
@@ -175,7 +176,8 @@ const ACTIONS: Record<string, { records?: string[]; params?: Row; before?: (h: R
 
 describe("do: every action is made from a chat, lands, and is undone", () => {
   test("every action the app declares has a case", () => {
-    expect(Object.keys(ACTIONS).sort()).toEqual(hospitalApp.actions.map((action) => action.id).sort());
+    /* A discharge is declared and locked: a clinician signs it off, so it is refused for everyone and has no case to land. */
+    expect([...Object.keys(ACTIONS), "discharge"].sort()).toEqual(hospitalApp.actions.map((action) => action.id).sort());
   });
 
   for (const [action, row] of Object.entries(ACTIONS)) {
@@ -270,6 +272,14 @@ describe("allow: a triage is the nurse's, a desk step is made at once", () => {
     /* The longest wait is someone still waiting, as the pages show it. */
     const longest = (await h.find("visits", { sort: "waited", order: "desc", limit: 1, where: [{ field: "waited", op: "not_empty" }] })).records[0];
     expect(["Waiting for triage", "Waiting to be seen", "Left without being seen"]).toContain(longest.status);
+  });
+
+  test("a discharge is a clinician's to sign: asked of Rift AI, it is refused with the reason and nothing changes", async () => {
+    const h = department();
+    const asked = await h.run(h.mine, "propose_change", { action: "discharge", records: [CARED.id] }, { person: ROSA });
+    expect(asked.preview).toBeUndefined();
+    expect(asked.text).toMatch(/signed off by the nurse or doctor/);
+    expect((await h.one("visits", CARED.id)).status).toBe("In care");
   });
 
   test("the same person is not registered twice", async () => {

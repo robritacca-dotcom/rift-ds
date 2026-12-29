@@ -22,7 +22,7 @@ import { Stack } from "rift-ds/components/Stack/Stack";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, type CardStatus } from "@/data/hospital-ledger";
+import { AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, type CardStatus, hasGone } from "@/data/hospital-ledger";
 import { VISIT_STATUSES, clockTime } from "@/lib/demos/hospital/features";
 import { makeChange } from "./act";
 import { CardBadge, LevelBadge, Person, RegistrationBadge, StatusBadge, besideHref, byUrgency, cardLine, useDepartment, waitText } from "./shared";
@@ -45,7 +45,7 @@ const COLUMNS: DataTableColumn[] = [
     sortable: true,
     type: "number",
     cellText: "nowrap",
-    render: (row) => (row.values.status === "In care" || row.values.status === "Left without being seen" ? "" : row.values.pastTarget ? <Badge label={waitText(Number(row.values.waited))} variant="warning" icon="schedule" /> : waitText(Number(row.values.waited))),
+    render: (row) => (row.values.status === "In care" || hasGone(row.values.status) ? "" : row.values.pastTarget ? <Badge label={waitText(Number(row.values.waited))} variant="warning" icon="schedule" /> : waitText(Number(row.values.waited))),
   },
   { key: "area", header: "Area", width: "10rem", minWidth: 150, options: options(AREAS), groupable: true },
   { key: "cardStatus", header: "Health card", width: "13rem", minWidth: 200, type: "status", options: Object.entries(CARD_STATUS).map(([value, label]) => ({ value, label })), groupable: true, cellText: "nowrap", render: (row) => <CardBadge status={row.values.cardStatus as CardStatus} /> },
@@ -60,12 +60,12 @@ export function HospitalCheckIn() {
   const connection = useAppConnection();
   const { visits, patientOf, loading, error } = useDepartment();
   const [problem, setProblem] = useState<string | null>(null);
-  const here = useMemo(() => (visits ?? []).filter((visit) => visit.values.status !== "Left without being seen"), [visits]);
+  const here = useMemo(() => (visits ?? []).filter((visit) => !hasGone(visit.values.status)), [visits]);
   const rows = useMemo<DataTableRow[]>(
     () =>
       [...(visits ?? [])]
         /* Whoever is still here before whoever has gone; of those here, what still needs the desk first, then the order the department works in: the untriaged, the most urgent, the longest wait. */
-        .sort((a, b) => Number(a.values.status === "Left without being seen") - Number(b.values.status === "Left without being seen") || Number(Boolean(b.values.missing)) - Number(Boolean(a.values.missing)) || byUrgency(a, b))
+        .sort((a, b) => Number(hasGone(a.values.status)) - Number(hasGone(b.values.status)) || Number(Boolean(b.values.missing)) - Number(Boolean(a.values.missing)) || byUrgency(a, b))
         .map((visit) => {
           const patient = patientOf(visit)?.values;
           return { id: visit.id, values: { ...visit.values, card: patient ? cardLine(patient) : "", cardStatus: patient?.cardStatus ?? "none" } };
@@ -92,7 +92,7 @@ export function HospitalCheckIn() {
       <FigureRow label="Key figures">
         <FigureCard label="In the department" caption={untriaged.length ? `${untriaged.length} waiting for triage` : "Nobody is waiting for triage"} value={String(here.length)} loading={loading} />
         <FigureCard label="Registrations to finish" caption="Something is still missing" value={String(here.filter((visit) => visit.values.missing).length)} loading={loading} />
-        <FigureCard label="Cards to check" caption="On file and not checked yet" value={String(rows.filter((row) => row.values.status !== "Left without being seen" && cardOf(row) === "not-checked").length)} loading={loading} />
+        <FigureCard label="Cards to check" caption="On file and not checked yet" value={String(rows.filter((row) => !hasGone(row.values.status) && cardOf(row) === "not-checked").length)} loading={loading} />
         <FigureCard label="No armband" caption="Checked in, not banded" value={String(here.filter((visit) => !visit.values.armband).length)} loading={loading} />
       </FigureRow>
       <DataTable
@@ -109,9 +109,9 @@ export function HospitalCheckIn() {
         onSizeChange={setTableSize}
         rowActions={(row) => [
           { /* reach: action update-details */ id: "details", label: "Update details", icon: "edit_note", onSelect: () => details.run({ records: [String(row.values.patient)] }) },
-          ...(row.values.status !== "Left without being seen" && cardOf(row) === "not-checked" ? [{ /* reach: action check-card */ id: "card", label: "Check card", icon: "badge", onSelect: () => void change("check-card", String(row.values.patient)) }] : []),
+          ...(!hasGone(row.values.status) && cardOf(row) === "not-checked" ? [{ /* reach: action check-card */ id: "card", label: "Check card", icon: "badge", onSelect: () => void change("check-card", String(row.values.patient)) }] : []),
           ...(row.values.status === "Left without being seen" ? [{ /* reach: action mark-returned */ id: "returned", label: "Back in the department", icon: "undo", onSelect: () => void change("mark-returned", row.id) }] : []),
-          ...(row.values.armband || row.values.status === "Left without being seen" ? [] : [{ /* reach: action print-armband */ id: "armband", label: "Print armband", icon: "print", onSelect: () => void change("print-armband", row.id) }]),
+          ...(row.values.armband || hasGone(row.values.status) ? [] : [{ /* reach: action print-armband */ id: "armband", label: "Print armband", icon: "print", onSelect: () => void change("print-armband", row.id) }]),
         ]}
         toolbar={<TableToolbar /* density: follows its DataTable */ labels={{ search: "Search tonight's visits" }} />}
       />

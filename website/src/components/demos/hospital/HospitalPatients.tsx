@@ -16,7 +16,7 @@ import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { TableToolbar } from "rift-ds/components/TableToolbar/TableToolbar";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { useTemplateDensity, useTemplateTableSize } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { CARD_STATUS, type CardStatus } from "@/data/hospital-ledger";
+import { CARD_STATUS, type CardStatus, hasGone } from "@/data/hospital-ledger";
 import { CardBadge, Person, RegistrationBadge, besideHref, cardLine, useDepartment } from "./shared";
 
 const COLUMNS: DataTableColumn[] = [
@@ -34,7 +34,7 @@ export function HospitalPatients() {
   const [tableSize, setTableSize] = useTemplateTableSize();
   const pathname = usePathname();
   const { visits, patients, loading, error } = useDepartment();
-  const here = useMemo(() => new Set((visits ?? []).filter((visit) => visit.values.status !== "Left without being seen").map((visit) => visit.values.patient)), [visits]);
+  const here = useMemo(() => new Set((visits ?? []).filter((visit) => !hasGone(visit.values.status)).map((visit) => visit.values.patient)), [visits]);
   const rows = useMemo<DataTableRow[]>(() => (patients ?? []).map(({ id, values }) => ({ id, values: { ...values, who: `${values.age}, ${values.sex.toLowerCase()}`, card: cardLine(values) } })), [patients]);
   return (
     <>

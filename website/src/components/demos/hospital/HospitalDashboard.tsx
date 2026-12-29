@@ -23,7 +23,7 @@ import { AssistantHome } from "@/components/demos/AssistantHome";
 import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { AREAS, HOSPITAL_NAME, HOSPITAL_NOW, TRIAGE_LEVELS } from "@/data/hospital-ledger";
+import { AREAS, HOSPITAL_NAME, HOSPITAL_NOW, TRIAGE_LEVELS, hasGone } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, SIGNED_IN, clockTime } from "@/lib/demos/hospital/features";
 import { LevelBadge, Person, besideHref, useDepartment, useMentions, waitText, type VisitRecord } from "./shared";
 import { startersFor } from "./starters";
@@ -57,7 +57,7 @@ export function HospitalDashboard() {
   const { visits, patients, patientOf, loading, error } = useDepartment();
   const mentions = useMentions();
   const all = visits ?? [];
-  const here = all.filter((visit) => visit.values.status !== "Left without being seen");
+  const here = all.filter((visit) => !hasGone(visit.values.status));
   const waiting = here.filter((visit) => visit.values.status !== "In care");
   const untriaged = waiting.filter((visit) => visit.values.status === "Waiting for triage");
   const inRoom = waiting.filter((visit) => visit.values.area === "Waiting room");
@@ -158,7 +158,8 @@ export function HospitalDashboard() {
               { id: "cards", cells: { what: "Health cards to check", patients: cardsToCheck } },
               { id: "armbands", cells: { what: "Armbands to print", patients: here.filter((visit) => !visit.values.armband).length } },
               { id: "ambulance", cells: { what: "Arrived by ambulance tonight", patients: all.filter((visit) => visit.values.mode === "EMS").length } },
-              { id: "left", cells: { what: "Left without being seen", patients: all.length - here.length } },
+              { id: "discharged", cells: { what: "Seen and discharged", patients: all.filter((visit) => visit.values.status === "Discharged").length } },
+              { id: "left", cells: { what: "Left without being seen", patients: all.filter((visit) => visit.values.status === "Left without being seen").length } },
             ]}
           />
         </Card>

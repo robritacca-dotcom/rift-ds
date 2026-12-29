@@ -12,7 +12,7 @@
 import { defineApp, defineEntity, defineFeature, type ActionRecord } from "rift-ds/app";
 import {
   AREAS, ARRIVAL_MODES, CARD_STATUS, COMPLAINTS, FIRST_VISIT, HOSPITAL_NAME, HOSPITAL_NOW, HOSPITAL_TODAY, OVERRIDE_REASONS, PATIENTS, TRIAGE_LEVELS, VISITS, VISIT_STATUSES,
-  ageOn, calculatedLevel, healthNumberHolds, maskedCard, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
+  ageOn, calculatedLevel, hasGone, healthNumberHolds, maskedCard, missingFrom, patientById, reassessIn, triageLevel, visitId, waitOf, type Area, type ArrivalMode, type CardStatus, type Complaint, type OverrideReason, type Vitals, type VisitStatus,
 } from "@/data/hospital-ledger";
 
 export const HOSPITAL_PATH = "/demo/hospital";
@@ -98,9 +98,9 @@ export function visitFacts(values: VisitValues, patient: PatientValues | undefin
   const waited = waitOf(values);
   /* What every table shows beside the name, and the Triage table's allergies: the patient's own, read with the visit. */
   const facts = patient ? { ...patientFacts(patient), sex: patient.sex, allergies: patient.allergies } : { age: undefined, registration: undefined, missing: undefined };
-  const disposition = values.status !== "Left without being seen" ? null : values.level === null ? "Left before triage" : "Left after triage";
+  const disposition = values.status === "Discharged" ? "Seen and discharged" : values.status !== "Left without being seen" ? null : values.level === null ? "Left before triage" : "Left after triage";
   /* A wait is how long someone has waited: once they are in care it has ended, and no page or answer counts it on. The name is the patient's own, so a visit follows it when who they are is put right. */
-  return { patientName: patient?.name ?? values.patientName, waited: values.status === "In care" ? undefined : waited, ...facts, reassessDue: reassessIn(values), disposition, pastTarget: values.status === "Waiting to be seen" && values.level !== null && waited > triageLevel(values.level).seenWithin };
+  return { patientName: patient?.name ?? values.patientName, waited: values.status === "In care" || values.status === "Discharged" ? undefined : waited, ...facts, reassessDue: reassessIn(values), disposition, pastTarget: values.status === "Waiting to be seen" && values.level !== null && waited > triageLevel(values.level).seenWithin };
 }
 
 /** The seeded records, as the app's data starts. */
@@ -256,7 +256,7 @@ const STATED_LEVEL = { kind: "choice", label: "Triage level", description: "The 
 const vitalsOf = (values: Partial<Record<keyof Vitals, unknown>>) => Object.fromEntries(VITAL_KEYS.map((key) => [key, values[key]])) as unknown as Vitals;
 const optional = <Spec extends Record<string, object>>(spec: Spec) => Object.fromEntries(Object.entries(spec).map(([key, value]) => [key, { ...value, optional: true }])) as { [Key in keyof Spec]: Spec[Key] & { optional: true } };
 const given = <Values extends Record<string, unknown>>(params: Values) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")) as Partial<Values>;
-const gone = (visit: VisitValues) => (visit.status === "Left without being seen" ? "left without being seen" : null);
+const gone = (visit: VisitValues) => (visit.status === "Left without being seen" ? "left without being seen" : visit.status === "Discharged" ? "seen and discharged" : null);
 
 export const checkIn = defineFeature({
   id: "check-in",
@@ -287,7 +287,7 @@ export const checkIn = defineFeature({
       },
       defaults: () => ({ mode: "Walk-in" }),
       reads: ["patients", "visits"],
-      check: ({ params, all }) => (all<VisitValues>("visits").some((visit) => visit.values.patient === params.patient && visit.values.status !== "Left without being seen") ? "They are already checked in tonight." : null),
+      check: ({ params, all }) => (all<VisitValues>("visits").some((visit) => visit.values.patient === params.patient && !hasGone(visit.values.status)) ? "They are already checked in tonight." : null),
       create: ({ patient, complaint, mode }, { all }) => ({
         patient,
         patientName: all<PatientValues>("patients").find((row) => row.id === patient)!.values.name,
@@ -408,6 +408,9 @@ export const checkIn = defineFeature({
   ],
 });
 
+/** Why nobody at the desk records a discharge. */
+export const DISCHARGE_LOCKED = "A discharge is signed off by the nurse or doctor who saw the patient, so it is not recorded from the desk. Someone who left before being seen is marked as left.";
+
 export const triage = defineFeature({
   id: "triage",
   label: "Triage",
@@ -520,6 +523,19 @@ export const triage = defineFeature({
       impact: "medium",
       skip: (visit) => gone(visit) ?? (visit.status === "In care" ? "in care, not waiting" : null),
       apply: () => ({ status: "Left without being seen", leftAt: HOSPITAL_NOW }),
+    }),
+    visits.action({
+      id: "discharge",
+      label: "Discharge",
+      description: "A patient in care who has been seen and sent home: their visit is complete. It is locked here: a discharge is signed off by the nurse or doctor who saw them, in the clinical record, so neither the desk, Rift AI nor an agent records one. Asked for one, say so; someone who walks out unseen is marked as left instead.",
+      done: "discharged",
+      wording: { title: (name) => `Discharge ${name}`, done: (name) => `${name} discharged`, record: "Which patient?" },
+      icon: "logout",
+      impact: "medium",
+      skip: (visit) => gone(visit) ?? (visit.status === "In care" ? null : "not in care yet: they are discharged once they have been seen"),
+      /* Always refused: the sign-off is a clinician's, and this desk has no place to take one. The action is declared so the page, Rift AI and an agent all say the same thing about it. */
+      check: () => DISCHARGE_LOCKED,
+      apply: () => ({ status: "Discharged" as const, leftAt: HOSPITAL_NOW }),
     }),
     visits.action({
       id: "mark-returned",

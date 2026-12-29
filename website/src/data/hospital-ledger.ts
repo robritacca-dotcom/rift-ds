@@ -97,8 +97,10 @@ export const triageLevel = (level: number) => TRIAGE_LEVELS.find((row) => row.le
 
 export const AREAS = ["Waiting room", "Fast track", "Rapid assessment", "Acute care", "Resuscitation"] as const;
 export type Area = (typeof AREAS)[number];
-export const VISIT_STATUSES = ["Waiting for triage", "Waiting to be seen", "In care", "Left without being seen"] as const;
+export const VISIT_STATUSES = ["Waiting for triage", "Waiting to be seen", "In care", "Discharged", "Left without being seen"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
+/** Whether a visit is over: seen and sent home, or gone before a clinician saw them. Either way they are no longer in the department. */
+export const hasGone = (status: unknown): boolean => status === "Discharged" || status === "Left without being seen";
 
 export interface Patient {
   id: string;
@@ -284,7 +286,7 @@ export function missingFrom(patient: Pick<Patient, "healthNumber" | "cardStatus"
 
 /** How long a visit has waited, in minutes: to now while it waits, to when it was seen to or left otherwise. */
 export function waitOf(visit: Pick<Visit, "arrived" | "status" | "leftAt">): number {
-  return visit.status === "Left without being seen" && visit.leftAt ? minutesSince(visit.arrived, visit.leftAt) : minutesSince(visit.arrived);
+  return hasGone(visit.status) && visit.leftAt ? minutesSince(visit.arrived, visit.leftAt) : minutesSince(visit.arrived);
 }
 
 /** A health number as a desk screen shows it: the last three digits only, then the version. */

@@ -29,7 +29,7 @@ export function LevelBadge({ level }: { level: number | null }) {
   return level === null ? <Badge label="Not triaged" variant="neutral" /> : <Badge label={`${level} ${triageLevel(level).name}`} variant={LEVEL_VARIANT[level as keyof typeof LEVEL_VARIANT]} />;
 }
 
-const STATUS_VARIANT = { "Waiting for triage": "warning", "Waiting to be seen": "info", "In care": "positive", "Left without being seen": "neutral" } as const;
+const STATUS_VARIANT = { "Waiting for triage": "warning", "Waiting to be seen": "info", "In care": "positive", Discharged: "neutral", "Left without being seen": "neutral" } as const;
 export const StatusBadge = ({ status }: { status: VisitValues["status"] }) => <Badge label={status} variant={STATUS_VARIANT[status]} />;
 
 const CARD_VARIANT: Record<CardStatus, "positive" | "warning" | "error" | "neutral" | "info"> = { valid: "positive", expired: "warning", "wrong-version": "error", invalid: "error", "not-checked": "info", none: "neutral" };
@@ -59,7 +59,7 @@ export const besideHref = (pathname: string, kind: "visits" | "patients", id: st
 export const PATIENTS_PATH = `${HOSPITAL_PATH}/patients`;
 
 /* Waiting for triage first, then those waiting to be seen, then in care, then gone. */
-const ORDER = ["Waiting for triage", "Waiting to be seen", "In care", "Left without being seen"];
+const ORDER = ["Waiting for triage", "Waiting to be seen", "In care", "Discharged", "Left without being seen"];
 /** The order the board reads in: by status, then the most urgent, then the longest wait. */
 export const byUrgency = (a: VisitRecord, b: VisitRecord) =>
   ORDER.indexOf(a.values.status) - ORDER.indexOf(b.values.status) || (a.values.level ?? 9) - (b.values.level ?? 9) || (b.values.waited ?? 0) - (a.values.waited ?? 0);

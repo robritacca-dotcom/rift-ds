@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "19af91de2a853bbdff45f6d2c7545d103ea5c7f4399b155b7667124dc7b4974c",
-  "font": "a2a9123965e479d428ecc21d0bce63a0ae9273dabd0e2aa6e38d9b247b6c2d00",
+  "from": "b6dfb7653ec22abf08004bfc83e9c91ec4c86a7819f01871ddc7209b06d72adc",
+  "font": "3fe554a7d850f12bc1c4bd4dbf2201adcb76cfd67dd700056ad2dfa72944c3a5",
   "icons": [
     "ac_unit",
     "access_time",
@@ -732,6 +732,7 @@
     "stay_current_portrait",
     "step",
     "steps",
+    "stethoscope",
     "sticky_note_2",
     "stop",
     "storage",

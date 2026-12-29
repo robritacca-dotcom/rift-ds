@@ -15,7 +15,7 @@ import { Link } from "rift-ds/components/Link/Link";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { recordFacts, type PanelRecord, type RecordParts } from "@/components/demos/recordPanel";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { TRIAGE_LEVELS } from "@/data/hospital-ledger";
+import { TRIAGE_LEVELS, hasGone } from "@/data/hospital-ledger";
 import { HOSPITAL_PATH, clockTime, type PatientValues, type VisitValues } from "@/lib/demos/hospital/features";
 import { CardBadge, LevelBadge, StatusBadge, besideHref, cardLine, reassessText, waitText } from "./shared";
 
@@ -138,7 +138,7 @@ export function useRecordParts(record: PanelRecord | null, size: Size): RecordPa
     const found = patients?.find((row) => row.id === record.id);
     if (!found) return null;
     const patient = found.values;
-    const tonight = visits?.find((row) => row.values.patient === found.id && row.values.status !== "Left without being seen");
+    const tonight = visits?.find((row) => row.values.patient === found.id && !hasGone(row.values.status));
     return {
       title: patient.name,
       description: `${patient.age}, ${patient.sex.toLowerCase()}, born ${fullDate(patient.born)}`,
@@ -185,7 +185,7 @@ export function VisitActions({ id }: { id: string }) {
   const size = useTemplateDensity();
   const { records } = useAppRecords<VisitValues>("visits");
   const visit = records?.find((row) => row.id === id)?.values;
-  if (!visit || visit.status === "Left without being seen") return null;
+  if (!visit || hasGone(visit.status)) return null;
   return (
     <Stack direction="row" gap="200" wrap>
       {visit.status === "Waiting for triage" ? (
@@ -209,7 +209,7 @@ export function PatientActions({ id }: { id: string }) {
   const { records: visits } = useAppRecords<VisitValues>("visits");
   const patient = records?.find((row) => row.id === id)?.values;
   if (!patient || !visits) return null;
-  const here = visits.some((row) => row.values.patient === id && row.values.status !== "Left without being seen");
+  const here = visits.some((row) => row.values.patient === id && !hasGone(row.values.status));
   return (
     <Stack direction="row" gap="200" wrap>
       {here ? null : <AppActionButton action="check-in" startWith={{ patient: id }} label="Check in" iconLeft="how_to_reg" size={size} variant="primary" />}

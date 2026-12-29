@@ -492,6 +492,23 @@ describe("the Shop asked as its owner asks", () => {
     for (const kind of ["products", "customers", "storefronts", "accounts", "reports", "plans"] as const) expect(await count(kind), kind).toBe(listed(kind, catalogueIds(kind)));
   });
 
+  it("reaches every record only when the person said all, and takes a record their words plainly name", async () => {
+    const { tool } = start();
+    const propose = (args: Values, said: string) => tool("propose_change").run(args, { person: OWNER, said: [said] });
+    /* The assistant's word that it is for all of them is held to the person's own. */
+    const vague = await propose({ action: "delete-customer", all: true }, "remove umbrella from customers");
+    expect(vague.preview).toBeUndefined();
+    expect(vague.questions?.questions[0].id).toBe("record");
+    const every = await propose({ action: "adjust-price", all: true, params: { percent: 5 } }, "put all prices up 5%");
+    expect(every.preview?.ids.length).toBeGreaterThan(1);
+    /* A service named by its brand in the message, and in nothing the tool was given, is the one connected. */
+    const named = await propose({ action: "add-account" }, "connect paypal");
+    expect(named.preview?.title ?? named.text).toMatch(/PayPal/);
+    /* A common word inside a longer name picks nothing. */
+    const loose = await propose({ action: "delete-account" }, "remove one of the bank accounts");
+    expect(loose.preview).toBeUndefined();
+  });
+
   it("adds a product, a customer, a report and a plan from what was said, with no record named", async () => {
     const { tool, server } = start();
     const propose = async (action: string, params: Values) => {

@@ -341,7 +341,7 @@ const answersACard = (actions: readonly AppDefinition['actions'][number][], said
   const lines = (said?.at(-1) ?? '').split('\n');
   return actions.some((action) => Object.values(action.params).some((kind) => lines.some((line) => line.startsWith(`${kind.label} `) || line.startsWith(`${kind.label}:`) || line.startsWith(`${kind.label}?`))));
 };
-/** The one record a message plainly names, when the tool was given none: every word of its name is in the message, or a word of its name that no other record's name has. None when nothing is named, or more than one could be meant. */
+/** The one record a message plainly names, when the tool was given none: every word of its name is in the message, or the first word of a short name that no other name holds. None when nothing is named, or more than one could be meant. */
 const namedIn = (said: string | undefined, rows: readonly { id: string; name: string }[]): string | null => {
   const heard = new Set(plainWords(said ?? '').split(' ').filter(Boolean));
   if (!heard.size) return null;
@@ -349,10 +349,13 @@ const namedIn = (said: string | undefined, rows: readonly { id: string; name: st
   const whole = words.filter((row) => row.words.length > 0 && row.words.every((word) => heard.has(word)));
   if (whole.length === 1) return whole[0].id;
   if (whole.length > 1) return null;
-  const own = words.filter((row) => row.words.some((word) => word.length >= 4 && heard.has(word) && !words.some((other) => other.id !== row.id && other.words.includes(word))));
+  /* A short name's first word is what people call it by (a service by its brand): taken when no other name starts with it. A common word inside a longer name never picks a record. */
+  const own = words.filter((row) => row.words.length <= 2 && row.words[0].length >= 4 && heard.has(row.words[0]) && !words.some((other) => other.id !== row.id && other.words.includes(row.words[0])));
   return own.length === 1 ? own[0].id : null;
 };
 /** Whether the person's own message says that what they gave is all there is: the assistant's word for it is held to theirs, as a name it passes is. */
+/** Whether the person's own message says all of them: the assistant's word that a change is for every record is held to theirs. */
+const saysAll = (said: string | undefined): boolean => /\b(all|every|everything|each|whole|entire)\b/i.test(said ?? '');
 const saysThatIsAll = (said: string | undefined): boolean => /\b(just|only|nothing else|nothing more|leave|skip|blank|that'?s all|that is all|no (?:other|more|further) details?)\b/i.test(said ?? '');
 
 /* The days a date question offers: the next two, and a week on, written as a person reads them. Any other day is typed. */
@@ -527,11 +530,11 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
 
   /* Which records a change is for when none are named: the ones a filter picks out, or the ones the person points at, worked out here from the store so a change to hundreds never rests on a list the model wrote out. */
   type Aim = { ids: string[]; by: 'filter' | 'pointed' };
-  const aimFor = async (aimedAt: AppDefinition['actions'][number] | undefined, args: Record<string, unknown>, given: readonly string[], { person, focus, onScreen }: { person: AppPerson; focus?: Parameters<AppTool['run']>[1]['focus']; onScreen?: readonly AppControlReading[] }): Promise<{ aim: Aim | null } | { stop: AppToolResult }> => {
+  const aimFor = async (aimedAt: AppDefinition['actions'][number] | undefined, args: Record<string, unknown>, given: readonly string[], { person, focus, onScreen, lastSaid }: { person: AppPerson; focus?: Parameters<AppTool['run']>[1]['focus']; onScreen?: readonly AppControlReading[]; /** The person's latest message, which a claim of "all of them" is held to. */ lastSaid?: string }): Promise<{ aim: Aim | null } | { stop: AppToolResult }> => {
     const stop = (message: string) => ({ stop: failed(message) });
     /* For the assistant, conditions that pick nothing out are no aim: every record of a kind is changed only when the person said all of them, and `all` says so. Anything less is asked. */
     const conditions = (Array.isArray(args.where) && args.where.length > 0) || (typeof args.search === 'string' && args.search.trim().length > 0);
-    if (aimedAt && !aimedAt.standalone && !given.length && (conditions || (agent ? Boolean(args.where || args.search) : args.all === true))) {
+    if (aimedAt && !aimedAt.standalone && !given.length && (conditions || (agent ? Boolean(args.where || args.search) : args.all === true && saysAll(lastSaid)))) {
       const picked = await matching(server, person, aimedAt.entity, args);
       if ('problem' in picked) return stop(picked.problem);
       if (!picked.rows.length) return stop(picked.hint ? `${picked.hint} Nothing was proposed: try again with one of those.` : `No ${app.entity(aimedAt.entity)!.many} match that, so nothing was proposed. Say so, with what was looked for.`);
@@ -614,7 +617,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const one = namedIn(said?.at(-1), (await server.read(person, aimedAt.entity, { all: true })).filter((row) => { try { return !aimedAt.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
         if (one) given.push(one);
       }
-      const aimed = await aimFor(aimedAt, args, given, { person, focus, onScreen });
+      const aimed = await aimFor(aimedAt, args, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
       if ('stop' in aimed) return aimed.stop;
       const { aim } = aimed;
       /* Words of the person's own (a name, a note, a category outside the list) are kept only when the person's own messages hold them: one the model thought up is left out, said to be left out, and asked for if the change needs it. */
@@ -646,7 +649,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const kept = Object.entries(action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${String(asked[name])}`] : []));
         const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
-          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, leaving out what they skipped. Say one short sentence, and do not repeat the questions.' }),
+          text: asText({ proposed: false, asked: questions.map((question) => question.prompt), ...(kept.length ? { so_far: kept } : {}), next: `Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, leaving out what they skipped. Say one short sentence${kept.length ? ' that says back what you have so far, each detail as they gave it' : ''}, and do not repeat the questions.` }),
           questions: { questions, ...(questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
         };
       };
@@ -771,7 +774,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const steps: { action: string; ids: string[]; params: unknown }[] = [];
       for (const change of asked) {
         const given = Array.isArray(change.records) ? change.records.map(String) : [];
-        const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen });
+        const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
         if ('stop' in aimed) return aimed.stop;
         steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: change.params });
       }

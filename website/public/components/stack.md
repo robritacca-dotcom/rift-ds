@@ -25,6 +25,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.71.1. The same dat
 | align | `"center" \| "start" \| "end" \| "baseline" \| "stretch"` | no | `'stretch' in a column, 'center' in a row` | How children line up across the stack: `stretch` fills it, which keeps cards in a row the same height. A column stretches and a row centres unless it is set. |
 | justify | `"center" \| "start" \| "end" \| "between"` | no | `'start'` | How children spread along the stack. `between` pushes the first and last to the ends. |
 | wrap | `boolean` | no | `false` | Lets a row wrap onto more lines when it runs out of room, keeping the gap between lines. |
+| grow | `boolean` | no | `false` | Takes the room its parent has left along the parent's own direction, where that parent lays its children out with flex (a Panel, another Stack). With `justify="between"` its last child then sits at the foot, so the buttons of cards in a row line up whatever each card's text runs to. |
 | as | `"div" \| "fieldset" \| "footer" \| "form" \| "header" \| "li" \| "nav" \| "ol" \| "section" \| "span" \| "ul"` | no | `'div'` | The element the stack renders as, so it can be a list, a section or a form. |
 | children | `ReactNode` | no |  | The stack's children. |
 | className | `string` | no | `''` | Additional CSS classes |

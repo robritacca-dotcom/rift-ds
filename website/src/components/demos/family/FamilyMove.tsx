@@ -64,7 +64,8 @@ export function FamilyMove() {
       <Grid columns={4} minColumnWidth="14rem">
         {WAYS.map((way, index) => (
           <Panel key={way.action} bordered role="region" aria-label={way.title}>
-            <Stack gap="400">
+            {/* Each card's button sits at its foot, so the four line up whatever their text runs to. */}
+            <Stack gap="400" justify="between" grow>
               <Stack gap="100">
                 <Heading level={2} tier="title-body">
                   {way.title}

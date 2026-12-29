@@ -23122,6 +23122,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "grow",
+            "type": "boolean",
+            "required": false,
+            "description": "Takes the room its parent has left along the parent's own direction, where that parent lays its children out with flex (a Panel, another Stack). With `justify=\"between\"` its last child then sits at the foot, so the buttons of cards in a row line up whatever each card's text runs to.",
+            "defaultValue": "false"
+          },
+          {
             "name": "as",
             "type": "\"div\" | \"fieldset\" | \"footer\" | \"form\" | \"header\" | \"li\" | \"nav\" | \"ol\" | \"section\" | \"span\" | \"ul\"",
             "required": false,

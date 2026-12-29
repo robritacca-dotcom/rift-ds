@@ -71,4 +71,10 @@
   justify-content: space-between;
 }
 
+/* Takes what its flex parent has left, so a last child pushed to the end
+   (justify between) sits at the parent's foot. */
+.ds-stack--grow {
+  flex: 1 1 auto;
+}
+
 } /* @layer rift.components */

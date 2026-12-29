@@ -21,6 +21,8 @@ type StackOwnProps = {
   justify?: 'start' | 'center' | 'end' | 'between';
   /** Lets a row wrap onto more lines when it runs out of room, keeping the gap between lines. */
   wrap?: boolean;
+  /** Takes the room its parent has left along the parent's own direction, where that parent lays its children out with flex (a Panel, another Stack). With `justify="between"` its last child then sits at the foot, so the buttons of cards in a row line up whatever each card's text runs to. */
+  grow?: boolean;
   /** The element the stack renders as, so it can be a list, a section or a form. */
   as?: 'div' | 'section' | 'ul' | 'ol' | 'li' | 'form' | 'fieldset' | 'header' | 'footer' | 'nav' | 'span';
   /** The stack's children. */
@@ -43,6 +45,7 @@ export function Stack({
   align,
   justify = 'start',
   wrap = false,
+  grow = false,
   as = 'div',
   className = '',
   style,
@@ -58,6 +61,7 @@ export function Stack({
     `ds-stack--align-${align ?? (direction === 'row' ? 'center' : 'stretch')}`,
     `ds-stack--justify-${justify}`,
     wrap ? 'ds-stack--wrap' : '',
+    grow ? 'ds-stack--grow' : '',
     className,
   ]
     .filter(Boolean)

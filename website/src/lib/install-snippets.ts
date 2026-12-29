@@ -7,7 +7,7 @@
 import { SITE_URL } from "@/config/brand.generated";
 
 /** The three-command start of a Next.js app. */
-export const QUICK_START_SNIPPET = `npm install rift-ds
+export const QUICK_START_SNIPPET = `npm install rift-ds react-markdown remark-gfm
 npx rift-ds init app
 npx rift-ds init block dashboard`;
 

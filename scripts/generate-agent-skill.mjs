@@ -906,7 +906,7 @@ npm run dev
 
 \`\`\`bash
 ${createLine}
-npm install ${PACKAGE_NAME}
+npm install ${PACKAGE_NAME}${firstBlock.peers?.length ? ` ${firstBlock.peers.join(' ')}` : ''}
 npx ${BIN_NAME} init app && npx ${BIN_NAME} init block ${firstBlock.name}
 npx ${BIN_NAME} init && npx ${BIN_NAME} init mcp
 npm run dev

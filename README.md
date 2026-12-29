@@ -38,12 +38,12 @@ It builds a running app, tells you the address to open, and leaves the skills an
 To do it by hand, in a Next.js app router project (a fresh `create-next-app` included), three commands give you a first page:
 
 ```bash
-npm install rift-ds
+npm install rift-ds react-markdown remark-gfm
 npx rift-ds init app
 npx rift-ds init block dashboard
 ```
 
-Then run `npm run dev` and open `/`. `init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, and writes the root layout that uses them in place of `create-next-app`'s. If you have changed your layout, it leaves yours alone and prints the one to use. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). Neither overwrites a file you wrote, and the files are yours to change. For an app with an assistant, use [that start](#an-app-with-an-assistant) instead: it has a frame of its own.
+Then run `npm run dev` and open `/`. The two packages beside `rift-ds` draw the assistant's replies on the dashboard; a block says what it needs when you add it. `init app` adds a root wrapper that routes every link through Next's `Link`, the script that applies the visitor's colour mode before first paint, and the base theme's font, and writes the root layout that uses them in place of `create-next-app`'s. If you have changed your layout, it leaves yours alone and prints the one to use. `init block dashboard` adds a dashboard inside an app shell (the sidebar, the top bar and the page header), laid out for a desktop and a phone; the other blocks are on the [blocks page](https://rift-ds.com/blocks). Neither overwrites a file you wrote, and the files are yours to change. For an app with an assistant, use [that start](#an-app-with-an-assistant) instead: it has a frame of its own.
 
 In any other React app, import the token stylesheet and the base sheet once, then use components:
 

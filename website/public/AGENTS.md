@@ -20,7 +20,7 @@ npm run dev
 
 ```bash
 [ -f package.json ] || (npx create-next-app@latest new-app --yes --no-agents-md --skip-install && { mv -n new-app/* new-app/.[a-z]* .; rm -rf new-app; })
-npm install rift-ds
+npm install rift-ds react-markdown remark-gfm
 npx rift-ds init app && npx rift-ds init block dashboard
 npx rift-ds init && npx rift-ds init mcp
 npm run dev

@@ -6,7 +6,7 @@
  * and fills as the app is used. This file is yours.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { Banner } from 'rift-ds/components/Banner/Banner';
 import { Button } from 'rift-ds/components/Button/Button';
 import { PageHeader } from 'rift-ds/components/PageHeader/PageHeader';
@@ -21,6 +21,9 @@ import { AgentMark } from './AgentMark';
 const readDay = (timeZone?: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const readNoClock = () => '2026-01-01';
 const subscribeNothing = () => () => {};
+/* The change the address asks for, read once the page is in a browser: nothing on the server. */
+const readAskedChange = () => new URLSearchParams(window.location.search).get('change');
+const readNoChange = () => null;
 
 /** The way back for one change, in its line's panel. It runs the app's own undo, and says why when the change can no longer be taken back. */
 function UndoChange({ entry, size }: { entry: string; size: 'default' | 'compact' }) {
@@ -61,11 +64,9 @@ export function AppActivityPanel({ include, more = [], ...props }: Partial<Activ
   /* The app's own day, where its server gives one: an app whose clock is not the wall's (a demo set on one evening) dates its log from its own. */
   const today = state?.today ?? clock;
   /* A change's card leads here with its id in the address (`?change=`): that line is the one opened, once, and the person's own presses take over from there. */
-  const [openId, setOpenId] = useState<string | null>(null);
-  useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get('change');
-    if (asked) setOpenId(asked);
-  }, []);
+  const asked = useSyncExternalStore(subscribeNothing, readAskedChange, readNoChange);
+  const [chosen, setOpenId] = useState<string | null | undefined>(undefined);
+  const openId = chosen === undefined ? asked : chosen;
   if (error) return <Banner variant="error" title={error} />;
   if (!state) return <ActivityLog entries={[]} today={today} loading {...props} />;
   const { features, assistant } = state;

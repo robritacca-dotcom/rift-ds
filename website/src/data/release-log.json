@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.72.1",
+      "date": "2026-12-29",
+      "title": "Releases staged on npm and approved by hand",
+      "body": [
+        "The package is the same as 1.72.0. What changed is how a version reaches npm: the release workflow builds it, signs its provenance and stages it, and it stays uninstallable until the maintainer approves it with two-factor authentication. A workflow run that someone else took over cannot put a version live.",
+        "The build behind a release is pinned as well. Every GitHub Action the project runs is pinned to a commit, the release job installs one exact npm version and restores no cache, a new dependency version waits a week, and a dependency’s install script runs only if the project allows it by name. SECURITY.md says how to report a problem privately."
+      ]
+    },
+    {
       "version": "1.72.0",
       "date": "2026-12-29",
       "title": "One request for a page’s reads, one question for an edit",

@@ -227,9 +227,12 @@ export function ChatProvider({
     [wrapTransport, fallbackTransport]
   );
   const [opening, setOpening] = useState<{ id: string; path: string } | null>(null);
+  /* A page opened from a chat that covers the page would open unseen, so a full chat steps down to its panel first. Set below, where the view is held. */
+  const leaveFull = useRef<() => void>(() => {});
   const runPageAction = useCallback(
     (action: ChatPageAction) => {
       const handler = pageActions?.[action.name];
+      if (action.name === OPEN_PAGE_ACTION) leaveFull.current();
       if (!handler && action.name === OPEN_PAGE_ACTION) {
         const path = (action.input as { path?: unknown } | null)?.path;
         /* A page of this site and nothing else: the path came over the network. */
@@ -413,6 +416,9 @@ export function ChatProvider({
     }, MOTION_EXIT_SYNC_MS);
   }, []);
   const [view, setView] = useState<ChatView>('panel');
+  useEffect(() => {
+    leaveFull.current = () => setView('panel');
+  }, []);
   /* Two facts rather than one: floating must not forget the dock edge, or
      the way back (and the overlay below the dock threshold) has no side. */
   const [side, setSide] = useState<ChatSide>(

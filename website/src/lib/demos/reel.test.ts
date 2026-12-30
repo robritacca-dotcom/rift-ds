@@ -14,7 +14,8 @@ import { ALLOW_SAYS, CANCELS, HOME_QUESTION, PICKED, PICKED_ASK, SHIPS, SHOW_SAY
 import { LEDGER_TODAY, ledgerRows } from "@/data/order-ledger";
 import { modelTable } from "@/lib/model-tables";
 import { RIFT_ACTIONS, planOrderSequence, whichRecords, type OrderSequenceStep } from "@/lib/order-actions";
-import { showRowsSays, type ChartAsk, type ChartSpec } from "./engine/chart";
+import { DEFAULT_APP_CHANGE_COPY } from "rift-ds/chat";
+import type { ChartAsk, ChartSpec } from "./engine/chart";
 
 const MONDAY = "2026-11-02";
 const FRAUD = 70;
@@ -44,7 +45,7 @@ describe("the home page's saved replies", () => {
   });
 
   it("knows a card's press by the words the demo sends for it", () => {
-    expect(SHOW_SAYS).toBe(showRowsSays("orders"));
+    expect(SHOW_SAYS).toBe(DEFAULT_APP_CHANGE_COPY.sayShowRows("orders"));
     const words = plans.map((plan) => RIFT_ACTIONS[plan.action].confirm(whichRecords(plan, [])));
     expect(ALLOW_SAYS).toBe(words.map((word, at) => (at ? word.replace(/^Yes, /, "") : word)).join(", then "));
   });

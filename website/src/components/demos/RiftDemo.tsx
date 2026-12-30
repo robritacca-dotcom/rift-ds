@@ -34,7 +34,7 @@ import { Stack } from "rift-ds/components/Stack/Stack";
 import { AlertDialog } from "rift-ds/components/AlertDialog/AlertDialog";
 import { PageHeader, type PageHeaderProps } from "rift-ds/components/PageHeader/PageHeader";
 import { useOrderChangeToast } from "@/components/demos/orders/orderToast";
-import { MerchantChatProvider, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/demos/orders/MerchantChat";
+import { MerchantChatProvider, ProposedChange, useMerchantChatWidgetProps, useToastsClearOfPanel, type OpenPage, type TableBridge } from "@/components/demos/orders/MerchantChat";
 import TemplateShell from "@/components/templates/TemplateShell/TemplateShell";
 import { useAppearanceMenus } from "@/components/templates/TemplateShell/appearance-menus";
 import { useAppearanceReset } from "@/components/templates/TemplateShell/appearance-reset";
@@ -301,6 +301,11 @@ function HoldEdits({ hold }: { hold: (read: () => FlatEdits) => void }) {
   return null;
 }
 
+/* The home page's recording answers from saved replies with no server behind it (components/HomeDemoFrame), so the change Rift AI
+   proposes there cannot be the engine's card, which is confirmed on the Shop's server. It is the page's own card of the same
+   change, the one the Activity page draws, which makes it through the page's edits. */
+const REEL_CARDS: typeof RIFT_CARDS = { ...RIFT_CARDS, "order-sequence": (data: unknown) => <ProposedChange kind="order-sequence" data={data} /> };
+
 /** Everything the demo's pages share: the store, the edits, the chat and its launcher, and what reaches the page from an agent. */
 export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
   useImportedThemePaint();
@@ -403,7 +408,7 @@ export function RiftDemoProviders({ children }: { children: React.ReactNode }) {
       <DemoAppProvider demo={DEMO.id} handle={demo} connection={kept ? shop.pages : undefined}>
       <OrderEditsProvider store={kept ? shop : undefined}>
         <HoldEdits hold={holdEdits} />
-        <RiftChatHost bridge={bridge} tables={otherTables} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={RIFT_CARDS}>
+        <RiftChatHost bridge={bridge} tables={otherTables} pageTitle={pageTitle} openPage={openPage} showChange={showChange} follow={follow} renderers={inReel() ? REEL_CARDS : RIFT_CARDS}>
           <RiftActivityHost>
             <AgentEffects />
             {children}

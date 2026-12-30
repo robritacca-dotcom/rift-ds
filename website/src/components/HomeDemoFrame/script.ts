@@ -11,7 +11,7 @@
 /** Asked from the Dashboard, on the Friday the demo is set on. */
 export const HOME_QUESTION = "What could go wrong with the orders we still have to ship by Monday? Chart it";
 /** What the demo sends for a press on the chart's Show orders: written here so the home page carries none of the demo, and held to the demo's own words by the test. */
-export const SHOW_SAYS = "Show me the orders behind that chart";
+export const SHOW_SAYS = "Show me those orders";
 /** Asked with every one of those orders ticked. */
 export const PICKED_ASK = "Ship what is safe, cancel the likely fraud and hold anything unpaid";
 /** What the demo sends for Allow once on the two changes, held the same way. */

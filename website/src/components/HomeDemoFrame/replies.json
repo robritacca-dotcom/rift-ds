@@ -44,7 +44,7 @@
     }
    ],
    "card": {
-    "kind": "chart",
+    "kind": "app-chart",
     "data": {
      "spec": {
       "kind": "bar",
@@ -101,17 +101,27 @@
        "count": 17
       }
      },
-     "shown": true,
-     "open": {
+     "rows": {
+      "path": "/demo/orders",
       "title": "Orders",
-      "path": "/demo/orders"
+      "noun": "orders",
+      "controls": [
+       {
+        "control": "orders.filters",
+        "value": "[{\"column\":\"status\",\"operator\":\"isAnyOf\",\"value\":[\"Placed\",\"Picking\"]},{\"column\":\"promisedOn\",\"operator\":\"between\",\"value\":[\"2026-10-30\",\"2026-11-02\"]}]"
+       },
+       {
+        "control": "orders.search",
+        "value": "none"
+       }
+      ]
      }
     }
    },
    "text": "17 orders are promised by Monday and have not left yet. Most are fine to go, but 3 are high risk: one payment failed, and two look like fraud."
   },
   {
-   "to": "Show me the orders behind that chart",
+   "to": "Show me those orders",
    "steps": [
     {
      "label": "Reading the orders"

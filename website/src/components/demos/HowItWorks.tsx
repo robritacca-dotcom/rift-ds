@@ -36,6 +36,8 @@ export interface DemoGuide {
   codePrefix: string;
   /** Something to ask a connected agent for, in the demo's own records. */
   ask: string;
+  /** The demo's Spec page (DemoSpec.tsx), where it has one: who it is for, what each flow can do and how it is tested. */
+  specPath?: string;
 }
 
 interface GuideChange {
@@ -47,7 +49,7 @@ interface GuideChange {
 
 const list = (words: readonly string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]);
 
-export function HowItWorks({ app, onPage, changes, codePrefix, ask }: Omit<DemoGuide, "what">) {
+export function HowItWorks({ app, onPage, changes, codePrefix, ask, specPath }: Omit<DemoGuide, "what">) {
   for (const change of changes) if (!app.actions.some((action) => action.id === change.action)) throw new Error(`How it works names "${change.action}", which is not an action of ${app.name}.`);
   if (!app.permissionsPath || !app.activityPath) throw new Error(`How it works links ${app.name}'s Permissions and Activity pages, and the app declares neither.`);
   const assistant = app.assistant;
@@ -79,6 +81,7 @@ export function HowItWorks({ app, onPage, changes, codePrefix, ask }: Omit<DemoG
           links={[
             { href: app.permissionsPath, label: "AI permissions" },
             { href: app.activityPath, label: "Activity" },
+            ...(specPath ? [{ href: specPath, label: "The spec, and how it is tested" }] : []),
           ]}
         />
       </GuideSection>

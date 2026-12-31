@@ -25,13 +25,20 @@
   white-space: nowrap;
 }
 
-/* The leading mark, as tall as the label's line. The side it stands on would
-   take one padding step less, and 8px is already the floor. */
+/* The leading mark, as tall as the label's line. */
 .ds-badge__icon {
   --icon-size: var(--icon-size-500);
   display: inline-flex;
   flex: none;
   margin-inline-end: var(--gap-100);
+}
+
+/* A glyph from the icon font sits inside a box with blank sides of its own, so
+   its ink starts further in than a label's first letter would. It is drawn
+   back by that much, and a badge with an icon then starts where one without
+   does. A mark that fills its box (a logo, a picture) keeps the full padding. */
+.ds-badge__icon--glyph {
+  margin-inline-start: calc(var(--padding-050) * -1);
 }
 
 /* ============================================

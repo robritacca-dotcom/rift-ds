@@ -95,6 +95,9 @@ const HOME_SEND_LABEL = "Send message";
 const SHOW_LABEL = "Show orders";
 const HOME_LINK = `nav a[href="${PAGE}"], aside a[href="${PAGE}"]`;
 const CLOSE_LABEL = "Close chat";
+/* The library's composer shell, and what its `focused` prop writes on it. */
+const COMPOSER = ".ds-composer";
+const FOCUSED_ATTR = "data-focused";
 /* The chat's own buttons, never the page's. */
 const IN_CHAT = ".ds-chat-widget button";
 const TABLE_HEADING = "All orders";
@@ -330,12 +333,22 @@ export default function HomeDemoFrame() {
       });
     };
 
+    /* The frame is inert, so the press that would focus a field moves no focus.
+       The composer is shown focused instead, by its own `focused` look (the
+       library's `data-focused`), from the press into it until the message is
+       sent, when a person's focus would leave it too. */
     const ask = async (scope: string, question: string, send: string) => {
       const field = await waitFor(() => doc.querySelector<HTMLTextAreaElement>(`${scope} textarea`));
       await click(field);
-      await type(field, question);
-      await sleep(SHORT_BEAT_MS / 2);
-      await click(await control(send, `${scope} button`));
+      const shell = field.closest(COMPOSER);
+      shell?.setAttribute(FOCUSED_ATTR, "");
+      try {
+        await type(field, question);
+        await sleep(SHORT_BEAT_MS / 2);
+        await click(await control(send, `${scope} button`));
+      } finally {
+        shell?.removeAttribute(FOCUSED_ATTR);
+      }
     };
 
     /** Waits until the reply to a message is on screen, every word of it. */

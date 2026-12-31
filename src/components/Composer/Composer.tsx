@@ -88,6 +88,16 @@ type ComposerOwnProps = {
    */
   glass?: boolean;
   /**
+   * Draws the shell as it looks while its field holds focus (the selected
+   * border, and the AI glow where `aiGlow` is `true`) without moving focus,
+   * for a composer shown rather than used: a recording that types into it, a
+   * picture in a guide. Written on the shell as `data-focused`, which a
+   * script driving the page from outside React can set the same way. It
+   * changes the look alone, so nothing is announced and no key lands here.
+   * Off by default.
+   */
+  focused?: boolean;
+  /**
    * Contextual note rendered as a full-width, non-interactive chip — the
    * "what the model is looking at" line a chat host pins over the message
    * ("Looking at “Page name”"). `contextPlacement` decides where it sits.
@@ -322,6 +332,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       maxRows = inline === true ? 3 : 12,
       aiGlow = 'streaming',
       glass = false,
+      focused: shownFocused = false,
       context,
       contextIcon,
       contextPlacement = 'inside',
@@ -991,6 +1002,7 @@ export const Composer = React.forwardRef<HTMLTextAreaElement, ComposerProps>(
       <div
         ref={shellRef}
         className={classes}
+        data-focused={shownFocused ? '' : undefined}
         style={{ '--ds-composer-max-rows': maxRows } as React.CSSProperties}
         onClick={handleShellClick}
         onDragEnter={armed ? handleDragEnter : undefined}

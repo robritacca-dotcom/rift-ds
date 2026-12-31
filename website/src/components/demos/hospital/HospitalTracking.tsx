@@ -207,6 +207,11 @@ export function HospitalTracking() {
     if (visit && to) moved({ cardId: rowId, from: columnOf(visit), to, index: 0 });
   };
 
+  /* The complaint filter offers every complaint on the board: the department's list, and any a visit was given in the desk's own words. */
+  const columns = useMemo<DataTableColumn[]>(() => {
+    const written = [...new Set(everyone.map((visit) => String(visit.values.complaint)))].filter((complaint) => !(COMPLAINTS as readonly string[]).includes(complaint)).sort();
+    return written.length ? COLUMNS.map((column) => (column.key === "complaint" ? { ...column, options: options([...COMPLAINTS, ...written]) } : column)) : COLUMNS;
+  }, [everyone]);
   const rows = useMemo<DataTableRow[]>(
     () =>
       shown.map((visit) => {
@@ -282,7 +287,7 @@ export function HospitalTracking() {
       ) : (
         <DataTable
           frameless
-          columns={COLUMNS}
+          columns={columns}
           rows={rows}
           loading={loading}
           caption="Tonight's patients"

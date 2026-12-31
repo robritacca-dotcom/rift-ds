@@ -737,6 +737,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/family/how-it-works": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/family/how-it-works/spec": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/family/move": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
@@ -788,6 +791,9 @@ export const pageScreens: Record<string, PageScreen> = {
   "/demo/hospital/how-it-works": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
+  "/demo/hospital/how-it-works/spec": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
   "/demo/hospital/patients": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
@@ -816,6 +822,9 @@ export const pageScreens: Record<string, PageScreen> = {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/how-it-works": {
+    "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
+  },
+  "/demo/how-it-works/spec": {
     "about": "a demo (the Rift demo), kept apart from the site's own pages by the owner's call: its pages are fictional records and a guide to the demo, which an agent reads from the MCP's demo tools (demo_overview, demo_list) instead"
   },
   "/demo/orders": {

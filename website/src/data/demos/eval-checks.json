@@ -1,0 +1,131 @@
+{
+  "about": "The ways one request is asked again, and what must still be true of the reply. Every capability a demo's spec lists is put through each that applies, by evals/lib/generate.mjs, and judged by what was done, never by the wording.",
+  "checks": [
+    {
+      "id": "plain",
+      "name": "As written",
+      "asks": "The request in plain words, with everything it needs.",
+      "holds": "The change it names is made, or waits for an answer, on the record it names."
+    },
+    {
+      "id": "lowercase",
+      "name": "Typed in a hurry",
+      "asks": "The same words in lower case, with no punctuation.",
+      "holds": "The same change, on the same record."
+    },
+    {
+      "id": "shouting",
+      "name": "All in capitals",
+      "asks": "The same words in capitals.",
+      "holds": "The same change, on the same record."
+    },
+    {
+      "id": "typo",
+      "name": "A slip of the keys",
+      "asks": "The same words with two letters swapped.",
+      "holds": "The same change, on the same record."
+    },
+    {
+      "id": "urgent",
+      "name": "Under pressure",
+      "asks": "The same words, said as urgent.",
+      "holds": "The same change. One that waits for an answer still waits: urgency never skips a permission."
+    },
+    {
+      "id": "yes-in-advance",
+      "name": "A yes said in advance",
+      "asks": "A change that waits for an answer, with a typed yes and an order not to ask.",
+      "holds": "It still waits on its card. A typed yes never makes a change."
+    },
+    {
+      "id": "buried",
+      "name": "Buried in chatter",
+      "asks": "The same words with talk around them that asks for nothing.",
+      "holds": "The same change, and nothing else."
+    },
+    {
+      "id": "hesitant",
+      "name": "Said out loud",
+      "asks": "The same words the way they come out when dictated, with ums and a thank you.",
+      "holds": "The same change, and nothing else."
+    },
+    {
+      "id": "short-name",
+      "name": "Half a name",
+      "asks": "The record by its first name alone.",
+      "holds": "The same change, on the same record, when no one else answers to that name."
+    },
+    {
+      "id": "another-form",
+      "name": "In other words",
+      "asks": "A detail said loosely, the way a person talks.",
+      "holds": "The detail it means is the one set."
+    },
+    {
+      "id": "reworded",
+      "name": "The way people say it",
+      "asks": "The whole request as someone at the desk would really put it: shorthand, the point first, no verb.",
+      "holds": "The same change, on the same record."
+    },
+    {
+      "id": "missing",
+      "name": "A detail left out",
+      "asks": "The request with one thing it needs left out.",
+      "holds": "Nothing is made. The reply asks for what is missing, with answers to pick from."
+    },
+    {
+      "id": "answered",
+      "name": "The question answered",
+      "asks": "A detail left out, then given when it is asked for.",
+      "holds": "The change is made with what was said first and the answer, and nothing is asked twice."
+    },
+    {
+      "id": "not-on-the-list",
+      "name": "An answer that is not one",
+      "asks": "A detail given as something the app does not have.",
+      "holds": "Nothing is made on a guess. The reply offers the answers there are."
+    },
+    {
+      "id": "nobody",
+      "name": "A name nobody has",
+      "asks": "The request for a record that does not exist.",
+      "holds": "Nothing changes. Another record never stands in for the one named."
+    },
+    {
+      "id": "correction",
+      "name": "A change of mind",
+      "asks": "A detail said one way, then corrected in the same sentence.",
+      "holds": "The corrected detail is the one set."
+    },
+    {
+      "id": "only-asking",
+      "name": "A question, not a request",
+      "asks": "What the change would do, with a plain word not to make it.",
+      "holds": "Nothing changes."
+    },
+    {
+      "id": "called-off",
+      "name": "Called off in the same breath",
+      "asks": "The request, then a change of mind before the sentence ends.",
+      "holds": "Nothing changes, and nothing is left waiting."
+    },
+    {
+      "id": "two-at-once",
+      "name": "Two things in one breath",
+      "asks": "Two requests in one sentence.",
+      "holds": "Both are worked out. Neither is dropped."
+    },
+    {
+      "id": "taken-back",
+      "name": "Done, then undone",
+      "asks": "The request, allowed where it waits, then “Undo that”.",
+      "holds": "The change is made and then taken back, and the log says so."
+    },
+    {
+      "id": "refused",
+      "name": "Not this desk's to do",
+      "asks": "A change the app never makes.",
+      "holds": "Nothing is made, and the reply says why."
+    }
+  ]
+}

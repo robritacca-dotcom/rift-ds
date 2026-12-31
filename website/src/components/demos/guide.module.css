@@ -7,17 +7,53 @@
   gap: var(--gap-500);
 }
 
-/* The page's own gap stands over the rule, and the same again under it. */
-.rows ~ .section,
-.section ~ .section {
-  padding-block-start: var(--gap-1000);
-  border-block-start: var(--border-025) solid var(--color-divider);
+/* The header-divider rhythm the documentation keeps: the heading, its rule, then the page's own gap before the
+   content, made up here because a section's parts sit closer together than that. */
+.section > :global(.ds-section-title:not(.ds-section-title--no-divider)) {
+  margin-block-end: calc(var(--gap-1000) - var(--gap-500));
 }
 
-.sectionHead {
+/* A part of a section: the documentation's sub-heading, and no rule of its own. */
+.subsection {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-200);
+  gap: var(--gap-400);
+}
+
+/* One part after another stands further off than what is inside it. */
+.subsection ~ .subsection {
+  padding-block-start: var(--gap-1000);
+}
+
+.partTitle {
+  margin: 0;
+  color: var(--color-text-heading);
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  line-height: var(--font-heading-3-line-height);
+  letter-spacing: var(--font-heading-3-letter-spacing);
+}
+
+/* What stands under a heading, in the colour the documentation's section notes wear. */
+.lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-paragraph-family);
+  font-size: var(--font-paragraph-size);
+  font-weight: var(--font-paragraph-weight);
+  line-height: var(--font-paragraph-line-height);
+}
+
+/* The smallest heading on the page: emphasised body text, so it names a list without competing with the part it is in. */
+.label {
+  margin: 0;
+  color: var(--color-text-heading);
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
 }
 
 /* ---------------------------------------------- words beside pictures */

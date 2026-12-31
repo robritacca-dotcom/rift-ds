@@ -159,6 +159,8 @@
 .ds-board__empty {
   align-items: center;
   padding-block: var(--padding-500);
+  /* Its words start where the column's name and a card's content start: the inset of the column's own header. */
+  padding-inline: calc(var(--ds-board-pad) + var(--padding-100) + var(--border-025));
   color: var(--color-text-tertiary);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);

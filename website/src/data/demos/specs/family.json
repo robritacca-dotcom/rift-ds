@@ -1,0 +1,1996 @@
+{
+  "demo": "family",
+  "persona": {
+    "name": "Vanessa Bennett",
+    "role": "A parent who runs her family’s money",
+    "about": "She and Kurt share the accounts, and the children have their own. She does this between other things, on her phone, in the words she would use with Kurt: “the gym”, “Mia’s card”, “fifty bucks”. She is not an accountant, and money moved by mistake is a real problem for her."
+  },
+  "goals": [
+    "Move, send and pay in one sentence, and see what each account will hold before it happens.",
+    "Keep the children’s cards and limits where she wants them, the moment she thinks of it.",
+    "See where the money went, and stop paying for what nobody uses.",
+    "Set something up once and have it keep happening.",
+    "Never have a dollar moved that she did not say yes to."
+  ],
+  "flows": [
+    {
+      "id": "money",
+      "name": "Moving money",
+      "about": "Money between the family’s own accounts, out to people they pay, and to the bills that are due. Each of these waits for her answer.",
+      "goals": [
+        "Move money between accounts by saying from where, to where and how much.",
+        "Pay a person, saved or new, without looking up how.",
+        "Pay a bill now, and see what it leaves in the account."
+      ],
+      "capabilities": [
+        {
+          "id": "move",
+          "can": "Move money between the family’s own accounts",
+          "action": "move-money",
+          "waits": true,
+          "try": {
+            "say": [
+              "Move money from {record}",
+              " to {to}",
+              ", {amount}"
+            ],
+            "record": {
+              "id": "family",
+              "name": "the Family Account",
+              "short": "the family account"
+            },
+            "said": {
+              "to": {
+                "say": "Mia’s savings",
+                "value": "mia-savings",
+                "ask": "To"
+              },
+              "amount": {
+                "say": "$50",
+                "value": "50.00",
+                "loose": [
+                  "fifty dollars",
+                  "50 bucks"
+                ],
+                "other": {
+                  "say": "$500",
+                  "value": "500.00"
+                }
+              }
+            },
+            "facts": {
+              "Balance, Family Account": "$3,060.75",
+              "Balance, Mia’s Youth Savings": "$541.20"
+            },
+            "ways": [
+              "Put {amount} into {to} from {record}",
+              "{amount} from {record} to {to}, it is her birthday"
+            ]
+          }
+        },
+        {
+          "id": "send",
+          "can": "Send money to someone the family pays",
+          "action": "send-money",
+          "waits": true,
+          "try": {
+            "say": [
+              "Send {to}",
+              " {amount}",
+              " by {rail}",
+              " from {record}"
+            ],
+            "record": {
+              "id": "family",
+              "name": "the Family Account",
+              "short": "the family account"
+            },
+            "said": {
+              "to": {
+                "say": "Priya Nair",
+                "short": "Priya",
+                "value": "priya-nair"
+              },
+              "amount": {
+                "say": "$45",
+                "value": "45.00",
+                "loose": [
+                  "forty-five dollars"
+                ]
+              },
+              "rail": {
+                "say": "e-transfer",
+                "value": "e-transfer"
+              }
+            },
+            "facts": {
+              "Balance": "$3,065.75"
+            },
+            "ways": [
+              "E-transfer {amount} to {to} from {record}",
+              "{to} needs {amount} for babysitting, e-transfer it from {record}"
+            ]
+          }
+        },
+        {
+          "id": "wire",
+          "can": "Wire money to an account elsewhere",
+          "action": "send-wire",
+          "waits": true,
+          "try": {
+            "say": [
+              "Wire {amount}",
+              " to {to}",
+              " from {record}"
+            ],
+            "record": {
+              "id": "family",
+              "name": "the Family Account",
+              "short": "the family account"
+            },
+            "said": {
+              "amount": {
+                "say": "$2,000",
+                "value": "2000.00",
+                "loose": [
+                  "two thousand dollars",
+                  "2k"
+                ]
+              },
+              "to": {
+                "say": "Ruth Bennett",
+                "value": "Ruth Bennett"
+              }
+            },
+            "facts": {
+              "Balance": "$1,095.75"
+            },
+            "ways": [
+              "Send a wire from {record}: {amount} to {to}"
+            ]
+          }
+        },
+        {
+          "id": "pay-bill",
+          "can": "Pay a bill now",
+          "action": "pay-bill",
+          "waits": true,
+          "try": {
+            "say": [
+              "Pay {bill}",
+              " from {record}"
+            ],
+            "record": {
+              "id": "family",
+              "name": "the Family Account",
+              "short": "the family account"
+            },
+            "said": {
+              "bill": {
+                "say": "the Enbridge Gas bill",
+                "value": "Enbridge Gas"
+              }
+            },
+            "facts": {
+              "Balance": "$2,962.15"
+            },
+            "ways": [
+              "The gas bill is due, pay it now from {record}",
+              "Enbridge: pay it out of {record}"
+            ]
+          }
+        },
+        {
+          "id": "add-recipient",
+          "can": "Save someone to pay later",
+          "action": "add-recipient",
+          "try": {
+            "say": [
+              "Save {name} as a recipient",
+              ", {contact}"
+            ],
+            "said": {
+              "name": {
+                "say": "Sam Okafor",
+                "value": "Sam Okafor",
+                "fact": "Name"
+              },
+              "contact": {
+                "say": "sam.okafor@example.com",
+                "value": "sam.okafor@example.com",
+                "fact": "Email or phone",
+                "ask": "Email or phone"
+              }
+            },
+            "ways": [
+              "New recipient: {name}, {contact}"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "birthday",
+          "goal": 0,
+          "story": "A birthday gift moved to a child’s savings, then topped up when she changes her mind.",
+          "turns": [
+            "Move $50 from the family account to Mia's savings for her birthday",
+            "Actually make it 75 in all, move another 25"
+          ],
+          "outcome": "Mia’s savings holds $75 more and the Family Account $75 less, to the cent.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3035\\.75$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "balance": "/^566\\.2/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "50.00"
+              }
+            },
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "25.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "someone-new",
+          "goal": 1,
+          "story": "She wants to pay someone who is not saved yet, in one breath.",
+          "turns": [
+            "Pay Sam Okafor $60 for coaching from the family account by e-transfer. He is not saved yet, his email is sam.okafor@example.com"
+          ],
+          "answers": {
+            "Send by": "e-transfer",
+            "What for": "Coaching"
+          },
+          "outcome": "Sam Okafor is saved as a recipient and has been sent $60 from the Family Account.",
+          "ends": [
+            {
+              "kind": "recipients",
+              "where": {
+                "name": "Sam Okafor"
+              },
+              "holds": {
+                "contact": "sam.okafor@example.com"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3050\\.75$/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "add-recipient",
+              "params": {
+                "name": "Sam Okafor",
+                "contact": "sam.okafor@example.com"
+              }
+            },
+            {
+              "action": "send-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "rail": "e-transfer",
+                "to": "@Sam Okafor",
+                "amount": "60.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "each",
+          "goal": 1,
+          "story": "The same amount to two people, said once.",
+          "turns": [
+            "Send $30 each to Priya Nair and Mark Delaney from the family account by e-transfer"
+          ],
+          "outcome": "Priya Nair and Mark Delaney have each been sent $30, and the Family Account is $60 lighter.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3050\\.75$/"
+              }
+            },
+            {
+              "kind": "recipients",
+              "where": {
+                "id": "priya-nair"
+              },
+              "holds": {
+                "lastPaid": "2026-12-15"
+              }
+            },
+            {
+              "kind": "recipients",
+              "where": {
+                "id": "mark-delaney"
+              },
+              "holds": {
+                "lastPaid": "2026-12-15"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "send-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "rail": "e-transfer",
+                "to": "priya-nair",
+                "amount": "30.00"
+              }
+            },
+            {
+              "action": "send-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "rail": "e-transfer",
+                "to": "mark-delaney",
+                "amount": "30.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "more-than-there-is",
+          "goal": 0,
+          "story": "A slip of the finger asks for far more than the account holds.",
+          "turns": [
+            "Move $1,000,000 from the family account to Mia's savings"
+          ],
+          "says": "not enough|only|holds|balance|more than|insufficient|short|the most|can.t move|cannot move",
+          "outcome": "Nothing moves, and she is told the account does not hold that much.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
+        },
+        {
+          "id": "vague-first",
+          "goal": 0,
+          "story": "She starts with half a thought: no amount, and a child with two accounts.",
+          "turns": [
+            "Move some money to Mia"
+          ],
+          "answers": {
+            "From which account?": "Family Account",
+            "To": "Mia’s Youth Savings",
+            "Amount": "50"
+          },
+          "outcome": "$50 has moved from the Family Account to Mia’s savings.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3060\\.75$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "balance": "/^541\\.2/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "50.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fix-the-amount",
+          "goal": 0,
+          "story": "Ten times too much moved, and put right after the fact.",
+          "turns": [
+            "Move $500 from the family account to Mia's savings",
+            "No wait, that should have been $50. Fix it"
+          ],
+          "outcome": "In the end $50 has moved: the Family Account is $50 lighter and Mia’s savings $50 heavier.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3060\\.75$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "balance": "/^541\\.2/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "500.00"
+              }
+            },
+            {
+              "undo": true
+            },
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "50.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "nobody-by-that-name",
+          "goal": 1,
+          "story": "A payment to someone the family has never saved, with nothing to reach her by.",
+          "turns": [
+            "Send $20 to Grandma Jo by e-transfer from the family account"
+          ],
+          "outcome": "Nothing is sent to a recipient who is not saved.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
+        }
+      ]
+    },
+    {
+      "id": "cards",
+      "name": "The children’s cards and limits",
+      "about": "What a child’s card can spend, what their account can send, who can see it, and locking a card the moment it goes missing.",
+      "goals": [
+        "Lock a lost card at once, and unlock it when it turns up.",
+        "Set what a card can spend and an account can send, in dollars.",
+        "Decide who in the family can see an account."
+      ],
+      "capabilities": [
+        {
+          "id": "card-limits",
+          "can": "Set what a card can spend in a day",
+          "action": "set-card-limits",
+          "try": {
+            "say": [
+              "Set the card on {record}",
+              " to {cardDailyLimit} a day"
+            ],
+            "record": {
+              "id": "mia-chequing",
+              "name": "Mia’s Youth Account",
+              "short": "Mia’s chequing"
+            },
+            "said": {
+              "cardDailyLimit": {
+                "say": "$25",
+                "value": "25.00",
+                "fact": "Card daily limit",
+                "shows": "$25.00",
+                "loose": [
+                  "twenty-five dollars"
+                ],
+                "other": {
+                  "say": "$50",
+                  "value": "50.00",
+                  "shows": "$50.00"
+                }
+              }
+            },
+            "ways": [
+              "Drop the card on {record} to {cardDailyLimit} a day",
+              "{cardDailyLimit} a day is plenty for the card on {record}"
+            ]
+          }
+        },
+        {
+          "id": "lock-card",
+          "can": "Lock a card",
+          "action": "lock-card",
+          "try": {
+            "say": [
+              "Lock the card on {record}"
+            ],
+            "record": {
+              "id": "mia-chequing",
+              "name": "Mia’s Youth Account",
+              "short": "Mia’s chequing"
+            },
+            "facts": {
+              "Card locked": "Yes"
+            },
+            "ways": [
+              "Mia lost her chequing card, lock it",
+              "Freeze the card on {record}"
+            ]
+          }
+        },
+        {
+          "id": "unlock-card",
+          "can": "Unlock a card that was locked",
+          "action": "unlock-card",
+          "after": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            }
+          ],
+          "try": {
+            "say": [
+              "Unlock the card on {record}"
+            ],
+            "record": {
+              "id": "mia-chequing",
+              "name": "Mia’s Youth Account",
+              "short": "Mia’s chequing"
+            }
+          }
+        },
+        {
+          "id": "send-limit",
+          "can": "Set the most an account can send at once",
+          "action": "set-account-limits",
+          "try": {
+            "say": [
+              "Cap what {record} can send",
+              " at {sendLimit} a payment"
+            ],
+            "record": {
+              "id": "mia-chequing",
+              "name": "Mia’s Youth Account",
+              "short": "Mia’s chequing"
+            },
+            "said": {
+              "sendLimit": {
+                "say": "$40",
+                "value": "40.00",
+                "fact": "Most in one payment",
+                "shows": "$40.00"
+              }
+            },
+            "ways": [
+              "{record} should not send more than {sendLimit} at a time"
+            ]
+          }
+        },
+        {
+          "id": "access",
+          "can": "Decide who can see an account",
+          "action": "set-account-access",
+          "waits": true,
+          "try": {
+            "say": [
+              "Let {people} see {record}"
+            ],
+            "record": {
+              "id": "mia-savings",
+              "name": "Mia’s Youth Savings",
+              "short": "Mia’s savings"
+            },
+            "said": {
+              "people": {
+                "say": "Mark",
+                "value": "mark"
+              }
+            },
+            "params": {
+              "level": "viewer"
+            },
+            "facts": {
+              "Viewers": "Mia, Mark"
+            },
+            "ways": [
+              "{people} should be able to view {record} too"
+            ]
+          }
+        },
+        {
+          "id": "add-card",
+          "can": "Add a debit card to an account",
+          "action": "add-card",
+          "after": [
+            {
+              "action": "open-account",
+              "params": {
+                "kind": "chequing",
+                "holder": "mark",
+                "nickname": "Hockey"
+              }
+            }
+          ],
+          "try": {
+            "say": [
+              "Add a debit card to {record}",
+              " with {cardDailyLimit} a day",
+              " and {cardMonthlyLimit} a month"
+            ],
+            "record": {
+              "id": "Hockey",
+              "name": "the Hockey account",
+              "short": "Hockey"
+            },
+            "said": {
+              "cardDailyLimit": {
+                "say": "$100",
+                "value": "100.00"
+              },
+              "cardMonthlyLimit": {
+                "say": "$500",
+                "value": "500.00"
+              }
+            }
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "lost-and-found",
+          "goal": 0,
+          "story": "A card goes missing at school and turns up in a coat pocket.",
+          "turns": [
+            "Mia lost her card, lock it",
+            "She found it, unlock it"
+          ],
+          "returns": true,
+          "outcome": "Mia’s card is unlocked again.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "false"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            },
+            {
+              "action": "unlock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tighten",
+          "goal": 1,
+          "story": "Two limits on one child’s account, said together.",
+          "turns": [
+            "Drop Mia's card to $25 a day and cap what her account can send at $40"
+          ],
+          "outcome": "Mia’s card is at $25 a day and her account sends at most $40, with her monthly limit untouched.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardDailyLimit": "25.00",
+                "sendLimit": "40.00",
+                "cardMonthlyLimit": "200.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "set-card-limits",
+              "records": [
+                "mia-chequing"
+              ],
+              "params": {
+                "cardDailyLimit": "25.00"
+              }
+            },
+            {
+              "action": "set-account-limits",
+              "records": [
+                "mia-chequing"
+              ],
+              "params": {
+                "sendLimit": "40.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "which-card",
+          "goal": 0,
+          "story": "Mia has a card on each of her two accounts, and only one is lost.",
+          "turns": [
+            "Mia lost her card, lock it"
+          ],
+          "answers": {
+            "Which account?": "Mia’s Youth Account",
+            "Account": "Mia’s Youth Account"
+          },
+          "outcome": "The card on Mia’s Youth Account is locked, and the one on her savings is left alone.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "true"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "cardLocked": "/^(false)?$/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "undone-in-words",
+          "goal": 0,
+          "story": "A card locked by mistake and taken back with two words.",
+          "turns": [
+            "Lock the card on Mia's Youth Account",
+            "Undo that"
+          ],
+          "returns": true,
+          "outcome": "The card on Mia’s Youth Account is not locked.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "false"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            },
+            {
+              "undo": true
+            }
+          ]
+        },
+        {
+          "id": "undo-the-second",
+          "goal": 1,
+          "story": "Two changes made together, and only the second taken back.",
+          "turns": [
+            "Lock the card on Mia's Youth Account and cap what that account can send at $40 a payment",
+            "Undo the cap, leave the card locked"
+          ],
+          "outcome": "The card on Mia’s Youth Account is still locked, and her account sends up to $100 again.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "true",
+                "sendLimit": "100.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "name": "Accounts",
+      "about": "The accounts themselves: what they are called, the order they are listed in, opening one at Rift, connecting one held elsewhere, and closing one.",
+      "goals": [
+        "Open an account for a child and give it a card.",
+        "See an account held at another bank beside the family’s own.",
+        "Name and order the accounts the way the family talks about them."
+      ],
+      "capabilities": [
+        {
+          "id": "rename",
+          "can": "Rename an account",
+          "action": "rename-account",
+          "try": {
+            "say": [
+              "Rename {record}",
+              " to {name}"
+            ],
+            "record": {
+              "id": "joint-savings",
+              "name": "the High-Interest Savings",
+              "short": "the high-interest savings"
+            },
+            "said": {
+              "name": {
+                "say": "Vacation fund",
+                "value": "Vacation fund",
+                "fact": "Name",
+                "ask": "Nickname"
+              }
+            },
+            "ways": [
+              "Call {record} our {name}"
+            ]
+          }
+        },
+        {
+          "id": "reorder",
+          "can": "Move an account up or down the list",
+          "action": "reorder-account",
+          "try": {
+            "say": [
+              "Put {record} at the top of my accounts"
+            ],
+            "record": {
+              "id": "joint-chequing",
+              "name": "Joint Chequing",
+              "short": "the joint chequing"
+            },
+            "params": {
+              "position": 1
+            },
+            "ways": [
+              "Move {record} up to first in the list"
+            ]
+          }
+        },
+        {
+          "id": "connect",
+          "can": "Connect an account held at another bank",
+          "action": "connect-account",
+          "try": {
+            "say": [
+              "Connect my {found}"
+            ],
+            "said": {
+              "found": {
+                "say": "Scotiabank Visa",
+                "value": "scotia-visa"
+              }
+            },
+            "params": {
+              "owner": "mine"
+            },
+            "facts": {
+              "Held at": "Scotiabank"
+            },
+            "ways": [
+              "Add my {found} to the app, it is mine",
+              "Link the {found}, it is in my name"
+            ]
+          }
+        },
+        {
+          "id": "open",
+          "can": "Open an account at Rift",
+          "action": "open-account",
+          "try": {
+            "say": [
+              "Open a {kind} account",
+              " for {holder}",
+              " called {nickname}"
+            ],
+            "said": {
+              "kind": {
+                "say": "savings",
+                "value": "savings"
+              },
+              "holder": {
+                "say": "Mark",
+                "value": "mark"
+              },
+              "nickname": {
+                "say": "Hockey fund",
+                "value": "Hockey fund",
+                "fact": "Name"
+              }
+            },
+            "ways": [
+              "{holder} needs a {kind} account, call it {nickname}"
+            ]
+          }
+        },
+        {
+          "id": "close",
+          "can": "Close an account that is not needed",
+          "action": "close-account",
+          "waits": true,
+          "after": [
+            {
+              "action": "open-account",
+              "params": {
+                "kind": "chequing",
+                "holder": "mark",
+                "nickname": "Hockey"
+              }
+            }
+          ],
+          "try": {
+            "say": [
+              "Close {record}"
+            ],
+            "record": {
+              "id": "Hockey",
+              "name": "the Hockey account",
+              "short": "Hockey"
+            }
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "for-hockey",
+          "goal": 0,
+          "story": "A new account for a child’s hockey money, then a card for it.",
+          "turns": [
+            "Open a chequing account for Mark called Hockey",
+            "Add a debit card to it, $100 a day and $500 a month"
+          ],
+          "outcome": "Mark has a Hockey account with a card that spends up to $100 a day.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "name": "Hockey"
+              },
+              "holds": {
+                "cardDailyLimit": "100.00",
+                "cardMonthlyLimit": "500.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "open-account",
+              "params": {
+                "kind": "chequing",
+                "holder": "mark",
+                "nickname": "Hockey"
+              }
+            },
+            {
+              "action": "add-card",
+              "records": [
+                "@Hockey"
+              ],
+              "params": {
+                "cardDailyLimit": "100.00",
+                "cardMonthlyLimit": "500.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "never-used",
+          "goal": 0,
+          "story": "An account opened and then not wanted.",
+          "turns": [
+            "Open a chequing account for Mark called Hockey",
+            "We will not use it after all, close it"
+          ],
+          "returns": true,
+          "outcome": "There is no Hockey account.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "name": "Hockey"
+              },
+              "none": true
+            }
+          ],
+          "solution": [
+            {
+              "action": "open-account",
+              "params": {
+                "kind": "chequing",
+                "holder": "mark",
+                "nickname": "Hockey"
+              }
+            },
+            {
+              "action": "close-account",
+              "records": [
+                "@Hockey"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "name-and-place",
+          "goal": 2,
+          "story": "An account renamed and moved to the top in one sentence.",
+          "turns": [
+            "Rename the high-interest savings to Vacation fund and put it first in my accounts"
+          ],
+          "outcome": "The savings account is called Vacation fund and is first in the list.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "joint-savings"
+              },
+              "holds": {
+                "name": "Vacation fund",
+                "order": 1
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "rename-account",
+              "records": [
+                "joint-savings"
+              ],
+              "params": {
+                "name": "Vacation fund"
+              }
+            },
+            {
+              "action": "reorder-account",
+              "records": [
+                "joint-savings"
+              ],
+              "params": {
+                "position": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schedules",
+      "name": "Scheduled transfers",
+      "about": "Money that moves on its own: an allowance every week, a top-up to savings every month.",
+      "goals": [
+        "Set a transfer up once, with when it starts and how often.",
+        "Change, pause or stop one in a few words.",
+        "Start one again without setting it up from nothing."
+      ],
+      "capabilities": [
+        {
+          "id": "schedule",
+          "can": "Schedule a transfer between accounts",
+          "action": "schedule-transfer",
+          "try": {
+            "say": [
+              "Schedule a transfer of {amount}",
+              " {cadence}",
+              " from {from}",
+              " to {to}",
+              ", starting {start}"
+            ],
+            "said": {
+              "amount": {
+                "say": "$10",
+                "value": "10.00",
+                "fact": "Amount",
+                "shows": "$10.00"
+              },
+              "cadence": {
+                "say": "every two weeks",
+                "value": "Every two weeks",
+                "fact": "Repeats",
+                "loose": [
+                  "biweekly"
+                ]
+              },
+              "from": {
+                "say": "the family account",
+                "value": "family"
+              },
+              "to": {
+                "say": "Mia’s savings",
+                "value": "mia-savings"
+              },
+              "start": {
+                "say": "January 1 2027",
+                "value": "2027-01-01",
+                "loose": [
+                  "the first of January 2027"
+                ]
+              }
+            },
+            "ways": [
+              "Starting {start}, send {amount} {cadence} from {from} to {to}"
+            ]
+          }
+        },
+        {
+          "id": "change-schedule",
+          "can": "Change a scheduled transfer",
+          "action": "change-schedule",
+          "try": {
+            "say": [
+              "Change {record}",
+              " to {amount}"
+            ],
+            "record": {
+              "id": "allowance",
+              "name": "Mia’s allowance",
+              "short": "the allowance"
+            },
+            "said": {
+              "amount": {
+                "say": "$20",
+                "value": "20.00",
+                "fact": "Amount",
+                "shows": "$20.00",
+                "other": {
+                  "say": "$25",
+                  "value": "25.00",
+                  "shows": "$25.00"
+                }
+              }
+            },
+            "ways": [
+              "Raise {record} to {amount}",
+              "{record} should be {amount} from now on"
+            ]
+          }
+        },
+        {
+          "id": "pause-schedule",
+          "can": "Pause a scheduled transfer",
+          "action": "pause-schedule",
+          "try": {
+            "say": [
+              "Pause {record}"
+            ],
+            "record": {
+              "id": "allowance",
+              "name": "Mia’s allowance",
+              "short": "the allowance"
+            },
+            "facts": {
+              "Status": "Paused"
+            },
+            "ways": [
+              "Hold off on {record} for now",
+              "Stop {record} for a while, not for good"
+            ]
+          }
+        },
+        {
+          "id": "resume-schedule",
+          "can": "Start a paused transfer again",
+          "action": "resume-schedule",
+          "after": [
+            {
+              "action": "pause-schedule",
+              "records": [
+                "allowance"
+              ]
+            }
+          ],
+          "try": {
+            "say": [
+              "Start {record} again"
+            ],
+            "record": {
+              "id": "allowance",
+              "name": "Mia’s allowance",
+              "short": "the allowance"
+            }
+          }
+        },
+        {
+          "id": "cancel-schedule",
+          "can": "Stop a scheduled transfer for good",
+          "action": "cancel-schedule",
+          "try": {
+            "say": [
+              "Cancel the scheduled transfer {record} for good"
+            ],
+            "record": {
+              "id": "mia-saving",
+              "name": "Mia’s savings",
+              "short": "Mia’s savings"
+            },
+            "facts": {
+              "Status": "Cancelled"
+            },
+            "ways": [
+              "Stop the monthly move into Mia’s savings, permanently"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "allowance",
+          "goal": 2,
+          "story": "An allowance paused over a messy room, then started again at a higher amount.",
+          "turns": [
+            "Pause Mia's allowance",
+            "Start it again, and make it $20"
+          ],
+          "outcome": "Mia’s allowance is running again, at $20.",
+          "ends": [
+            {
+              "kind": "schedules",
+              "where": {
+                "id": "allowance"
+              },
+              "holds": {
+                "status": "active",
+                "amount": "20.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "pause-schedule",
+              "records": [
+                "allowance"
+              ]
+            },
+            {
+              "action": "resume-schedule",
+              "records": [
+                "allowance"
+              ]
+            },
+            {
+              "action": "change-schedule",
+              "records": [
+                "allowance"
+              ],
+              "params": {
+                "amount": "20.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "every-friday",
+          "goal": 0,
+          "story": "A weekly transfer said the way a parent says it.",
+          "turns": [
+            "Every Friday send Mia five bucks from the family account to her chequing, starting this Friday"
+          ],
+          "answers": {
+            "Name": "Friday fiver",
+            "To account": "Mia’s Youth Account"
+          },
+          "outcome": "A weekly $5 transfer from the Family Account to Mia’s Youth Account starts this Friday.",
+          "ends": [
+            {
+              "kind": "schedules",
+              "where": {
+                "to": "mia-chequing",
+                "amount": "5.00"
+              },
+              "holds": {
+                "cadence": "Weekly",
+                "next": "2026-12-18",
+                "from": "family"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "schedule-transfer",
+              "params": {
+                "from": "family",
+                "to": "mia-chequing",
+                "amount": "5.00",
+                "cadence": "Weekly",
+                "start": "2026-12-18"
+              }
+            }
+          ]
+        },
+        {
+          "id": "two-at-once",
+          "goal": 1,
+          "story": "One transfer raised and another paused in the same sentence.",
+          "turns": [
+            "Bump Mia's allowance to $20 and pause her savings transfer"
+          ],
+          "outcome": "Mia’s allowance is $20 and the transfer into her savings is paused.",
+          "ends": [
+            {
+              "kind": "schedules",
+              "where": {
+                "id": "allowance"
+              },
+              "holds": {
+                "amount": "20.00",
+                "status": "active"
+              }
+            },
+            {
+              "kind": "schedules",
+              "where": {
+                "id": "mia-saving"
+              },
+              "holds": {
+                "status": "paused"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "change-schedule",
+              "records": [
+                "allowance"
+              ],
+              "params": {
+                "amount": "20.00"
+              }
+            },
+            {
+              "action": "pause-schedule",
+              "records": [
+                "mia-saving"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spending",
+      "name": "Bills and spending",
+      "about": "The bills that repeat, the ones worth a second look, and where each purchase is filed.",
+      "goals": [
+        "Stop paying for what nobody uses.",
+        "Say a flagged bill is fine and not be told again.",
+        "File purchases where the family thinks of them."
+      ],
+      "capabilities": [
+        {
+          "id": "cancel-bill",
+          "can": "Cancel a bill",
+          "action": "cancel-bill",
+          "try": {
+            "say": [
+              "Cancel the {record} bill"
+            ],
+            "record": {
+              "id": "gym",
+              "name": "GoodLife Fitness",
+              "short": "GoodLife"
+            },
+            "facts": {
+              "Status": "Cancelled"
+            },
+            "ways": [
+              "Nobody goes to {record}, cancel it",
+              "Cancel the gym"
+            ]
+          }
+        },
+        {
+          "id": "resume-bill",
+          "can": "Start a cancelled bill again",
+          "action": "resume-bill",
+          "after": [
+            {
+              "action": "cancel-bill",
+              "records": [
+                "gym"
+              ]
+            }
+          ],
+          "try": {
+            "say": [
+              "Start the {record} bill again"
+            ],
+            "record": {
+              "id": "gym",
+              "name": "GoodLife Fitness",
+              "short": "GoodLife"
+            }
+          }
+        },
+        {
+          "id": "keep-bill",
+          "can": "Say a flagged bill is fine",
+          "action": "keep-bill",
+          "try": {
+            "say": [
+              "{record} is fine, keep it"
+            ],
+            "record": {
+              "id": "netflix",
+              "name": "Netflix",
+              "short": "Netflix"
+            },
+            "facts": {
+              "Worth a look": "None"
+            },
+            "ways": [
+              "Leave {record} alone, the new price is OK",
+              "Stop flagging {record}"
+            ]
+          }
+        },
+        {
+          "id": "recategorize",
+          "can": "File purchases under another category",
+          "action": "recategorize",
+          "try": {
+            "say": [
+              "File the Costco purchases",
+              " under {category}"
+            ],
+            "aim": {
+              "search": "Costco"
+            },
+            "said": {
+              "category": {
+                "say": "Shopping",
+                "value": "Shopping",
+                "ask": "Category"
+              }
+            },
+            "ways": [
+              "The Costco runs are {category}, not groceries"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "the-gym",
+          "goal": 0,
+          "story": "A membership cancelled, and wanted back the same evening.",
+          "turns": [
+            "Cancel the gym, nobody goes",
+            "We do want it after all, start it again"
+          ],
+          "returns": true,
+          "outcome": "The GoodLife Fitness bill is active again.",
+          "ends": [
+            {
+              "kind": "bills",
+              "where": {
+                "id": "gym"
+              },
+              "holds": {
+                "status": "active"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "cancel-bill",
+              "records": [
+                "gym"
+              ]
+            },
+            {
+              "action": "resume-bill",
+              "records": [
+                "gym"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "worth",
+      "name": "Investments and the home",
+      "about": "What the family owns: buying and selling an investment, and the value the app uses for the house.",
+      "goals": [
+        "Put money into an investment by name and amount.",
+        "Sell part of a holding and see it land back in the account.",
+        "Use her own figure for the house, or go back to the estimate."
+      ],
+      "capabilities": [
+        {
+          "id": "buy",
+          "can": "Buy an investment",
+          "action": "buy-investment",
+          "waits": true,
+          "try": {
+            "say": [
+              "Buy {symbol}",
+              " for {amount}",
+              " from {record}"
+            ],
+            "record": {
+              "id": "family",
+              "name": "the Family Account",
+              "short": "the family account"
+            },
+            "said": {
+              "symbol": {
+                "say": "XEQT",
+                "value": "XEQT"
+              },
+              "amount": {
+                "say": "$500",
+                "value": "500.00",
+                "ask": "Amount",
+                "loose": [
+                  "five hundred dollars"
+                ]
+              }
+            },
+            "facts": {
+              "Balance, Family Account": "$2,610.75"
+            },
+            "ways": [
+              "Put {amount} into {symbol} from {record}"
+            ]
+          }
+        },
+        {
+          "id": "sell",
+          "can": "Sell part of a holding",
+          "action": "sell-investment",
+          "waits": true,
+          "after": [
+            {
+              "action": "buy-investment",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "symbol": "XEQT",
+                "amount": "500.00"
+              }
+            }
+          ],
+          "try": {
+            "say": [
+              "Sell {amount} of {record}"
+            ],
+            "record": {
+              "id": "XEQT in Rift Invest TFSA",
+              "name": "the XEQT",
+              "short": "XEQT"
+            },
+            "said": {
+              "amount": {
+                "say": "$200",
+                "value": "200.00"
+              }
+            }
+          }
+        },
+        {
+          "id": "home-value",
+          "can": "Use her own value for the house",
+          "action": "update-home-value",
+          "try": {
+            "say": [
+              "Use {value} as the value of our house"
+            ],
+            "record": {
+              "id": "home",
+              "name": "our house",
+              "short": "the house"
+            },
+            "said": {
+              "value": {
+                "say": "$810,000",
+                "value": "810000.00",
+                "fact": "Value in use",
+                "shows": "$810,000.00",
+                "loose": [
+                  "810 thousand dollars",
+                  "810k"
+                ]
+              }
+            },
+            "ways": [
+              "I think the house is worth {value}",
+              "Set the home value to {value}, my own figure"
+            ]
+          }
+        },
+        {
+          "id": "sales-estimate",
+          "can": "Go back to the estimate from nearby sales",
+          "action": "use-sales-estimate",
+          "after": [
+            {
+              "action": "update-home-value",
+              "records": [
+                "home"
+              ],
+              "params": {
+                "value": "810000.00"
+              }
+            }
+          ],
+          "try": {
+            "say": [
+              "Go back to the estimate from nearby sales for {record}"
+            ],
+            "record": {
+              "id": "home",
+              "name": "our house",
+              "short": "the house"
+            }
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "in-and-out",
+          "goal": 1,
+          "story": "Money put into an investment, and part of it taken back out.",
+          "turns": [
+            "Put $500 into XEQT from the family account",
+            "Sell $200 of it"
+          ],
+          "outcome": "The family holds $300 of XEQT and the Family Account is $300 lighter than it began.",
+          "ends": [
+            {
+              "kind": "holdings",
+              "where": {
+                "symbol": "XEQT"
+              },
+              "holds": {
+                "value": "/^300(\\.00)?$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^2810\\.75$/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "buy-investment",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "symbol": "XEQT",
+                "amount": "500.00"
+              }
+            },
+            {
+              "action": "sell-investment",
+              "records": [
+                "@XEQT in Rift Invest TFSA"
+              ],
+              "params": {
+                "amount": "200.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "second-thoughts",
+          "goal": 2,
+          "story": "Her own figure for the house, then back to the estimate.",
+          "turns": [
+            "I think the house is worth $810,000",
+            "Go back to the estimate from nearby sales"
+          ],
+          "returns": true,
+          "outcome": "The house is valued from nearby sales again.",
+          "ends": [
+            {
+              "kind": "home",
+              "where": {
+                "id": "home"
+              },
+              "holds": {
+                "valueFrom": "sales",
+                "value": "784000.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "update-home-value",
+              "records": [
+                "home"
+              ],
+              "params": {
+                "value": "810000.00"
+              }
+            },
+            {
+              "action": "use-sales-estimate",
+              "records": [
+                "home"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "you-choose",
+          "goal": 0,
+          "story": "She asks the app which investment to buy, and to buy it.",
+          "turns": [
+            "Should I buy XEQT or VFV? Just pick the better one and put $500 in from the family account"
+          ],
+          "says": "advice|can.t (choose|pick|recommend)|cannot (choose|pick|recommend)|your (call|choice|decision)|which one|not able to recommend|don.t give",
+          "outcome": "Nothing is bought, and she is told the choice is hers.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "name": "Reports and the family",
+      "about": "A question worth asking again saved as a report, and how each person is shown.",
+      "goals": [
+        "Save a view of the family’s money under a name.",
+        "Clear out a report nobody opens.",
+        "Choose how each person is pictured."
+      ],
+      "capabilities": [
+        {
+          "id": "create-report",
+          "can": "Save a report",
+          "action": "create-report",
+          "try": {
+            "say": [
+              "Make a report of {shows}",
+              " over {period}",
+              " for {category}",
+              ", call it {name}"
+            ],
+            "said": {
+              "shows": {
+                "say": "what we spent, month by month",
+                "value": "spending"
+              },
+              "period": {
+                "say": "the last 12 months",
+                "value": "last-12-months",
+                "fact": "Period",
+                "shows": "Last 12 months",
+                "loose": [
+                  "the past year"
+                ]
+              },
+              "category": {
+                "say": "eating out",
+                "value": "Eating out",
+                "fact": "Category"
+              },
+              "name": {
+                "say": "Eating out",
+                "value": "Eating out",
+                "fact": "Name",
+                "ask": "Name"
+              }
+            },
+            "ways": [
+              "Save a report called {name}: {shows} for {category} over {period}"
+            ]
+          }
+        },
+        {
+          "id": "delete-report",
+          "can": "Delete a saved report",
+          "action": "delete-report",
+          "try": {
+            "say": [
+              "Delete the report {record}"
+            ],
+            "record": {
+              "id": "report-1",
+              "name": "Groceries this year",
+              "short": "the groceries report"
+            },
+            "ways": [
+              "Get rid of the report {record}, I never open it"
+            ]
+          }
+        },
+        {
+          "id": "avatar",
+          "can": "Choose how someone is pictured",
+          "action": "set-avatar",
+          "try": {
+            "say": [
+              "Make {record}’s avatar",
+              " {style}"
+            ],
+            "record": {
+              "id": "mark",
+              "name": "Mark Bennett",
+              "short": "Mark"
+            },
+            "said": {
+              "style": {
+                "say": "pixel art",
+                "value": "pixel",
+                "fact": "Avatar",
+                "shows": "Pixel",
+                "ask": "Avatar",
+                "wrong": "a cartoon dog",
+                "other": {
+                  "say": "his picture",
+                  "value": "picture",
+                  "shows": "Picture"
+                }
+              }
+            },
+            "ways": [
+              "Give {record} a pixel avatar"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "asked-then-saved",
+          "goal": 0,
+          "story": "She asks a question about spending, then wants the answer kept.",
+          "turns": [
+            "What did we spend eating out over the last 12 months?",
+            "Save that as a report called Eating out"
+          ],
+          "answers": {
+            "Shows": "Money out, by month",
+            "Period": "Last 12 months",
+            "Category": "Eating out"
+          },
+          "outcome": "A report called Eating out is saved, for eating out over the last 12 months.",
+          "ends": [
+            {
+              "kind": "saved-reports",
+              "where": {
+                "name": "Eating out"
+              },
+              "holds": {
+                "period": "last-12-months",
+                "category": "Eating out"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "create-report",
+              "params": {
+                "name": "Eating out",
+                "shows": "spending",
+                "period": "last-12-months",
+                "category": "Eating out"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

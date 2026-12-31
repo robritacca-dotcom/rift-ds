@@ -8,25 +8,34 @@ import NextLink from "next/link";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Link } from "rift-ds/components/Link/Link";
 import { Prose } from "rift-ds/components/Prose/Prose";
+import { SectionTitle } from "rift-ds/components/SectionTitle/SectionTitle";
 import styles from "./guide.module.css";
 
-/** One section of a guide page: its heading, a line or two under it, then its content. A rule parts it from the one before. */
-export function GuideSection({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+/**
+ * One section of a guide page, set the way the documentation's pages set theirs (design.md, Section Dividers): the
+ * library's SectionTitle, whose heading carries the rule beneath it, a line or two under that, then the content. No
+ * rule is drawn between sections: the heading's own is the only separator. A section inside another (`level` 3) wears
+ * the documentation's sub-heading and no rule: it is a part of its section, not a new one.
+ */
+export function GuideSection({ id, title, lead, children, level = 2 }: { id: string; title: string; lead?: ReactNode; children?: ReactNode; /** 2 for a section of the page, 3 for one inside a section. */ level?: 2 | 3 }) {
   return (
-    <section className={styles.section} aria-labelledby={id}>
-      <div className={styles.sectionHead}>
-        <Heading level={2} tier="heading-2" id={id}>
+    <section className={level === 2 ? styles.section : styles.subsection} aria-labelledby={id}>
+      {level === 2 ? (
+        <SectionTitle title={title} anchor={id} />
+      ) : (
+        <h3 className={styles.partTitle} id={id}>
           {title}
-        </Heading>
-        {lead && (
-          <Prose>
-            <p>{lead}</p>
-          </Prose>
-        )}
-      </div>
+        </h3>
+      )}
+      {lead && <p className={styles.lead}>{lead}</p>}
       {children}
     </section>
   );
+}
+
+/** A label over a part of a section: what a list or a table under it is. */
+export function GuideLabel({ children }: { children: ReactNode }) {
+  return <h4 className={styles.label}>{children}</h4>;
 }
 
 export interface GuideRow {

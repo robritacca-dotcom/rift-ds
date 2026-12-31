@@ -118,6 +118,8 @@
     "eval:starters": "npx -y promptfoo@0.122.0 eval -c evals/chat-starters/promptfooconfig.yaml --no-cache --output evals/chat-starters/runs/latest.json",
     "eval:demos": "npx -y promptfoo@0.122.0 eval -c evals/demos/promptfooconfig.yaml --no-cache --output evals/demos/runs/latest.json",
     "eval:hospital": "npx -y promptfoo@0.122.0 eval -c evals/hospital/promptfooconfig.yaml --no-cache --output evals/hospital/runs/latest.json",
+    "eval:family": "npx -y promptfoo@0.122.0 eval -c evals/family/promptfooconfig.yaml --no-cache --output evals/family/runs/latest.json",
+    "eval:shop": "npx -y promptfoo@0.122.0 eval -c evals/shop/promptfooconfig.yaml --no-cache --output evals/shop/runs/latest.json",
     "prestorybook": "npm run validate-registry",
     "storybook": "storybook dev -p 6006",
     "prebuild-storybook": "npm run validate-registry",

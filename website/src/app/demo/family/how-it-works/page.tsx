@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { HowItWorks, type DemoGuide } from "@/components/demos/HowItWorks";
-import { FAMILY_CODE_PREFIX, familyApp } from "@/lib/demos/family/features";
+import { FAMILY_CODE_PREFIX, FAMILY_PATH, familyApp } from "@/lib/demos/family/features";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -21,6 +21,7 @@ const GUIDE: DemoGuide = {
     { action: "lock-card", what: "Mia\u2019s card locked" },
   ],
   codePrefix: FAMILY_CODE_PREFIX,
+  specPath: `${FAMILY_PATH}/how-it-works/spec`,
   /* The first thing the app's own features say to try that makes a change. */
   ask: familyApp.features.flatMap((feature) => feature.prompts).find((prompt) => prompt.action)!.say,
 };

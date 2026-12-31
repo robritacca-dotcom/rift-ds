@@ -61,6 +61,8 @@ evals/chat/runs/
 evals/chat-starters/runs/
 evals/demos/runs/
 evals/hospital/runs/
+evals/family/runs/
+evals/shop/runs/
 # Chat-quality loop local reports (never committed — they quote visitor questions)
 evals/chat/loop-reports/
 

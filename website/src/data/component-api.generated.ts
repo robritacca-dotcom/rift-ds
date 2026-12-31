@@ -6974,6 +6974,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "defaultValue": "false"
           },
           {
+            "name": "focused",
+            "type": "boolean",
+            "required": false,
+            "description": "Draws the shell as it looks while its field holds focus (the selected\nborder, and the AI glow where `aiGlow` is `true`) without moving focus,\nfor a composer shown rather than used: a recording that types into it, a\npicture in a guide. Written on the shell as `data-focused`, which a\nscript driving the page from outside React can set the same way. It\nchanges the look alone, so nothing is announced and no key lands here.\nOff by default.",
+            "defaultValue": "false"
+          },
+          {
             "name": "context",
             "type": "ReactNode",
             "required": false,

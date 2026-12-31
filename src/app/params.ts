@@ -48,6 +48,8 @@ interface ParamBase {
   fresh?: boolean;
   /** For a choice: the answer its question shows picked and marked as suggested, where the action's `defaults` give none. It is a suggestion on the card and is never set unasked. */
   usual?: string;
+  /** The param this one is a part of, by name: a card's version code is part of its number. It is not asked for once that one was skipped or said to be none. */
+  partOf?: string;
   /** False keeps an optional param off the question card when the rest of a form is asked for: one a person raises themself and is never prompted for (a reason for overriding, a level of their own). */
   ask?: boolean;
 }
@@ -55,7 +57,7 @@ interface ParamBase {
 /** A param's kind: closed, so every value is structured. */
 export type ParamKind =
   | (ParamBase & { kind: 'amount'; /** Inclusive bounds, as decimal strings. */ min?: Bound<string>; max?: Bound<string> })
-  | (ParamBase & { kind: 'date'; /** Inclusive bounds, as YYYY-MM-DD. */ min?: Bound<string>; max?: Bound<string> })
+  | (ParamBase & { kind: 'date'; /** Inclusive bounds, as YYYY-MM-DD. */ min?: Bound<string>; max?: Bound<string>; /** A date the person states and nobody works out, such as a date of birth: one an assistant passes whose year is not in the person's own messages is never set. Where it is asked for, its question shows it as a suggestion. */ said?: boolean })
   | (ParamBase & { kind: 'choice'; options: readonly ParamOption[]; /** Takes several of the options, as a list in their order. One value alone is read as a list of one. */ multiple?: boolean; /** Takes an answer that is not among the options too, as one line of the person's own words: for a list that is only where people start, such as product categories. Leave it out where the options are all there is. Not with `multiple`. */ other?: ChoiceOther })
   | (ParamBase & { kind: 'minutes'; min?: number; max?: number })
   | (ParamBase & { kind: 'time'; /** Inclusive bounds, as HH:MM on the 24-hour clock. */ min?: Bound<string>; max?: Bound<string> })

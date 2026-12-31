@@ -444,6 +444,40 @@ const saidNone = (label: string, said: string | undefined, locale?: string): boo
   const words = label.toLowerCase().split(/[^a-z]+/).filter((word) => word.length >= 4);
   return words.some((word) => new RegExp(`\\b(no|without|none|not? (?:have|got|carry|carrying)|(?:has|have|had|got) no|(?:doesn'?t|don'?t|didn'?t) (?:have|carry))\\s+(?:(?:a|an|any|the|his|her|their)\\s+)?(?:\\w+\\s+)?${word}`, 'i').test(said));
 };
+/* A record handed over under a name the action does not take (`storefront: "Etsy"` for the storefront to connect) is the record meant: a small model names the thing by what it is. Moved to the records named, where it is looked up as any other; a name that is no record is then said not to match. */
+const strayRecords = (action: AppDefinition['actions'][number] | undefined, named: string[], params: Record<string, unknown>): void => {
+  if (!action || action.standalone || named.length) return;
+  for (const [name, value] of Object.entries(params)) {
+    if (action.params?.[name] || typeof value !== 'string' || !value.trim() || value.length > 80) continue;
+    named.push(value.trim());
+    delete params[name];
+  }
+};
+/**
+ * A record an input names that the person's words do not single out: they said "Mia" and two accounts are Mia's, so
+ * the one the assistant picked is a guess. Read across everything the person has said, so "her savings" after "Mia"
+ * is one account. Returns the records it could be, when there is more than one; nothing when the words name it, or
+ * when they name none of it (a pronoun, a record found by a search), where the assistant's reading stands.
+ */
+const couldAlsoBe = (rows: readonly { id: string; name: string }[], picked: string, said: readonly string[] | undefined): string[] | null => {
+  /* A name's own words: "Mia's" is Mia. */
+  const words = (text: string) => plainWords(text.replace(/['’]s(?=\s|$|[^\p{L}])/gu, '')).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 2);
+  const heard = new Set(words((said ?? []).join(' ')));
+  const mine = rows.find((row) => row.id === picked || plainWords(row.name) === plainWords(picked));
+  if (!mine || !heard.size || heard.has(mine.id.toLowerCase())) return null;
+  const named = (row: { name: string }) => words(row.name).every((word) => heard.has(word));
+  /* Named in full, it is the one meant. */
+  if (named(mine)) return null;
+  /* Words that belong to a record named in full elsewhere in the message are that record's: "the family account" does not make every account a candidate. */
+  for (const row of rows) if (row.id !== mine.id && named(row)) for (const word of words(row.name)) heard.delete(word);
+  const hits = (row: { name: string }) => words(row.name).filter((word) => heard.has(word));
+  const hit = hits(mine);
+  /* Not named at all (a pronoun, a record found by a search): the assistant's reading stands. */
+  if (!hit.length) return null;
+  /* Every other record the same words fit as well, or better: a toss-up, so the person is asked. */
+  const rivals = rows.filter((row) => row.id !== mine.id && hit.every((word) => hits(row).includes(word)));
+  return rivals.length ? [mine.id, ...rivals.map((row) => row.id)] : null;
+};
 /* A bound that follows the record is not known as a question is written, and is checked when the answer comes. */
 const fixed = (bound: unknown): string | undefined => (typeof bound === 'string' ? bound : undefined);
 
@@ -734,6 +768,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* A record to bring in is named, never filtered for: it is not among the ones there are yet. */
       const given = Array.isArray(args.records) && args.records.length ? args.records.map(String) : aimedAt?.creates && !aimedAt.standalone && typeof args.search === 'string' && args.search.trim() ? [args.search.trim()] : [];
       const asked = statedOutright(aimedAt, args.params, args.suggested, said);
+      strayRecords(aimedAt, given, asked);
       /* First, so a record of another kind handed over as the one to act on is put where it belongs, and the one acted on is then read from the person's words. */
       await aboutRecords(server, person, aimedAt, given, asked);
       /* Named in the person's own words and not in the call: the one record their message plainly names is the one meant. */
@@ -784,6 +819,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         return String(value);
       };
       const card = (questions: AppQuestion[], action: AppDefinition['actions'][number]): AppToolResult => {
+        /* Skipped once, the same card is never put up again. */
+        if (skippedAll(questions, said)) return skippedResult(questions);
         const kept = Object.entries(action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${saidBack(action, name, kind, asked[name])}`] : []));
         const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
@@ -801,7 +838,10 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (questions) return card(questions, aimedAt);
       }
       if (!agent && aimedAt) {
-        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
+        /* On a new record, a detail named with no value is one the person's own message names ("not sure about the price"): a small model now and then lists one nobody mentioned, and that is not asked. */
+        const lastHeard = plainWords(said?.at(-1) ?? '');
+        const mentioned = (name: string) => !said || !aimedAt.creates || [name, ...aimedAt.params[name].label.split(/[^\p{L}]+/u).filter((word) => word.length >= 4 && !/^(what|with|from|into|that|this|which|when|where)$/i.test(word))].some((word) => lastHeard.includes(word.toLowerCase()));
+        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && mentioned(name) && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
         /* Every param named is nothing named: what to change is asked. */
         const askable = Object.values(aimedAt.params).filter((kind) => kind.kind !== 'lines' && kind.ask !== false).length;
         if (!aimedAt.creates && askable > 1 && (naming.length >= askable || (naming.length >= askable - 1 && naming.length > 2))) naming.length = 0;
@@ -810,6 +850,18 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         /* A new record with most of its form blank is asked for all of it at once, what they named included: one set, never the named detail now and the rest after. */
         if (naming.length && ready && !(aimedAt.creates && mostlyBlank(aimedAt, asked))) {
           const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.standalone && !aimedAt.finds, only: true }, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } });
+          if (questions) return card(questions, aimedAt);
+        }
+      }
+      /* A record an input names that the person's words do not single out is asked for among the ones it could be, never picked for them. */
+      if (!agent && aimedAt && said && !answered) {
+        for (const [name, kind] of Object.entries(aimedAt.params)) {
+          if (kind.kind !== 'record' || typeof asked[name] !== 'string') continue;
+          const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = app.entity(each); return entity ? (await server.read(person, each)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)).map((row) => ({ id: row.id, name: nameOf(entity, row) })) : []; }))).flat();
+          const could = couldAlsoBe(rows, asked[name] as string, said);
+          if (!could) continue;
+          const without = { ...asked, [name]: undefined };
+          const questions = await questionsFor(server, person, aimedAt, { params: [name], options: { [name]: could }, only: true }, without, targets, { said: said.at(-1) });
           if (questions) return card(questions, aimedAt);
         }
       }
@@ -928,9 +980,14 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       /* Each change is aimed as one by itself is: by the records named, by what a filter picks out, or by what the person points at. */
       const steps: { action: string; ids: string[]; params: unknown; suggested?: unknown }[] = [];
       for (const change of asked) {
-        const given = Array.isArray(change.records) ? change.records.map(String) : [];
+        /* A record to bring in is named, never filtered for: a search on a step that makes a new record is the name of what it is about, as for one change alone. */
+        const made = app.action(String(change.action));
+        const sought = made?.creates && !made.standalone && typeof change.search === 'string' && change.search.trim() && !(Array.isArray(change.records) && change.records.length) ? change.search.trim() : null;
+        if (sought) delete change.search;
+        const given = Array.isArray(change.records) && change.records.length ? change.records.map(String) : sought ? [sought] : [];
         const stepAction = app.action(String(change.action));
         const stepParams = statedOutright(stepAction, change.params, change.suggested, said);
+        strayRecords(stepAction, given, stepParams);
         await aboutRecords(server, person, stepAction, given, stepParams);
         if (!agent) await onlyRecord(server, person, stepAction, given, (Array.isArray(change.where) && change.where.length > 0) || (typeof change.search === 'string' && change.search.trim() !== '') || change.pointed === true);
         const aimed = await aimFor(stepAction, change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });

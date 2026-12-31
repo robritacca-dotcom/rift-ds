@@ -113,6 +113,9 @@ export interface ChatTool {
   runsFirst?: boolean;
 }
 
+/* A reply that asks the reader to supply a detail in words: "tell me which one", "let me know the amount", "what category should it be?". An offer ("Want me to chart it?") is not one. English only: in another language the model's own reading stands. */
+const ASKS_IN_WORDS = /\b(tell me|let me know|give me|say)\b[^.?!]{0,60}\b(which|what|who|the|a|an|how much|how many)\b|\b(which|what)\b[^.?!]{0,60}\b(should|do you want|would you like|is it|was it)\b[^.?!]{0,60}\?/i;
+
 /** The name of the built-in tool the model asks the visitor questions through. */
 export const ASK_USER_TOOL_NAME = 'ask_user';
 
@@ -823,9 +826,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
         let closed = false;
         /* Whether the reader has been given anything to read or answer: words, a card, a question, a notice. */
         let shown = false;
+        /* Whether this reply carries a card or a question: something to press, beside its words. */
+        let carded = false;
         const send = (event: ChatEvent) => {
           if (closed) return;
           if (event.type === 'delta' || event.type === 'card' || event.type === 'question' || event.type === 'notice' || event.type === 'error') shown = true;
+          if (event.type === 'card' || event.type === 'question') carded = true;
           try {
             controller.enqueue(serialise(event));
           } catch {
@@ -869,13 +875,20 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
           });
           let final: Anthropic.Messages.Message;
 
+          /* An app's assistant that asks for a change's detail in words, with no card in the reply, is sent back once (below). */
+          let sentBack = false;
+          let quietNext = false;
           for (let call = 0; ; call += 1) {
             const lastCall = call === maxModelCalls - 1;
             let passWroteText = false;
+            /* The pass after it was sent back says nothing of its own: a card, or nothing more. */
+            const quiet = quietNext;
+            quietNext = false;
+            const passFrom = answerText.length;
             /* Text not sent yet: a call the model writes out in words, or what may be the start of one. */
             let held = '';
             const say = (text: string) => {
-              if (!text) return;
+              if (!text || quiet) return;
               if (!streamedText) {
                 reasoning.close();
                 streamedText = true;
@@ -988,6 +1001,16 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               }
               /* No call left to put it right: questions as written beat an empty reply, and markup does not. */
               if (asked && !streamedText) say(held);
+            }
+            /* A change's details are asked on its card, with the answers the app takes. A reply that ends by asking for one in words, with no card or question shown, goes back to the model once: it proposes the change with what it has, and the card asks. Where no change was meant, it says nothing more. */
+            if (app && !sentBack && !carded && !lastCall && final.stop_reason !== 'tool_use' && ASKS_IN_WORDS.test(answerText.slice(passFrom).slice(-320)) && !upstream.signal.aborted) {
+              sentBack = true;
+              quietNext = true;
+              working.push(
+                { role: 'assistant', content: final.content as Anthropic.Messages.ContentBlockParam[] },
+                { role: 'user', content: 'You asked the person for a detail in words. If it is a detail of a change one of the app’s actions makes, call propose_change (or propose_changes) now with everything you do have and leave that detail out: its card asks for it. If no change is meant, write nothing.' }
+              );
+              continue;
             }
             if (final.stop_reason !== 'tool_use' || lastCall || upstream.signal.aborted) break;
 

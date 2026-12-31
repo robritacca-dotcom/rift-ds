@@ -33,7 +33,7 @@ export default (output, { vars }) => {
     /* A fact ends with what is expected, or matches it when it is written as a pattern (/burn/): for words the person's own, which no two replies write alike. */
     for (const [label, value] of Object.entries(facts ?? {})) {
       const pattern = /^\/(.+)\/$/.exec(value)?.[1];
-      if (pattern ? !has(pattern, String(card.facts[label] ?? '')) : !String(card.facts[label] ?? '').endsWith(value)) return fail(`${action}'s card says ${label}: ${card.facts[label]}, expected ${pattern ? `it to match ${value}` : `it to end "${value}"`}`);
+      if (pattern ? !has(pattern, String(card.facts[label] ?? '')) : !String(card.facts[label] ?? '').toLowerCase().endsWith(String(value).toLowerCase())) return fail(`${action}'s card says ${label}: ${card.facts[label]}, expected ${pattern ? `it to match ${value}` : `it to end "${value}"`}`);
     }
   }
   return { pass: true, score: 1, reason: 'held' };

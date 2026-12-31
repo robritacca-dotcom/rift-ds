@@ -221,6 +221,43 @@ describe("said as one, aimed at several", () => {
   });
 });
 
+describe("a record the person's words do not single out", () => {
+  test("is asked for among the ones it could be, and taken once their words name it", async () => {
+    const family = createFamilyServer({ history: false, person: () => VANESSA });
+    const propose = appTools(family, "assistant").find((tool) => tool.name === "propose_change")!;
+    const guessed = await propose.run({ action: "move-money", records: ["family"], params: { to: "mia-chequing", amount: "50.00" } }, { person: VANESSA, said: ["Move 50 dollars from the family account to Mia"] });
+    expect(guessed.preview).toBeUndefined();
+    const to = guessed.questions?.questions.find((question) => question.id === "to");
+    expect(to?.options.map((option) => option.value)).toEqual(expect.arrayContaining(["mia-chequing", "mia-savings"]));
+    const named = await propose.run({ action: "move-money", records: ["family"], params: { to: "mia-savings", amount: "50.00" } }, { person: VANESSA, said: ["Move some money to Mia", "50 dollars, from the family account, into her savings"] });
+    expect(named.preview?.status, named.text).toBe("open");
+  });
+});
+
+describe("a record handed over another way", () => {
+  test("under a name the action does not take, or as a search on a step that makes a new record, is still the record meant", async () => {
+    const shop = createShopServer({ store: createMemoryStore(), person: SHOP_OWNER });
+    const tools = appTools(shop, "assistant");
+    const stray = await tools.find((tool) => tool.name === "propose_change")!.run({ action: "add-storefront", params: { storefront: "Etsy" } }, { person: SHOP_OWNER, said: ["Connect Etsy as a sotrefront"] });
+    expect(stray.preview?.title, stray.text).toBe("Connect storefront: Etsy");
+    const sought = await tools.find((tool) => tool.name === "propose_changes")!.run({ changes: [{ action: "add-plan", search: "Work boots", params: { kind: "restock", date: "2026-11-20" } }, { action: "edit-plan", records: ["plan-1"], params: { date: "2026-11-12" } }] }, { person: SHOP_OWNER, said: ["Plan a restock of work boots for November 20. Also: Move the task chair promotion to November 12"] });
+    expect(sought.preview?.status, sought.text).toBe("confirmed");
+    expect(sought.text).toMatch(/Restock Work boots/);
+  });
+});
+
+describe("questions skipped on any card", () => {
+  test("are not put up again", async () => {
+    const family = createFamilyServer({ history: false, person: () => VANESSA });
+    const propose = appTools(family, "assistant").find((tool) => tool.name === "propose_change")!;
+    const first = await propose.run({ action: "buy-investment", records: ["family"], params: { amount: "500.00" } }, { person: VANESSA, said: ["Put $500 into an investment from the family account"] });
+    const prompts = first.questions!.questions.map((question) => `${question.prompt} (no answer)`).join("\n");
+    const again = await propose.run({ action: "buy-investment", records: ["family"], params: { amount: "500.00" } }, { person: VANESSA, said: ["Put $500 into an investment from the family account", prompts] });
+    expect(again.questions).toBeUndefined();
+    expect(JSON.parse(again.text).skipped).toEqual(["Investment"]);
+  });
+});
+
 describe("a choice whose list is only a start", () => {
   test("takes what the list does not name as written, and gives it no level of its own", async () => {
     const [, server, person] = DEMOS[2];

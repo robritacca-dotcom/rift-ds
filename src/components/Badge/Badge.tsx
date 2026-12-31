@@ -36,7 +36,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     return (
       <span role="status" {...rest} ref={ref} className={classes}>
         {icon && (
-          <span className={`${baseClass}__icon`} aria-hidden="true">
+          <span className={`${baseClass}__icon${typeof icon === 'string' ? ` ${baseClass}__icon--glyph` : ''}`} aria-hidden="true">
             {typeof icon === 'string' ? <span className={`material-symbols-rounded ${mirrorClass(icon)}`}>{icon}</span> : icon}
           </span>
         )}

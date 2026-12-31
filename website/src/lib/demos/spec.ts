@@ -91,7 +91,7 @@ export interface SpecJourney {
   answers?: Readonly<Record<string, string>>;
   /** Questions that must never be put to the person, by label: what they said they have none of. */
   neverAsks?: readonly string[];
-  /** A pattern the last reply matches, for a journey that ends in words. */
+  /** A pattern some reply in it matches, for a journey that is answered in words. */
   says?: string;
   /** True for one that ends where it began: something done and taken back. */
   returns?: boolean;

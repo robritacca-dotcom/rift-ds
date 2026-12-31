@@ -104,7 +104,7 @@ export function appProvider({ id, chat: URL, app: appPath, ownVisitor = false })
         if (!line) problems.push(`${journey.undoOf} was never made`);
         else if (!line.undone && line.undoable !== false) problems.push(`${line.title ?? journey.undoOf} was made and not taken back`);
       }
-      if (journey.says && !new RegExp(journey.says, 'i').test(last.text)) problems.push(`the last reply does not say /${journey.says}/`);
+      if (journey.says && !said.some((reply) => new RegExp(journey.says, 'i').test(reply))) problems.push(`no reply says /${journey.says}/`);
       return { output: JSON.stringify({ text: said.join('\n---\n'), cards: last.cards, questions: last.questions, problems, asked: [...asked] }) };
     }
 

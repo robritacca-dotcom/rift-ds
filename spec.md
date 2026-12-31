@@ -169,6 +169,7 @@ Rift AI can only be truthful if the records are. Every page, chart, report and r
 - **The cases that matter most run three times** (`KEY` in `evals/demos/rules.mjs`), because one good reply can be luck. All three must pass.
 - **Haiku only**, the model the demo runs on. A rule it can't keep by being told is moved into the server or the tool, where it can't be broken, before the wording is tuned again.
 - **A failure is a class.** Fix what let it happen and add the neighbours, not a line about that one sentence.
+- **Every action is also held to the ways a person really asks for it.** `npm run eval:shop` generates its cases from the Shop's own spec (`website/src/data/demos/specs/shop.json`, shown on the demo's Spec page): each capability asked as written and then changed one way at a time, and whole conversations judged by where the records end. It runs beside this eval, never in place of it.
 
 ## Changing this
 

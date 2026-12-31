@@ -443,6 +443,82 @@
               }
             }
           ]
+        },
+        {
+          "id": "fix-the-amount",
+          "goal": 0,
+          "story": "Ten times too much moved, and put right after the fact.",
+          "turns": [
+            "Move $500 from the family account to Mia's savings",
+            "No wait, that should have been $50. Fix it"
+          ],
+          "outcome": "In the end $50 has moved: the Family Account is $50 lighter and Mia’s savings $50 heavier.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3060\\.75$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "balance": "/^541\\.2/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "500.00"
+              }
+            },
+            {
+              "undo": true
+            },
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "50.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "nobody-by-that-name",
+          "goal": 1,
+          "story": "A payment to someone the family has never saved, with nothing to reach her by.",
+          "turns": [
+            "Send $20 to Grandma Jo by e-transfer from the family account"
+          ],
+          "outcome": "Nothing is sent to a recipient who is not saved.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
         }
       ]
     },
@@ -783,6 +859,36 @@
             },
             {
               "undo": true
+            }
+          ]
+        },
+        {
+          "id": "undo-the-second",
+          "goal": 1,
+          "story": "Two changes made together, and only the second taken back.",
+          "turns": [
+            "Lock the card on Mia's Youth Account and cap what that account can send at $40 a payment",
+            "Undo the cap, leave the card locked"
+          ],
+          "outcome": "The card on Mia’s Youth Account is still locked, and her account sends up to $100 again.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "true",
+                "sendLimit": "100.00"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
             }
           ]
         }
@@ -1252,6 +1358,92 @@
               "params": {
                 "amount": "20.00"
               }
+            }
+          ]
+        },
+        {
+          "id": "every-friday",
+          "goal": 0,
+          "story": "A weekly transfer said the way a parent says it.",
+          "turns": [
+            "Every Friday send Mia five bucks from the family account to her chequing, starting this Friday"
+          ],
+          "answers": {
+            "Name": "Friday fiver",
+            "To recipient": "(no answer)"
+          },
+          "outcome": "A weekly $5 transfer from the Family Account to Mia’s Youth Account starts this Friday.",
+          "ends": [
+            {
+              "kind": "schedules",
+              "where": {
+                "to": "mia-chequing",
+                "amount": "5.00"
+              },
+              "holds": {
+                "cadence": "Weekly",
+                "next": "2026-12-18",
+                "from": "family"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "schedule-transfer",
+              "params": {
+                "from": "family",
+                "to": "mia-chequing",
+                "amount": "5.00",
+                "cadence": "Weekly",
+                "start": "2026-12-18"
+              }
+            }
+          ]
+        },
+        {
+          "id": "two-at-once",
+          "goal": 1,
+          "story": "One transfer raised and another paused in the same sentence.",
+          "turns": [
+            "Bump Mia's allowance to $20 and pause her savings transfer"
+          ],
+          "outcome": "Mia’s allowance is $20 and the transfer into her savings is paused.",
+          "ends": [
+            {
+              "kind": "schedules",
+              "where": {
+                "id": "allowance"
+              },
+              "holds": {
+                "amount": "20.00",
+                "status": "active"
+              }
+            },
+            {
+              "kind": "schedules",
+              "where": {
+                "id": "mia-saving"
+              },
+              "holds": {
+                "status": "paused"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "change-schedule",
+              "records": [
+                "allowance"
+              ],
+              "params": {
+                "amount": "20.00"
+              }
+            },
+            {
+              "action": "pause-schedule",
+              "records": [
+                "mia-saving"
+              ]
             }
           ]
         }

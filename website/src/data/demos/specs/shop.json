@@ -176,6 +176,28 @@
             }
           ],
           "solution": []
+        },
+        {
+          "id": "already-delivered",
+          "goal": 2,
+          "story": "An order that was delivered long ago, asked to be shipped.",
+          "turns": [
+            "Mark ORD-1000201 as fulfilled"
+          ],
+          "says": "already|delivered|shipped",
+          "outcome": "Nothing changes, and Alex is told the order has already been delivered.",
+          "ends": [
+            {
+              "kind": "orders",
+              "where": {
+                "id": "ORD-1000201"
+              },
+              "holds": {
+                "status": "Delivered"
+              }
+            }
+          ],
+          "solution": []
         }
       ]
     },
@@ -472,6 +494,47 @@
               "undo": true
             }
           ]
+        },
+        {
+          "id": "cheaper-and-off",
+          "goal": 2,
+          "story": "A product marked down and pulled from one storefront in one sentence.",
+          "turns": [
+            "Drop the work boots 10% and take them off eBay"
+          ],
+          "outcome": "Work boots cost $98.10 and are no longer listed on eBay.",
+          "ends": [
+            {
+              "kind": "products",
+              "where": {
+                "id": "work-boots"
+              },
+              "holds": {
+                "price": "/^98\\.1/",
+                "storefronts": "/^(?!.*ebay)/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "adjust-price",
+              "records": [
+                "work-boots"
+              ],
+              "params": {
+                "percent": -10
+              }
+            },
+            {
+              "action": "stop-selling-on",
+              "records": [
+                "work-boots"
+              ],
+              "params": {
+                "storefront": "ebay"
+              }
+            }
+          ]
         }
       ]
     },
@@ -639,6 +702,39 @@
                 "name": "Bluebird Bakery",
                 "contact": "Ada Lin",
                 "terms": "Net 30"
+              }
+            }
+          ]
+        },
+        {
+          "id": "contact-and-terms",
+          "goal": 1,
+          "story": "Two details of a customer changed in a hurried note.",
+          "turns": [
+            "zenith industries ltd: new contact is Maria Gomez, and put them on net 60"
+          ],
+          "outcome": "Zenith Industries Ltd has Maria Gomez as its contact and is on Net 60.",
+          "ends": [
+            {
+              "kind": "customers",
+              "where": {
+                "id": "zenith-industries-ltd"
+              },
+              "holds": {
+                "contact": "Maria Gomez",
+                "terms": "Net 60"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "edit-customer",
+              "records": [
+                "zenith-industries-ltd"
+              ],
+              "params": {
+                "contact": "Maria Gomez",
+                "terms": "Net 60"
               }
             }
           ]
@@ -837,6 +933,76 @@
               "action": "edit-storefront",
               "records": [
                 "instagram"
+              ],
+              "params": {
+                "status": "Paused"
+              }
+            }
+          ]
+        },
+        {
+          "id": "all-but-one",
+          "goal": 0,
+          "story": "Everything paused except the one that matters.",
+          "turns": [
+            "Pause every storefront except the website"
+          ],
+          "outcome": "Shopify, TikTok Shop, Instagram and eBay are paused, and the website is open.",
+          "ends": [
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "shopify"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            },
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "tiktok-shop"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            },
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "instagram"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            },
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "ebay"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            },
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "website"
+              },
+              "holds": {
+                "status": "Open"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "edit-storefront",
+              "records": [
+                "shopify",
+                "tiktok-shop",
+                "instagram",
+                "ebay"
               ],
               "params": {
                 "status": "Paused"
@@ -1249,6 +1415,36 @@
               ],
               "params": {
                 "date": "2026-11-27"
+              }
+            }
+          ]
+        },
+        {
+          "id": "next-friday",
+          "goal": 1,
+          "story": "A reminder said as a day of the week, not a date.",
+          "turns": [
+            "Put a follow-up with Wayne Industries Ltd on the calendar for next Friday"
+          ],
+          "outcome": "A follow-up with Wayne Industries Ltd is on the calendar for Friday, November 6.",
+          "ends": [
+            {
+              "kind": "plans",
+              "where": {
+                "kind": "follow-up",
+                "about": "wayne-industries-ltd",
+                "date": "2026-11-06"
+              },
+              "holds": {}
+            }
+          ],
+          "solution": [
+            {
+              "action": "add-plan",
+              "params": {
+                "kind": "follow-up",
+                "about": "wayne-industries-ltd",
+                "date": "2026-11-06"
               }
             }
           ]

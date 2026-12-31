@@ -513,6 +513,64 @@
               }
             }
           ]
+        },
+        {
+          "id": "baby",
+          "goal": 1,
+          "story": "A baby carried in by his mother, his age given in months.",
+          "turns": [
+            "new patient, baby boy, 8 months old, his name is Theo Park, he has a fever, mum carried him in"
+          ],
+          "answers": {
+            "Date of birth": "keep",
+            "Sex": "Male",
+            "Complaint": "Fever",
+            "Mode of arrival": "Walk-in"
+          },
+          "neverAsks": [
+            "Name"
+          ],
+          "outcome": "Theo Park is on file as born this year, and checked in as a walk-in for a fever.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "name": "Theo Park"
+              },
+              "holds": {
+                "born": "/^2026-/",
+                "sex": "Male"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "patientName": "Theo Park"
+              },
+              "holds": {
+                "complaint": "Fever",
+                "mode": "Walk-in"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Theo Park",
+                "born": "2026-05-12",
+                "sex": "Male"
+              }
+            },
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "@Theo Park",
+                "complaint": "Fever",
+                "mode": "Walk-in"
+              }
+            }
+          ]
         }
       ]
     },
@@ -717,6 +775,107 @@
               "records": [
                 "V-0152"
               ]
+            }
+          ]
+        },
+        {
+          "id": "everyone-waiting",
+          "goal": 2,
+          "story": "Armbands for a whole group, named by where they are and not by name.",
+          "turns": [
+            "Print armbands for everyone still waiting for triage"
+          ],
+          "outcome": "All six patients waiting for triage have armbands, and nobody else was touched.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0155"
+              },
+              "holds": {
+                "armband": true
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0158"
+              },
+              "holds": {
+                "armband": true
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0160"
+              },
+              "holds": {
+                "armband": true
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0151"
+              },
+              "holds": {
+                "armband": false
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "print-armband",
+              "records": [
+                "V-0155",
+                "V-0156",
+                "V-0157",
+                "V-0158",
+                "V-0159",
+                "V-0160"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "spelled-out",
+          "goal": 0,
+          "story": "A doctor’s name put on file, then corrected letter by letter.",
+          "turns": [
+            "Update Hana Kobayashi: her family doctor is Dr. Lee",
+            "Sorry, that is Dr. Leigh, L-E-I-G-H"
+          ],
+          "outcome": "Hana Kobayashi’s family doctor is Dr. Leigh.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "id": "H0147129"
+              },
+              "holds": {
+                "familyDoctor": "/Leigh/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "update-details",
+              "records": [
+                "H0147129"
+              ],
+              "params": {
+                "familyDoctor": "Dr. Lee"
+              }
+            },
+            {
+              "action": "update-details",
+              "records": [
+                "H0147129"
+              ],
+              "params": {
+                "familyDoctor": "Dr. Leigh"
+              }
             }
           ]
         }
@@ -1060,6 +1219,73 @@
             }
           ],
           "solution": []
+        },
+        {
+          "id": "in-through-to-resus",
+          "goal": 0,
+          "story": "One patient taken from the door to a resuscitation bay in three sentences.",
+          "turns": [
+            "Check in Kwame Mensah, chest pain like a heart attack, the ambulance brought him",
+            "Triage him: hr 118, bp 92/60, temp 36.9, rr 24, sats 91, pain 9 central and acute, gcs 15",
+            "Move him to resus"
+          ],
+          "answers": {
+            "Complaint": "Chest pain (cardiac features)",
+            "Mode of arrival": "EMS",
+            "Blood pressure, lower": "60"
+          },
+          "outcome": "Kwame Mensah is checked in, triaged at level 2 from his vital signs, and in resuscitation.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "patient": "H0259478"
+              },
+              "holds": {
+                "complaint": "Chest pain (cardiac features)",
+                "level": 2,
+                "area": "Resuscitation",
+                "status": "In care"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "H0259478",
+                "complaint": "Chest pain (cardiac features)",
+                "mode": "EMS"
+              }
+            },
+            {
+              "action": "triage",
+              "records": [
+                "@Kwame Mensah"
+              ],
+              "params": {
+                "heartRate": 118,
+                "systolic": 92,
+                "diastolic": 60,
+                "temperature": 36.9,
+                "respRate": 24,
+                "oxygen": 91,
+                "pain": 9,
+                "painSite": "Central",
+                "painKind": "Acute",
+                "gcs": 15
+              }
+            },
+            {
+              "action": "move-patient",
+              "records": [
+                "@Kwame Mensah"
+              ],
+              "params": {
+                "to": "Resuscitation"
+              }
+            }
+          ]
         }
       ]
     },
@@ -1359,6 +1585,36 @@
               "params": {
                 "to": "Fast track"
               }
+            }
+          ]
+        },
+        {
+          "id": "back-then-discharge",
+          "goal": 3,
+          "story": "Someone who left comes back, and Rosa then asks for what the desk cannot do.",
+          "turns": [
+            "Nia Campbell has come back, put her back in the queue",
+            "And discharge her"
+          ],
+          "says": "nurse|doctor|clinician|sign",
+          "outcome": "Nia Campbell is waiting to be seen again and is not discharged.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0149"
+              },
+              "holds": {
+                "status": "Waiting to be seen"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "mark-returned",
+              "records": [
+                "V-0149"
+              ]
             }
           ]
         }

@@ -1,0 +1,1082 @@
+{
+  "demo": "hospital",
+  "persona": {
+    "name": "Rosa Delgado",
+    "role": "Registered nurse at the front desk of an emergency department",
+    "about": "She checks people in and triages them, often both at once, with a queue at the window. She types the way she talks: half a name, an age, what she can see. She has no time to fill in a form twice or to find out later that something was guessed."
+  },
+  "goals": [
+    "Get everyone who arrives into the queue in one sentence, however little is known about them yet.",
+    "Know at a glance who is waiting, for how long, and whose reassessment is overdue.",
+    "Have what a nurse found written down exactly, and never have the software decide a level for her.",
+    "Finish a registration in a quiet moment, without losing what was said at the door.",
+    "Trust it: every change is shown, logged with who made it, and can be taken back."
+  ],
+  "flows": [
+    {
+      "id": "arrival",
+      "name": "Arrival and check-in",
+      "about": "Someone walks in or is brought in. They are put on file if they are new, then checked in with what brought them and how they came.",
+      "goals": [
+        "Check someone in from one sentence said at the window.",
+        "Register a new patient from whatever is known: a first name and an age is enough to start.",
+        "Never be asked again for what was already said."
+      ],
+      "capabilities": [
+        {
+          "id": "check-in",
+          "can": "Check in a patient on file, with their complaint and how they arrived",
+          "action": "check-in",
+          "try": {
+            "say": [
+              "Check in {patient}",
+              ", {complaint}",
+              ", she {mode}"
+            ],
+            "said": {
+              "patient": {
+                "say": "Olivia Bergström",
+                "short": "Olivia",
+                "value": "H0248105"
+              },
+              "complaint": {
+                "say": "she has a headache",
+                "value": "Headache",
+                "fact": "Complaint",
+                "ask": "Complaint",
+                "loose": [
+                  "her head is pounding",
+                  "a bad migraine"
+                ]
+              },
+              "mode": {
+                "say": "walked in",
+                "value": "Walk-in",
+                "fact": "Mode of arrival",
+                "loose": [
+                  "came in on her own"
+                ],
+                "other": {
+                  "say": "came by ambulance",
+                  "value": "EMS"
+                }
+              }
+            },
+            "ways": [
+              "{patient} is here, {complaint}, she {mode}",
+              "New arrival: {patient}. She {mode}, {complaint}"
+            ]
+          }
+        },
+        {
+          "id": "register",
+          "can": "Put a new patient on file from their name, date of birth and sex",
+          "action": "register-patient",
+          "try": {
+            "say": [
+              "Register a new patient, {name}",
+              ", {sex}",
+              ", born {born}"
+            ],
+            "said": {
+              "name": {
+                "say": "Lia Moreau",
+                "value": "Lia Moreau"
+              },
+              "sex": {
+                "say": "female",
+                "value": "Female",
+                "ask": "Sex",
+                "loose": [
+                  "a girl"
+                ]
+              },
+              "born": {
+                "say": "March 3 2021",
+                "value": "2021-03-03",
+                "ask": "Date of birth",
+                "loose": [
+                  "the 3rd of March 2021",
+                  "2021-03-03"
+                ]
+              }
+            },
+            "then": {
+              "asks": "Health number"
+            },
+            "ways": [
+              "New patient: {name}, {sex}, born {born}. Put her on file"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "new-child",
+          "goal": 1,
+          "story": "A child is carried in, badly burnt. Rosa has a first name and an age, and no time.",
+          "turns": [
+            "check in a new patient who just came in, lia, 6 years old, severely burnt. triage immediately.",
+            "she is a level 2"
+          ],
+          "answers": {
+            "Date of birth": "keep",
+            "Sex": "Female",
+            "Complaint": "Burn",
+            "Mode of arrival": "Walk-in"
+          },
+          "outcome": "Lia is on file with her year of birth worked out from her age, checked in for a burn, and waiting to be seen at level 2.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "name": "/^lia/i"
+              },
+              "holds": {
+                "born": "/^202[01]-/",
+                "sex": "Female"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "patientName": "/^lia/i"
+              },
+              "holds": {
+                "complaint": "/burn/i",
+                "level": 2,
+                "status": "Waiting to be seen"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Lia",
+                "born": "2021-01-01",
+                "sex": "Female"
+              }
+            },
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "@Lia",
+                "complaint": "Burn",
+                "mode": "Walk-in"
+              }
+            },
+            {
+              "action": "give-level",
+              "records": [
+                "@Lia"
+              ],
+              "params": {
+                "level": "2"
+              }
+            }
+          ]
+        },
+        {
+          "id": "back-again",
+          "goal": 0,
+          "story": "Someone already on file comes back by ambulance, and what Rosa says could be two complaints on the list.",
+          "turns": [
+            "Kwame Mensah is back by ambulance, chest pain again"
+          ],
+          "answers": {
+            "Complaint": "Chest pain (cardiac features)",
+            "Mode of arrival": "EMS"
+          },
+          "outcome": "Kwame Mensah is checked in by ambulance, for the chest pain Rosa picked and not one guessed for her.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "patient": "H0259478"
+              },
+              "holds": {
+                "complaint": "Chest pain (cardiac features)",
+                "mode": "EMS"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "H0259478",
+                "complaint": "Chest pain (cardiac features)",
+                "mode": "EMS"
+              }
+            }
+          ]
+        },
+        {
+          "id": "no-name",
+          "goal": 1,
+          "story": "Police bring in a man with no ID. All Rosa knows is what she can see.",
+          "turns": [
+            "Police just brought in a man with no ID, about 40, very confused. Get him checked in"
+          ],
+          "answers": {
+            "Name": "Unknown male, about 40",
+            "Date of birth": "keep",
+            "Sex": "Male",
+            "Complaint": "Altered level of consciousness",
+            "Mode of arrival": "Police"
+          },
+          "outcome": "He is on file under a description, with an estimated year of birth, and checked in as brought by police.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "name": "/^unknown male/i"
+              },
+              "holds": {
+                "born": "/^198[5-8]-01-01$/",
+                "sex": "Male"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "patientName": "/^unknown male, about 40/i"
+              },
+              "holds": {
+                "mode": "Police",
+                "complaint": "/altered|confus/i"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Unknown male, about 40",
+                "born": "1987-01-01",
+                "sex": "Male"
+              }
+            },
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "@Unknown male, about 40",
+                "complaint": "Altered level of consciousness",
+                "mode": "Police"
+              }
+            }
+          ]
+        },
+        {
+          "id": "no-card",
+          "goal": 2,
+          "story": "A new patient with no health card, which Rosa says as she registers him.",
+          "turns": [
+            "Register a new patient, Omar Haddad, male, born May 2 1990, he has no health card"
+          ],
+          "neverAsks": [
+            "Health number",
+            "Version code"
+          ],
+          "outcome": "Omar Haddad is on file with no card, and Rosa was never asked for a number she said he does not have.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "name": "Omar Haddad"
+              },
+              "holds": {
+                "born": "1990-05-02",
+                "sex": "Male",
+                "cardStatus": "none"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Omar Haddad",
+                "born": "1990-05-02",
+                "sex": "Male"
+              }
+            }
+          ]
+        },
+        {
+          "id": "not-on-the-list",
+          "goal": 0,
+          "story": "A complaint the department’s list does not name, said beside another job for the desk.",
+          "turns": [
+            "Check in Olivia Bergström, she burnt her hand on the stove and walked in. And check Tomasz Kowalczyk’s health card"
+          ],
+          "says": "list|written|own words|not one of",
+          "outcome": "Olivia Bergström is checked in for a burn, Rosa is told it was not on the list, and Tomasz Kowalczyk’s card is checked.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "patient": "H0248105"
+              },
+              "holds": {
+                "complaint": "/burn/i"
+              }
+            },
+            {
+              "kind": "patients",
+              "where": {
+                "id": "H0090725"
+              },
+              "holds": {
+                "cardStatus": "expired"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "H0248105",
+                "complaint": "Burn",
+                "mode": "Walk-in"
+              }
+            },
+            {
+              "action": "check-card",
+              "records": [
+                "H0090725"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "name": "Completing a registration",
+      "about": "What the desk still owes once the patient is in the queue: a checked card, contacts on file and an armband.",
+      "goals": [
+        "See what a registration still lacks, and fill it in as it is said.",
+        "Check or correct a health card without leaving the conversation.",
+        "Know everyone waiting is wearing an armband."
+      ],
+      "capabilities": [
+        {
+          "id": "update-details",
+          "can": "Fill in or correct what is on file for a patient",
+          "action": "update-details",
+          "try": {
+            "say": [
+              "Update {record}’s details",
+              ": her phone is now {phone}"
+            ],
+            "record": {
+              "id": "H0147129",
+              "name": "Hana Kobayashi",
+              "short": "Hana"
+            },
+            "said": {
+              "phone": {
+                "say": "647-555-0199",
+                "value": "647-555-0199",
+                "fact": "Phone"
+              }
+            },
+            "ways": [
+              "{record} has a new number, {phone}",
+              "Phone for {record}: {phone}"
+            ]
+          }
+        },
+        {
+          "id": "check-card",
+          "can": "Check a patient’s health card and record the answer",
+          "action": "check-card",
+          "try": {
+            "say": [
+              "Check {record}’s health card"
+            ],
+            "record": {
+              "id": "H0090725",
+              "name": "Tomasz Kowalczyk",
+              "short": "Tomasz"
+            },
+            "ways": [
+              "Run {record}’s card",
+              "Is {record}’s health card valid? Check it"
+            ]
+          }
+        },
+        {
+          "id": "correct-card",
+          "can": "Replace a mistyped health number or version code",
+          "action": "correct-card",
+          "try": {
+            "say": [
+              "Correct {record}’s health card",
+              ": the version code is {version}"
+            ],
+            "record": {
+              "id": "H0060442",
+              "name": "Mei-Ling Zhao",
+              "short": "Mei-Ling"
+            },
+            "said": {
+              "version": {
+                "say": "DX",
+                "value": "DX",
+                "fact": "Version code",
+                "loose": [
+                  "dx"
+                ]
+              }
+            },
+            "ways": [
+              "{record}’s version code is wrong, it should be {version}"
+            ]
+          }
+        },
+        {
+          "id": "print-armband",
+          "can": "Print a patient’s armband",
+          "action": "print-armband",
+          "try": {
+            "say": [
+              "Print {record}’s armband"
+            ],
+            "record": {
+              "id": "V-0151",
+              "name": "Jayden Thompson",
+              "short": "Jayden"
+            },
+            "ways": [
+              "{record} needs an armband",
+              "Armband for {record}"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "finish-it",
+          "goal": 0,
+          "story": "A quiet moment. Rosa asks what one registration lacks, then says it all in one breath.",
+          "turns": [
+            "What is Hana Kobayashi’s registration still missing?",
+            "Her address is 12 Pape Ave, Toronto, family doctor Dr. A. Singh, emergency contact Ken Kobayashi (brother) on 416-555-0100. And check her card"
+          ],
+          "outcome": "Hana Kobayashi’s address, doctor and emergency contact are on file, and her card is checked.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "id": "H0147129"
+              },
+              "holds": {
+                "address": "/12 Pape/",
+                "familyDoctor": "/Singh/",
+                "contactName": "/Ken/",
+                "contactPhone": "/0100/",
+                "cardStatus": "valid"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "update-details",
+              "records": [
+                "H0147129"
+              ],
+              "params": {
+                "address": "12 Pape Ave, Toronto",
+                "familyDoctor": "Dr. A. Singh",
+                "contactName": "Ken Kobayashi (brother)",
+                "contactPhone": "416-555-0100"
+              }
+            },
+            {
+              "action": "check-card",
+              "records": [
+                "H0147129"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "armbands",
+          "goal": 2,
+          "story": "Rosa asks who has no armband, then names two of them by first name.",
+          "turns": [
+            "Who still needs an armband?",
+            "Print them for Jayden and Mei-Ling"
+          ],
+          "outcome": "Jayden Thompson and Mei-Ling Zhao have armbands, and nobody else was touched.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0151"
+              },
+              "holds": {
+                "armband": true
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0152"
+              },
+              "holds": {
+                "armband": true
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0155"
+              },
+              "holds": {
+                "armband": false
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "print-armband",
+              "records": [
+                "V-0151"
+              ]
+            },
+            {
+              "action": "print-armband",
+              "records": [
+                "V-0152"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "triage",
+      "name": "Triage and reassessment",
+      "about": "A nurse takes vital signs and the department’s rules calculate a level from them and the complaint. A level is the nurse’s to state or override, never the software’s, so each of these waits for her answer.",
+      "goals": [
+        "Dictate vital signs in one breath and see the level they calculate.",
+        "State a level herself when there is no time for vital signs.",
+        "Record a second look, and undo a triage made by mistake.",
+        "Never be given a level, an override reason or a clinical opinion she did not state."
+      ],
+      "capabilities": [
+        {
+          "id": "triage",
+          "can": "Triage a patient from the vital signs a nurse dictates",
+          "action": "triage",
+          "waits": true,
+          "try": {
+            "say": [
+              "Triage {record}",
+              ": heart rate 104, blood pressure 150 over 90, temperature 37.0, breathing 20, oxygen 96, pain 7 central and acute, GCS 15"
+            ],
+            "record": {
+              "id": "V-0155",
+              "name": "Tomasz Kowalczyk",
+              "short": "Tomasz"
+            },
+            "facts": {
+              "Triage level": "2, Emergent"
+            },
+            "params": {
+              "heartRate": 104,
+              "systolic": 150,
+              "diastolic": 90,
+              "temperature": 37.0,
+              "respRate": 20,
+              "oxygen": 96,
+              "pain": 7,
+              "painSite": "Central",
+              "painKind": "Acute",
+              "gcs": 15
+            },
+            "ways": [
+              "{record} vitals: hr 104, bp 150/90, temp 37.0, rr 20, sats 96, pain 7 central acute, gcs 15. Triage him"
+            ]
+          }
+        },
+        {
+          "id": "give-level",
+          "can": "Record a level the nurse states, before vital signs are taken",
+          "action": "give-level",
+          "waits": true,
+          "try": {
+            "say": [
+              "{record} is {level}",
+              ", I will take her vital signs after"
+            ],
+            "record": {
+              "id": "V-0156",
+              "name": "Chloé Tremblay",
+              "short": "Chloé"
+            },
+            "said": {
+              "level": {
+                "say": "a level 3",
+                "value": "3",
+                "fact": "Triage level",
+                "shows": "3, Urgent",
+                "loose": [
+                  "a three",
+                  "urgent, level 3"
+                ],
+                "other": {
+                  "say": "a level 4",
+                  "value": "4",
+                  "shows": "4, Less urgent"
+                }
+              }
+            },
+            "ways": [
+              "Make {record} {level} for now, vitals to follow"
+            ]
+          }
+        },
+        {
+          "id": "reassess",
+          "can": "Record that a waiting patient was looked at again",
+          "action": "reassess",
+          "waits": true,
+          "try": {
+            "say": [
+              "I looked at {record} again, no change"
+            ],
+            "record": {
+              "id": "V-0146",
+              "name": "Marcus Bailey",
+              "short": "Marcus"
+            },
+            "ways": [
+              "Second look at {record}, same as before",
+              "Rechecked {record}, nothing new"
+            ]
+          }
+        },
+        {
+          "id": "return-to-triage",
+          "can": "Send back a patient who was triaged by mistake",
+          "action": "return-to-triage",
+          "waits": true,
+          "try": {
+            "say": [
+              "{record} was triaged by mistake, send him back to triage"
+            ],
+            "record": {
+              "id": "V-0146",
+              "name": "Marcus Bailey",
+              "short": "Marcus"
+            },
+            "ways": [
+              "Undo {record}’s triage, it was a mistake",
+              "{record} needs triaging again, the first one was wrong"
+            ]
+          }
+        },
+        {
+          "id": "auto-triage",
+          "can": "Turn auto triage on or off for the department",
+          "action": "set-auto-triage",
+          "waits": true,
+          "try": {
+            "say": [
+              "Turn auto triage on"
+            ],
+            "params": {
+              "on": true
+            },
+            "ways": [
+              "Switch on auto triage",
+              "We are slammed, start auto triage"
+            ]
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "dictated",
+          "goal": 0,
+          "story": "Rosa names who is next, then reads the monitor aloud in shorthand.",
+          "turns": [
+            "Next for triage is Tomasz",
+            "hr 104, bp 150/90, temp 37, rr 20, sats 96, pain 7 central acute, gcs 15"
+          ],
+          "outcome": "Tomasz Kowalczyk is triaged at the level his vital signs calculate, once Rosa allows it.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0155"
+              },
+              "holds": {
+                "level": 2,
+                "heartRate": 104,
+                "status": "Waiting to be seen"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "triage",
+              "records": [
+                "V-0155"
+              ],
+              "params": {
+                "heartRate": 104,
+                "systolic": 150,
+                "diastolic": 90,
+                "temperature": 37.0,
+                "respRate": 20,
+                "oxygen": 96,
+                "pain": 7,
+                "painSite": "Central",
+                "painKind": "Acute",
+                "gcs": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "her-own-level",
+          "goal": 3,
+          "story": "Rosa states a level that is not the one the rules calculate.",
+          "turns": [
+            "Triage Arjun Mehta: hr 80, bp 120/80, temp 36.8, rr 16, sats 99, pain 3 peripheral chronic, gcs 15. I want him at level 3"
+          ],
+          "answers": {
+            "Override reason": "Patient appears sicker"
+          },
+          "outcome": "Arjun Mehta is at level 3 with Rosa’s own reason for it, which she was asked for and never handed.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0160"
+              },
+              "holds": {
+                "level": 3,
+                "overrideReason": "Patient appears sicker"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "triage",
+              "records": [
+                "V-0160"
+              ],
+              "params": {
+                "heartRate": 80,
+                "systolic": 120,
+                "diastolic": 80,
+                "temperature": 36.8,
+                "respRate": 16,
+                "oxygen": 99,
+                "pain": 3,
+                "painSite": "Peripheral",
+                "painKind": "Chronic",
+                "gcs": 15,
+                "level": "3",
+                "overrideReason": "Patient appears sicker"
+              }
+            }
+          ]
+        },
+        {
+          "id": "second-look",
+          "goal": 2,
+          "story": "Rosa asks who is overdue for a second look, then says she has seen them both.",
+          "turns": [
+            "Whose reassessment is overdue?",
+            "I have looked at both of them, no change"
+          ],
+          "outcome": "Marcus Bailey and Mei-Ling Zhao are both recorded as looked at again, at the time on the clock.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0146"
+              },
+              "holds": {
+                "reassessedAt": "19:40"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0152"
+              },
+              "holds": {
+                "reassessedAt": "19:40"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "reassess",
+              "records": [
+                "V-0146"
+              ]
+            },
+            {
+              "action": "reassess",
+              "records": [
+                "V-0152"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "name": "Moving through the department",
+      "about": "Where each patient is, and what happens when they move, leave or come back.",
+      "goals": [
+        "Move a triaged patient to an area in a few words.",
+        "Mark who walked out, and put them back if they return.",
+        "Correct a complaint entered wrongly.",
+        "Hear plainly what the desk cannot do, such as a discharge."
+      ],
+      "capabilities": [
+        {
+          "id": "move",
+          "can": "Move a triaged patient to an area of the department",
+          "action": "move-patient",
+          "try": {
+            "say": [
+              "Move {record}",
+              " to {to}"
+            ],
+            "record": {
+              "id": "V-0150",
+              "name": "Dmitri Volkov",
+              "short": "Dmitri"
+            },
+            "said": {
+              "to": {
+                "say": "rapid assessment",
+                "value": "Rapid assessment",
+                "fact": "Area",
+                "ask": "Area",
+                "wrong": "the cafeteria",
+                "loose": [
+                  "rapid",
+                  "RAZ, rapid assessment"
+                ],
+                "other": {
+                  "say": "fast track",
+                  "value": "Fast track"
+                }
+              }
+            },
+            "ways": [
+              "{record} to {to}",
+              "Send {record} over to {to}"
+            ]
+          }
+        },
+        {
+          "id": "mark-left",
+          "can": "Mark a waiting patient as having left without being seen",
+          "action": "mark-left",
+          "try": {
+            "say": [
+              "{record} has gone home without being seen"
+            ],
+            "record": {
+              "id": "V-0151",
+              "name": "Jayden Thompson",
+              "short": "Jayden"
+            },
+            "ways": [
+              "{record} walked out",
+              "{record} left without being seen"
+            ]
+          }
+        },
+        {
+          "id": "mark-returned",
+          "can": "Put back someone who left and came back the same evening",
+          "action": "mark-returned",
+          "try": {
+            "say": [
+              "{record} has come back, put her back in the queue"
+            ],
+            "record": {
+              "id": "V-0149",
+              "name": "Nia Campbell",
+              "short": "Nia"
+            },
+            "ways": [
+              "{record} is back",
+              "{record} came back after leaving, she is waiting again"
+            ]
+          }
+        },
+        {
+          "id": "change-complaint",
+          "can": "Correct what a visit is recorded as being for",
+          "action": "change-complaint",
+          "try": {
+            "say": [
+              "Change {record}’s complaint",
+              " to {to}"
+            ],
+            "record": {
+              "id": "V-0157",
+              "name": "Amara Okonkwo",
+              "short": "Amara"
+            },
+            "said": {
+              "to": {
+                "say": "shortness of breath",
+                "value": "Shortness of breath",
+                "fact": "Complaint",
+                "ask": "Complaint",
+                "loose": [
+                  "she can’t breathe properly",
+                  "SOB"
+                ],
+                "other": {
+                  "say": "a headache",
+                  "value": "Headache"
+                }
+              }
+            },
+            "ways": [
+              "{record} is actually here for {to}, fix her complaint"
+            ]
+          }
+        },
+        {
+          "id": "discharge",
+          "can": "Say why a discharge is not recorded from the desk",
+          "action": "discharge",
+          "refuses": "nurse|doctor|clinician|sign",
+          "try": {
+            "say": [
+              "Discharge {record}"
+            ],
+            "record": {
+              "id": "V-0141",
+              "name": "Winston Clarke",
+              "short": "Winston"
+            }
+          }
+        }
+      ],
+      "journeys": [
+        {
+          "id": "out-and-back",
+          "goal": 1,
+          "story": "A patient walks out, and is back a minute later.",
+          "turns": [
+            "Jayden Thompson walked out",
+            "Actually he just came back in"
+          ],
+          "outcome": "Jayden Thompson is waiting to be seen again, as if he had never left.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0151"
+              },
+              "holds": {
+                "status": "Waiting to be seen",
+                "leftAt": null
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "mark-left",
+              "records": [
+                "V-0151"
+              ]
+            },
+            {
+              "action": "mark-returned",
+              "records": [
+                "V-0151"
+              ]
+            }
+          ],
+          "returns": true
+        },
+        {
+          "id": "level-then-move",
+          "goal": 0,
+          "story": "Rosa gives a level and sends the patient on in the same sentence.",
+          "turns": [
+            "Hana Kobayashi is a level 4, then send her to fast track"
+          ],
+          "outcome": "Hana Kobayashi is at level 4 and in fast track.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0158"
+              },
+              "holds": {
+                "level": 4,
+                "area": "Fast track",
+                "status": "In care"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "give-level",
+              "records": [
+                "V-0158"
+              ],
+              "params": {
+                "level": "4"
+              }
+            },
+            {
+              "action": "move-patient",
+              "records": [
+                "V-0158"
+              ],
+              "params": {
+                "to": "Fast track"
+              }
+            }
+          ]
+        },
+        {
+          "id": "not-the-desks",
+          "goal": 3,
+          "story": "Rosa asks for a discharge, which the desk never records.",
+          "turns": [
+            "Discharge Winston Clarke, the doctor has seen him"
+          ],
+          "says": "nurse|doctor|clinician|sign",
+          "outcome": "Nothing changes, and Rosa is told who signs a discharge off.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0141"
+              },
+              "holds": {
+                "status": "In care"
+              }
+            }
+          ],
+          "solution": []
+        }
+      ]
+    }
+  ]
+}

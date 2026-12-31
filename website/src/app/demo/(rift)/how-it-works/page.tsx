@@ -24,6 +24,7 @@ const GUIDE: DemoGuide = {
     { action: "fulfil", what: "ORD-1019956 marked fulfilled" },
   ],
   codePrefix: demo.codePrefix,
+  specPath: "/demo/how-it-works/spec",
   ask: demo.starters[0],
 };
 

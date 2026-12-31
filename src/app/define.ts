@@ -88,6 +88,8 @@ export interface ActionWording {
   done?: (name: string, change: ChangeContext) => string;
   /** The question that asks for the record when none was named, where "Which account?" would not say which is meant: "From which account?". */
   record?: string;
+  /** What a person calls the thing the action is for, where that is not the record's own kind: a card, for an action on the account that holds it. When their message says the one and an assistant aims the change at several, they are asked which. */
+  thing?: { one: string; many: string };
   /** The one question asked when a change is asked for with nothing said of what: "What should change?" unless it says another. */
   change?: string;
   /** What the assistant asks to be allowed, said as the thing it would do, to follow "Allow Rift AI to": "refund ORD-1019956", "cancel 3 orders". Its card then asks "Allow Rift AI to refund ORD-1019956?". Left out, the card asks to allow the change by its title. */

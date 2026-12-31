@@ -174,7 +174,8 @@ export default function PrivacyPage() {
             ones a change takes: a new patient&apos;s name, date of birth,
             health number and version code, and a patient&apos;s phone,
             address, family doctor, emergency contact and their phone number, allergies
-            and the language they speak. Please
+            and the language they speak, and a complaint written in your own
+            words where the department&apos;s list has none that fits. Please
             make all of these up: never enter a real person&apos;s details or
             a real health number. A department is deleted a day after it was
             last used; the cookie lasts thirty days and by then points at

@@ -25,7 +25,7 @@ import { MAX_QUESTIONS } from '../chat/questions';
 import { controlLines, type AppControlReading } from '../behaviors/appControlReadings';
 import { controlTools, pageOpenedText, pageReceipt, screenPageAt, type ScreenReceiptData, type ScreenTool } from '../chat/screen';
 import { compareValues, nameOf, plainWords, writeValue, type ActionRecord, type AppDefinition, type AppEntity } from './define';
-import { isCleared, type ParamKind } from './params';
+import { isCleared, validateParams, type ParamKind } from './params';
 import { AppError, readable, type AgentIdentity, type AppPreview, type AppServer } from './server';
 import type { AppPerson } from './store';
 import { sumDecimal } from '../format';
@@ -347,6 +347,14 @@ const answersACard = (actions: readonly AppDefinition['actions'][number][], said
   const lines = (said?.at(-1) ?? '').split('\n');
   return actions.some((action) => Object.values(action.params).some((kind) => lines.some((line) => line.startsWith(`${kind.label} `) || line.startsWith(`${kind.label}:`) || line.startsWith(`${kind.label}?`))));
 };
+/** Whether the person's last message skipped every one of these questions, as a card writes a skip ("Label (no answer)"). The same card again would be a loop: they are told what the change cannot do without, once, in words. */
+const skippedAll = (questions: readonly AppQuestion[], said: readonly string[] | undefined): boolean => {
+  const lines = new Set((said?.at(-1) ?? '').split('\n').map((line) => line.trim()));
+  return questions.length > 0 && questions.every((question) => lines.has(`${question.prompt} (no answer)`));
+};
+const skippedResult = (questions: readonly AppQuestion[]) => ({
+  text: asText({ proposed: false, skipped: questions.map((question) => question.prompt), next: 'Nothing has changed. The person skipped these, and the change cannot be made without them. Say so in one short sentence that names them, and that you will make the change when they give them. Do not ask again on a card, and do not guess them.' }),
+});
 /** The one record a message plainly names, when the tool was given none: every word of its name is in the message, or the first word of a short name that no other name holds. None when nothing is named, or more than one could be meant. */
 const namedIn = (said: string | undefined, rows: readonly { id: string; name: string }[]): string | null => {
   /* By its words alone: a comma or a full stop after a name is not part of it. */
@@ -372,13 +380,72 @@ const saysThatIsAll = (said: string | undefined, locale?: string): boolean =>
 /** Whether the person's own message hands a choice over: a word of theirs the assistant then writes is one they asked it to write. */
 const leavesItToYou = (said: string | undefined, locale?: string): boolean => english(locale) && /\b(you (choose|pick|decide|name)|up to you|your (call|choice|pick)|whatever (you|works|fits)|anything (is fine|works)|surprise me|no answer)\b/i.test(said ?? '');
 
-/* The days a date question offers: the next two, and a week on, written as a person reads them. Any other day is typed. */
-const daysAhead = (today: string, locale = 'en'): { value: string; label: string }[] =>
-  [1, 2, 7].map((ahead) => {
-    const day = new Date(`${today}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() + ahead);
-    return { value: day.toISOString().slice(0, 10), label: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) };
-  });
+/* The days a date question offers: the next two, and a week on, written as a person reads them, and only the ones the input takes. A date that cannot lie ahead (a date of birth, the day something happened) is offered none and is a field to write in. Any other day is typed. */
+const daysAhead = (today: string, locale = 'en', min?: string, max?: string): { value: string; label: string }[] =>
+  [1, 2, 7]
+    .map((ahead) => {
+      const day = new Date(`${today}T00:00:00Z`);
+      day.setUTCDate(day.getUTCDate() + ahead);
+      return { value: day.toISOString().slice(0, 10), label: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(day) };
+    })
+    .filter((day) => (min === undefined || day.value >= min) && (max === undefined || day.value <= max));
+/* What opens the questions for one change among several: which change they are for, by its own label as it is written (a label is not always a verb), and how many there are. */
+const stepIntro = (label: string, questions: readonly AppQuestion[]): string =>
+  `${label}: ${questions.length > 1 ? `a few details first.${questions.some((question) => question.optional) ? ' Skip any you don’t have.' : ''}` : 'one thing first.'}`;
+/* Where a choice has more answers than a card fits, the ones the person's own words point at come first ("burnt" brings Burn), and the rest keep their order: the few shown are then the likely ones, never just the top of the list. */
+const saidFirst = <T extends { label: string }>(all: readonly T[], said: string | undefined): readonly T[] => {
+  const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 4);
+  const heard = new Set(words(said ?? '').map((word) => word.slice(0, 4)));
+  if (all.length <= MOST_ANSWERS || !heard.size) return all;
+  /* By how much of it was heard: the longer the word in common, the surer the match, so "Enbridge" outranks a "Family" that only names the account. */
+  const near = (option: T) => words(option.label).reduce((most, word) => (heard.has(word.slice(0, 4)) ? Math.max(most, word.length) : most), 0);
+  return [...all].map((option, at) => ({ option, at, score: near(option) })).sort((a, b) => b.score - a.score || a.at - b.at).map((row) => row.option);
+};
+/* A suggestion is for what was worked out, and a small model now and then files there what the person plainly said: a record they named, or a word of their own message. Such a one is an answer given, so it is moved to the params and never asked back. */
+const statedOutright = (action: AppDefinition['actions'][number] | undefined, params: unknown, suggested: unknown, said: readonly string[] | undefined): Record<string, unknown> => {
+  const given = (typeof params === 'object' && params !== null && !Array.isArray(params) ? { ...(params as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  if (!action || typeof suggested !== 'object' || suggested === null || Array.isArray(suggested)) return given;
+  const heard = plainWords((said ?? []).join('\n'));
+  for (const [name, value] of Object.entries(suggested as Record<string, unknown>)) {
+    const kind = action.params[name];
+    if (!kind || !isCleared(kind, given[name]) || isCleared(kind, value)) continue;
+    const words = typeof value === 'string' ? plainWords(kind.kind === 'choice' ? (kind.options.find((option) => option.value === value)?.label ?? value) : value) : '';
+    if (kind.kind === 'record' || (words && kind.kind !== 'date' && heard.includes(words))) given[name] = value;
+  }
+  return given;
+};
+/* A change is often about another record: a visit about a patient, a payment of a bill. Named where the records a change acts on go, and left out of the params, a record of the param's kind and not of the action's own is that param. It is moved, by its id, and is then neither asked for nor looked up as the wrong kind. */
+const aboutRecords = async (server: AppServer, person: AppPerson, action: AppDefinition['actions'][number] | undefined, named: string[], params: Record<string, unknown>): Promise<void> => {
+  if (!action || !named.length || !Object.values(action.params ?? {}).some((kind) => kind.kind === 'record')) return;
+  /* One of the action's own kind is the record it acts on, and stays so: the account a bill is paid from, the storefront to connect. Only an action that makes a new record with no place of its own has none. */
+  const own = action.creates && !action.finds ? new Set<string>() : new Set((await server.read(person, action.entity, { all: true })).flatMap((row) => [row.id, plainWords(nameOf(server.app.entity(action.entity)!, row))]));
+  for (const [name, kind] of Object.entries(action.params)) {
+    if (kind.kind !== 'record' || !isCleared(kind, params[name]) || !named.length) continue;
+    /* Every kind the param can name: what a plan is about is a product or a customer. */
+    const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = server.app.entity(each); return entity ? (await server.read(person, each, { all: true })).map((row) => ({ id: row.id, name: plainWords(nameOf(entity, row)) })) : []; }))).flat();
+    const fits = (said: string) => !own.has(said) && !own.has(plainWords(said)) && rows.filter((row) => row.id === said || row.name === plainWords(said));
+    const at = named.findIndex((said) => { const meant = fits(said); return meant && meant.length > 0; });
+    if (at < 0) continue;
+    const meant = fits(named[at]) || [];
+    /* Two of the same name is a question for the person, asked as any record left out is. */
+    if (meant.length === 1) params[name] = meant[0].id;
+    named.splice(at, 1);
+  }
+};
+/* The only record of its kind is the one meant: nobody is asked which home when there is one. Only where nothing else says which (no name, no filter, nothing pointed at), and never for an action that makes or finds its own. */
+const onlyRecord = async (server: AppServer, person: AppPerson, action: AppDefinition['actions'][number] | undefined, named: string[], aimedOtherwise: boolean): Promise<void> => {
+  if (!action || action.creates || action.standalone || action.finds || named.length || aimedOtherwise) return;
+  const rows = await server.read(person, action.entity);
+  if (rows.length === 1) named.push(rows[0].id);
+};
+/** Whether the person's own message says they have none of what a question would ask for: "no health card" for a health number, "he has no phone". Read from the label's own words, so it holds only in English; such a detail is left blank and never asked for. */
+const saidNone = (label: string, said: string | undefined, locale?: string): boolean => {
+  if (!english(locale) || !said) return false;
+  const words = label.toLowerCase().split(/[^a-z]+/).filter((word) => word.length >= 4);
+  return words.some((word) => new RegExp(`\\b(no|without|none|not? (?:have|got|carry|carrying)|(?:has|have|had|got) no|(?:doesn'?t|don'?t|didn'?t) (?:have|carry))\\s+(?:(?:a|an|any|the|his|her|their)\\s+)?(?:\\w+\\s+)?${word}`, 'i').test(said));
+};
+/* A bound that follows the record is not known as a question is written, and is checked when the answer comes. */
+const fixed = (bound: unknown): string | undefined => (typeof bound === 'string' ? bound : undefined);
 
 /**
  * What a change still needs, and the rest of what its form takes, as questions
@@ -389,7 +456,7 @@ const daysAhead = (today: string, locale = 'en'): { value: string; label: string
  * a flag, and a field to write in for the rest. Null when a part of it cannot
  * be asked on a card (a list of lines), so it is asked in words.
  */
-async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]>; open?: boolean; /** Only what is named here is asked: the person said what to change, and not to what. */ only?: boolean }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = []): Promise<AppQuestion[] | null> {
+async function questionsFor(server: AppServer, person: AppPerson, action: AppDefinition['actions'][number], ask: { params: string[]; record?: boolean; among?: string[]; options?: Record<string, string[]>; open?: boolean; /** Only what is named here is asked: the person said what to change, and not to what. */ only?: boolean }, given: Record<string, unknown> = {}, /** The records the change is for, as they were named: never offered as an answer to one of its own questions. */ acting: readonly string[] = [], /** What was heard besides the answers given: the person's own last message (where a list is longer than a card, the answers its words point at are shown first), and what the assistant worked out from their words without being told it outright, by param (each is shown on its question picked and marked as suggested, and never set). */ heard: { said?: string; suggested?: unknown } = {}): Promise<AppQuestion[] | null> {
   const { app } = server;
   const questions: AppQuestion[] = [];
   /* The rest of the form is asked along with what is missing only where the whole form is the point: a new record, or a change nothing was said about. Once the person has said what to change, only what stands in the way is asked. */
@@ -399,7 +466,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   const open = Object.entries(action.params ?? {}).filter(([, kind]) => kind.kind !== 'lines' && kind.ask !== false);
   if (!action.creates && !ask.among && !ask.only && !said && (ask.open || ask.params.every((name) => action.params[name]?.optional))) {
     /* Which record comes first, alone: what to change follows from it. */
-    if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting);
+    if (ask.record) return questionsFor(server, person, action, { params: [], record: true, only: true }, given, acting, heard);
     if (open.length > 1) return [{ id: 'change', prompt: (action.wording?.change ?? 'What should change?').slice(0, PROMPT_CHARS), options: open.map(([name, kind]) => ({ value: name, label: kind.label })).slice(0, MOST_ANSWERS), ...(open.length > MOST_ANSWERS || open.length < Object.keys(action.params).length ? { other: true } : {}) }];
   }
   if (ask.record) {
@@ -416,7 +483,7 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
         return true;
       }
     }).map((row) => ({ value: row.id, label: nameOf(entity, row) }));
-    questions.push({ id: 'record', prompt: (action.wording?.record ?? `Which ${entity.one}?`).slice(0, PROMPT_CHARS), ...answers(taken, false) });
+    questions.push({ id: 'record', prompt: (action.wording?.record ?? `Which ${entity.one}?`).slice(0, PROMPT_CHARS), ...answers(saidFirst(taken, heard.said), false) });
   }
   /* The rest of the form, asked in the same set since they are being asked anyway. A choice the action has a usual answer for is shown with that answer picked and marked as suggested: a usual value is a visible suggestion, never a silent default. What the action can do without can be skipped. One a card cannot ask (a list of lines) is left to the form. */
   const usual = action.defaults(undefined, server.today(person)) as Record<string, unknown>;
@@ -428,16 +495,35 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
   const usualOf = (name: string, kind: ParamKind) => (typeof usual[name] === 'string' ? (usual[name] as string) : kind.usual);
   const hasUsual = ([name, kind]: [string, ParamKind]) => kind.kind === 'choice' && !kind.multiple && kind.options.some((option) => option.value === usualOf(name, kind));
   const suggested = unsaid.filter(([name, kind]) => !kind.optional && hasUsual([name, kind])).map(([name]) => name);
-  const rest = whole ? unsaid.filter(([, kind]) => kind.optional && kind.ask !== false).map(([name]) => name) : [];
+  /* What the person said they have none of is left blank, and so is a part of it: nobody is asked for a version code once they said there is no card. */
+  const none = new Set(unsaid.filter(([, kind]) => kind.optional && saidNone(kind.label, heard.said, server.locale)).map(([name]) => name));
+  for (const [name, kind] of unsaid) if (kind.optional && kind.partOf && none.has(kind.partOf)) none.add(name);
+  const rest = whole ? unsaid.filter(([name, kind]) => kind.optional && kind.ask !== false && !none.has(name)).map(([name]) => name) : [];
+  /* What the assistant worked out and the person did not say outright (a year of birth from an age): a suggestion the person sees on its question, never a value set unseen. Only one the action would take, for an answer not given. */
+  const hints = (typeof heard.suggested === 'object' && heard.suggested !== null && !Array.isArray(heard.suggested) ? heard.suggested : {}) as Record<string, unknown>;
+  const seedOf = (name: string, kind: ParamKind): string | undefined => {
+    if (kind.kind === 'lines' || kind.kind === 'record' || isCleared(kind, hints[name]) || !isCleared(kind, given[name])) return undefined;
+    const checked = validateParams({ [name]: kind }, { [name]: hints[name] });
+    const value = checked.ok ? checked.params[name] : undefined;
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : undefined;
+  };
+  /* A question with a suggestion: it first, picked, with whatever else was on offer after it. */
+  const seeded = (seed: string, label: string, shown: Pick<AppQuestion, 'options' | 'other'>, all: number): Pick<AppQuestion, 'options' | 'other' | 'defaultValue'> => {
+    if (label.length > ANSWER_CHARS) return shown;
+    const options = [{ value: seed, label }, ...shown.options.filter((option) => option.value !== seed)].slice(0, MOST_ANSWERS);
+    return { options, ...(shown.other || options.length < all || options.length < 2 ? { other: true } : {}), defaultValue: seed };
+  };
+  const hinted = ask.among ? [] : unsaid.filter(([name, kind]) => !ask.params.includes(name) && !suggested.includes(name) && !rest.includes(name) && seedOf(name, kind) !== undefined).map(([name]) => name);
   /* Which of several is the only question when that is what is in the way: every other answer is one record's own. */
-  for (const name of (ask.among ? [] : [...ask.params, ...suggested, ...rest]).slice(0, MAX_QUESTIONS - questions.length)) {
+  for (const name of (ask.among ? [] : [...ask.params, ...suggested, ...hinted, ...rest]).slice(0, MAX_QUESTIONS - questions.length)) {
     const kind = action.params[name];
     if (!kind || kind.kind === 'lines') return null;
     const base = { id: name, prompt: kind.label.slice(0, PROMPT_CHARS), ...(rest.includes(name) ? { optional: true } : {}), ...(hasUsual([name, kind]) ? { defaultValue: String(usualOf(name, kind)) } : {}) };
     if (kind.kind === 'choice') {
-      const shown = answers(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, Boolean(kind.other));
+      const shown = answers(saidFirst(offered[name] ? kind.options.filter((option) => offered[name]!.includes(option.value)) : kind.options, heard.said), Boolean(kind.other));
+      const seed = kind.multiple ? undefined : seedOf(name, kind);
       /* A choice of several takes no written answer, so the ones that fit the card are the ones offered. */
-      questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const, options: shown.options } : shown) });
+      questions.push({ ...base, ...(kind.multiple ? { mode: 'multi' as const, options: shown.options } : seed !== undefined ? seeded(seed, kind.options.find((option) => option.value === seed)?.label ?? seed, shown, kind.options.length) : shown) });
     }
     else if (kind.kind === 'record') {
       /* Only the records it takes, by their id and by what they hold. */
@@ -447,11 +533,17 @@ async function questionsFor(server: AppServer, person: AppPerson, action: AppDef
       /* Never the record the change is for (money is not moved into the account it leaves), and only the ones a name as it was typed could mean, when it was typed. */
       const pool = entity ? (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => (await server.read(person, each)).map((row) => ({ ...row, label: nameOf(app.entity(each)!, row) }))))).flat() : [];
       const rows = pool.filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id) && (!could || could.includes(row.id)) && !(kind.entity === action.entity && (mine.includes(plainWords(row.id)) || mine.includes(plainWords(row.label)))));
-      questions.push({ ...base, ...answers(rows.map((row) => ({ value: row.id, label: row.label })), false) });
+      questions.push({ ...base, ...answers(saidFirst(rows.map((row) => ({ value: row.id, label: row.label })), heard.said), false) });
     }
-    else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] });
-    else if (kind.kind === 'date') questions.push({ ...base, options: daysAhead(server.today(person), server.locale), other: true });
-    else questions.push({ ...base, options: [], other: true });
+    else if (kind.kind === 'flag') questions.push({ ...base, options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }], ...(seedOf(name, kind) !== undefined ? { defaultValue: seedOf(name, kind) } : {}) });
+    else if (kind.kind === 'date') {
+      const [seed, days] = [seedOf(name, kind), { options: daysAhead(server.today(person), server.locale, fixed(kind.min), fixed(kind.max)), other: true }];
+      /* A day worked out from what was said (the year an age gives) is written as a person reads a date. */
+      questions.push({ ...base, ...(seed !== undefined ? seeded(seed, new Intl.DateTimeFormat(server.locale ?? 'en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${seed}T00:00:00Z`)), days, Infinity) : days) });
+    } else {
+      const seed = seedOf(name, kind);
+      questions.push({ ...base, ...(seed !== undefined ? seeded(seed, seed, { options: [], other: true }, Infinity) : { options: [], other: true }) });
+    }
   }
   /* A choice of several cannot also take a written answer on the card. */
   return questions.some((question) => question.mode === 'multi' && question.other) ? null : questions.length ? questions : null;
@@ -627,6 +719,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         ...(agent ? {} : { all: { type: 'boolean', description: 'True to aim it at every record of the kind, only when the person said all or every one of them. Never when they named none: leave it out and they are asked which.' } }),
         params: { type: 'object', description: "The action's params by name, as listed for it." },
         ...(agent ? {} : {
+          suggested: { type: 'object', description: 'What you worked out from the person’s words where they did not state it outright, by param: a date from an age, a choice from a description. It is never set: its question shows it picked and marked as suggested, for the person to keep or correct. What they stated outright goes in `params`, never here.' },
           asking: { type: 'array', items: { type: 'string' }, maxItems: 8, description: 'Params the person named with no value, or left open ("change the price", "a bit cheaper", "push it back", "one of my accounts", "not sure which", or their answer to What should change?): each is asked on a card, and nothing else is.' },
           complete: { type: 'boolean', description: 'True only when the person’s own message says to leave the rest out, in words like "just the name", "nothing else" or "leave the rest blank". Never because they gave few details: then leave it out, and the rest is asked.' },
         }),
@@ -640,6 +733,9 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       const aimedAt = app.action(String(args.action));
       /* A record to bring in is named, never filtered for: it is not among the ones there are yet. */
       const given = Array.isArray(args.records) && args.records.length ? args.records.map(String) : aimedAt?.creates && !aimedAt.standalone && typeof args.search === 'string' && args.search.trim() ? [args.search.trim()] : [];
+      const asked = statedOutright(aimedAt, args.params, args.suggested, said);
+      /* First, so a record of another kind handed over as the one to act on is put where it belongs, and the one acted on is then read from the person's words. */
+      await aboutRecords(server, person, aimedAt, given, asked);
       /* Named in the person's own words and not in the call: the one record their message plainly names is the one meant. */
       /* That holds over a search the call made of part of the name: a search that also finds its neighbours is not what the person asked for when they wrote one name out whole. */
       if (!agent && aimedAt && !aimedAt.standalone && !aimedAt.finds && !given.length && !(Array.isArray(args.where) && args.where.length) && args.pointed !== true && args.all !== true) {
@@ -647,21 +743,26 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const one = namedIn(said?.at(-1), (await server.read(person, aimedAt.entity, { all: true })).filter((row) => { try { return !aimedAt.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
         if (one) given.push(one);
       }
+      if (!agent) await onlyRecord(server, person, aimedAt, given, (Array.isArray(args.where) && args.where.length > 0) || (typeof args.search === 'string' && args.search.trim() !== '') || args.pointed === true || args.all === true);
       const aimed = await aimFor(aimedAt, args, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
       if ('stop' in aimed) return aimed.stop;
       const { aim } = aimed;
       /* Words of the person's own (a name, a note, a category outside the list) are kept only when the person's own messages hold them: one the model thought up is left out, said to be left out, and asked for if the change needs it. */
-      const asked = (typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? { ...(args.params as Record<string, unknown>) } : {}) as Record<string, unknown>;
       const notSaid: string[] = [];
+      const thoughtUp: Record<string, unknown> = {};
       if (!agent && aimedAt && said) {
         const heard = plainWords(said.join('\n'));
         for (const [name, kind] of Object.entries(aimedAt.params)) {
           const value = asked[name];
           if (typeof value !== 'string' || !value.trim()) continue;
-          const own = kind.kind === 'text' ? kind.said : kind.kind === 'choice' && kind.other?.said && !kind.options.some((option) => option.value === value || option.label.toLowerCase() === value.toLowerCase());
-          if (own && !heard.includes(plainWords(value)) && !leavesItToYou(said.at(-1), server.locale)) {
+          const own = kind.kind === 'text' ? kind.said : kind.kind === 'date' ? kind.said : kind.kind === 'choice' && kind.other?.said && !kind.options.some((option) => option.value === value || option.label.toLowerCase() === value.toLowerCase());
+          /* A date is the person's own when its year is in their words: one worked out from an age has none there. */
+          const theirs = kind.kind === 'date' ? heard.includes(value.slice(0, 4)) : heard.includes(plainWords(value));
+          if (own && !theirs && !leavesItToYou(said.at(-1), server.locale)) {
             delete asked[name];
             notSaid.push(kind.label);
+            /* Never set, and not thrown away: where it is asked for, its question shows it picked as a suggestion. */
+            thoughtUp[name] = value;
           }
         }
       }
@@ -691,6 +792,14 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         };
       };
       const answered = answersACard(aimedAt ? [aimedAt] : [], said);
+      /* The person said one and the call aims at several: they are asked which of those, and nothing is made for all of them. Read from the action's own word for the thing, so it holds only in English. */
+      const thing = aimedAt?.wording?.thing;
+      const heardLast = said?.at(-1) ?? '';
+      const word = (text: string) => new RegExp(`\\b${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+      if (!agent && aimedAt && thing && targets.length > 1 && english(server.locale) && word(thing.one).test(heardLast) && !word(thing.many).test(heardLast) && !/\b(all|every|each|both|two|three|four|\d+)\b/i.test(heardLast)) {
+        const questions = await questionsFor(server, person, aimedAt, { params: [], record: true, among: targets, only: true }, asked, [], { said: heardLast });
+        if (questions) return card(questions, aimedAt);
+      }
       if (!agent && aimedAt) {
         const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
         /* Every param named is nothing named: what to change is asked. */
@@ -700,7 +809,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const ready = !aimedAt.creates || Object.entries(aimedAt.params).every(([name, kind]) => kind.optional || !isCleared(kind, asked[name]));
         /* A new record with most of its form blank is asked for all of it at once, what they named included: one set, never the named detail now and the rest after. */
         if (naming.length && ready && !(aimedAt.creates && mostlyBlank(aimedAt, asked))) {
-          const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.standalone && !aimedAt.finds, only: true }, asked, targets);
+          const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.standalone && !aimedAt.finds, only: true }, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } });
           if (questions) return card(questions, aimedAt);
         }
       }
@@ -715,19 +824,21 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         .catch(async (error: unknown) => {
           /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
           const action = app.action(String(args.action));
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked, targets) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } }) : null;
           if (!questions || !action) throw error;
           return { questions, action, ...(error instanceof AppError && error.ask?.among ? { oneAtATime: error.message } : {}) };
         });
       if ('questions' in shownFirst) {
         const { questions } = shownFirst;
+        if (skippedAll(questions, said)) return skippedResult(questions);
         /* What was heard, said back before the rest is asked, so the person sees nothing they gave was lost. */
         const kept = Object.entries(shownFirst.action.params).flatMap(([name, kind]) => (kind.kind !== 'lines' && !isCleared(kind, asked[name]) && typeof asked[name] !== 'object' ? [`${kind.label} ${saidBack(shownFirst.action, name, kind, asked[name])}`] : []));
         const heardFirst = kept.length ? `So far I have ${kept.slice(0, 4).join(', ')}. ` : '';
         return {
           text: asText({ proposed: false, asked: questions.map((question) => question.prompt), ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { one_at_a_time: shownFirst.oneAtATime } : {}), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_change again with everything they have said, and leave out anything they skipped: never fill in what they skipped.' }),
           /* One question is its own opening; a set says what it is, and that what can be skipped may be. */
-          questions: { questions, ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { intro: `${shownFirst.oneAtATime} Which one first?` } : questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : {}) },
+          /* One question alone names the change it is for, so its answer is read as that change's and never as a new request. */
+          questions: { questions, ...('oneAtATime' in shownFirst && shownFirst.oneAtATime ? { intro: `${shownFirst.oneAtATime} Which one first?` } : questions.length > 1 ? { intro: `${heardFirst}${questions.some((question) => question.optional) ? (heardFirst ? 'A few more details. Skip any you don’t have.' : 'A few details first. Skip any you don’t have.') : heardFirst ? 'A few more details.' : 'A few details first.'}` } : { intro: `${heardFirst}${stepIntro(shownFirst.action.label, questions)}` }) },
         };
       }
       if (!agent && aimedAt && !('nothing' in shownFirst)) {
@@ -736,7 +847,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const rest = mostlyBlank(aimedAt, asked);
         /* Given most of its form, it is made as it stands: a usual answer left out is then said as not set, never one more question. */
         if ((rest || (usualLeft.length && !mostlyGiven(aimedAt, asked))) && !answered && !(args.complete === true && saysThatIsAll(said?.at(-1), server.locale))) {
-          const questions = await questionsFor(server, person, aimedAt, { params: rest ? [] : usualLeft, ...(rest ? {} : { only: true }) }, asked, targets);
+          const questions = await questionsFor(server, person, aimedAt, { params: rest ? [] : usualLeft, ...(rest ? {} : { only: true }) }, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } });
           if (questions) {
             /* Worked out first, so a new record the app would refuse is refused and never asked about; what it worked out is let go. */
             await server.dismiss(person, shownFirst.id).catch(() => null);
@@ -748,6 +859,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if ('nothing' in made) return { text: asText({ proposed: false, left_alone: made.skipped, next: 'Nothing would change. Say why in a sentence.' }) };
       const done = made.status === 'confirmed';
       const shown = agent || made.step.step !== 'refuse';
+      const unlisted = aimedAt ? Object.entries(aimedAt.params).flatMap(([name, kind]) => (kind.kind === 'choice' && kind.other && !kind.multiple && typeof asked[name] === 'string' && asked[name] && !kind.options.some((option) => [option.value, option.label].some((text) => text.toLowerCase() === String(asked[name]).trim().toLowerCase())) ? [`${kind.label}: ${String(asked[name])}`] : [])) : [];
       /* What a new record was made without: each detail its form has that nobody gave. */
       const blank = aimedAt ? Object.entries(aimedAt.params).flatMap(([name, kind]) => (kind.optional && kind.ask !== false && kind.kind !== 'lines' && isCleared(kind, asked[name]) ? [kind.label] : [])) : [];
       return {
@@ -758,6 +870,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           title: made.title,
           /* What was left out, said so: a detail the person never gave, and what a new record was made without. Never told as if it were set. */
           ...(notSaid.length ? { left_out: notSaid, because: 'The person did not say these, so they were not set. Say so; do not say they were set.' } : {}),
+          /* An answer of the person's own where a list is only a start: taken as written, and said to be new, so nobody reads it as one of the list's. */
+          ...(unlisted.length ? { not_on_the_list: unlisted, say_new: 'These were not among the choices and were taken as written. Say so in a few words.' } : {}),
           ...(aimedAt?.creates && blank.length ? { not_set: blank, say_not_set: 'Say in a few words that these are not set yet.' } : {}),
           /* How far it reached, so the reply says what "all of them" came to and never leaves the person to find out from the card. */
           ...(aim ? { aimed_at: aim.by === 'filter' ? `the ${aim.ids.length} that match what was asked` : `the ${aim.ids.length} the person points at`, changes: made.ids.length, say: 'Say in the reply what was matched and how many it changes.' } : {}),
@@ -801,6 +915,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
               search: { type: 'string', description: 'With or without `where`: only the records these words are found in.' },
               pointed: { type: 'boolean', description: 'True to aim this change at what the person points at on their page.' },
               params: { type: 'object', description: "The action's params by name. Leave out what the person did not say: they are asked for it on a card." },
+              ...(agent ? {} : { suggested: { type: 'object', description: 'What you worked out from the person’s words where they did not state it outright, by param: a date from an age, a choice from a description. It is never set: its question shows it picked and marked as suggested, for the person to keep or correct. What they stated outright goes in `params`, never here.' } }),
             },
           },
         },
@@ -809,21 +924,24 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
     trace: (args) => `Worked out ${Array.isArray(args.changes) ? args.changes.length : 'the'} changes in order`,
     run: guarded(async (args, { person, agent: client, pressed, focus, said, controls: onScreen }) => {
       if (pressed) return { text: asText({ proposed: false, next: 'This message is a press on a card, not a request, and what it did is said above. Say that in one short sentence, and propose nothing.' }) };
-      const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown; where?: unknown; search?: unknown; pointed?: unknown }[];
+      const asked = (Array.isArray(args.changes) ? args.changes : []) as { action?: unknown; records?: unknown; params?: unknown; suggested?: unknown; where?: unknown; search?: unknown; pointed?: unknown }[];
       /* Each change is aimed as one by itself is: by the records named, by what a filter picks out, or by what the person points at. */
-      const steps: { action: string; ids: string[]; params: unknown }[] = [];
+      const steps: { action: string; ids: string[]; params: unknown; suggested?: unknown }[] = [];
       for (const change of asked) {
         const given = Array.isArray(change.records) ? change.records.map(String) : [];
-        const aimed = await aimFor(app.action(String(change.action)), change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
+        const stepAction = app.action(String(change.action));
+        const stepParams = statedOutright(stepAction, change.params, change.suggested, said);
+        await aboutRecords(server, person, stepAction, given, stepParams);
+        if (!agent) await onlyRecord(server, person, stepAction, given, (Array.isArray(change.where) && change.where.length > 0) || (typeof change.search === 'string' && change.search.trim() !== '') || change.pointed === true);
+        const aimed = await aimFor(stepAction, change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
         if ('stop' in aimed) return aimed.stop;
         /* A record a step brings in, named in the person's own words and not in the call. */
-        const stepAction = app.action(String(change.action));
         if (!agent && stepAction?.creates && !stepAction.standalone && !stepAction.finds && !given.length && !aimed.aim) {
           const entity = app.entity(stepAction.entity)!;
           const one = namedIn(said?.at(-1), (await server.read(person, stepAction.entity, { all: true })).filter((row) => { try { return !stepAction.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
           if (one) given.push(one);
         }
-        steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: change.params });
+        steps.push({ action: String(change.action), ids: aimed.aim ? aimed.aim.ids : given, params: stepParams, suggested: change.suggested });
       }
       /* The one new record among them with most of its form blank has the rest asked first, once, as it would be alone. Several new records asked for together are a batch: each is made as it was given, since a form apiece is not what was asked, and only a usual answer left out is still asked. */
       if (!agent && !answersACard(steps.flatMap((step) => app.action(step.action) ?? []), said)) {
@@ -833,8 +951,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           const params = (typeof step.params === 'object' && step.params !== null ? step.params : {}) as Record<string, unknown>;
           const required = action ? Object.entries(action.params).every(([name, kind]) => kind.optional || !isCleared(kind, params[name])) : false;
           const usualLeft = action?.creates && required && !mostlyGiven(action, params) ? Object.entries(action.params).filter(([name, kind]) => kind.usual && kind.ask !== false && isCleared(kind, params[name])).map(([name]) => name) : [];
-          const questions = action && lone && mostlyBlank(action, params) ? await questionsFor(server, person, action, { params: [] }, params, step.ids) : action && usualLeft.length ? await questionsFor(server, person, action, { params: usualLeft, only: true }, params, step.ids) : null;
-          if (questions && action) return { text: asText({ proposed: false, for: action.label, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_changes again with every change as before and what they said, and leave out anything they skipped.' }), questions: { questions, intro: questions.length > 1 ? `For ${action.label.toLowerCase()}, a few details first. Skip any you don’t have.` : `For ${action.label.toLowerCase()}, one thing first.` } };
+          const questions = action && lone && mostlyBlank(action, params) ? await questionsFor(server, person, action, { params: [] }, params, step.ids, { said: said?.at(-1), suggested: step.suggested }) : action && usualLeft.length ? await questionsFor(server, person, action, { params: usualLeft, only: true }, params, step.ids, { said: said?.at(-1), suggested: step.suggested }) : null;
+          if (questions && action) return { text: asText({ proposed: false, for: action.label, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_changes again with every change as before and what they said, and leave out anything they skipped.' }), questions: { questions, intro: stepIntro(action.label, questions) } };
         }
       }
       const shownFirst = await server
@@ -844,18 +962,25 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
           const at = error instanceof AppError ? error.ask?.step : undefined;
           const action = at === undefined ? undefined : app.action(steps[at].action);
           const params = (at === undefined || typeof steps[at].params !== 'object' || steps[at].params === null ? {} : steps[at].params) as Record<string, unknown>;
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, params, steps[at!].ids) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, params, steps[at!].ids, { said: said?.at(-1), suggested: steps[at!].suggested }) : null;
           if (!questions || !action) throw error;
           return { questions, action };
         });
       if ('questions' in shownFirst) {
         const { questions, action } = shownFirst;
+        if (skippedAll(questions, said)) return skippedResult(questions);
         return {
           text: asText({ proposed: false, for: action.label, asked: questions.map((question) => question.prompt), next: 'Nothing has changed. The person is being asked for this on a card. When they answer, call propose_changes again with every change as before and what they said, and leave out anything they skipped.' }),
-          questions: { questions, intro: `For ${action.label.toLowerCase()}, one thing first.` },
+          questions: { questions, intro: stepIntro(action.label, questions) },
         };
       }
-      return severalResult(person, shownFirst);
+      /* An answer of the person's own where a list is only a start, in any of the steps: said to be new, as it is for one change alone. */
+      const unlisted = steps.flatMap((step) => {
+        const action = app.action(step.action);
+        const given = (typeof step.params === 'object' && step.params !== null ? step.params : {}) as Record<string, unknown>;
+        return action ? Object.entries(action.params).flatMap(([name, kind]) => (kind.kind === 'choice' && kind.other && !kind.multiple && typeof given[name] === 'string' && given[name] && !kind.options.some((option) => [option.value, option.label].some((text) => text.toLowerCase() === String(given[name]).trim().toLowerCase())) ? [`${kind.label}: ${String(given[name])}`] : [])) : [];
+      });
+      return severalResult(person, shownFirst, unlisted.length ? { not_on_the_list: unlisted, say_new: 'These were not among the choices and were taken as written. Say so in a few words.' } : {});
     }),
   };
 

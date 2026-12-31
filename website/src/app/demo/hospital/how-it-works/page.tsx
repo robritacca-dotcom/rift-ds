@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "rift-ds/components/PageHeader/PageHeader";
 import { Stack } from "rift-ds/components/Stack/Stack";
 import { HowItWorks, type DemoGuide } from "@/components/demos/HowItWorks";
-import { HOSPITAL_CODE_PREFIX, hospitalApp } from "@/lib/demos/hospital/features";
+import { HOSPITAL_CODE_PREFIX, HOSPITAL_PATH, hospitalApp } from "@/lib/demos/hospital/features";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -21,6 +21,7 @@ const GUIDE: DemoGuide = {
     { action: "print-armband", what: "Jayden Thompson\u2019s armband printed" },
   ],
   codePrefix: HOSPITAL_CODE_PREFIX,
+  specPath: `${HOSPITAL_PATH}/how-it-works/spec`,
   /* The first thing the app's own features say to try that makes a change. */
   ask: hospitalApp.features.flatMap((feature) => feature.prompts).find((prompt) => prompt.action)!.say,
 };

@@ -62,9 +62,11 @@ const SETTINGS = [
   { key: "appearance", label: "Appearance", icon: "palette", href: SETTINGS_PATH, children: APPEARANCE },
   { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${HOSPITAL_PATH}/permissions` },
 ];
-const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${HOSPITAL_PATH}/how-it-works` };
+/* How it works is two pages, listed under it in the rail: the guide itself, and the demo's spec. */
+const SPEC = { key: "spec", label: "Spec", icon: "fact_check", href: `${HOSPITAL_PATH}/how-it-works/spec` };
+const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${HOSPITAL_PATH}/how-it-works`, children: [{ key: "how-it-works-guide", label: "How it works", icon: "school", href: `${HOSPITAL_PATH}/how-it-works` }, SPEC] };
 const GET_STARTED = { key: "get-started", label: "Get started", icon: "rocket_launch", href: `${HOSPITAL_PATH}/get-started` };
-const SEARCH_PAGES = [...PAGES, ...APPEARANCE, SETTINGS[1], HOW_IT_WORKS, GET_STARTED];
+const SEARCH_PAGES = [...PAGES, ...APPEARANCE, SETTINGS[1], HOW_IT_WORKS.children[0], SPEC, GET_STARTED];
 const SECTIONS = [
   { items: PAGES },
   /* The same two pages every demo's rail has: how this demo works, a page of its own, and how to start with the library, each a page of this demo's own. */
@@ -143,7 +145,8 @@ function Shell({ children }: { children: ReactNode }) {
   const { records: everyVisit } = useAppRecords<VisitValues>("visits");
   const { records: everyPatient } = useAppRecords<PatientValues>("patients");
   const recordId = onRecord ? decodeURIComponent(onRecord[2]) : null;
-  const last = !onRecord ? null : onRecord[1] === "visits" ? (everyVisit?.find((row) => row.id === recordId)?.values.patientName ?? null) : (everyPatient?.find((row) => row.id === recordId)?.values.name ?? null);
+  /* The spec ends the trail under How it works. */
+  const last = pathname === SPEC.href ? SPEC.label : !onRecord ? null : onRecord[1] === "visits" ? (everyVisit?.find((row) => row.id === recordId)?.values.patientName ?? null) : (everyPatient?.find((row) => row.id === recordId)?.values.name ?? null);
   const trail = useMemo(() => [{ label: page.label, icon: page.icon, ...(last ? { href: page.href } : {}) }, ...(last ? [{ label: last }] : [])], [page, last]);
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
@@ -216,7 +219,8 @@ function Shell({ children }: { children: ReactNode }) {
     ],
     [code, connect, setOpen],
   );
-  const activeSubKey = page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined;
+  const onSpec = pathname === SPEC.href;
+  const activeSubKey = page.key === "how-it-works" ? (onSpec ? SPEC.key : "how-it-works-guide") : page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined;
   return (
     <>
       <TemplateShell

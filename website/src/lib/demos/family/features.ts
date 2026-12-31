@@ -689,6 +689,8 @@ export const money_ = defineFeature({
       label: "Lock card",
       description: "Locks a Rift debit card, a child's or an adult's own, so every purchase is refused until someone who controls the account unlocks it. The account and its balance are untouched.",
       done: "card locked",
+      /* "Her card" is one card: aimed at two accounts, the person is asked which. */
+      wording: { thing: { one: "card", many: "cards" } },
       icon: "lock",
       impact: "medium",
       category: "Cards",
@@ -700,6 +702,8 @@ export const money_ = defineFeature({
       label: "Unlock card",
       description: "Unlocks a Rift debit card that was locked, so it can be used again.",
       done: "card unlocked",
+      /* "Her card" is one card: aimed at two accounts, the person is asked which. */
+      wording: { thing: { one: "card", many: "cards" } },
       icon: "lock_open",
       impact: "medium",
       category: "Cards",
@@ -1371,7 +1375,7 @@ export const reports = defineFeature({
       impact: "low",
       category: "Reports",
       params: {
-        name: { kind: "text", label: "Name", description: "What to call it, in a few words: Groceries this year.", maxLength: 40, singleLine: true },
+        name: { kind: "text", label: "Name", description: "What to call it, in a few words: Groceries this year. When the person gave no name, pass the one you would give it: it is shown to them as a suggestion to keep or change.", maxLength: 40, singleLine: true, said: true },
         shows: { kind: "choice", label: "Shows", description: "What the report is of.", options: [...REPORT_SHOWS] },
         period: { kind: "choice", label: "Period", description: "The months it covers.", options: [...REPORT_PERIODS] },
         category: { kind: "choice", label: "Category", description: "One spending category alone. Leave out for all of them. Only for a spending report.", options: SPEND_CATEGORIES.map((category) => ({ value: category, label: category })), optional: true },
@@ -1463,6 +1467,7 @@ export const FAMILY_PAGES = [
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${FAMILY_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${FAMILY_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
   { id: "how-it-works", label: "How it works", icon: "school", path: `${FAMILY_PATH}/how-it-works`, about: "How this demo works: the three ways to change the household, what each permission setting does, and how to connect an agent over MCP." },
+  { id: "spec", label: "Spec", icon: "fact_check", path: `${FAMILY_PATH}/how-it-works/spec`, about: "What this demo is for: who uses it and what they want, what each flow can do (moving money, the children's cards, accounts, scheduled transfers, bills, investments and the home, reports), the whole conversations it is held to, and how each is tested." },
   { id: "get-started", label: "Get started", icon: "rocket_launch", path: `${FAMILY_PATH}/get-started`, about: "The short way to build your own app with Rift, the system this demo is made of: install it, hand it to an agent, build an app like this one, and theme it." },
 ] as const;
 

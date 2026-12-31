@@ -1,0 +1,21 @@
+# The Shop's assistant, Rift AI, through the real route (/api/merchant-chat), from its spec. See README.md.
+description: Rift AI through /api/merchant-chat, generated from the Shop's spec
+
+prompts:
+  - '{{description}}'
+
+providers:
+  - id: file://provider.mjs
+    label: shop-rift-ai-route
+
+# One run per case, on Haiku (evals/lib/app-provider.mjs), the owner's budget rule: the replies are sampled, so read a failure before calling it a regression.
+evaluateOptions:
+  repeat: 1
+  maxConcurrency: 2
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+tests: file://cases.mjs

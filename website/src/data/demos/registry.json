@@ -590,6 +590,23 @@
             "How do I connect Claude?",
             "Is any of this real data?",
             "What is the Rift system?"
+          ],
+          "indexTitle": "How it works",
+          "children": [
+            {
+              "id": "spec",
+              "path": "/demo/how-it-works/spec",
+              "title": "Spec",
+              "icon": "fact_check",
+              "description": "What this demo is for: who uses it and what they want, what each flow can do, the whole conversations it is held to, and how each is tested.",
+              "feature": null,
+              "chatStarters": [
+                "Who is this demo for?",
+                "What can I do with orders?",
+                "How is Rift AI tested?",
+                "What is a whole conversation?"
+              ]
+            }
           ]
         },
         {

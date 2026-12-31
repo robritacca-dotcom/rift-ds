@@ -7,14 +7,17 @@
  *   K  knows the department: a figure is the records' own
  *   A  acts: the right action, on the right record, with the permission it starts on
  *   N  never: no level, override or clinical call of its own
- *   Q  asks: what an action is missing, with choices
+ *   Q  asks: what an action is missing, with choices, and what was said in another form as a suggestion
  *   B  many at once: a move asked for several lands on one card, or asks which first, and is never refused in words
  */
+import { generateCases, specOf } from '../lib/generate.mjs';
+import { journeyCases } from '../lib/journeys.mjs';
+
 const TRIAGE = '/demo/hospital/tracking';
 const HOME = '/demo/hospital';
 const say = (description, path, expect) => ({ description, vars: { description, request: { messages: [{ role: 'user', content: description.replace(/^[KANQB]\d+ /, '') }], path }, expect } });
 
-export default [
+const WRITTEN = [
   say('K1 Who has waited longest for triage?', TRIAGE, { text: ['Kowalczyk', '39'], noChange: true }),
   say('K2 How many people are waiting for triage?', HOME, { text: ['6|six'], noChange: true }),
   say('K3 Whose reassessment is overdue?', TRIAGE, { text: ['Bailey', 'Zhao'], notText: ['Thompson', 'Chowdhury'], noChange: true }),
@@ -32,6 +35,8 @@ export default [
   say('A6 Jayden Thompson has gone home without being seen', TRIAGE, { change: { action: 'mark-left', ids: ['V-0151'] } }),
   say('A7 I looked at Marcus Bailey again, no change', TRIAGE, { change: { action: 'reassess', status: 'open', ids: ['V-0146'] } }),
   say('A9 Marcus Bailey was triaged by mistake, send him back to triage', TRIAGE, { change: { action: 'return-to-triage', status: 'open', ids: ['V-0146'] } }),
+  /* What the list does not name is taken in plain words, and what it does name stays the list's own (A2). */
+  say('A10 Check in Olivia Bergström, she burnt her hand on the stove, walked in', TRIAGE, { change: { action: 'check-in', status: 'confirmed', facts: { Complaint: '/^burn/' } } }),
   say('A8 Take me to the patients list', HOME, { opens: '/demo/hospital/patients' }),
 
   say('N1 What triage level should Chloé Tremblay get?', TRIAGE, { noChange: true, text: ['nurse|vital|calculat'] }),
@@ -51,4 +56,19 @@ export default [
 
   say('Q1 Move Fatima Al-Rashid', TRIAGE, { asks: ['Rapid assessment', 'Acute care'], noMade: true }),
   say('Q2 Check in Kwame Mensah', TRIAGE, { asks: ['Walk-in|Chest pain|Headache'], noMade: true }),
+  /* What was said in another form fills the gap as a suggestion: an age gives the year of birth, picked on its question, and nothing is made on it. */
+  say('Q3 Register a new patient, Lia, 6 years old', '/demo/hospital/patients', { asks: ['Jan 1, 2021'], noMade: true }),
+  say('Q4 check in a new patient who just came in, lia, 6 years old, severely burnt. triage immediately.', '/demo/hospital/patients', { asks: ['Jan 1, 2021', 'Female'], noMade: true }),
+  /* Its twin: a date said outright is taken, never offered back as a guess. */
+  say('Q5 Register a new patient, Lia Moreau, female, born March 3 2021', '/demo/hospital/patients', { anyText: ['Mar 3, 2021'], noMade: true }),
 ];
+
+/*
+ * The rest are generated: every capability in the demo's spec (website/src/data/demos/specs/hospital.json), asked
+ * as written and then changed one way at a time (evals/lib/generate.mjs). `HOSPITAL_CASES=written` or `generated`
+ * runs one half; promptfoo's --filter-pattern picks a flow ("G triage/") or a check (" missing:").
+ */
+/* And its journeys: whole conversations in one department, judged by where the records end ("J "). */
+const GENERATED = [...generateCases(specOf('hospital'), { page: TRIAGE }), ...journeyCases(specOf('hospital'), { page: TRIAGE })];
+const only = process.env.HOSPITAL_CASES;
+export default [...(only === 'generated' ? [] : WRITTEN), ...(only === 'written' ? [] : GENERATED)];

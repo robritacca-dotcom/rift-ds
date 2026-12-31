@@ -263,6 +263,8 @@ export interface ChatHandlerCopy {
   lookingUp: string;
   /** The reply text when the model asks several questions without writing any. One question stands in for itself. */
   questionsIntro: string;
+  /** What is said when a reply would otherwise be empty: the model worked and wrote nothing. */
+  stuck: string;
   /** The error for a busy or overloaded model. */
   busy: string;
   /** The error for a rejected key. */
@@ -284,6 +286,7 @@ export const DEFAULT_CHAT_COPY: ChatHandlerCopy = {
   thinking: 'Thinking',
   lookingUp: 'Looking it up',
   questionsIntro: 'A few questions before I go on.',
+  stuck: 'I did not get that done, and nothing was changed. Try saying it another way.',
   busy: 'The model is busy right now. Give it a moment and ask again.',
   unauthorised: 'This chat is not configured correctly at the moment.',
   failed: 'Something went wrong reaching the model. Try that again in a moment.',
@@ -818,8 +821,11 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
         let closed = false;
+        /* Whether the reader has been given anything to read or answer: words, a card, a question, a notice. */
+        let shown = false;
         const send = (event: ChatEvent) => {
           if (closed) return;
+          if (event.type === 'delta' || event.type === 'card' || event.type === 'question' || event.type === 'notice' || event.type === 'error') shown = true;
           try {
             controller.enqueue(serialise(event));
           } catch {
@@ -1055,6 +1061,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
             send({ type: 'notice', text: noticeText });
           } else if (final.stop_reason === 'max_tokens') {
             send({ type: 'delta', text: copy.cutOff });
+          }
+
+          /* A reply is never nothing. A model that spent its calls on tools and wrote no word leaves the reader facing a blank turn, so it is told plainly that nothing came of it. */
+          if (!shown && !upstream.signal.aborted) {
+            answerText = copy.stuck;
+            send({ type: 'delta', text: copy.stuck });
           }
 
           // The exchange log, written before the id goes out so a verdict

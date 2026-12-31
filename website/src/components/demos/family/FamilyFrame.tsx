@@ -116,9 +116,11 @@ const SETTINGS = [
   },
   { key: "permissions", label: "AI permissions", icon: "shield_person", href: `${FAMILY_PATH}/permissions` },
 ];
-const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${FAMILY_PATH}/how-it-works` };
+/* How it works is two pages, listed under it in the rail: the guide itself, and the demo's spec. */
+const SPEC = { key: "spec", label: "Spec", icon: "fact_check", href: `${FAMILY_PATH}/how-it-works/spec` };
+const HOW_IT_WORKS = { key: "how-it-works", label: "How it works", icon: "school", href: `${FAMILY_PATH}/how-it-works`, children: [{ key: "how-it-works-guide", label: "How it works", icon: "school", href: `${FAMILY_PATH}/how-it-works` }, SPEC] };
 const GET_STARTED = { key: "get-started", label: "Get started", icon: "rocket_launch", href: `${FAMILY_PATH}/get-started` };
-const SEARCH_PAGES = [...flat(PAGES), ...flat(SETTINGS), HOW_IT_WORKS, GET_STARTED];
+const SEARCH_PAGES = [...flat(PAGES), ...flat(SETTINGS), ...HOW_IT_WORKS.children, GET_STARTED];
 const firstName = (name: string) => name.split(" ")[0];
 /** A member's own dashboard. */
 export const memberPath = (id: string) => `${FAMILY_PATH}/people/${id}`;
@@ -200,7 +202,8 @@ function Shell({ children }: { children: ReactNode }) {
   const onPage = recordAt(pathname);
   const opened = onPage ? records?.find((record) => record.id === onPage.id) : undefined;
   const onReport = FAMILY_REPORTS.find((report) => pathname === reportPath(report.id));
-  const last = opened?.values.name ?? (pathname === MORTGAGE_PATH ? "Mortgage" : (onReport?.title ?? null));
+  /* The spec ends the trail under How it works, as a report does under Reports. */
+  const last = opened?.values.name ?? (pathname === MORTGAGE_PATH ? "Mortgage" : pathname === SPEC.href ? SPEC.label : (onReport?.title ?? null));
   const trail = useMemo(() => (onPerson ? [{ label: "Family", icon: "group" }, { label: firstName(onPerson.name) }] : [{ label: page.label, ...(last ? { href: page.href } : {}), icon: page.icon }, ...(last ? [{ label: last }] : [])]), [page, last, onPerson]);
   useEffect(() => {
     if (!open) returnFocusRef.current?.focus();
@@ -295,7 +298,7 @@ function Shell({ children }: { children: ReactNode }) {
     <TemplateShell
       background
       appearanceInRail={false}
-      sidebar={{ sections, activeKey: onPerson ? `member-${onPerson.id}` : page.key, activeSubKey: page.key === "reports" ? (onReport ? `report-${onReport.id}` : "reports-index") : page.key === "move" ? (pathname.endsWith("/scheduled") ? "move-scheduled" : pathname.endsWith("/bills") ? "move-bills" : pathname.endsWith("/recipients") ? "move-recipients" : "move-index") : page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: "Parent", actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
+      sidebar={{ sections, activeKey: onPerson ? `member-${onPerson.id}` : page.key, activeSubKey: page.key === "how-it-works" ? (pathname === SPEC.href ? SPEC.key : "how-it-works-guide") : page.key === "reports" ? (onReport ? `report-${onReport.id}` : "reports-index") : page.key === "move" ? (pathname.endsWith("/scheduled") ? "move-scheduled" : pathname.endsWith("/bills") ? "move-bills" : pathname.endsWith("/recipients") ? "move-recipients" : "move-index") : page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: "Parent", actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
       /* The way between the demos: each is its own app, and this is all they share with each other. */
       entitySwitcher={switcher}
       assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}

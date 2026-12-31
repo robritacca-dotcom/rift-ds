@@ -219,7 +219,8 @@ const visits = defineEntity<VisitValues>("visits", {
 
 const digitsOf = (text: string) => text.replace(/[\s-]/g, "");
 const LINE = { kind: "text", maxLength: 80, singleLine: true, optional: true } as const;
-const COMPLAINT = { kind: "choice", label: "Complaint", description: "What brought them in, in the patient's own terms, from the department's list.", options: COMPLAINTS.map((value) => ({ value, label: value })) } as const;
+/* The list is where the desk starts, not all there is: what brought someone in that it does not name (a burn) is written in a few plain words, and joins the visit as written. Such a complaint carries no level of its own. */
+const COMPLAINT = { kind: "choice", label: "Complaint", description: "What brought them in, in the patient's own terms: one from the department's list, or two or three plain words of your own when nothing on the list fits what was said (\"Burn\" for someone burnt). Never stretch a listed complaint to fit.", options: COMPLAINTS.map((value) => ({ value, label: value })), other: { maxLength: 40, check: (text: string) => (/^[\p{L}][\p{L} ,/()'-]*$/u.test(text) ? null : "is a few plain words") } } as const;
 const LEVEL = { kind: "choice", label: "Triage level", description: "Leave out to take the level the department's rules calculate from the complaint and vital signs. Give one only when the nurse states a level; one that differs from the calculated level needs an override reason. Never choose one for them.", optional: true, fresh: true, ask: false, options: TRIAGE_LEVELS.map((row) => ({ value: String(row.level), label: `${row.level}, ${row.name}` })) } as const;
 const VITALS = {
   heartRate: { kind: "number", label: "Heart rate", description: "Beats a minute.", min: 20, max: 250 },
@@ -276,6 +277,8 @@ export const DEPARTMENT_ID = "tonight";
 
 /* Where a visit starts. With auto triage on, the complaint alone gives a level at the door, marked provisional until a nurse triages them, and they go ahead in that order: level 1 straight to resuscitation, anyone else to wait to be seen. Without it, they wait for triage. */
 const sentAhead = (complaint: string) => {
+  /* A complaint the list does not name says nothing of a level: they wait for a nurse, as with auto triage off. */
+  if (!COMPLAINTS.some((name) => name === complaint)) return { level: null, provisional: false, triagedAt: null, area: "Waiting room" as const, status: "Waiting for triage" as const };
   const level = presumptiveLevel(complaint);
   return { level, provisional: true, triagedAt: HOSPITAL_NOW, ...(level === 1 ? { area: "Resuscitation" as const, status: "In care" as const } : { area: "Waiting room" as const, status: "Waiting to be seen" as const }) };
 };
@@ -332,10 +335,10 @@ export const checkIn = defineFeature({
       impact: "medium",
       params: {
         name: { kind: "text", label: "Name", description: "Their full name as their card writes it, or a description when they cannot be identified.", maxLength: 60, singleLine: true },
-        born: { kind: "date", label: "Date of birth", description: "Their date of birth. An estimate, on January 1, for someone who cannot be identified.", min: "1900-01-01", max: HOSPITAL_TODAY },
+        born: { kind: "date", label: "Date of birth", description: `Their date of birth, when it was said as a date. When only an age was said, leave it out here and put January 1 of the year that age gives (${HOSPITAL_TODAY.slice(0, 4)} less the age) in \`suggested\`, so the desk sees the year filled in and corrects the day. An estimate, on January 1, for someone who cannot be identified.`, min: "1900-01-01", max: HOSPITAL_TODAY, said: true },
         sex: { kind: "choice", label: "Sex", description: "As their card gives it.", options: [{ value: "Female", label: "Female" }, { value: "Male", label: "Male" }, { value: "Another", label: "Another" }] },
         healthNumber: { kind: "text", label: "Health number", description: "The ten digits on an Ontario health card. Leave out for someone with no card.", maxLength: 14, singleLine: true, optional: true, check: (text: string) => (/^\d{10}$/.test(digitsOf(text)) ? null : "needs its ten digits") },
-        version: { kind: "text", label: "Version code", description: "The two letters after the number on the card.", maxLength: 2, singleLine: true, optional: true, check: (text: string) => (/^[A-Za-z]{2}$/.test(text) ? null : "is two letters") },
+        version: { kind: "text", label: "Version code", description: "The two letters after the number on the card.", maxLength: 2, singleLine: true, optional: true, partOf: "healthNumber", check: (text: string) => (/^[A-Za-z]{2}$/.test(text) ? null : "is two letters") },
       },
       reads: ["patients"],
       check: ({ params, all }) => {
@@ -622,6 +625,7 @@ export const HOSPITAL_PAGES = [
   { id: "settings-layout", label: "Layout", icon: "space_dashboard", path: `${HOSPITAL_PATH}/settings/layout`, about: "Density, shell and page width." },
   { id: "permissions", label: "AI permissions", icon: "shield_person", path: `${HOSPITAL_PATH}/permissions`, about: "What Rift AI and each connected agent may do." },
   { id: "how-it-works", label: "How it works", icon: "school", path: `${HOSPITAL_PATH}/how-it-works`, about: "How this demo works: the three ways to change the department's records, what each permission setting does, and how to connect an agent over MCP." },
+  { id: "spec", label: "Spec", icon: "fact_check", path: `${HOSPITAL_PATH}/how-it-works/spec`, about: "What this demo is for: who uses it and what they want, what each flow can do (arrival, registration, triage, moving through the department), and how every one of those is tested." },
   { id: "get-started", label: "Get started", icon: "rocket_launch", path: `${HOSPITAL_PATH}/get-started`, about: "The short way to build your own app with Rift, the system this demo is made of: install it, hand it to an agent, build an app like this one, and theme it." },
 ] as const;
 

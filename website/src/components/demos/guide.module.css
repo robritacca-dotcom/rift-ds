@@ -23,12 +23,27 @@
 
 /* One part after another stands a little further off than what is inside it. */
 .subsection ~ .subsection {
-  padding-block-start: var(--gap-500);
+  padding-block-start: var(--gap-1000);
 }
 
+/* What stands under a heading: the page's own description, a step quieter than the text it introduces. */
+.lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-paragraph-family);
+  font-size: var(--font-paragraph-size);
+  font-weight: var(--font-paragraph-weight);
+  line-height: var(--font-paragraph-line-height);
+}
+
+/* The smallest heading on the page: small, emphasised and quiet, so it names a list without competing with the part it is in. */
 .label {
   margin: 0;
   color: var(--color-text-secondary);
+  font-family: var(--font-paragraph-sm-emphasis-family);
+  font-size: var(--font-paragraph-sm-emphasis-size);
+  font-weight: var(--font-paragraph-sm-emphasis-weight);
+  line-height: var(--font-paragraph-sm-emphasis-line-height);
 }
 
 .sectionHead {

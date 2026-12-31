@@ -12,24 +12,23 @@ import { Prose } from "rift-ds/components/Prose/Prose";
 import styles from "./guide.module.css";
 
 /**
- * One section of a guide page: its heading, a line or two under it, then its content. The library's Divider parts it
- * from the one before. A section inside another (`level` 3) wears the next heading down and no rule: it is a part of
- * its section, not a new one.
+ * One section of a guide page: its heading, a line or two under it in the quieter colour a page's own description
+ * wears, then its content. The library's Divider parts it from the one before. A section inside another (`level` 3)
+ * wears a heading two steps down and no rule: it is a part of its section, not a new one. `scale="reading"` is for a
+ * page that is all text and tables, where each level steps down far enough to be told apart at a glance: the page's
+ * title, then its sections, then their parts, then a label over a list.
  */
-export function GuideSection({ id, title, lead, children, level = 2 }: { id: string; title: string; lead?: ReactNode; children?: ReactNode; /** 2 for a section of the page, 3 for one inside a section. */ level?: 2 | 3 }) {
+export function GuideSection({ id, title, lead, children, level = 2, scale = "default" }: { id: string; title: string; lead?: ReactNode; children?: ReactNode; /** 2 for a section of the page, 3 for one inside a section. */ level?: 2 | 3; /** "reading" steps each level down one more. */ scale?: "default" | "reading" }) {
+  const tier = scale === "reading" ? (level === 2 ? "heading-3" : "title-body") : level === 2 ? "heading-2" : "heading-3";
   return (
     <>
       {level === 2 && <Divider /* density: a rule on a reading page, with no size of its own */ spacing="none" className={styles.rule} />}
       <section className={level === 2 ? styles.section : styles.subsection} aria-labelledby={id}>
         <div className={styles.sectionHead}>
-          <Heading level={level} tier={level === 2 ? "heading-2" : "heading-3"} id={id}>
+          <Heading level={level} tier={tier} id={id}>
             {title}
           </Heading>
-          {lead && (
-            <Prose>
-              <p>{lead}</p>
-            </Prose>
-          )}
+          {lead && <p className={styles.lead}>{lead}</p>}
         </div>
         {children}
       </section>
@@ -39,11 +38,7 @@ export function GuideSection({ id, title, lead, children, level = 2 }: { id: str
 
 /** A label over a part of a section: what a list or a table under it is. */
 export function GuideLabel({ children }: { children: ReactNode }) {
-  return (
-    <Heading level={4} tier="title-body" className={styles.label}>
-      {children}
-    </Heading>
-  );
+  return <h4 className={styles.label}>{children}</h4>;
 }
 
 export interface GuideRow {

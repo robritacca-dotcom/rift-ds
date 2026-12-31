@@ -11,10 +11,12 @@
  */
 
 import type { AppDefinition } from "rift-ds/app";
+import { Heading } from "rift-ds/components/Heading/Heading";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Table } from "rift-ds/components/Table/Table";
 import { EVAL_CHECKS, casesFor, holdSpec, requestOf, type DemoSpec as Spec, type SpecCapability } from "@/lib/demos/spec";
 import { GuideLabel, GuideLinks, GuideSection } from "./guide";
+import styles from "./guide.module.css";
 
 /** Where a capability's permission starts: the spec says whether its change waits, and spec.test.ts holds that to the app. */
 const startsOn = (capability: SpecCapability): string => (capability.refuses ? "Never made" : capability.waits ? "Ask first" : "Always allow");
@@ -28,13 +30,19 @@ export function DemoSpec({ app, spec, howItWorksPath }: { app: AppDefinition; sp
 
   return (
     <>
-      <GuideSection id="who" title="Who it is for" lead={`${spec.persona.name}, ${spec.persona.role.charAt(0).toLowerCase()}${spec.persona.role.slice(1)}.`}>
+      <GuideSection id="who" scale="reading" title="Who it is for">
+        <div>
+          <Heading level={3} tier="title-body">
+            {spec.persona.name}
+          </Heading>
+          <p className={styles.lead}>{spec.persona.role}</p>
+        </div>
         <Prose>
           <p>{spec.persona.about}</p>
         </Prose>
       </GuideSection>
 
-      <GuideSection id="goals" title={`What ${first} wants from it`} lead={`Everything ${app.assistant} does here is held to these.`}>
+      <GuideSection id="goals" scale="reading" title={`What ${first} wants from it`} lead={`Everything ${app.assistant} does here is held to these.`}>
         <Prose>
           <ol>
             {spec.goals.map((goal) => (
@@ -44,9 +52,9 @@ export function DemoSpec({ app, spec, howItWorksPath }: { app: AppDefinition; sp
         </Prose>
       </GuideSection>
 
-      <GuideSection id="flows" title={`What ${first} can do`} lead={`${spec.flows.length} parts of the app, each with what ${first} wants from it, what can be done there and the whole conversations it is held to.`}>
+      <GuideSection id="flows" scale="reading" title={`What ${first} can do`} lead={`${spec.flows.length} parts of the app, each with what ${first} wants from it, what can be done there and the whole conversations it is held to.`}>
         {spec.flows.map((flow) => (
-          <GuideSection key={flow.id} id={flow.id} level={3} title={flow.name} lead={flow.about}>
+          <GuideSection key={flow.id} id={flow.id} level={3} scale="reading" title={flow.name} lead={flow.about}>
             <GuideLabel>What {first} wants here</GuideLabel>
             <Prose>
               <ul>
@@ -95,6 +103,7 @@ export function DemoSpec({ app, spec, howItWorksPath }: { app: AppDefinition; sp
 
       <GuideSection
         id="tested"
+        scale="reading"
         title="How it is tested"
         lead={`Nobody can type every way of asking, so each thing ${first} can do is asked again in the ways people really ask, and the reply is judged by what was done, never by its wording.`}
       >

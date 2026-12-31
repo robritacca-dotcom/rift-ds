@@ -159,8 +159,8 @@
 .ds-board__empty {
   align-items: center;
   padding-block: var(--padding-500);
-  /* Its words start where the column's name and a card's content start: a card's own padding and border, which an empty column has no card to bring. */
-  padding-inline: calc(var(--ds-board-pad) + var(--border-025));
+  /* Its words start where the column's name and a card's content start: the inset of the column's own header. */
+  padding-inline: calc(var(--ds-board-pad) + var(--padding-100) + var(--border-025));
   color: var(--color-text-tertiary);
   font-family: var(--font-paragraph-sm-family);
   font-size: var(--font-paragraph-sm-size);

@@ -829,6 +829,19 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         };
       };
       const answered = answersACard(aimedAt ? [aimedAt] : [], said);
+      /* A record an input names that the person's words do not single out is never picked for them: it is left out, and its question, asked with whatever else is missing, offers only the ones it could be. */
+      const narrowed: Record<string, string[]> = {};
+      if (!agent && aimedAt && said && !answered) {
+        for (const [name, kind] of Object.entries(aimedAt.params)) {
+          if (kind.kind !== 'record' || typeof asked[name] !== 'string') continue;
+          const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = app.entity(each); return entity ? (await server.read(person, each)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)).map((row) => ({ id: row.id, name: nameOf(entity, row) })) : []; }))).flat();
+          const could = couldAlsoBe(rows, asked[name] as string, said);
+          if (!could) continue;
+          delete asked[name];
+          narrowed[name] = could;
+        }
+      }
+      const narrowly = <Ask extends object>(ask: Ask): Ask => (Object.keys(narrowed).length ? { ...ask, options: { ...(ask as { options?: Record<string, string[]> }).options, ...narrowed } } : ask);
       /* The person said one and the call aims at several: they are asked which of those, and nothing is made for all of them. Read from the action's own word for the thing, so it holds only in English. */
       const thing = aimedAt?.wording?.thing;
       const heardLast = said?.at(-1) ?? '';
@@ -849,19 +862,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const ready = !aimedAt.creates || Object.entries(aimedAt.params).every(([name, kind]) => kind.optional || !isCleared(kind, asked[name]));
         /* A new record with most of its form blank is asked for all of it at once, what they named included: one set, never the named detail now and the rest after. */
         if (naming.length && ready && !(aimedAt.creates && mostlyBlank(aimedAt, asked))) {
-          const questions = await questionsFor(server, person, aimedAt, { params: naming, record: !targets.length && !aimedAt.standalone && !aimedAt.finds, only: true }, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } });
-          if (questions) return card(questions, aimedAt);
-        }
-      }
-      /* A record an input names that the person's words do not single out is asked for among the ones it could be, never picked for them. */
-      if (!agent && aimedAt && said && !answered) {
-        for (const [name, kind] of Object.entries(aimedAt.params)) {
-          if (kind.kind !== 'record' || typeof asked[name] !== 'string') continue;
-          const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = app.entity(each); return entity ? (await server.read(person, each)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)).map((row) => ({ id: row.id, name: nameOf(entity, row) })) : []; }))).flat();
-          const could = couldAlsoBe(rows, asked[name] as string, said);
-          if (!could) continue;
-          const without = { ...asked, [name]: undefined };
-          const questions = await questionsFor(server, person, aimedAt, { params: [name], options: { [name]: could }, only: true }, without, targets, { said: said.at(-1) });
+          const questions = await questionsFor(server, person, aimedAt, narrowly({ params: [...naming, ...Object.keys(narrowed).filter((name) => !naming.includes(name))], record: !targets.length && !aimedAt.standalone && !aimedAt.finds, only: true }), asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } });
           if (questions) return card(questions, aimedAt);
         }
       }
@@ -876,7 +877,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         .catch(async (error: unknown) => {
           /* All that is in the way is something not said: the person is asked on a card, with the answers the app takes, so what is offered never rests on the model's wording. An agent asks in its own app. */
           const action = app.action(String(args.action));
-          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, error.ask, asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } }) : null;
+          const questions = !agent && error instanceof AppError && error.ask && action ? await questionsFor(server, person, action, narrowly(error.ask), asked, targets, { said: said?.at(-1), suggested: { ...thoughtUp, ...(typeof args.suggested === 'object' && args.suggested !== null ? (args.suggested as Record<string, unknown>) : {}) } }) : null;
           if (!questions || !action) throw error;
           return { questions, action, ...(error instanceof AppError && error.ask?.among ? { oneAtATime: error.message } : {}) };
         });
@@ -993,7 +994,8 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         const aimed = await aimFor(stepAction, change as Record<string, unknown>, given, { person, focus, onScreen, lastSaid: said?.at(-1) });
         if ('stop' in aimed) return aimed.stop;
         /* A record a step brings in, named in the person's own words and not in the call. */
-        if (!agent && stepAction?.creates && !stepAction.standalone && !stepAction.finds && !given.length && !aimed.aim) {
+        /* And the record a step acts on, where the call left it out and the message plainly names one of its kind: "from the Family Account" said once is not asked for again. */
+        if (!agent && stepAction && !stepAction.standalone && !stepAction.finds && !given.length && !aimed.aim) {
           const entity = app.entity(stepAction.entity)!;
           const one = namedIn(said?.at(-1), (await server.read(person, stepAction.entity, { all: true })).filter((row) => { try { return !stepAction.skip(row.values, {} as never); } catch { return true; } }).map((row) => ({ id: row.id, name: nameOf(entity, row) })));
           if (one) given.push(one);
@@ -1378,6 +1380,7 @@ export const ASSISTANT_RULES = `You can read the app's records, chart them, prop
 - Look records up with find_records before you name, count or total anything. Never invent an id or a figure. A figure you gave earlier in the conversation is not a source: read it again before you repeat it.
 - When asked for a change an action covers, in whatever words, call propose_change, even when nothing about it was said yet (a new record asked for with no details, or a record named to update, edit or change with no word on what): call it with what you have, and its card asks for the rest with the answers the app takes. Never ask for a change's details in words, and never with ask_user. Do not ask whether to: the card asks. That holds when the ask is for more records than the action takes, or leaves out what it needs: call it with every record asked about and what was said, and its card asks the person for the rest. What is in the way comes from the tool's answer, said in a sentence beside the card. When the person names what to change and not to what ("change the price", or their pick on What should change?), pass those params' names in asking, with no value made up, and never ask for the value in words yourself: the card asks, with the answers the app takes. An amount or a time given only roughly (a little cheaper, a bit later, next week, soon) and a choice left open (one of them, not sure which) are no value: leave it out and name its param in asking, so that is what the card asks. Pass complete true only when they say that is all there is (leave the rest blank, just the name). Call it at most once in a reply. When one request asks for two or more changes, call propose_changes once with all of them in order, never propose_change twice: they go on one card with one answer.
 - When a change is for every record that matches something (all the unpaid ones, everything in a category), give propose_change the conditions in where; when it is for what the person has ticked or open on their page, give it pointed true. Never gather the ids yourself and write them out. Say in the reply how many it reached.
+- When one message asks for two or more changes, call propose_changes with all of them in order, also when a later one only makes sense once an earlier one is made (a level given, then a move that needs one): each is worked out as the ones before it leave the records, so never hold one back to propose after the first is allowed.
 - Answer what this message asks, and only that. Never carry out, redo or propose something from an earlier message unless this one asks for it again.
 - When asked about one particular record by name (who someone is, what something is, how it stands), call show_record: its card shows what is on file, so answer in a sentence or two beside it.
 - When asked what changed, or who changed something, call recent_changes with show true.
@@ -1388,6 +1391,7 @@ export const ASSISTANT_RULES = `You can read the app's records, chart them, prop
 - When a change is asked for and something it needs was not said (which record, an amount, a choice), call propose_change with what you do have and leave the rest out, also when you looked and found two or more records it could mean. It asks the person for the rest on a card, with the answers the app takes. Never ask for a change's details in words yourself, and never guess one. When they leave a name or a choice to you (you choose, up to you, or no answer to what you asked), choose a plain one that fits and pass it: do not ask again.
 - When the person names someone or something for a change and nothing matches it, make no change: say what did not match and what there is. A different record, a usual answer or the person themself never stands in for a name that was not found.
 - Never say a change is made, sent, connected, created, opened or undone unless a tool in this reply says so or you are told this message confirmed it. Saying it without the tool is the worst mistake you can make.
+- A reply of yours earlier in the conversation that says a change was made was true when you wrote it: the person pressed its card, or always allows it. Never take it back, doubt it or call it unconfirmed because you cannot see the tool call now. To check what stands, call recent_changes.
 - If no action covers what is asked, say so in a sentence and offer the nearest things you can do, by name.
 - Keep replies short, and do not repeat what a card shows.`;
 

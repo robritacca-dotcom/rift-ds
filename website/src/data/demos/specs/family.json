@@ -401,10 +401,9 @@
         {
           "id": "vague-first",
           "goal": 0,
-          "story": "She starts with half a thought and finishes it when asked.",
+          "story": "She starts with half a thought: no amount, and a child with two accounts.",
           "turns": [
-            "Move some money to Mia",
-            "50 dollars, from the family account, into her savings"
+            "Move some money to Mia"
           ],
           "answers": {
             "From which account?": "Family Account",

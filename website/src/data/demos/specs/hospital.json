@@ -840,7 +840,7 @@
               "short": "Marcus"
             },
             "ways": [
-              "Undo {record}’s triage, it was a mistake",
+              "{record}’s triage was a mistake, clear it and put him back in the triage queue",
               "{record} needs triaging again, the first one was wrong"
             ]
           }

@@ -231,6 +231,18 @@ describe("a record the person's words do not single out", () => {
     expect(to?.options.map((option) => option.value)).toEqual(expect.arrayContaining(["mia-chequing", "mia-savings"]));
     const named = await propose.run({ action: "move-money", records: ["family"], params: { to: "mia-savings", amount: "50.00" } }, { person: VANESSA, said: ["Move some money to Mia", "50 dollars, from the family account, into her savings"] });
     expect(named.preview?.status, named.text).toBe("open");
+    /* With nothing else said either, the one question set asks for the account among Mia's and for the amount, and nothing is said back as if it were given. */
+    const vague = await propose.run({ action: "move-money", records: [], params: { to: "mia-chequing" } }, { person: VANESSA, said: ["Move some money to Mia"] });
+    expect(vague.questions?.intro ?? "").not.toMatch(/Youth Account/);
+    expect(vague.questions?.questions.find((question) => question.id === "to")?.options.map((option) => option.value)).toEqual(expect.arrayContaining(["mia-chequing", "mia-savings"]));
+  });
+
+  test("several changes read the record each acts on from the person's words", async () => {
+    const family = createFamilyServer({ history: false, person: () => VANESSA });
+    const several = appTools(family, "assistant").find((tool) => tool.name === "propose_changes")!;
+    const { preview, questions, text } = await several.run({ changes: [{ action: "send-money", params: { rail: "e-transfer", to: "priya-nair", amount: "45.00" } }, { action: "add-recipient", params: { name: "Sam Okafor", contact: "sam.okafor@example.com" } }] }, { person: VANESSA, said: ["Send Priya Nair $45 by e-transfer from the Family Account. Also: Save Sam Okafor as a recipient, sam.okafor@example.com"] });
+    expect(questions, text).toBeUndefined();
+    expect(preview?.status).toBe("open");
   });
 });
 

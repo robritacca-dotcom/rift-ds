@@ -153,6 +153,35 @@ export const GlowOnlyWhileStreaming: Story = {
 };
 
 /**
+ * `focused`: the look of a focused composer, held by the host with no focus
+ * moved, for a recording that types into it. The shell wears the selected
+ * border while the page's focus stays where it was.
+ */
+export const Focused: Story = {
+  args: {
+    focused: true,
+    placeholder: 'Shown as focused, with focus left alone',
+  },
+  play: async ({ canvasElement }) => {
+    const shell = canvasElement.querySelector('.ds-composer') as HTMLElement;
+    /* What the selected and the resting border resolve to in this theme. */
+    const probe = document.createElement('div');
+    canvasElement.appendChild(probe);
+    const resolve = (token: string) => {
+      probe.style.borderTop = `1px solid var(${token})`;
+      return getComputedStyle(probe).borderTopColor;
+    };
+    const idle = resolve('--color-input-border-primary');
+    const selected = resolve('--color-input-border-selected');
+    probe.remove();
+    await expect(shell).toHaveAttribute('data-focused');
+    await expect(selected).not.toBe(idle);
+    await waitFor(() => expect(getComputedStyle(shell).borderTopColor).toBe(selected));
+    await expect(shell.contains(document.activeElement)).toBe(false);
+  },
+};
+
+/**
  * The `context` chip: a full-width, non-interactive note at the top of the
  * shell telling the person what the model is currently looking at. Composer
  * owns the chrome; the caller passes the text.

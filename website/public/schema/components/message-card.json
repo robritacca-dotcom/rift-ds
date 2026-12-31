@@ -56,7 +56,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "Action row rendered in a footer outside the body — small secondary or\ntertiary Buttons, mirroring ToolCall's actions footer."
+          "description": "Action row rendered in a footer outside the body — small secondary or\ntertiary Buttons, mirroring ToolCall's actions footer. Each is an icon\nand the destination or action it names, with no verb in front (\"Docs\",\nnever \"Open docs\"). The row keeps to one line: where the card is short\nof room the icons step aside and the words alone answer."
         },
         {
           "name": "className",
@@ -83,6 +83,6 @@
     "by": "none"
   },
   "size": {
-    "gzip": 696
+    "gzip": 1200
   }
 }

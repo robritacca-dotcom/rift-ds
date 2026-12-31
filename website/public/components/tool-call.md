@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 - Import: `import { ToolCall } from 'rift-ds';`
 - Deep import: `import { ToolCall } from 'rift-ds/components/ToolCall/ToolCall';`
 - Rendering: client component (declares 'use client')
-- Size: 1.1 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 1.6 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/tool-call
 - Schema: https://rift-ds.com/schema/components/tool-call.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -24,7 +24,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 | open | `boolean` | no |  | Open state for controlled use. Pair with `onOpenChange`. |
 | defaultOpen | `boolean` | no | `false` | Open state for uncontrolled use. |
 | onOpenChange | `((open: boolean) => void)` | no |  | Fires whenever the panel opens or closes. |
-| actions | `ReactNode` | no |  | Controls for a call awaiting a decision — allow, deny, always allow. Rendered outside the collapsible panel, so approving never requires expanding the call first. |
+| actions | `ReactNode` | no |  | Controls for a call awaiting a decision — allow, deny, always allow. Rendered outside the collapsible panel, so approving never requires expanding the call first. The row keeps to one line: where the card is short of room the icons step aside and the words alone answer. |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | The call's arguments and result. |
 

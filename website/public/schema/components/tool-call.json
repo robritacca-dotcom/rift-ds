@@ -88,7 +88,7 @@
           "type": "ReactNode",
           "typeKind": "reference",
           "required": false,
-          "description": "Controls for a call awaiting a decision — allow, deny, always allow.\nRendered outside the collapsible panel, so approving never requires\nexpanding the call first."
+          "description": "Controls for a call awaiting a decision — allow, deny, always allow.\nRendered outside the collapsible panel, so approving never requires\nexpanding the call first. The row keeps to one line: where the card is\nshort of room the icons step aside and the words alone answer."
         },
         {
           "name": "className",
@@ -140,6 +140,6 @@
     }
   ],
   "size": {
-    "gzip": 1063
+    "gzip": 1553
   }
 }

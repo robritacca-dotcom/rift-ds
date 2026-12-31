@@ -254,7 +254,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 | line | `ReactNode` | yes |  | What was done, on one line: "Navigated to Accounts", "Theme changed to Signal". It takes a second line when the row is short of room, so the name it ends on is never cut. |
 | label | `string` | yes |  | The same in plain words, the row's name for a screen reader. |
 | swatch | `string` | no |  | A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say. |
-| action | `ReactNode` | no |  | The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message. |
+| action | `ReactNode` | no |  | The one way back, at the row's end: a compact tertiary Button (the page they left, Undo) whose press acts at once and is then sent as the person's message. |
 
 ## PageOpenedCard props
 
@@ -262,7 +262,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 | --- | --- | --- | --- | --- |
 | title | `string` | yes |  | The page they were taken to, as a person reads it. Replaces the native `title` attribute. |
 | path | `string` | yes |  | Its path, which the title links to through the app's own router (LinkProvider). |
-| back | `ReactNode` | no |  | The way back, at the row's end: a compact tertiary Button reading "Return" (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to. |
+| back | `ReactNode` | no |  | The way back, at the row's end: a compact tertiary Button reading the page they left, behind a back arrow (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to. |
 | copy | `Partial<Pick<AppChangeCardCopy, "opened">>` | no |  | Replacement words, over the English ones: `opened` is the line, and the page's name inside it becomes the link. |
 
 ## Types
@@ -334,7 +334,11 @@ interface AiButtonSummary {
 
 ### AppChangeCardCopy
 
-The words the cards use, each with an English default.
+The words the cards use, each with an English default. A button's words are
+the destination or the action alone, behind its icon, with no verb in front:
+"Orders" and "Permissions", never "Go to Orders" or "Open Permissions". What
+a press says as the person's message is a sentence of its own (`sayOpen`,
+`sayOpenPermissions`, `sayBack`), so the button stays short.
 
 ```ts
 interface AppChangeCardCopy {
@@ -354,11 +358,13 @@ interface AppChangeCardCopy {
   blockedDetail: string;
   /** Blocked because it does the work of another action that is. */
   blockedByDetail: (other: string) => string;
-  /** Its foot: the read-out, and the way to the Permissions page (`permissionsPath` in `defineApp`). */
+  /** Its status, on the badge at its title's end. */
   blocked: string;
-  /** The button's label, and what its press says as the person's message. */
+  /** The way to the Permissions page (`permissionsPath` in `defineApp`), as its button reads: the page's name. */
   openPermissions: string;
-  /** What the card of a change made with nothing asked says where the answer would stand. */
+  /** What that press says, as the person's message. */
+  sayOpenPermissions: string;
+  /** What the status badge says on the card of a change made with nothing asked. */
   made: string;
   /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
   askChange: (title: string) => string;
@@ -394,7 +400,7 @@ interface AppChangeCardCopy {
    * @deprecated Not shown: the page receipt is one row, with no from and to.
    */
   page: string;
-  /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
+  /** The page receipt's way back, as its button reads: the page they left, behind a back arrow. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
@@ -423,19 +429,20 @@ interface AppChangeCardCopy {
   viewChanged: (group: string) => string;
   /** What its one Undo says, as the person's message. */
   sayUndoView: (group: string) => string;
-  /** The way from a chart to the rows it counts, given what they are called: its button, and what the press says. */
+  /** The way from a chart to the rows it counts, given what they are called: its button, which reads as their name ("Orders"), and what the press says. */
   showRows: (noun: string) => string;
+  /** What that press says, as the person's message. */
   sayShowRows: (noun: string) => string;
   /**
    * What joined the settings one Undo named when several went back in one message.
    * @deprecated Not used: each control set has its own row and its own Undo.
    */
   sayJoin: string;
-  /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
+  /** The receipt for a change the assistant took back when asked in words: its title, and its status. */
   undoneTitle: (title: string) => string;
-  /** The read-out at the foot of that receipt. */
+  /** What that receipt's status badge says. */
   undone: string;
-  /** The way from a change's card to the record it made or changed, as its button reads. */
+  /** The way from a change's card to the record it made or changed, as its button reads: the record's own name. */
   open: (title: string) => string;
   /** What that press says, as the person's message. */
   sayOpen: (title: string) => string;
@@ -834,7 +841,7 @@ interface ChatPageAction {
   name: string;
   /** What the handler is handed. Must survive JSON. */
   input?: unknown;
-  /** The reader's own press on a card made it (Return, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
+  /** The reader's own press on a card made it (the way back to a page, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
   pressed?: boolean;
 }
 ```

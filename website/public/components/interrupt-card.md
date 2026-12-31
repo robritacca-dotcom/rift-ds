@@ -8,7 +8,7 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 - Import: `import { InterruptCard } from 'rift-ds';`
 - Deep import: `import { InterruptCard } from 'rift-ds/components/InterruptCard/InterruptCard';`
 - Rendering: server-renderable (no 'use client')
-- Size: 2.4 kB gzipped with everything it imports, peer dependencies not counted
+- Size: 3.0 kB gzipped with everything it imports, peer dependencies not counted
 - Live docs: https://rift-ds.com/components/interrupt-card
 - Schema: https://rift-ds.com/schema/components/interrupt-card.json (JSON, validates against https://rift-ds.com/schema/component.schema.json)
 
@@ -26,8 +26,8 @@ Generated from the rift-ds registry and prop JSDoc, version 1.72.1. The same dat
 | icon | `string \| ReactNode` | no |  | A Material Symbol name trailing the title, or any custom element. No icon by default. |
 | options | `InterruptCardOption[]` | no |  | The choices, rendered as buttons left to right. |
 | onValueChange | `((value: string) => void)` | no |  | Fires with the chosen option's value. |
-| value | `string` | no |  | The already-chosen value. When set, the card renders its answered state: the options give way to the chosen one's read-out, worded as the decision made, in the status that choice records. |
-| answeredLabel | `string` | no |  | Override the answered read-out's text (default: the chosen option's `answeredLabel`, then its label). |
+| value | `string` | no |  | The already-chosen value. When set, the card renders its answered state: the options go and a badge takes the icon's place at the title's end, worded as the decision made, in the status that choice records. |
+| answeredLabel | `string` | no |  | Override the answered status badge's text (default: the chosen option's `answeredLabel`, then its label). |
 | waitingLabel | `string` | no | `'Waiting for your decision'` | Visually hidden status announced while the card waits for a decision. Defaults to "Waiting for your decision". |
 | className | `string` | no | `''` | Additional CSS classes |
 | children | `ReactNode` | no |  | Detail slot between the description and the options — typically a `<ToolCall status="pending">` showing what wants to run. |
@@ -64,7 +64,7 @@ interface InterruptCardOption {
   value: string;
   /** Button text, e.g. "Allow once". */
   label: string;
-  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. Shown where the card has room for every option's icon on one line, and on the read-out once this option is chosen, unless `answeredIcon` says otherwise. */
+  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. Shown where the card has room for every option's icon on one line, and on the status badge once this option is chosen, unless `answeredIcon` says otherwise. */
   icon?: string;
   /**
    * Visual weight: `primary` for the recommended choice, `secondary` (the
@@ -75,19 +75,19 @@ interface InterruptCardOption {
   /** Colour, passed to the option's Button: `destructive` for dangerous approvals. */
   tone?: 'default' | 'destructive';
   /**
-   * The status the answered card's read-out takes once this option is chosen.
+   * The status the answered card's badge takes once this option is chosen.
    * Defaults to `positive` for a `primary` option, `error` for a destructive
    * one and `neutral` for the rest; set `error` on a refusal such as "Deny".
    */
   answeredVariant?: InterruptCardAnsweredVariant;
   /**
-   * What the answered card's read-out says once this option is chosen,
+   * What the answered card's status badge says once this option is chosen,
    * written as the decision made rather than the button pressed, e.g.
    * "Denied" for "Deny". Defaults to `label`.
    */
   answeredLabel?: string;
   /**
-   * A Material Symbol for the answered card's read-out once this option is
+   * A Material Symbol for the answered card's status badge once this option is
    * chosen, in place of its check or cross: the one a settings page shows the
    * same choice with, so the two read as one thing.
    */

@@ -59,14 +59,14 @@
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "The already-chosen value. When set, the card renders its answered state:\nthe options give way to the chosen one's read-out, worded as the\ndecision made, in the status that choice records."
+          "description": "The already-chosen value. When set, the card renders its answered state:\nthe options go and a badge takes the icon's place at the title's end,\nworded as the decision made, in the status that choice records."
         },
         {
           "name": "answeredLabel",
           "type": "string",
           "typeKind": "primitive",
           "required": false,
-          "description": "Override the answered read-out's text (default: the chosen option's `answeredLabel`, then its label)."
+          "description": "Override the answered status badge's text (default: the chosen option's `answeredLabel`, then its label)."
         },
         {
           "name": "waitingLabel",
@@ -110,7 +110,7 @@
     },
     "InterruptCardOption": {
       "kind": "interface",
-      "definition": "interface InterruptCardOption {\n  /** Value passed to `onValueChange` when this option is chosen. */\n  value: string;\n  /** Button text, e.g. \"Allow once\". */\n  label: string;\n  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. Shown where the card has room for every option's icon on one line, and on the read-out once this option is chosen, unless `answeredIcon` says otherwise. */\n  icon?: string;\n  /**\n   * Visual weight: `primary` for the recommended choice, `secondary` (the\n   * default) for the rest. `danger` is the legacy value from before colour\n   * moved onto `tone`, and renders as `variant=\"secondary\" tone=\"destructive\"`.\n   */\n  variant?: 'primary' | 'secondary' | 'danger';\n  /** Colour, passed to the option's Button: `destructive` for dangerous approvals. */\n  tone?: 'default' | 'destructive';\n  /**\n   * The status the answered card's read-out takes once this option is chosen.\n   * Defaults to `positive` for a `primary` option, `error` for a destructive\n   * one and `neutral` for the rest; set `error` on a refusal such as \"Deny\".\n   */\n  answeredVariant?: InterruptCardAnsweredVariant;\n  /**\n   * What the answered card's read-out says once this option is chosen,\n   * written as the decision made rather than the button pressed, e.g.\n   * \"Denied\" for \"Deny\". Defaults to `label`.\n   */\n  answeredLabel?: string;\n  /**\n   * A Material Symbol for the answered card's read-out once this option is\n   * chosen, in place of its check or cross: the one a settings page shows the\n   * same choice with, so the two read as one thing.\n   */\n  answeredIcon?: string;\n}",
+      "definition": "interface InterruptCardOption {\n  /** Value passed to `onValueChange` when this option is chosen. */\n  value: string;\n  /** Button text, e.g. \"Allow once\". */\n  label: string;\n  /** The icon before the text, a Material Symbol name. An approval's options take the Permissions page's own: `check` for this once, `done_all` for always, `block` for a refusal. Shown where the card has room for every option's icon on one line, and on the status badge once this option is chosen, unless `answeredIcon` says otherwise. */\n  icon?: string;\n  /**\n   * Visual weight: `primary` for the recommended choice, `secondary` (the\n   * default) for the rest. `danger` is the legacy value from before colour\n   * moved onto `tone`, and renders as `variant=\"secondary\" tone=\"destructive\"`.\n   */\n  variant?: 'primary' | 'secondary' | 'danger';\n  /** Colour, passed to the option's Button: `destructive` for dangerous approvals. */\n  tone?: 'default' | 'destructive';\n  /**\n   * The status the answered card's badge takes once this option is chosen.\n   * Defaults to `positive` for a `primary` option, `error` for a destructive\n   * one and `neutral` for the rest; set `error` on a refusal such as \"Deny\".\n   */\n  answeredVariant?: InterruptCardAnsweredVariant;\n  /**\n   * What the answered card's status badge says once this option is chosen,\n   * written as the decision made rather than the button pressed, e.g.\n   * \"Denied\" for \"Deny\". Defaults to `label`.\n   */\n  answeredLabel?: string;\n  /**\n   * A Material Symbol for the answered card's status badge once this option is\n   * chosen, in place of its check or cross: the one a settings page shows the\n   * same choice with, so the two read as one thing.\n   */\n  answeredIcon?: string;\n}",
       "description": "One choice the card offers, rendered as a Button in the options footer.",
       "refs": [
         "InterruptCardAnsweredVariant"
@@ -143,7 +143,7 @@
     }
   ],
   "size": {
-    "gzip": 2377
+    "gzip": 2962
   },
   "alternatives": [
     {

@@ -214,7 +214,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "icon",
             "type": "string | ReactNode",
             "required": false,
-            "description": "The mark trailing the title, at the card's top end in every state: a Material Symbol name, or your own element. A confirmed card laid out as a `row` shows its check instead, and no icon."
+            "description": "The mark trailing the title while the card asks, and on the one-row dismissed and undone records: a Material Symbol name, or your own element. A confirmed or blocked card shows its status badge in that place instead, and a confirmed card laid out as a `row` shows its check."
           },
           {
             "name": "status",
@@ -283,7 +283,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "onUndo",
             "type": "(() => void)",
             "required": false,
-            "description": "Called by Undo, in a confirmed card's foot beside the read-out, shown only when this is set. The host reverses the change and sets `status` to `undone`."
+            "description": "Called by Undo, the last button of a confirmed card's foot, shown only when this is set. The host reverses the change and sets `status` to `undone`."
           },
           {
             "name": "children",
@@ -295,7 +295,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "More actions for the foot, after the answers, or after the read-out and before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires. A dismissed or undone card is one row and shows none."
+            "description": "More actions for the foot, after the answers, or before Undo, which is always last: the way to the page a change landed on, for instance. Compact Buttons, which the host words and wires, each an icon and the destination or action it names, with no verb in front (\"Orders\", never \"Go to Orders\"). The foot keeps to one line: where the card is short of room the icons step aside and the words alone answer. A dismissed or undone card is one row and shows none."
           },
           {
             "name": "confirmLabel",
@@ -343,7 +343,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedIcon",
             "type": "string",
             "required": false,
-            "description": "The icon in the read-out at a confirmed card's foot: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`.",
+            "description": "The icon on a confirmed card's status badge: `done_all` for an answer that always allows, as the Permissions page marks it. Defaults to `check`.",
             "defaultValue": "'check'"
           },
           {
@@ -357,7 +357,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "confirmedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out where the answer stood, at the foot of a confirmed card beside Undo. Defaults to \"Allowed once\"; a change made with nothing asked says \"Done\". In `layout=\"row\"` it is not shown: it is only part of the card's accessible name.",
+            "description": "What a confirmed card's status says, on the badge at its title's end: the answer that was given. Defaults to \"Allowed once\"; a change made with nothing asked says \"Done\". In `layout=\"row\"` it is not shown: it is only part of the card's accessible name.",
             "defaultValue": "'Allowed once'"
           },
           {
@@ -371,7 +371,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "blockedLabel",
             "type": "string",
             "required": false,
-            "description": "The read-out at the foot of a blocked card, where the answers would stand, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
+            "description": "What a blocked card's status says, on the badge at its title's end, and the mark on each of its `steps` that is blocked. Defaults to \"Blocked\".",
             "defaultValue": "'Blocked'"
           },
           {
@@ -14234,13 +14234,13 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "value",
             "type": "string",
             "required": false,
-            "description": "The already-chosen value. When set, the card renders its answered state:\nthe options give way to the chosen one's read-out, worded as the\ndecision made, in the status that choice records."
+            "description": "The already-chosen value. When set, the card renders its answered state:\nthe options go and a badge takes the icon's place at the title's end,\nworded as the decision made, in the status that choice records."
           },
           {
             "name": "answeredLabel",
             "type": "string",
             "required": false,
-            "description": "Override the answered read-out's text (default: the chosen option's `answeredLabel`, then its label)."
+            "description": "Override the answered status badge's text (default: the chosen option's `answeredLabel`, then its label)."
           },
           {
             "name": "waitingLabel",
@@ -15540,7 +15540,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "Action row rendered in a footer outside the body — small secondary or\ntertiary Buttons, mirroring ToolCall's actions footer."
+            "description": "Action row rendered in a footer outside the body — small secondary or\ntertiary Buttons, mirroring ToolCall's actions footer. Each is an icon\nand the destination or action it names, with no verb in front (\"Docs\",\nnever \"Open docs\"). The row keeps to one line: where the card is short\nof room the icons step aside and the words alone answer."
           },
           {
             "name": "className",
@@ -26421,7 +26421,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "actions",
             "type": "ReactNode",
             "required": false,
-            "description": "Controls for a call awaiting a decision — allow, deny, always allow.\nRendered outside the collapsible panel, so approving never requires\nexpanding the call first."
+            "description": "Controls for a call awaiting a decision — allow, deny, always allow.\nRendered outside the collapsible panel, so approving never requires\nexpanding the call first. The row keeps to one line: where the card is\nshort of room the icons step aside and the words alone answer."
           },
           {
             "name": "className",
@@ -29178,7 +29178,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "action",
             "type": "ReactNode",
             "required": false,
-            "description": "The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message."
+            "description": "The one way back, at the row's end: a compact tertiary Button (the page they left, Undo) whose press acts at once and is then sent as the person's message."
           }
         ]
       },
@@ -29201,7 +29201,7 @@ export const componentApi: readonly ComponentApiEntry[] = [
             "name": "back",
             "type": "ReactNode",
             "required": false,
-            "description": "The way back, at the row's end: a compact tertiary Button reading \"Return\" (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to."
+            "description": "The way back, at the row's end: a compact tertiary Button reading the page they left, behind a back arrow (`back` in AppChangeCardCopy). Leave it out when there is nowhere to return to."
           },
           {
             "name": "copy",

@@ -5,27 +5,44 @@
  */
 import type { ReactNode } from "react";
 import NextLink from "next/link";
+import { Divider } from "rift-ds/components/Divider/Divider";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Link } from "rift-ds/components/Link/Link";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import styles from "./guide.module.css";
 
-/** One section of a guide page: its heading, a line or two under it, then its content. A rule parts it from the one before. */
-export function GuideSection({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+/**
+ * One section of a guide page: its heading, a line or two under it, then its content. The library's Divider parts it
+ * from the one before. A section inside another (`level` 3) wears the next heading down and no rule: it is a part of
+ * its section, not a new one.
+ */
+export function GuideSection({ id, title, lead, children, level = 2 }: { id: string; title: string; lead?: ReactNode; children?: ReactNode; /** 2 for a section of the page, 3 for one inside a section. */ level?: 2 | 3 }) {
   return (
-    <section className={styles.section} aria-labelledby={id}>
-      <div className={styles.sectionHead}>
-        <Heading level={2} tier="heading-2" id={id}>
-          {title}
-        </Heading>
-        {lead && (
-          <Prose>
-            <p>{lead}</p>
-          </Prose>
-        )}
-      </div>
+    <>
+      {level === 2 && <Divider /* density: a rule on a reading page, with no size of its own */ spacing="none" className={styles.rule} />}
+      <section className={level === 2 ? styles.section : styles.subsection} aria-labelledby={id}>
+        <div className={styles.sectionHead}>
+          <Heading level={level} tier={level === 2 ? "heading-2" : "heading-3"} id={id}>
+            {title}
+          </Heading>
+          {lead && (
+            <Prose>
+              <p>{lead}</p>
+            </Prose>
+          )}
+        </div>
+        {children}
+      </section>
+    </>
+  );
+}
+
+/** A label over a part of a section: what a list or a table under it is. */
+export function GuideLabel({ children }: { children: ReactNode }) {
+  return (
+    <Heading level={4} tier="title-body" className={styles.label}>
       {children}
-    </section>
+    </Heading>
   );
 }
 

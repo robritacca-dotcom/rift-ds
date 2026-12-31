@@ -7,11 +7,28 @@
   gap: var(--gap-500);
 }
 
-/* The page's own gap stands over the rule, and the same again under it. */
-.rows ~ .section,
-.section ~ .section {
-  padding-block-start: var(--gap-1000);
-  border-block-start: var(--border-025) solid var(--color-divider);
+/* The rule between sections is the library's Divider, set before every section and shown only where a section or
+   the rows came before it, so the first section opens the page with none. The page's own gap stands over it, and
+   the same again under it. */
+.rule:not(.section ~ .rule):not(.rows ~ .rule) {
+  display: none;
+}
+
+/* A part of a section: closer to its neighbours than a section is, with no rule of its own. */
+.subsection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-400);
+}
+
+/* One part after another stands a little further off than what is inside it. */
+.subsection ~ .subsection {
+  padding-block-start: var(--gap-500);
+}
+
+.label {
+  margin: 0;
+  color: var(--color-text-secondary);
 }
 
 .sectionHead {

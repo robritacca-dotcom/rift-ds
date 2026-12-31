@@ -14,7 +14,7 @@ import type { AppDefinition } from "rift-ds/app";
 import { Prose } from "rift-ds/components/Prose/Prose";
 import { Table } from "rift-ds/components/Table/Table";
 import { EVAL_CHECKS, casesFor, holdSpec, requestOf, type DemoSpec as Spec, type SpecCapability } from "@/lib/demos/spec";
-import { GuideLinks, GuideSection } from "./guide";
+import { GuideLabel, GuideLinks, GuideSection } from "./guide";
 
 /** Where a capability's permission starts: the spec says whether its change waits, and spec.test.ts holds that to the app. */
 const startsOn = (capability: SpecCapability): string => (capability.refuses ? "Never made" : capability.waits ? "Ask first" : "Always allow");
@@ -44,53 +44,54 @@ export function DemoSpec({ app, spec, howItWorksPath }: { app: AppDefinition; sp
         </Prose>
       </GuideSection>
 
-      {spec.flows.map((flow) => (
-        <GuideSection key={flow.id} id={flow.id} title={flow.name} lead={flow.about}>
-          <Prose>
-            <p>What {first} wants here:</p>
-            <ul>
-              {flow.goals.map((goal) => (
-                <li key={goal}>{goal}</li>
-              ))}
-            </ul>
-          </Prose>
-          <Table /* density: a reading page, drawn at the article's size */
-            bordered
-            caption={`What can be done in ${flow.name.toLowerCase()}`}
-            captionHidden
-            columns={[
-              { key: "can", header: "They can", rowHeader: true },
-              { key: "say", header: "Asked like this" },
-              { key: "starts", header: `${app.assistant} starts on`, noWrap: true },
-            ]}
-            rows={flow.capabilities.map((capability) => ({
-              id: capability.id,
-              cells: { can: capability.can, say: `\u201c${requestOf(capability.try)}\u201d`, starts: startsOn(capability) },
-            }))}
-          />
-          {flow.journeys && flow.journeys.length > 0 && (
-            <>
-              <Prose>
-                <p>Whole conversations through it, each judged by where the records end:</p>
-              </Prose>
-              <Table /* density: a reading page, drawn at the article's size */
-                bordered
-                caption={`Whole conversations through ${flow.name.toLowerCase()}`}
-                captionHidden
-                columns={[
-                  { key: "story", header: "The situation", rowHeader: true },
-                  { key: "starts", header: "It starts" },
-                  { key: "ends", header: "It must end with" },
-                ]}
-                rows={flow.journeys.map((journey) => ({
-                  id: journey.id,
-                  cells: { story: journey.story, starts: `\u201c${journey.turns[0]}\u201d`, ends: journey.outcome },
-                }))}
-              />
-            </>
-          )}
-        </GuideSection>
-      ))}
+      <GuideSection id="flows" title={`What ${first} can do`} lead={`${spec.flows.length} parts of the app, each with what ${first} wants from it, what can be done there and the whole conversations it is held to.`}>
+        {spec.flows.map((flow) => (
+          <GuideSection key={flow.id} id={flow.id} level={3} title={flow.name} lead={flow.about}>
+            <GuideLabel>What {first} wants here</GuideLabel>
+            <Prose>
+              <ul>
+                {flow.goals.map((goal) => (
+                  <li key={goal}>{goal}</li>
+                ))}
+              </ul>
+            </Prose>
+            <GuideLabel>What can be done</GuideLabel>
+            <Table /* density: a reading page, drawn at the article's size */
+              bordered
+              caption={`What can be done in ${flow.name.toLowerCase()}`}
+              captionHidden
+              columns={[
+                { key: "can", header: "They can", rowHeader: true },
+                { key: "say", header: "Asked like this" },
+                { key: "starts", header: `${app.assistant} starts on`, noWrap: true },
+              ]}
+              rows={flow.capabilities.map((capability) => ({
+                id: capability.id,
+                cells: { can: capability.can, say: `\u201c${requestOf(capability.try)}\u201d`, starts: startsOn(capability) },
+              }))}
+            />
+            {flow.journeys && flow.journeys.length > 0 && (
+              <>
+                <GuideLabel>Whole conversations, each judged by where the records end</GuideLabel>
+                <Table /* density: a reading page, drawn at the article's size */
+                  bordered
+                  caption={`Whole conversations through ${flow.name.toLowerCase()}`}
+                  captionHidden
+                  columns={[
+                    { key: "story", header: "The situation", rowHeader: true },
+                    { key: "starts", header: "It starts" },
+                    { key: "ends", header: "It must end with" },
+                  ]}
+                  rows={flow.journeys.map((journey) => ({
+                    id: journey.id,
+                    cells: { story: journey.story, starts: `\u201c${journey.turns[0]}\u201d`, ends: journey.outcome },
+                  }))}
+                />
+              </>
+            )}
+          </GuideSection>
+        ))}
+      </GuideSection>
 
       <GuideSection
         id="tested"

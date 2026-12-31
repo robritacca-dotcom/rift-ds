@@ -7,26 +7,35 @@
   gap: var(--gap-500);
 }
 
-/* The rule between sections is the library's Divider, set before every section and shown only where a section or
-   the rows came before it, so the first section opens the page with none. The page's own gap stands over it, and
-   the same again under it. */
-.rule:not(.section ~ .rule):not(.rows ~ .rule) {
-  display: none;
+/* The header-divider rhythm the documentation keeps: the heading, its rule, then the page's own gap before the
+   content, made up here because a section's parts sit closer together than that. */
+.section > :global(.ds-section-title:not(.ds-section-title--no-divider)) {
+  margin-block-end: calc(var(--gap-1000) - var(--gap-500));
 }
 
-/* A part of a section: closer to its neighbours than a section is, with no rule of its own. */
+/* A part of a section: the documentation's sub-heading, and no rule of its own. */
 .subsection {
   display: flex;
   flex-direction: column;
   gap: var(--gap-400);
 }
 
-/* One part after another stands a little further off than what is inside it. */
+/* One part after another stands further off than what is inside it. */
 .subsection ~ .subsection {
   padding-block-start: var(--gap-1000);
 }
 
-/* What stands under a heading: the page's own description, a step quieter than the text it introduces. */
+.partTitle {
+  margin: 0;
+  color: var(--color-text-heading);
+  font-family: var(--font-heading-3-family);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  line-height: var(--font-heading-3-line-height);
+  letter-spacing: var(--font-heading-3-letter-spacing);
+}
+
+/* What stands under a heading, in the colour the documentation's section notes wear. */
 .lead {
   margin: 0;
   color: var(--color-text-secondary);
@@ -36,20 +45,15 @@
   line-height: var(--font-paragraph-line-height);
 }
 
-/* The smallest heading on the page: small, emphasised and quiet, so it names a list without competing with the part it is in. */
+/* The smallest heading on the page: emphasised body text, so it names a list without competing with the part it is in. */
 .label {
   margin: 0;
-  color: var(--color-text-secondary);
-  font-family: var(--font-paragraph-sm-emphasis-family);
-  font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
-  line-height: var(--font-paragraph-sm-emphasis-line-height);
-}
-
-.sectionHead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-200);
+  color: var(--color-text-heading);
+  font-family: var(--font-title-body-family);
+  font-size: var(--font-title-body-size);
+  font-weight: var(--font-title-body-weight);
+  line-height: var(--font-title-body-line-height);
+  letter-spacing: var(--font-title-body-letter-spacing);
 }
 
 /* ---------------------------------------------- words beside pictures */

@@ -59,12 +59,14 @@
 }
 
 /* The shell carries the input focus/hover treatment — the textarea inside
-   is borderless, so the whole surface reads as one control */
-.ds-composer:hover:not(:focus-within) {
+   is borderless, so the whole surface reads as one control. `[data-focused]`
+   is the `focused` prop: the same look, held by the host with no focus
+   moved, so every focus rule in this file names both. */
+.ds-composer:hover:not(:focus-within, [data-focused]) {
   border-color: var(--color-input-border-hover);
 }
 
-.ds-composer:focus-within {
+.ds-composer:is(:focus-within, [data-focused]) {
   border-color: var(--color-input-border-selected);
 }
 
@@ -99,7 +101,7 @@
    leaves both classes off.
    ============================================ */
 
-.ds-composer--ai-glow-focus:focus-within {
+.ds-composer--ai-glow-focus:is(:focus-within, [data-focused]) {
   border-color: transparent;
 }
 
@@ -182,13 +184,13 @@
    the entrance pace and the ring fades up a --motion-duration-fast beat
    behind it — the transition here (the destination state's) governs the
    way in; the resting rules above govern the quick way back. */
-.ds-composer--ai-glow-focus:focus-within::before {
+.ds-composer--ai-glow-focus:is(:focus-within, [data-focused])::before {
   opacity: 1;
   transition: opacity var(--motion-duration-slower) var(--motion-ease-entrance) var(--motion-duration-fast);
   animation-play-state: running;
 }
 
-.ds-composer--ai-glow-focus:focus-within::after {
+.ds-composer--ai-glow-focus:is(:focus-within, [data-focused])::after {
   opacity: 0.3;
   transform: none;
   transition:
@@ -846,13 +848,13 @@
   background-color: var(--color-input-bg-disabled);
 }
 
-.ds-composer--disabled:hover:not(:focus-within),
-.ds-composer--disabled:focus-within {
+.ds-composer--disabled:hover:not(:focus-within, [data-focused]),
+.ds-composer--disabled:is(:focus-within, [data-focused]) {
   border-color: var(--color-input-border-disabled);
 }
 
-.ds-composer--disabled:focus-within::before,
-.ds-composer--disabled:focus-within::after {
+.ds-composer--disabled:is(:focus-within, [data-focused])::before,
+.ds-composer--disabled:is(:focus-within, [data-focused])::after {
   opacity: 0;
   animation-play-state: paused;
 }

@@ -34,7 +34,7 @@ The rail, its panel and the trail; the page's chat welcome, drawn from its `chat
 
 ## What a person can press
 
-Every button, menu, setting and link the page draws names its way in for an assistant, or the build stops (`agent-ready.md` rule 1; `scripts/validate-demo-reach.mjs`, whose doc block has the grammar). A library table, sidebar or toolbar registers itself. For one of the page's own, call `useAppControl` in the component that draws it, then say so beside it: `/* reach: control <id> */`. A new appearance setting is a control and a row in `website/src/components/templates/TemplateShell/appearance-section.tsx`, a page and picture in `ABOUT` in `website/src/components/demos/RiftAppearance.tsx`, and a line in `appearance-reset.ts` beside the first, so Reset demo puts it back.
+Every button, menu, setting and link the page draws names its way in for an assistant, or the build stops (`agent-ready.md` rule 1; `scripts/validate-demo-reach.mjs`, whose doc block has the grammar). A library table, sidebar or toolbar registers itself. For one of the page's own, call `useAppControl` in the component that draws it, then say so beside it: `/* reach: control <id> */`. A new appearance setting is a control and a row in `website/src/components/templates/TemplateShell/appearance-section.tsx`, a page and picture in `ABOUT` in `website/src/components/demos/AppearanceSettings.tsx`, and a line in `appearance-reset.ts` beside the first, so Reset demo puts it back.
 
 ## Check
 

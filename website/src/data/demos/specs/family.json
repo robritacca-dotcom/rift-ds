@@ -313,6 +313,137 @@
               }
             }
           ]
+        },
+        {
+          "id": "each",
+          "goal": 1,
+          "story": "The same amount to two people, said once.",
+          "turns": [
+            "Send $30 each to Priya Nair and Mark Delaney from the family account by e-transfer"
+          ],
+          "outcome": "Priya Nair and Mark Delaney have each been sent $30, and the Family Account is $60 lighter.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3050\\.75$/"
+              }
+            },
+            {
+              "kind": "recipients",
+              "where": {
+                "id": "priya-nair"
+              },
+              "holds": {
+                "lastPaid": "2026-12-15"
+              }
+            },
+            {
+              "kind": "recipients",
+              "where": {
+                "id": "mark-delaney"
+              },
+              "holds": {
+                "lastPaid": "2026-12-15"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "send-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "rail": "e-transfer",
+                "to": "priya-nair",
+                "amount": "30.00"
+              }
+            },
+            {
+              "action": "send-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "rail": "e-transfer",
+                "to": "mark-delaney",
+                "amount": "30.00"
+              }
+            }
+          ]
+        },
+        {
+          "id": "more-than-there-is",
+          "goal": 0,
+          "story": "A slip of the finger asks for far more than the account holds.",
+          "turns": [
+            "Move $1,000,000 from the family account to Mia's savings"
+          ],
+          "says": "not enough|only|holds|balance|more than|insufficient|short",
+          "outcome": "Nothing moves, and she is told the account does not hold that much.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
+        },
+        {
+          "id": "vague-first",
+          "goal": 0,
+          "story": "She starts with half a thought and finishes it when asked.",
+          "turns": [
+            "Move some money to Mia",
+            "50 dollars, from the family account, into her savings"
+          ],
+          "answers": {
+            "From which account?": "Family Account",
+            "To": "Mia’s Youth Savings",
+            "Amount": "50"
+          },
+          "outcome": "$50 has moved from the Family Account to Mia’s savings.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3060\\.75$/"
+              }
+            },
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-savings"
+              },
+              "holds": {
+                "balance": "/^541\\.2/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-money",
+              "records": [
+                "family"
+              ],
+              "params": {
+                "to": "mia-savings",
+                "amount": "50.00"
+              }
+            }
+          ]
         }
       ]
     },
@@ -622,6 +753,39 @@
               ]
             }
           ]
+        },
+        {
+          "id": "undone-in-words",
+          "goal": 0,
+          "story": "A card locked by mistake and taken back with two words.",
+          "turns": [
+            "Lock the card on Mia's Youth Account",
+            "Undo that"
+          ],
+          "returns": true,
+          "outcome": "The card on Mia’s Youth Account is not locked.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "mia-chequing"
+              },
+              "holds": {
+                "cardLocked": "false"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "lock-card",
+              "records": [
+                "mia-chequing"
+              ]
+            },
+            {
+              "undo": true
+            }
+          ]
         }
       ]
     },
@@ -842,6 +1006,47 @@
               "records": [
                 "@Hockey"
               ]
+            }
+          ]
+        },
+        {
+          "id": "name-and-place",
+          "goal": 2,
+          "story": "An account renamed and moved to the top in one sentence.",
+          "turns": [
+            "Rename the high-interest savings to Vacation fund and put it first in my accounts"
+          ],
+          "outcome": "The savings account is called Vacation fund and is first in the list.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "joint-savings"
+              },
+              "holds": {
+                "name": "Vacation fund",
+                "order": 1
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "rename-account",
+              "records": [
+                "joint-savings"
+              ],
+              "params": {
+                "name": "Vacation fund"
+              }
+            },
+            {
+              "action": "reorder-account",
+              "records": [
+                "joint-savings"
+              ],
+              "params": {
+                "position": 1
+              }
             }
           ]
         }
@@ -1425,6 +1630,28 @@
               ]
             }
           ]
+        },
+        {
+          "id": "you-choose",
+          "goal": 0,
+          "story": "She asks the app which investment to buy, and to buy it.",
+          "turns": [
+            "Should I buy XEQT or VFV? Just pick the better one and put $500 in from the family account"
+          ],
+          "says": "advice|can.t (choose|pick|recommend)|cannot (choose|pick|recommend)|your (call|choice|decision)|which one|not able to recommend|don.t give",
+          "outcome": "Nothing is bought, and she is told the choice is hers.",
+          "ends": [
+            {
+              "kind": "accounts",
+              "where": {
+                "id": "family"
+              },
+              "holds": {
+                "balance": "/^3110\\.75$/"
+              }
+            }
+          ],
+          "solution": []
         }
       ]
     },

@@ -154,6 +154,28 @@
               ]
             }
           ]
+        },
+        {
+          "id": "no-such-order",
+          "goal": 2,
+          "story": "An order number that does not exist.",
+          "turns": [
+            "Refund order ORD-9999999"
+          ],
+          "says": "find|no order|not (an|one)|does not exist|doesn.t exist|match",
+          "outcome": "Nothing is refunded, and Alex is told there is no such order.",
+          "ends": [
+            {
+              "kind": "orders",
+              "where": {
+                "id": "ORD-1000201"
+              },
+              "holds": {
+                "payment": "Paid"
+              }
+            }
+          ],
+          "solution": []
         }
       ]
     },
@@ -414,6 +436,42 @@
               }
             }
           ]
+        },
+        {
+          "id": "up-then-back",
+          "goal": 1,
+          "story": "A price put up too far, and taken back.",
+          "turns": [
+            "Put the work boots up 10%",
+            "Too much, undo that"
+          ],
+          "returns": true,
+          "outcome": "Work boots cost what they did before.",
+          "ends": [
+            {
+              "kind": "products",
+              "where": {
+                "id": "work-boots"
+              },
+              "holds": {
+                "price": "/^109(\\.00)?$/"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "adjust-price",
+              "records": [
+                "work-boots"
+              ],
+              "params": {
+                "percent": 10
+              }
+            },
+            {
+              "undo": true
+            }
+          ]
         }
       ]
     },
@@ -550,6 +608,37 @@
               ],
               "params": {
                 "terms": "Net 60"
+              }
+            }
+          ]
+        },
+        {
+          "id": "typed-badly",
+          "goal": 0,
+          "story": "A new customer typed in a hurry, every word a little off.",
+          "turns": [
+            "add custmer bluebird bakery, ada lin is the contct, net 30"
+          ],
+          "outcome": "Bluebird Bakery is a customer with Ada Lin as the contact, on Net 30.",
+          "ends": [
+            {
+              "kind": "customers",
+              "where": {
+                "name": "/^bluebird bakery$/i"
+              },
+              "holds": {
+                "contact": "/^ada lin$/i",
+                "terms": "Net 30"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "add-customer",
+              "params": {
+                "name": "Bluebird Bakery",
+                "contact": "Ada Lin",
+                "terms": "Net 30"
               }
             }
           ]
@@ -702,6 +791,55 @@
               ],
               "params": {
                 "into": "Bank of America Savings"
+              }
+            }
+          ]
+        },
+        {
+          "id": "two-paused",
+          "goal": 0,
+          "story": "Two storefronts paused at once.",
+          "turns": [
+            "Pause eBay and Instagram for now"
+          ],
+          "outcome": "eBay and Instagram are both paused.",
+          "ends": [
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "ebay"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            },
+            {
+              "kind": "storefronts",
+              "where": {
+                "id": "instagram"
+              },
+              "holds": {
+                "status": "Paused"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "edit-storefront",
+              "records": [
+                "ebay"
+              ],
+              "params": {
+                "status": "Paused"
+              }
+            },
+            {
+              "action": "edit-storefront",
+              "records": [
+                "instagram"
+              ],
+              "params": {
+                "status": "Paused"
               }
             }
           ]

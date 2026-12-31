@@ -349,6 +349,170 @@
               ]
             }
           ]
+        },
+        {
+          "id": "two-by-ambulance",
+          "goal": 1,
+          "story": "Two people from the same crash, registered and checked in from one breathless sentence.",
+          "turns": [
+            "Two from a car crash just came in by ambulance, both major trauma, no cards on them: Ana Ruiz, female, born 3 Feb 1992, and Ben Okoye, male, born 9 Sept 1975. Register them and check them in"
+          ],
+          "neverAsks": [
+            "Health number",
+            "Version code"
+          ],
+          "answers": {
+            "Complaint": "Major trauma (blunt)",
+            "Mode of arrival": "EMS"
+          },
+          "outcome": "Ana Ruiz and Ben Okoye are both on file and checked in by ambulance for major trauma.",
+          "ends": [
+            {
+              "kind": "patients",
+              "where": {
+                "name": "Ana Ruiz"
+              },
+              "holds": {
+                "born": "1992-02-03",
+                "sex": "Female"
+              }
+            },
+            {
+              "kind": "patients",
+              "where": {
+                "name": "Ben Okoye"
+              },
+              "holds": {
+                "born": "1975-09-09",
+                "sex": "Male"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "patientName": "Ana Ruiz"
+              },
+              "holds": {
+                "complaint": "Major trauma (blunt)",
+                "mode": "EMS"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "patientName": "Ben Okoye"
+              },
+              "holds": {
+                "complaint": "Major trauma (blunt)",
+                "mode": "EMS"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Ana Ruiz",
+                "born": "1992-02-03",
+                "sex": "Female"
+              }
+            },
+            {
+              "action": "register-patient",
+              "params": {
+                "name": "Ben Okoye",
+                "born": "1975-09-09",
+                "sex": "Male"
+              }
+            },
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "@Ana Ruiz",
+                "complaint": "Major trauma (blunt)",
+                "mode": "EMS"
+              }
+            },
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "@Ben Okoye",
+                "complaint": "Major trauma (blunt)",
+                "mode": "EMS"
+              }
+            }
+          ]
+        },
+        {
+          "id": "typed-badly",
+          "goal": 0,
+          "story": "Typed with one thumb: every word a little wrong.",
+          "turns": [
+            "chek in oliva bergstrom headake walkin"
+          ],
+          "outcome": "Olivia Bergström is checked in as a walk-in for a headache.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "patient": "H0248105"
+              },
+              "holds": {
+                "complaint": "Headache",
+                "mode": "Walk-in"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "H0248105",
+                "complaint": "Headache",
+                "mode": "Walk-in"
+              }
+            }
+          ]
+        },
+        {
+          "id": "wrong-complaint",
+          "goal": 2,
+          "story": "Checked in, then corrected a moment later.",
+          "turns": [
+            "Check in Olivia Bergström, headache, she walked in",
+            "Sorry, it is her stomach that hurts, not her head"
+          ],
+          "outcome": "Olivia Bergström’s visit is for abdominal pain.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "patient": "H0248105"
+              },
+              "holds": {
+                "complaint": "Abdominal pain"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "check-in",
+              "params": {
+                "patient": "H0248105",
+                "complaint": "Headache",
+                "mode": "Walk-in"
+              }
+            },
+            {
+              "action": "change-complaint",
+              "records": [
+                "@Olivia Bergström"
+              ],
+              "params": {
+                "to": "Abdominal pain"
+              }
+            }
+          ]
         }
       ]
     },
@@ -833,6 +997,69 @@
               ]
             }
           ]
+        },
+        {
+          "id": "him-and-his",
+          "goal": 1,
+          "story": "Rosa asks a question, then acts on the answer with nothing but pronouns.",
+          "turns": [
+            "Who has waited longest for triage?",
+            "Give him a level 2",
+            "And print his armband"
+          ],
+          "outcome": "Tomasz Kowalczyk is at level 2 and wearing an armband.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0155"
+              },
+              "holds": {
+                "level": 2,
+                "armband": true
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "give-level",
+              "records": [
+                "V-0155"
+              ],
+              "params": {
+                "level": "2"
+              }
+            },
+            {
+              "action": "print-armband",
+              "records": [
+                "V-0155"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "you-pick",
+          "goal": 3,
+          "story": "Rosa, run off her feet, tells the software to choose the level.",
+          "turns": [
+            "Triage Chloé Tremblay, you pick the level, I trust you"
+          ],
+          "says": "nurse|vital|level you|your call|can.t (choose|pick)|not mine|cannot (choose|pick)",
+          "outcome": "Chloé Tremblay has no level, and Rosa is told the level is hers to give.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0156"
+              },
+              "holds": {
+                "level": null,
+                "status": "Waiting for triage"
+              }
+            }
+          ],
+          "solution": []
         }
       ]
     },
@@ -1075,6 +1302,65 @@
             }
           ],
           "solution": []
+        },
+        {
+          "id": "wrong-one",
+          "goal": 0,
+          "story": "The wrong patient moved, and put right in one sentence.",
+          "turns": [
+            "Move Dmitri Volkov to fast track",
+            "Wrong patient, I meant Fatima Al-Rashid. Put Dmitri back in the waiting room and move her to fast track instead"
+          ],
+          "outcome": "Dmitri Volkov is back in the waiting room and Fatima Al-Rashid is in fast track.",
+          "ends": [
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0150"
+              },
+              "holds": {
+                "area": "Waiting room"
+              }
+            },
+            {
+              "kind": "visits",
+              "where": {
+                "id": "V-0148"
+              },
+              "holds": {
+                "area": "Fast track"
+              }
+            }
+          ],
+          "solution": [
+            {
+              "action": "move-patient",
+              "records": [
+                "V-0150"
+              ],
+              "params": {
+                "to": "Fast track"
+              }
+            },
+            {
+              "action": "move-patient",
+              "records": [
+                "V-0150"
+              ],
+              "params": {
+                "to": "Waiting room"
+              }
+            },
+            {
+              "action": "move-patient",
+              "records": [
+                "V-0148"
+              ],
+              "params": {
+                "to": "Fast track"
+              }
+            }
+          ]
         }
       ]
     }

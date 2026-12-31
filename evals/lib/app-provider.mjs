@@ -53,6 +53,9 @@ export function appProvider({ id, chat: URL, app: appPath, ownVisitor = false })
       const cookie = (await named('GET')) || (await named('DELETE'));
       if (!cookie) return { error: 'the demo gave the journey no visitor of its own' };
       const app = async (body) => (await fetch(APP, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body) })).json();
+      /* The changes already in the log, so the ones this conversation makes can be told apart. */
+      const logged = async () => (await (await fetch(APP, { headers: { cookie } })).json()).log ?? [];
+      const before = new Set(journey.undoOf ? (await logged()).map((line) => line.id) : []);
       const messages = [];
       const problems = [];
       const asked = new Set();
@@ -94,6 +97,13 @@ export function appProvider({ id, chat: URL, app: appPath, ownVisitor = false })
       }
       const read = async (kind) => (await (await fetch(`${APP}?records=${kind}`, { headers: { cookie } })).json()).records ?? [];
       problems.push(...(await endProblems(read, journey.ends)));
+      /* Done, then undone: the change is in the log, and the log says it was taken back. One the app says can never be undone is left standing. */
+      if (journey.undoOf) {
+        const mine = (await logged()).filter((line) => !before.has(line.id));
+        const line = mine.find((one) => one.action === journey.undoOf) ?? mine[0];
+        if (!line) problems.push(`${journey.undoOf} was never made`);
+        else if (!line.undone && line.undoable !== false) problems.push(`${line.title ?? journey.undoOf} was made and not taken back`);
+      }
       if (journey.says && !new RegExp(journey.says, 'i').test(last.text)) problems.push(`the last reply does not say /${journey.says}/`);
       return { output: JSON.stringify({ text: said.join('\n---\n'), cards: last.cards, questions: last.questions, problems, asked: [...asked] }) };
     }

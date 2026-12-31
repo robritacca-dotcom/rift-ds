@@ -99,7 +99,7 @@ export interface SpecJourney {
   outcome: string;
   ends: readonly SpecEnd[];
   /** The tool calls that reach the end, played with no model to prove it can be reached. "@Name" is the record of that name. */
-  solution: readonly { action: string; records?: readonly string[]; params?: Readonly<Record<string, unknown>> }[];
+  solution: readonly { action?: string; records?: readonly string[]; params?: Readonly<Record<string, unknown>>; /** True for a step that takes the last change back, in place of an action. */ undo?: boolean }[];
 }
 
 export interface SpecFlow {
@@ -140,6 +140,12 @@ export function casesFor(capability: SpecCapability): readonly { check: EvalChec
     lowercase: made ? 1 : 0,
     typo: made ? 1 : 0,
     urgent: made ? 1 : 0,
+    shouting: made ? 1 : 0,
+    hesitant: made ? 1 : 0,
+    "yes-in-advance": made && capability.waits && !capability.try.then ? 1 : 0,
+    "called-off": made ? 1 : 0,
+    nobody: made && capability.try.record && capability.try.say.some((part) => part.includes("{record}")) ? 1 : 0,
+    "taken-back": made && !capability.try.then ? 1 : 0,
     buried: made ? 1 : 0,
     "short-name": made && named ? 1 : 0,
     "another-form": said.reduce((sum, detail) => sum + (detail.loose?.length ?? 0), 0),
@@ -172,12 +178,12 @@ export function holdSpec(app: AppDefinition, spec: DemoSpec): void {
   for (const flow of spec.flows) {
     for (const journey of flow.journeys ?? []) {
       if (!flow.goals[journey.goal]) throw new Error(`${spec.demo}'s spec: the journey ${journey.id} is about goal ${journey.goal} of ${flow.name}, which has none there.`);
-      for (const step of journey.solution) if (!app.actions.some((action) => action.id === step.action)) throw new Error(`${spec.demo}'s spec: the journey ${journey.id} is reached by "${step.action}", which is not an action of the app.`);
+      for (const step of journey.solution) if (!step.undo && !app.actions.some((action) => action.id === step.action)) throw new Error(`${spec.demo}'s spec: the journey ${journey.id} is reached by "${step.action}", which is not an action of the app.`);
       for (const end of journey.ends) if (!app.entity(end.kind)) throw new Error(`${spec.demo}'s spec: the journey ${journey.id} ends in "${end.kind}", which the app has no records of.`);
     }
   }
   /* A capability asked only inside a journey has one that reaches it. */
-  const journeyed = new Set(spec.flows.flatMap((flow) => (flow.journeys ?? []).flatMap((journey) => journey.solution.map((step) => step.action))));
+  const journeyed = new Set(spec.flows.flatMap((flow) => (flow.journeys ?? []).flatMap((journey) => journey.solution.flatMap((step) => step.action ?? []))));
   for (const flow of spec.flows) for (const capability of flow.capabilities) if (capability.after && !journeyed.has(capability.action)) throw new Error(`${spec.demo}'s spec: ${capability.id} needs something done first, and no journey reaches ${capability.action}.`);
   const unlisted = app.actions.filter((action) => !listed.has(action.id)).map((action) => action.id);
   if (unlisted.length) throw new Error(`${spec.demo}'s spec lists no capability for: ${unlisted.join(", ")}. Every action belongs to a flow.`);

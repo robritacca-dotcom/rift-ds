@@ -80,10 +80,10 @@ describe.each(SPECS)("%s's spec", (_name, spec, start, person) => {
   });
 
   test("the evals generate the cases the page counts, in order", () => {
-    const made = (generateCases(spec, { page: "/" }) as { vars: { flow: string; capability: string; check: string; request: { messages: { content: string }[] } } }[]).map(({ vars }) => vars);
+    const made = (generateCases(spec, { page: "/" }) as { description: string; vars: { flow: string; capability: string; check: string } }[]).map(({ description, vars }) => ({ ...vars, description }));
     const expected = spec.flows.flatMap((flow) => flow.capabilities.flatMap((capability) => casesFor(capability).flatMap(({ check, cases }) => Array.from({ length: cases }, () => `${flow.id}/${capability.id} ${check.id}`))));
     expect(made.map((one) => `${one.flow}/${one.capability} ${one.check}`)).toEqual(expected);
-    for (const one of made) expect(one.request.messages[0].content, `${one.capability} ${one.check}`).not.toMatch(/[{}]|undefined/);
+    for (const one of made) expect(one.description, `${one.capability} ${one.check}`).not.toMatch(/[{}]|undefined/);
   });
 
   const journeys = spec.flows.flatMap((flow) => (flow.journeys ?? []).map((journey) => [`${flow.id}/${journey.id}`, journey] as const));
@@ -109,7 +109,12 @@ describe.each(SPECS)("%s's spec", (_name, spec, start, person) => {
     /* Before a step is taken the journey has not ended, unless nothing is to change. */
     if (journey.solution.length && !journey.returns) expect(await endProblems(read, journey.ends)).not.toEqual([]);
     for (const step of journey.solution) {
-      const action = server.app.action(step.action)!;
+      if (step.undo) {
+        const [line] = await server.log(person);
+        await server.undo(person, line.id);
+        continue;
+      }
+      const action = server.app.action(step.action!)!;
       const params: Record<string, unknown> = {};
       for (const [name, value] of Object.entries(step.params ?? {})) {
         const kind = action.params?.[name];

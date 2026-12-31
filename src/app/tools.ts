@@ -459,7 +459,7 @@ const strayRecords = (action: AppDefinition['actions'][number] | undefined, name
  * is one account. Returns the records it could be, when there is more than one; nothing when the words name it, or
  * when they name none of it (a pronoun, a record found by a search), where the assistant's reading stands.
  */
-const couldAlsoBe = (rows: readonly { id: string; name: string }[], picked: string, said: readonly string[] | undefined): string[] | null => {
+const couldAlsoBe = (rows: readonly { id: string; name: string; /** What else the record says of itself in a word or two (its kind, where it is held): "her chequing" names the chequing account. */ also?: string }[], picked: string, said: readonly string[] | undefined): string[] | null => {
   /* A name's own words: "Mia's" is Mia. */
   const words = (text: string) => plainWords(text.replace(/['’]s(?=\s|$|[^\p{L}])/gu, '')).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 2);
   const heard = new Set(words((said ?? []).join(' ')));
@@ -470,7 +470,7 @@ const couldAlsoBe = (rows: readonly { id: string; name: string }[], picked: stri
   if (named(mine)) return null;
   /* Words that belong to a record named in full elsewhere in the message are that record's: "the family account" does not make every account a candidate. */
   for (const row of rows) if (row.id !== mine.id && named(row)) for (const word of words(row.name)) heard.delete(word);
-  const hits = (row: { name: string }) => words(row.name).filter((word) => heard.has(word));
+  const hits = (row: { name: string; also?: string }) => [...new Set([...words(row.name), ...words(row.also ?? '')])].filter((word) => heard.has(word));
   const hit = hits(mine);
   /* Not named at all (a pronoun, a record found by a search): the assistant's reading stands. */
   if (!hit.length) return null;
@@ -834,7 +834,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
       if (!agent && aimedAt && said && !answered) {
         for (const [name, kind] of Object.entries(aimedAt.params)) {
           if (kind.kind !== 'record' || typeof asked[name] !== 'string') continue;
-          const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = app.entity(each); return entity ? (await server.read(person, each)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)).map((row) => ({ id: row.id, name: nameOf(entity, row) })) : []; }))).flat();
+          const rows = (await Promise.all([kind.entity, ...(kind.also ?? [])].map(async (each) => { const entity = app.entity(each); return entity ? (await server.read(person, each)).filter((row) => !kind.check?.(row.id) && !kind.takes?.(row.values, row.id)).map((row) => ({ id: row.id, name: nameOf(entity, row), also: Object.values(row.values).filter((value): value is string => typeof value === 'string' && value.length > 0 && value.length <= 24).join(' ') })) : []; }))).flat();
           const could = couldAlsoBe(rows, asked[name] as string, said);
           if (!could) continue;
           delete asked[name];

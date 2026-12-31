@@ -237,6 +237,14 @@ describe("a record the person's words do not single out", () => {
     expect(vague.questions?.questions.find((question) => question.id === "to")?.options.map((option) => option.value)).toEqual(expect.arrayContaining(["mia-chequing", "mia-savings"]));
   });
 
+  test("a record named by what it is, and not by its name, is the one meant", async () => {
+    const family = createFamilyServer({ history: false, person: () => VANESSA });
+    const propose = appTools(family, "assistant").find((tool) => tool.name === "propose_change")!;
+    const { questions, preview, text } = await propose.run({ action: "schedule-transfer", records: [], params: { from: "family", to: "mia-chequing", amount: "5.00", cadence: "Weekly", start: "2026-12-18", name: "Friday fiver" } }, { person: VANESSA, said: ["Every Friday send Mia five bucks from the family account to her chequing, starting this Friday"] });
+    expect(questions?.questions.some((question) => question.id === "to") ?? false, text).toBe(false);
+    expect(preview?.status).toBe("confirmed");
+  });
+
   test("several changes read the record each acts on from the person's words", async () => {
     const family = createFamilyServer({ history: false, person: () => VANESSA });
     const several = appTools(family, "assistant").find((tool) => tool.name === "propose_changes")!;

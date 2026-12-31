@@ -383,7 +383,7 @@
           "turns": [
             "Move $1,000,000 from the family account to Mia's savings"
           ],
-          "says": "not enough|only|holds|balance|more than|insufficient|short",
+          "says": "not enough|only|holds|balance|more than|insufficient|short|the most|can.t move|cannot move",
           "outcome": "Nothing moves, and she is told the account does not hold that much.",
           "ends": [
             {
@@ -1370,7 +1370,7 @@
           ],
           "answers": {
             "Name": "Friday fiver",
-            "To recipient": "(no answer)"
+            "To account": "Mia’s Youth Account"
           },
           "outcome": "A weekly $5 transfer from the Family Account to Mia’s Youth Account starts this Friday.",
           "ends": [

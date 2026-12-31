@@ -406,11 +406,13 @@ const statedOutright = (action: AppDefinition['actions'][number] | undefined, pa
   const given = (typeof params === 'object' && params !== null && !Array.isArray(params) ? { ...(params as Record<string, unknown>) } : {}) as Record<string, unknown>;
   if (!action || typeof suggested !== 'object' || suggested === null || Array.isArray(suggested)) return given;
   const heard = plainWords((said ?? []).join('\n'));
+  /* Told to choose ("you name it", "up to you"), what the assistant worked out is the answer, not a suggestion to put back to them. */
+  const handedOver = leavesItToYou(said?.at(-1));
   for (const [name, value] of Object.entries(suggested as Record<string, unknown>)) {
     const kind = action.params[name];
     if (!kind || !isCleared(kind, given[name]) || isCleared(kind, value)) continue;
     const words = typeof value === 'string' ? plainWords(kind.kind === 'choice' ? (kind.options.find((option) => option.value === value)?.label ?? value) : value) : '';
-    if (kind.kind === 'record' || (words && kind.kind !== 'date' && heard.includes(words))) given[name] = value;
+    if (handedOver || kind.kind === 'record' || (words && kind.kind !== 'date' && heard.includes(words))) given[name] = value;
   }
   return given;
 };
@@ -851,10 +853,7 @@ export function appTools(server: AppServer, side: 'assistant' | 'agent'): AppToo
         if (questions) return card(questions, aimedAt);
       }
       if (!agent && aimedAt) {
-        /* On a new record, a detail named with no value is one the person's own message names ("not sure about the price"): a small model now and then lists one nobody mentioned, and that is not asked. */
-        const lastHeard = plainWords(said?.at(-1) ?? '');
-        const mentioned = (name: string) => !said || !aimedAt.creates || [name, ...aimedAt.params[name].label.split(/[^\p{L}]+/u).filter((word) => word.length >= 4 && !/^(what|with|from|into|that|this|which|when|where)$/i.test(word))].some((word) => lastHeard.includes(word.toLowerCase()));
-        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && mentioned(name) && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
+        const naming = (Array.isArray(args.asking) ? args.asking.map(String) : []).filter((name) => aimedAt.params[name] && (!aimedAt.creates || aimedAt.params[name].optional) && aimedAt.params[name].kind !== 'lines' && isCleared(aimedAt.params[name], asked[name]));
         /* Every param named is nothing named: what to change is asked. */
         const askable = Object.values(aimedAt.params).filter((kind) => kind.kind !== 'lines' && kind.ask !== false).length;
         if (!aimedAt.creates && askable > 1 && (naming.length >= askable || (naming.length >= askable - 1 && naming.length > 2))) naming.length = 0;

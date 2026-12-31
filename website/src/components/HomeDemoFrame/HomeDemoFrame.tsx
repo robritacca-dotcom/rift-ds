@@ -92,7 +92,7 @@ const SCROLL_CLEARANCE = 88;
 const RAIL_LABEL = "Collapse sidebar";
 const HOME_COMPOSER = 'section[aria-label="Ask Rift AI"]';
 const HOME_SEND_LABEL = "Send message";
-const SHOW_LABEL = "Show orders";
+const SHOW_LABEL = "Orders";
 const HOME_LINK = `nav a[href="${PAGE}"], aside a[href="${PAGE}"]`;
 const CLOSE_LABEL = "Close chat";
 /* The library's composer shell, and what its `focused` prop writes on it. */

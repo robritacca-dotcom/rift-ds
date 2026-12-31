@@ -3,6 +3,7 @@ import './MessageCard.css';
 import '../../behaviors/chat-card.css';
 import '../../fonts/material-symbols.css';
 import { mirrorClass } from '../../behaviors/direction';
+import { ChatCardFoot } from '../../behaviors/ChatCardFoot';
 
 /** Props owned by MessageCard itself — everything else falls through to the root element. */
 type MessageCardOwnProps = {
@@ -21,7 +22,10 @@ type MessageCardOwnProps = {
   meta?: string;
   /**
    * Action row rendered in a footer outside the body — small secondary or
-   * tertiary Buttons, mirroring ToolCall's actions footer.
+   * tertiary Buttons, mirroring ToolCall's actions footer. Each is an icon
+   * and the destination or action it names, with no verb in front ("Docs",
+   * never "Open docs"). The row keeps to one line: where the card is short
+   * of room the icons step aside and the words alone answer.
    */
   actions?: React.ReactNode;
   /** Additional CSS classes */
@@ -79,7 +83,7 @@ export const MessageCard = React.forwardRef<HTMLDivElement, MessageCardProps>(
           </div>
         )}
 
-        {actions && <div className={`${baseClass}__actions`}>{actions}</div>}
+        {actions && <ChatCardFoot className={`${baseClass}__actions`}>{actions}</ChatCardFoot>}
       </div>
     );
   },

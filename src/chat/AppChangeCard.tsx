@@ -4,14 +4,15 @@
  * A change in the app (rift-ds/app), as the chat draws it. The card is one of
  * three:
  *
- *   blocked       "Edit product is blocked", with the way to the Permissions page,
+ *   blocked       "Edit product is blocked", its status Blocked, with the way to the Permissions page,
  *                 the one place a block is lifted. Once it is, the card shows the
  *                 change it stood in for.
  *   confirmation  "Allow “Edit product: Mug”?", with what moves, from → to: an
  *                 action on Ask first. Allow once makes it, Always allow makes it
  *                 and stops the asking, Don't allow leaves things as they are.
- *   the record    what was done, with Undo. Its line is in Activity. It always
- *                 comes, confirmed first or made at once.
+ *   the record    what was done and where it stands (the badge in its title), with the ways on
+ *                 from it (the record, Activity) and Undo. It always comes, confirmed
+ *                 first or made at once.
  *
  * Every press goes to the app's server and is said in the chat as the person's
  * own message, and the reply to it opens with the next card. ChatProvider draws
@@ -99,7 +100,7 @@ export function AppChangeCard({ change: sent, copy }: AppChangeCardProps) {
         icon={change.icon}
         status="blocked"
         blockedLabel={words.blocked}
-        actions={path ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label={words.openPermissions} href={path} onClick={() => say(words.openPermissions)} /> : undefined}
+        actions={path ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label={words.openPermissions} href={path} onClick={() => say(copy?.sayOpenPermissions ?? copy?.openPermissions ?? words.sayOpenPermissions)} /> : undefined}
       />
     );
   }

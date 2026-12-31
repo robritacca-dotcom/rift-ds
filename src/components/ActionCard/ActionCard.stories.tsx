@@ -50,11 +50,16 @@ export const Destructive: Story = {
   args: { title: 'Delete drafts: 4 drafts', detail: undefined, icon: 'delete', tone: 'destructive' },
 };
 
-/** Confirmed: the record of what happened, announced as a status, in the proposal's shape: the icon holds its place, and the foot carries the read-out with Undo beside it while it can be reversed. */
+/** Confirmed: the record of what happened, announced as a status, in the proposal's shape: where it stands is a badge at the title's end, in the icon's place, and the foot holds buttons alone, with Undo while it can be reversed. */
 export const Confirmed: Story = {
   args: { status: 'confirmed' },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent('12 projects archived');
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('status')).toHaveTextContent('12 projects archived');
+    /* The decision stands in the title row, never among the buttons. */
+    await expect(canvasElement.querySelector('.ds-action-card__title .ds-badge')).toHaveTextContent('Allowed once');
+    await expect(canvasElement.querySelector('.ds-chat-card-foot .ds-badge')).toBeNull();
+    await expect(within(canvasElement.querySelector<HTMLElement>('.ds-chat-card-foot')!).getAllByRole('button')).toHaveLength(1);
   },
 };
 
@@ -67,12 +72,12 @@ export const Row: Story = {
     receipt: undefined,
     confirmedLabel: 'Done',
     onUndo: undefined,
-    actions: <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />,
+    actions: <Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Home" />,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('Navigated to Projects');
-    await expect(canvas.getByRole('button', { name: 'Return' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Home' })).toBeVisible();
     /* One row: as tall as a closed tool call, never the stacked card. */
     await expect(canvasElement.querySelector('.ds-action-card')!.getBoundingClientRect().height).toBeLessThan(48);
   },
@@ -102,25 +107,25 @@ export const RowsStacked: Story = {
   },
 };
 
-/** With `facts`: the proposal lists what the change will do over its answers, as a readout would, so the reader confirms with the numbers in front of them. */
+/** With `facts`: the proposal lists what the change will do over its answers, so the reader confirms with the numbers in front of them. */
 export const WithFacts: Story = {
   args: {
     detail: undefined,
     facts: [
-      { label: 'Status', value: 'Active 9 · Paused 3 → Archived 12' },
+      { label: 'Projects', value: 'Active 9 · Paused 3 → Archived 12' },
       { label: 'Owners', value: '5' },
       { label: 'Left alone', value: '3 already archived' },
     ],
   },
 };
 
-/** Confirmed with `facts`: the record keeps them under the receipt, over the foot, so the card the reader confirmed becomes the readout of what it did. */
+/** Confirmed with `facts`: the record keeps them under the receipt, over the foot, with where it stands on the badge in its title, so the card the reader confirmed becomes the record of what it did. */
 export const ConfirmedWithFacts: Story = {
   args: {
     ...WithFacts.args,
     status: 'confirmed',
     facts: [
-      { label: 'Status', value: 'Active 9 · Paused 3 → Archived 12' },
+      { label: 'Projects', value: 'Active 9 · Paused 3 → Archived 12' },
       { label: 'Owners', value: '5' },
     ],
   },
@@ -147,16 +152,80 @@ export const WithBody: Story = {
   },
 };
 
-/** With `actions`: a host's own buttons join the foot after the card's, here the way to the page the change landed on. */
+/** With `actions`: a host's own buttons join the foot before Undo, here the way to the page the change landed on. A button is an icon and where it goes, with no verb in front. */
 export const WithActions: Story = {
   args: {
     ...WithFacts.args,
     status: 'confirmed',
-    facts: [{ label: 'Status', value: 'Active 9 · Paused 3 → Archived 12' }],
-    actions: <Button variant="primary" size="compact" label="Go to Projects" />,
+    facts: [{ label: 'Projects', value: 'Active 9 · Paused 3 → Archived 12' }],
+    actions: <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label="Projects" />,
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('button', { name: 'Go to Projects' })).toBeVisible();
+    await expect(within(canvasElement).getByRole('button', { name: 'Projects' })).toBeVisible();
+  },
+};
+
+/** The foot keeps to one line. The ways on from a change and Undo lead with their icons where the card has room for them; in a card short of it the icons step aside, measured against the buttons the card holds, and the words alone answer. */
+export const FootInANarrowCard: Story = {
+  args: {
+    ...WithFacts.args,
+    status: 'confirmed',
+    confirmedLabel: 'Done',
+    facts: [{ label: 'Phone', value: '647-555-0211 → 647-555-0199' }],
+    title: 'Hana Kobayashi details updated',
+    receipt: undefined,
+    actions: (
+      <>
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label="Hana Kobayashi" />
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="history" label="Activity" />
+      </>
+    ),
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 340 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button');
+    await expect(buttons).toHaveLength(3);
+    await waitFor(() => expect(canvasElement.querySelector('.ds-chat-card-foot')).toHaveAttribute('data-bare'));
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
+    /* One line: every button shares a top. */
+    const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
+  },
+};
+
+/** The same card with room: every button leads with its icon, still on one line. */
+export const FootInAWideCard: Story = {
+  ...FootInANarrowCard,
+  decorators: [(Story) => <div style={{ inlineSize: 480 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button');
+    await waitFor(() => expect(canvasElement.querySelector('.ds-chat-card-foot')).not.toHaveAttribute('data-bare'));
+    for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).toBeVisible();
+    const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
+  },
+};
+
+/** A destination is a name someone else wrote: past the foot's measure it ends in an ellipsis, so one long name never takes the row to a second line. Its accessible name is still the whole of it. */
+export const LongDestination: Story = {
+  ...FootInANarrowCard,
+  args: {
+    ...FootInANarrowCard.args,
+    actions: (
+      <>
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label="Northern Harbour Trail Conservancy and Volunteers Association" />
+        <Button variant="secondary" tone="neutral" size="compact" iconLeft="history" label="Activity" />
+      </>
+    ),
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 480 }}><Story /></div>],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const long = canvas.getByRole('button', { name: 'Northern Harbour Trail Conservancy and Volunteers Association' });
+    const text = long.querySelector<HTMLElement>('.ds-button__text')!;
+    await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+    const tops = canvas.getAllByRole('button').map((button) => Math.round(button.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
   },
 };
 
@@ -205,7 +274,7 @@ export const OtherAnswerIcons: Story = {
   },
 };
 
-/** In a card too narrow for three answers with icons (a docked chat at its resting width), the words alone answer. */
+/** In a card too narrow for three answers with icons (a docked chat at its resting width), the words alone answer: the foot measures its buttons against the card and sets the icons aside before it would wrap. */
 export const AnswersInANarrowCard: Story = {
   ...AsksPermission,
   decorators: [(Story) => <div style={{ inlineSize: 380 }}><Story /></div>],
@@ -213,6 +282,7 @@ export const AnswersInANarrowCard: Story = {
     const buttons = within(canvasElement).getAllByRole('button');
     await expect(buttons).toHaveLength(3);
     /* The icons step aside; whether the words then share one line is the typeface's to say, so it is not held here. */
+    await waitFor(() => expect(canvasElement.querySelector('.ds-chat-card-foot')).toHaveAttribute('data-bare'));
     for (const button of buttons) await expect(button.querySelector('.ds-button__icon')).not.toBeVisible();
   },
 };
@@ -231,7 +301,7 @@ export const AnswersInAWideCard: Story = {
 export const ConfirmedAlways: Story = {
   args: { status: 'confirmed', confirmedLabel: 'Always allowed', confirmedIcon: 'done_all' },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('.ds-chat-card-readout__icon')?.textContent).toBe('done_all');
+    await expect(canvasElement.querySelector('.ds-action-card__status .material-symbols-rounded')?.textContent).toBe('done_all');
   },
 };
 
@@ -241,13 +311,15 @@ export const Blocked: Story = {
     title: 'Archive projects is blocked',
     detail: 'Nothing has changed. You can allow it on the Permissions page.',
     status: 'blocked',
-    actions: <Button variant="secondary" tone="neutral" size="compact" label="Open Permissions" />,
+    actions: <Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Permissions" />,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('Archive projects is blocked');
     await expect(canvas.getAllByRole('button')).toHaveLength(1);
-    await expect(canvas.getByRole('button', { name: 'Open Permissions' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Permissions' })).toBeVisible();
+    /* Blocked is a line of the card's content, in the error status. */
+    await expect(canvasElement.querySelector('.ds-action-card__title .ds-badge--error')).toHaveTextContent('Blocked');
   },
 };
 
@@ -427,7 +499,7 @@ export const SeveralChangesOneBlocked: Story = {
     icon: 'shield_person',
     facts: undefined,
     steps: [{ ...STEPS[0], facts: undefined, blocked: true }, STEPS[1]],
-    actions: <Button variant="secondary" tone="neutral" size="compact" label="Open Settings" />,
+    actions: <Button variant="secondary" tone="neutral" size="compact" iconLeft="settings" label="Settings" />,
   },
   play: async ({ canvasElement }) => {
     const steps = within(canvasElement).getAllByRole('listitem');

@@ -110,7 +110,7 @@ export interface ChatPageAction {
   name: string;
   /** What the handler is handed. Must survive JSON. */
   input?: unknown;
-  /** The reader's own press on a card made it (Return, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
+  /** The reader's own press on a card made it (the way back to a page, Undo), where a reply's did not: a host that makes room for the page on a press reads it. */
   pressed?: boolean;
 }
 

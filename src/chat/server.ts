@@ -401,7 +401,7 @@ export interface ChatHandlerOptions {
   appPath?: (context: string) => string | null;
   /**
    * With an `app`: whether this message is a press on one of the host's own
-   * cards (a report's "Go to report", say), which the page already carried
+   * cards (a report's way to its page, say), which the page already carried
    * out. The app's tools then change nothing for it, and the model is told it
    * was a press, as it is for a press on one of the engine's own cards. Read
    * from the context the page sent.

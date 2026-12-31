@@ -40,7 +40,7 @@ const handler = createChatHandler({
   /* The page sends more than a path: what its own parts say is on screen. The engine is told the path it stands for. */
   sanitiseContext: shopContext,
   appPath: shopPath,
-  /* A press on one of the Shop's own cards (a report's Go to report) is told to the engine as a press. */
+  /* A press on one of the Shop's own cards (a report's way to its page) is told to the engine as a press. */
   pressed: shopPressed,
   contextBlock: shopContextBlock,
   latestMessageNote: shopPressNote,

@@ -5,7 +5,7 @@
  * changed no record and asked no permission: a page it opened, a control it
  * set (the theme, the shell's layout, a table's sort). One recipe for them
  * all, so only the words differ: a row the height of a settled tool call,
- * with a check, what was done, and one way back at the row's end (Return for
+ * with a check, what was done, and one way back at the row's end (the page they left, for
  * a page, Undo for a control), which is the person speaking. PageOpenedCard
  * and the control receipt are this row; a new kind of screen action draws it
  * too, never a card of its own.
@@ -21,7 +21,7 @@ export interface ScreenReceiptProps {
   label: string;
   /** A colour that stands for the value named, as a CSS colour: drawn as a swatch after the line. A theme's own, say. */
   swatch?: string;
-  /** The one way back, at the row's end: a compact tertiary Button (Return, Undo) whose press acts at once and is then sent as the person's message. */
+  /** The one way back, at the row's end: a compact tertiary Button (the page they left, Undo) whose press acts at once and is then sent as the person's message. */
   action?: ReactNode;
 }
 

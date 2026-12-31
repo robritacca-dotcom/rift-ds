@@ -173,11 +173,11 @@ describe("round 2", () => {
     const chat = lookupComponent("ChatWidget");
     const types = ("types" in chat && chat.types) || {};
     expect(types.AiButtonProps).toMatchObject({ kind: "component-props", component: "AiButton", see: 'get_component("AiButton")' });
-    // A ceiling a little over the measure (94.6k once the screen receipt
-    // and the page-opened row were documented parts of the chat): a component's props
+    // A ceiling a little over the measure (96.6k once the cards' status line
+    // and bare-destination buttons were documented in the chat's copy): a component's props
     // pointed at rather than inlined keep it there, and one inlined again
     // would run far past it.
-    expect(JSON.stringify(chat).length).toBeLessThan(96_500);
+    expect(JSON.stringify(chat).length).toBeLessThan(97_500);
   });
 
   it("keeps each search section to about 300 words, with its URL", () => {

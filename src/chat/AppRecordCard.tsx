@@ -27,7 +27,7 @@ export interface AppRecordCardProps {
   children?: React.ReactNode;
   /** Buttons beside the way to its page. Each is the person speaking: it sends a message. */
   actions?: React.ReactNode;
-  /** The words on the way to the record's page. Defaults to the cards' own (`copy.open`). */
+  /** The words on the way to the record's page: a destination, with no verb in front. Defaults to the cards' own (`copy.open`), the record's name. */
   openLabel?: string;
   /** What the press is said as, given the record's name. Defaults to the cards' own (`copy.sayOpen`). */
   sayOpen?: (name: string) => string;
@@ -53,7 +53,7 @@ export function AppRecordCard({ record, icon, description, children, actions, co
         opens || actions ? (
           <>
             {actions}
-            {opens ? <Button variant="tertiary" tone="neutral" size="compact" iconRight="arrow_forward" label={openLabel} onClick={() => void goTo(opens, sayOpen(record.title))} /> : null}
+            {opens ? <Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label={openLabel} onClick={() => void goTo(opens, sayOpen(record.title))} /> : null}
           </>
         ) : undefined
       }

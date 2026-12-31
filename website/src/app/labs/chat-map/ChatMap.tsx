@@ -150,7 +150,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "ChatReceipt, on MessageCard",
         chats: ["Shop"],
         source: "shop",
-        note: "The engine sets the same view through use_controls, as stacked rows. This card adds the table's facts and Show table.",
+        note: "The engine sets the same view through use_controls, as stacked rows. This card adds the table's facts and the way to the table.",
         card: () => (
           <ChatReceipt
             text="Table updated"
@@ -270,7 +270,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "ActionCard, through the Shop's own card code",
         chats: ["Shop"],
         source: "shop",
-        note: "Same card component, but the Shop's own tools, permissions and wording. Its way out is Go to the page, not Open the record.",
+        note: "Same card component, but the Shop's own tools, permissions and wording. Its way out leads to the page, not the record.",
         card: () => (
           <ActionCard
             title="Refund: 1 order"
@@ -282,7 +282,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
               { label: "Payment", value: "Paid 1 → Refunded 1" },
               { label: "Refunded", value: "$92.00" },
             ]}
-            actions={<Compact label="Go to Orders" iconLeft="arrow_forward" variant="primary" />}
+            actions={<Compact label="Orders" iconLeft="arrow_forward" variant="primary" />}
             onUndo={noop}
           />
         ),
@@ -305,11 +305,11 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         draws: "ActionCard, blocked",
         chats: ["Shop"],
         source: "shop",
-        card: () => <ActionCard title="Cancel orders is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="block" status="blocked" actions={<Compact label="Open Permissions" iconLeft="shield_person" />} />,
+        card: () => <ActionCard title="Cancel orders is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="block" status="blocked" actions={<Compact label="Permissions" iconLeft="shield_person" />} />,
       },
       {
         name: "The reply to a press on a Shop card",
-        said: "Go to Orders, or Back, pressed on a Shop card",
+        said: "Orders, or the way back, pressed on a Shop card",
         tool: "the card's own press",
         kind: "open-page",
         draws: "PageOpenedCard, with the Shop's own button",
@@ -368,17 +368,17 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
         said: "“Chart revenue by month”",
         tool: "draw_chart (the Shop's own)",
         kind: "chart",
-        draws: "The same drawing, plus the Shop's table rules and Show rows",
+        draws: "The same drawing, plus the Shop's table rules and the way to its rows",
         chats: ["Shop"],
         source: "shop",
-        card: () => <MessageCard title="Revenue by month" description="Drawn as the engine draws it, with a Show rows button that takes the reader to the orders behind it." icon="bar_chart" />,
+        card: () => <MessageCard title="Revenue by month" description="Drawn as the engine draws it, with a button to the orders behind it that takes the reader to the orders behind it." icon="bar_chart" />,
       },
       {
         name: "A saved report",
         said: "“Build a report of sales by storefront”",
         tool: "build_report",
         kind: "report",
-        draws: "ReportCard (the Shop's own), on MessageCard: the report by name, Go to report and Save",
+        draws: "ReportCard (the Shop's own), on MessageCard: the report by name, Report and Save",
         chats: ["Shop"],
         source: "shop",
         note: "Family makes a report as an ordinary action (create-report), on the engine's change card, with Open the report.",
@@ -388,7 +388,7 @@ const SECTIONS: { id: string; name: string; line: string; rows: Row[] }[] = [
             icon="description"
             actions={
               <>
-                <Compact label="Go to report" iconLeft="arrow_forward" />
+                <Compact label="Report" iconLeft="arrow_forward" />
                 <Compact label="Save report" iconLeft="bookmark_add" variant="primary" />
               </>
             }
@@ -536,13 +536,13 @@ const REVIEW: readonly { name: string; said: string; note: string; card: (render
   {
     name: "A chart, with the way to its rows",
     said: "“Chart revenue by month this year”",
-    note: "Show orders opens the page that lists them, with its table's filters and search set to what the chart counted. It shows where the kind of record names its table (list.table).",
+    note: "Orders opens the page that lists them, with its table's filters and search set to what the chart counted. It shows where the kind of record names its table (list.table).",
     card: (_renderers, _review, { charts }) => (charts[0] ? chartRenderers["app-chart"]?.({ spec: charts[0].spec, rows: { path: "/demo/orders", title: "Orders", noun: "orders", controls: [] } }) : null),
   },
   {
     name: "The notice when a change lands",
     said: "A change made by the assistant or an agent, on any page",
-    note: "The framework's notice already had Undo. It now also leads to what changed, when that is on another page. Press the button to land a change and see it at the foot of the screen; Go to Orders would leave this lab.",
+    note: "The framework's notice already had Undo. It now also leads to what changed, when that is on another page. Press the button to land a change and see it at the foot of the screen; the Orders button would leave this lab.",
     card: (_renderers, _review, { land }) => <Button size="compact" tone="neutral" variant="secondary" iconLeft="play_arrow" label="Land a change" onClick={land} />,
   },
   {
@@ -560,7 +560,7 @@ const REVIEW: readonly { name: string; said: string; note: string; card: (render
   {
     name: "Made, with the way to its records and to Activity",
     said: "“Mark these three fulfilled”, made at once",
-    note: "“Go to Orders” where the engine said “Open …”: several records lead to the page that lists them. Activity shows where the app has an Activity page. Four things in the foot wrap at the chat's resting width.",
+    note: "“Orders”, the page’s name behind an arrow, where the engine said “Open …”: several records lead to the page that lists them. Activity shows where the app has an Activity page. Four things in the foot wrap at the chat's resting width.",
     card: (renderers, review) => (review.madeSeveral ? renderers["app-change"]?.(review.madeSeveral) : null),
   },
   {

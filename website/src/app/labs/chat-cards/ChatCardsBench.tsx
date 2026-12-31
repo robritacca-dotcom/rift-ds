@@ -215,12 +215,12 @@ const FAMILIES: Family[] = [
   {
     id: "receipt",
     name: "Receipt",
-    line: "A card under a reply that took the reader somewhere or changed a table: what it moved, from → to, and only the actions that help from where the reader is (the way back, Show table, Undo). No line says what the title or the facts already say, and no card is a title alone. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape; an order change made on another page carries its Go to in its own foot instead.",
+    line: "A card under a reply that took the reader somewhere or changed a table: what it moved, from → to, and only the actions that help from where the reader is (the way back, the way to the table, Undo). No line says what the title or the facts already say, and no card is a title alone. The site's own card (ChatReceipt), drawn in ActionCard's confirmed shape; an order change made on another page carries the way to its page in its own foot instead.",
     states: [
       {
         name: "A page opened (open-page)",
         card: (
-          <PageOpenedCard title="Customers" path="/demo/customers" back={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />} />
+          <PageOpenedCard title="Customers" path="/demo/customers" back={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Orders" />} />
         ),
       },
       {
@@ -249,7 +249,7 @@ const FAMILIES: Family[] = [
               { label: "Sort", value: "Default → total, high to low" },
             ]}
           >
-            <Button variant="primary" size="compact" label="Show table" />
+            <Button variant="primary" size="compact" label="Orders" />
             <Button variant="secondary" tone="neutral" size="compact" label="Undo" iconLeft="undo" />
           </ChatReceipt>
         ),
@@ -296,7 +296,7 @@ const FAMILIES: Family[] = [
             icon="local_shipping"
             receipt="4 orders fulfilled"
             facts={FULFIL_FACTS}
-            actions={<Button variant="primary" size="compact" label="Go to Orders" />}
+            actions={<Button variant="primary" size="compact" iconLeft="arrow_forward" label="Orders" />}
             onConfirm={noop}
             onDismiss={noop}
             onUndo={noop}
@@ -575,7 +575,7 @@ const SITE_KINDS = [
   { chat: "Rift AI", kind: "order-sequence", card: "ActionCard, one step per action" },
   { chat: "Rift AI", kind: "order-record", card: "ActionCard, as a record" },
   { chat: "Rift AI", kind: "action-readout", card: "ActionReadout" },
-  { chat: "Rift AI", kind: "table-view", card: "ChatReceipt: from → to facts, with Back, Show table or Undo where they help" },
+  { chat: "Rift AI", kind: "table-view", card: "ChatReceipt: from → to facts, with the way back, the way to the table or Undo where they help" },
   { chat: "Every chat (site, Rift AI, Family)", kind: "control, app-receipt (control, controls)", card: "ScreenReceipt: the same row, the control and what it reads now, a theme's swatch, and Undo at its end; several stack" },
   { chat: "Every chat (site, Rift AI, Family)", kind: "open-page, app-receipt (page)", card: "PageOpenedCard (ActionCard, layout row): one row, a check, Navigated to the page, and Return at its end" },
   { chat: "Rift AI", kind: "a confirmed change on another page", card: "ActionCard, then a ChatReceipt to that page" },

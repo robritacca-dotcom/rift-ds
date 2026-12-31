@@ -69,14 +69,14 @@ export const DangerOption: Story = {
   },
 };
 
-/** With `value` set the decision is made: the buttons give way to a badge in the status the choice records. */
+/** With `value` set the decision is made: the buttons go and a badge in the status the choice records stands at the title's end, where the icon was. */
 export const Answered: Story = {
   args: {
     value: 'allow-once',
   },
 };
 
-/** An answer that a settings page also shows: `answeredIcon` and `answeredVariant` give the read-out that page's own icon and colour. */
+/** An answer that a settings page also shows: `answeredIcon` and `answeredVariant` give the status badge that page's own icon and colour. */
 export const AnsweredAsSetting: Story = {
   args: {
     title: 'Let the agent send invoices?',

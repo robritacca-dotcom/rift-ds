@@ -65,9 +65,9 @@ export default function InterruptCardPage() {
           A human-in-the-loop checkpoint: a question, some context, and
           option buttons to decide. The card stays deliberately quiet
           while it waits, one tone behind a regular border, because the
-          question itself is the signal. Once answered, the buttons give
-          way to a read-out of the decision, green for an approval and red
-          for a refusal.
+          question itself is the signal. Once answered, the buttons go
+          and a badge takes the icon’s place beside the title, green for an
+          approval and red for a refusal.
         </p>
       </div>
 

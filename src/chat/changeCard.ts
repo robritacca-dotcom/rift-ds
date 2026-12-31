@@ -11,7 +11,13 @@ export const OPEN_PAGE_ACTION = 'app-open-page';
 /** The page action that sets a control on the reader's screen: the provider runs it through the control's own registration. */
 export const SET_CONTROL_ACTION = 'app-set-control';
 
-/** The words the cards use, each with an English default. */
+/**
+ * The words the cards use, each with an English default. A button's words are
+ * the destination or the action alone, behind its icon, with no verb in front:
+ * "Orders" and "Permissions", never "Go to Orders" or "Open Permissions". What
+ * a press says as the person's message is a sentence of its own (`sayOpen`,
+ * `sayOpenPermissions`, `sayBack`), so the button stays short.
+ */
 export interface AppChangeCardCopy {
   /**
    * The question an action on Ask first used to open with, on a card of its own.
@@ -29,11 +35,13 @@ export interface AppChangeCardCopy {
   blockedDetail: string;
   /** Blocked because it does the work of another action that is. */
   blockedByDetail: (other: string) => string;
-  /** Its foot: the read-out, and the way to the Permissions page (`permissionsPath` in `defineApp`). */
+  /** Its status, on the badge at its title's end. */
   blocked: string;
-  /** The button's label, and what its press says as the person's message. */
+  /** The way to the Permissions page (`permissionsPath` in `defineApp`), as its button reads: the page's name. */
   openPermissions: string;
-  /** What the card of a change made with nothing asked says where the answer would stand. */
+  /** What that press says, as the person's message. */
+  sayOpenPermissions: string;
+  /** What the status badge says on the card of a change made with nothing asked. */
   made: string;
   /** The question on a change that waits on its permission, about the change itself. Allowing it is the confirm. */
   askChange: (title: string) => string;
@@ -69,7 +77,7 @@ export interface AppChangeCardCopy {
    * @deprecated Not shown: the page receipt is one row, with no from and to.
    */
   page: string;
-  /** The page receipt's way back, as its button reads: "Return". It is handed the page they left, for a host that names it. */
+  /** The page receipt's way back, as its button reads: the page they left, behind a back arrow. */
   back: (title: string) => string;
   /** What that press says, as the person's message. */
   sayBack: (title: string) => string;
@@ -98,19 +106,20 @@ export interface AppChangeCardCopy {
   viewChanged: (group: string) => string;
   /** What its one Undo says, as the person's message. */
   sayUndoView: (group: string) => string;
-  /** The way from a chart to the rows it counts, given what they are called: its button, and what the press says. */
+  /** The way from a chart to the rows it counts, given what they are called: its button, which reads as their name ("Orders"), and what the press says. */
   showRows: (noun: string) => string;
+  /** What that press says, as the person's message. */
   sayShowRows: (noun: string) => string;
   /**
    * What joined the settings one Undo named when several went back in one message.
    * @deprecated Not used: each control set has its own row and its own Undo.
    */
   sayJoin: string;
-  /** The receipt for a change the assistant took back when asked in words: its title, and the read-out at its foot. */
+  /** The receipt for a change the assistant took back when asked in words: its title, and its status. */
   undoneTitle: (title: string) => string;
-  /** The read-out at the foot of that receipt. */
+  /** What that receipt's status badge says. */
   undone: string;
-  /** The way from a change's card to the record it made or changed, as its button reads. */
+  /** The way from a change's card to the record it made or changed, as its button reads: the record's own name. */
   open: (title: string) => string;
   /** What that press says, as the person's message. */
   sayOpen: (title: string) => string;
@@ -127,7 +136,8 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   blockedDetail: 'Nothing has changed. You can allow it on the Permissions page.',
   blockedByDetail: (other) => `It includes ${other}, which you blocked. Nothing has changed. You can allow it on the Permissions page.`,
   blocked: 'Blocked',
-  openPermissions: 'Open Permissions',
+  openPermissions: 'Permissions',
+  sayOpenPermissions: 'Open Permissions',
   made: 'Done',
   askChange: (title) => `Allow “${title}”?`,
   askChangeAs: (assistant, what) => `Allow ${/^assistant$/i.test(assistant) ? 'the assistant' : assistant} to ${what}?`,
@@ -150,7 +160,7 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   blockedSteps: (blocked, count) => `${blocked} of these ${count} changes ${blocked === 1 ? 'is' : 'are'} blocked`,
   opened: (title) => `Navigated to ${title}`,
   page: 'Page',
-  back: () => 'Return',
+  back: (title) => title,
   sayBack: (title) => `Take me back to ${title}`,
   controlSet: (label) => `${label} changed`,
   controlSetTo: (label, value) => `${label} changed to ${value}`,
@@ -163,12 +173,12 @@ export const DEFAULT_APP_CHANGE_COPY: AppChangeCardCopy = {
   empty: 'None',
   viewChanged: (group) => `${group} updated`,
   sayUndoView: (group) => `Undo the changes to the ${group}`,
-  showRows: (noun) => `Show ${noun}`,
+  showRows: (noun) => noun.charAt(0).toUpperCase() + noun.slice(1),
   sayShowRows: (noun) => `Show me those ${noun}`,
   sayJoin: ', and ',
   undoneTitle: (title) => `Undone: ${title}`,
   undone: 'Undone',
-  open: (title) => `Go to ${title}`,
+  open: (title) => title,
   sayOpen: (title) => `Take me to ${title}`,
   activity: 'Activity',
   sayActivity: 'Show me that change in Activity',

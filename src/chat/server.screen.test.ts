@@ -1,6 +1,6 @@
 /**
  * A chat with a screen and no app: its tools reach the model, a tool's result
- * becomes the receipt and the page action, and a press on a receipt (Return,
+ * becomes the receipt and the page action, and a press on a receipt (its way back,
  * Undo), which the page did first, is told to the model, opens the reply with
  * its own receipt and runs no screen tool a second time.
  */

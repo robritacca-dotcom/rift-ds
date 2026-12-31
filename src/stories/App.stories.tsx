@@ -199,7 +199,7 @@ export const BlockedInTheChat: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Open the chat' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Raise the mug to $18' }));
-    await expect(await canvas.findByRole('link', { name: 'Open Permissions' }, { timeout: 5000 })).toHaveAttribute('href', '/permissions');
+    await expect(await canvas.findByRole('link', { name: 'Permissions' }, { timeout: 5000 })).toHaveAttribute('href', '/permissions');
     for (const name of ['Confirm', 'Allow once', 'Always allow']) await expect(canvas.queryByRole('button', { name })).toBeNull();
     await expect(canvas.getByLabelText('Products')).toHaveTextContent('Mug: 15.00');
   },

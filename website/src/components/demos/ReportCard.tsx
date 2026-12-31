@@ -3,7 +3,7 @@
 /**
  * A report Rift AI built (build_report), on its card: that it was built, its name and what it covers as facts,
  * and the two things to do with it. Nothing here moves the reader until they
- * press Go to report, before it is saved or after; Save is
+ * press Report, before it is saved or after; Save is
  * the reader's own yes, so it saves through the same path a card's Confirm
  * takes, at once when the reader has named it and after asking when not, with the same message, record, toast and Undo. The card holds
  * the report's settings, never its figures.
@@ -56,7 +56,7 @@ function ReportCard({ id, settings: given, covers, name }: ReportCardData) {
       icon="description"
       actions={
         <>
-          {here ? null : <CardAction iconLeft="arrow_forward" label="Go to report" says="Take me to that report" press={async () => (await chat?.goTo(to, go)) ?? { did: "" }} />}
+          {here ? null : <CardAction iconLeft="arrow_forward" label="Report" says="Take me to that report" press={async () => (await chat?.goTo(to, go)) ?? { did: "" }} />}
           {saved ? (
             <Button variant="secondary" tone="neutral" /* density: compact by design, an action on a chat card */ size="compact" iconLeft="bookmark" label="Saved" disabled />
           ) : cards[id] ? null : (

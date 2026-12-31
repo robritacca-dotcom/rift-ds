@@ -21,8 +21,6 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* The card is the room its answers are measured against (the recipe's ds-chat-card-answers). */
-  container: ds-chat-card-outer / inline-size;
   background-color: var(--ds-chat-card-bg);
   border: var(--ds-chat-card-border);
   /* The chat furniture's shared 24px shell — see ToolCall. */
@@ -201,28 +199,9 @@
    call read as the same row.
    ============================================ */
 
+/* The row itself is the recipe's foot (ChatCardFoot): one line, its icons
+   stepping aside before it wraps. */
 .ds-interrupt-card__options {
-  display: flex;
-  /* Options that do not fit one line take another, whole: a button never
-     gives up its label to share a line. */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--gap-200);
-  padding: var(--padding-200) var(--ds-chat-card-inset) var(--ds-chat-card-edge);
-}
-
-/* ============================================
-   ANSWERED
-   Same footer geometry, a status badge where
-   the buttons were.
-   ============================================ */
-
-.ds-interrupt-card__answer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  /* The footer's geometry, with the badge where the buttons were. */
   padding: var(--padding-200) var(--ds-chat-card-inset) var(--ds-chat-card-edge);
 }
 

@@ -30,7 +30,7 @@ export interface AppLiveProps {
   regionLabel?: string;
   /** The notice's way back. */
   undoLabel?: string;
-  /** The notice's way to what a change made or changed, where it is on another page, given that page's or record's name. */
+  /** The notice's way to what a change made or changed, where it is on another page, given that page's or record's name: the name alone, behind an arrow, as a chat card's button reads. */
   showLabel?: (title: string) => string;
   /** The answer that lets an agent use an action for this one change. */
   onceLabel?: string;
@@ -77,7 +77,7 @@ export function AppLive({ notices = true, regionLabel = 'Changes', ...words }: A
 function Live({
   notices,
   undoLabel = 'Undo',
-  showLabel = (title) => `Go to ${title}`,
+  showLabel = (title) => title,
   onceLabel = 'Allow once',
   alwaysLabel = 'Always allow',
   refuseLabel = "Don't allow",

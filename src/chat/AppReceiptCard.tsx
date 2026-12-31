@@ -50,7 +50,7 @@ export function AppReceiptCard({ receipt, copy }: AppReceiptCardProps) {
   return <ControlRow item={receipt} did={did} words={words} say={say} />;
 }
 
-/* A page opened, on the screen receipt's row. Return goes back at once, then says so with where it went, so the reply opens with the receipt of it and never opens the page twice. */
+/* A page opened, on the screen receipt's row. Its way back goes there at once, then says so with where it went, so the reply opens with the receipt of it and never opens the page twice. */
 function PageRow({ receipt, words, copy }: { receipt: Extract<AppReceipt, { kind: 'page' }>; words: AppChangeCardCopy; copy?: Partial<AppChangeCardCopy> }) {
   const { title, path, from } = receipt;
   const goTo = useGoTo();

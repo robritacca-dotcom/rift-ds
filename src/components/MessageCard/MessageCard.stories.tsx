@@ -64,14 +64,14 @@ export const Default: Story = {
   },
 };
 
-/** The classic unfurl: icon, domain, description, and an open action in the footer. */
+/** The classic unfurl: icon, domain, description, and the way to it in the footer: an icon and where it goes. */
 export const LinkPreview: Story = {
   args: {
     icon: 'language',
     title: 'Harbour Line timetable',
     meta: 'transit.harbourline.example',
     description: 'Departures every twelve minutes from Pier 4 until midnight.',
-    actions: <Button variant="secondary" size="compact" label="Open" />,
+    actions: <Button variant="secondary" size="compact" iconLeft="open_in_new" label="Timetable" />,
   },
 };
 
@@ -139,7 +139,7 @@ export const InAMessage: Story = {
           title="Harbour Line timetable"
           meta="transit.harbourline.example"
           description="Departures every twelve minutes from Pier 4 until midnight."
-          actions={<Button variant="secondary" size="compact" label="Open" />}
+          actions={<Button variant="secondary" size="compact" iconLeft="open_in_new" label="Timetable" />}
         />
       </ChatMessage>
     </div>

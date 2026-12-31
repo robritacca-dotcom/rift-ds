@@ -44,7 +44,7 @@ export interface ChatWidgetContextValue extends ChatState {
   chosenModel: string | null;
   /** Records an explicit pick; it rides on every send until changed or cleared by a lock. */
   setChosenModel: (value: string | null) => void;
-  /** Runs a page action now, as a reply's would run: for a card whose button acts first and then says so (Return, Undo). Returns the id it ran under, which a receipt of it shares. */
+  /** Runs a page action now, as a reply's would run: for a card whose button acts first and then says so (the way back to a page, Undo). Returns the id it ran under, which a receipt of it shares. */
   act: (action: Omit<ChatPageAction, 'id'> & { id?: string }) => string;
   open: boolean;
   setOpen: (open: boolean) => void;

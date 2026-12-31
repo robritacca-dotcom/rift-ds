@@ -180,13 +180,9 @@
    separates it from the body — no rule.
    ============================================ */
 
+/* The row itself is the recipe's foot (ChatCardFoot): one line, its icons
+   stepping aside before it wraps. */
 .ds-message-card__actions {
-  display: flex;
-  /* Buttons that do not fit one line take another, whole: a button never gives up its label to share a line. */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--gap-200);
   padding: var(--padding-200) var(--ds-chat-card-inset) var(--ds-chat-card-edge);
 }
 

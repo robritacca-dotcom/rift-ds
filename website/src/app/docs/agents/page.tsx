@@ -573,8 +573,8 @@ export default function AgentsPage() {
         <p className={s.sectionNote}>
           The chat draws every card itself, so there is nothing to register. A change is a card
           that asks to be allowed, and a request for several changes puts them on one card with
-          one answer. A page opened and a control set each leave one row: where they were taken with Return,
-          or what the control reads now with Undo. A change that is asked for without its record or a required answer ends the
+          one answer. A page opened and a control set each leave one row: where they were taken, with the way
+          back to the page they left, or what the control reads now, with Undo. A change that is asked for without its record or a required answer ends the
           reply on a question, offering only the answers your action takes. Asked in words, the
           assistant undoes the latest change, and asked what changed, it lists the latest ones.
         </p>

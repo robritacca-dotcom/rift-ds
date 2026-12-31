@@ -76,7 +76,7 @@ export default function MessageCardPage() {
             title="Harbour Line timetable"
             meta="transit.harbourline.example"
             description="Departures every twelve minutes from Pier 4 until midnight."
-            actions={<Button variant="secondary" size="compact" label="Open" />}
+            actions={<Button variant="secondary" size="compact" iconLeft="open_in_new" label="Timetable" />}
           />
           <MessageCard
             title="Alpine pass conditions"
@@ -84,8 +84,8 @@ export default function MessageCardPage() {
             description="Open to traffic. Chains recommended above 1,800 metres after dark."
             actions={
               <>
-                <Button variant="secondary" size="compact" label="Open" />
-                <Button variant="tertiary" size="compact" label="Share" />
+                <Button variant="secondary" size="compact" iconLeft="open_in_new" label="Conditions" />
+                <Button variant="tertiary" size="compact" iconLeft="share" label="Share" />
               </>
             }
           />
@@ -148,7 +148,7 @@ export default function MessageCardPage() {
               title="Harbour Line timetable"
               meta="transit.harbourline.example"
               description="Departures every twelve minutes from Pier 4 until midnight."
-              actions={<Button variant="secondary" size="compact" label="Open" />}
+              actions={<Button variant="secondary" size="compact" iconLeft="open_in_new" label="Timetable" />}
             />
           </ChatMessage>
         </div>

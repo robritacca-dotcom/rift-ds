@@ -20,9 +20,8 @@
 
    Below the properties, the marks more than
    one card shows (the fact list, the steps, the
-   read-out, the stack and the swatch), drawn once here and composed
-   by each card that shows one: the fact list and
-   the decision's read-out.
+   status line, the stack, the swatch and the foot), drawn once here
+   and composed by each card that shows one.
    ============================================ */
 
 @layer rift.tokens, rift.preset, rift.components;
@@ -138,6 +137,19 @@
   border-block-end: var(--border-025) solid var(--color-bg-container-border);
 }
 
+/* The list's closing rule parts it from more of the card's content. Where the
+   list ends the card, or only the card's buttons follow, there is nothing to
+   part it from, and the foot's own gap is the seam. */
+.ds-chat-card-steps:last-child,
+.ds-chat-card-steps:has(+ .ds-chat-card-foot) {
+  border-block-end: 0;
+}
+
+.ds-chat-card-steps:last-child > .ds-chat-card-step:last-child,
+.ds-chat-card-steps:has(+ .ds-chat-card-foot) > .ds-chat-card-step:last-child {
+  padding-block-end: 0;
+}
+
 .ds-chat-card-step {
   counter-increment: ds-chat-card-step;
   display: grid;
@@ -178,49 +190,21 @@
   content: counter(ds-chat-card-step) ". ";
 }
 
-/* The read-out: a decision as a record where its buttons stood. A compact
-   Button's height, pill, padding, gap, type and icon size, so it sits where
-   the buttons were without a jump, filled in the status the decision records
-   instead of the action colour, so it reads as done rather than pressable. */
-.ds-chat-card-readout {
-  --ds-chat-card-readout-bg: var(--color-status-neutral-bg);
-  --ds-chat-card-readout-text: var(--color-status-neutral-text);
-
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-200);
-  height: var(--control-height-compact);
-  /* Compact Button's padding, with its icon side rule: the leading icon's
-     edge takes the step below the text side (12 → 8). */
-  padding-block: 0;
-  padding-inline: var(--padding-200) var(--padding-300);
-  border-radius: var(--radius-pill);
-  background-color: var(--ds-chat-card-readout-bg);
-  color: var(--ds-chat-card-readout-text);
-  font-family: var(--font-paragraph-sm-emphasis-family);
-  font-size: var(--font-paragraph-sm-emphasis-size);
-  font-weight: var(--font-paragraph-sm-emphasis-weight);
-  line-height: var(--font-paragraph-sm-emphasis-line-height);
-  letter-spacing: var(--font-paragraph-sm-emphasis-letter-spacing);
-  white-space: nowrap;
-  /* It stands where a button stood and has a button's shape, so it says under the pointer that it is not one: the decision is made. */
-  cursor: not-allowed;
-}
-
-.ds-chat-card-readout--positive {
-  --ds-chat-card-readout-bg: var(--color-status-positive-bg);
-  --ds-chat-card-readout-text: var(--color-status-positive-text);
-}
-
-.ds-chat-card-readout--warning {
-  --ds-chat-card-readout-bg: var(--color-status-warning-bg);
-  --ds-chat-card-readout-text: var(--color-status-warning-text);
-}
-
-.ds-chat-card-readout--error {
-  --ds-chat-card-readout-bg: var(--color-status-error-bg);
-  --ds-chat-card-readout-text: var(--color-status-error-text);
+/* Where a card's change stands (Done, Allowed once, Blocked): a Badge at the
+   end of the card's title row, in the status the decision records, where the
+   action's icon stood while the card still asked. It never stands among the
+   buttons, where it took a button's room and a button's shape without being
+   one. The mark is Badge's, its icon and its words in the status colour, and
+   it is drawn without Badge's box: in a title row the fill read as one more
+   control, and the colour and the glyph already say what the status is. So
+   its words end on the card's inset edge, where the icon's ink did. */
+.ds-badge.ds-chat-card-status {
+  flex: none;
+  order: 1;
+  margin-inline-start: auto;
+  padding-inline: 0;
+  border-inline-width: 0;
+  background-color: transparent;
 }
 
 /* Several receipts from one request (a theme and a density set together): each its own row, stacked. */
@@ -249,37 +233,56 @@
   vertical-align: middle;
 }
 
-/* A card's foot (its answers: Allow once, Always allow, Don't allow; or,
-   once answered, the read-out beside Go to and Undo): each button leads
-   with its icon where the card has room for three of them on one line.
-   In a card narrower than that (a docked chat at its resting width) the
-   icons step aside and the words alone answer, so the row never wraps
-   for the sake of a mark; a wider chat, dragged or full screen, shows
-   them. The card names itself the container: `ds-chat-card` where it
-   carries the inset as its own padding, so the measure is the room
-   inside it, and `ds-chat-card-outer` where its parts carry the inset,
-   so the measure is the whole card. */
-/* ds-allow(breakpoint): the width three compact answers with icons need, with room to spare for a wider face or a longer word; a card's own measure, not a page breakpoint. */
-@container ds-chat-card (max-width: 419px) {
-  .ds-chat-card-answers .ds-button__icon {
-    display: none;
-  }
+/* A card's foot (ChatCardFoot): the one row its buttons stand in, whichever
+   card draws it. Its answers (Allow once, Always allow, Don't allow), or,
+   once answered, the ways on from it (the record it changed, Activity) and
+   Undo. Every button is an icon and a destination or an action, with no
+   verb in front ("Orders", never "Go to Orders"): the icon says it goes
+   somewhere, the word says where.
 
-  /* With no icon, the side that held it takes the text side's padding back. */
-  .ds-chat-card-answers .ds-button--compact.ds-button--icon-start {
-    padding-inline-start: var(--padding-300);
-  }
+   The row keeps to one line. ChatCardFoot measures what its buttons ask for
+   against the room the card gives them and marks the row `data-bare` when
+   the icons do not fit: they step aside and the words alone answer, so the
+   row never wraps for the sake of a mark, and they come back when the room
+   does. A row too long for its words alone takes a second line, each button
+   whole, its label cut only past the foot's own measure. */
+.ds-chat-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--gap-200);
+  min-width: 0;
 }
 
-/* ds-allow(breakpoint): the same measure, with the card's inset on each side. */
-@container ds-chat-card-outer (max-width: 459px) {
-  .ds-chat-card-answers .ds-button__icon {
-    display: none;
-  }
+/* A destination is a name someone else wrote (a record, a report), and can
+   be any length. Past this measure a label ends in an ellipsis, so one long
+   name never pushes the row to a second line; the button's accessible name
+   is still the whole of it. A host with longer names of its own sets
+   --ds-chat-card-foot-label-max. */
+.ds-chat-card-foot .ds-button {
+  min-width: 0;
+  max-width: 100%;
+}
 
-  .ds-chat-card-answers .ds-button--compact.ds-button--icon-start {
-    padding-inline-start: var(--padding-300);
-  }
+.ds-chat-card-foot .ds-button__text {
+  max-inline-size: var(--ds-chat-card-foot-label-max, 24ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A button that is working keeps its spinner, which stands in the icon's box. */
+.ds-chat-card-foot[data-bare] .ds-button:not(.ds-button--loading) .ds-button__icon {
+  display: none;
+}
+
+/* With no icon, the side that held it takes the text side's padding back. */
+.ds-chat-card-foot[data-bare] .ds-button--compact.ds-button--icon-start:not(.ds-button--loading) {
+  padding-inline-start: var(--padding-300);
+}
+
+.ds-chat-card-foot[data-bare] .ds-button--compact.ds-button--icon-end:not(.ds-button--loading) {
+  padding-inline-end: var(--padding-300);
 }
 
 /* Words under a card's picture (what a chart measures): the recipe's rule
@@ -295,12 +298,6 @@
   line-height: var(--font-paragraph-sm-line-height);
   letter-spacing: var(--font-paragraph-sm-letter-spacing);
   color: var(--color-text-secondary);
-}
-
-.ds-chat-card-readout__icon {
-  --icon-size: var(--icon-size-500);
-
-  color: inherit;
 }
 
 } /* @layer rift.components */

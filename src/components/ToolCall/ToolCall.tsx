@@ -4,6 +4,7 @@ import React, { useCallback, useId, useState } from 'react';
 import { Spinner } from '../Spinner/Spinner';
 import './ToolCall.css';
 import '../../behaviors/chat-card.css';
+import { ChatCardFoot } from '../../behaviors/ChatCardFoot';
 import '../../fonts/material-symbols.css';
 
 export type ToolCallStatus = 'pending' | 'running' | 'success' | 'error';
@@ -44,7 +45,8 @@ type ToolCallOwnProps = {
   /**
    * Controls for a call awaiting a decision — allow, deny, always allow.
    * Rendered outside the collapsible panel, so approving never requires
-   * expanding the call first.
+   * expanding the call first. The row keeps to one line: where the card is
+   * short of room the icons step aside and the words alone answer.
    */
   actions?: React.ReactNode;
   /** Additional CSS classes */
@@ -166,7 +168,7 @@ export const ToolCall = React.forwardRef<HTMLDivElement, ToolCallProps>(
           </div>
         )}
 
-        {actions && <div className={`${baseClass}__actions`}>{actions}</div>}
+        {actions && <ChatCardFoot className={`${baseClass}__actions`}>{actions}</ChatCardFoot>}
       </div>
     );
   },

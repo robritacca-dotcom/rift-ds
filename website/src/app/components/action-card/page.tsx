@@ -34,7 +34,7 @@ function Lifecycle() {
 }
 
 const WALK_STEPS = [
-  { title: "Close bookings for 3 walks", facts: [{ label: "Status", value: "Open → Closed" }] },
+  { title: "Close bookings for 3 walks", facts: [{ label: "Bookings", value: "Open → Closed" }] },
   { title: "Email 41 walkers", facts: [{ label: "Sent to", value: "Everyone booked" }, { label: "Left alone", value: "2 on the waitlist" }] },
 ];
 
@@ -65,9 +65,9 @@ export default function ActionCardPage() {
         <p className={styles.demoText}>
           Allow it once and the card keeps its shape: it says what was done,
           announced to a screen reader as a status, keeps any facts under
-          it, and its foot reads Allowed once, with Undo beside it while the
-          change can be reversed. The icon stays at the top end in every
-          state, and every action sits in the foot. Don’t allow it and the card says
+          it, and a badge at the end of its title reads Allowed once, with Undo
+          in the foot while the change can be reversed. Every action sits in
+          the foot. Don’t allow it and the card says
           so, in one row. The host owns the status: onConfirm makes
           the change and sets it to confirmed, onUndo reverses it.
         </p>
@@ -101,7 +101,7 @@ export default function ActionCardPage() {
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="dismissed" />
           <ActionCard title="Close bookings: 8 walks" icon="event_busy" status="undone" />
           <ActionCard title="Allow the assistant to close 3 bookings?" detail="Always allow stops it asking for Close bookings." icon="event_busy" onAlwaysAllow={() => {}} />
-          <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Open Permissions" />} />
+          <ActionCard title="Close bookings is blocked" detail="Nothing has changed. You can allow it on the Permissions page." icon="event_busy" status="blocked" actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Permissions" />} />
         </div>
       </section>
 
@@ -110,8 +110,7 @@ export default function ActionCardPage() {
         <p className={styles.demoText}>
           Give the card facts and the reader confirms with the numbers in
           front of them: a line each, label beside value. Confirmed, the
-          card keeps them under the receipt, over the foot where Allow once
-          was, so the proposal and its record share one shape. Write the facts for the state the card is in.
+          card keeps them under the receipt, over the foot, so the proposal and its record share one shape. Write the facts for the state the card is in.
         </p>
         <div className={styles.cardStage}>
           <ActionCard
@@ -120,7 +119,7 @@ export default function ActionCardPage() {
             icon="event_busy"
             tone="destructive"
             facts={[
-              { label: "Status", value: "Open 6 · Nearly full 2 → Closed 8" },
+              { label: "Bookings", value: "Open 6 · Nearly full 2 → Closed 8" },
               { label: "Booked", value: "41 walkers" },
               { label: "Left alone", value: "3 already full" },
             ]}
@@ -132,7 +131,7 @@ export default function ActionCardPage() {
             status="confirmed"
             onUndo={() => {}}
             facts={[
-              { label: "Status", value: "Open 6 · Nearly full 2 → Closed 8" },
+              { label: "Bookings", value: "Open 6 · Nearly full 2 → Closed 8" },
               { label: "Booked", value: "41 walkers" },
             ]}
           />
@@ -148,7 +147,7 @@ export default function ActionCardPage() {
         </p>
         <div className={styles.cardStage}>
           <ActionCard title="Allow the assistant to make these 2 changes?" detail="Always allow stops it asking for Close bookings and Email walkers." icon="playlist_play" steps={WALK_STEPS} onAlwaysAllow={() => {}} />
-          <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Open Permissions" />} />
+          <ActionCard title="1 of these 2 changes is blocked" detail="Nothing has changed. You can allow Email walkers on the Permissions page." icon="shield_person" status="blocked" steps={[WALK_STEPS[0], { title: WALK_STEPS[1].title, blocked: true }]} actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="shield_person" label="Permissions" />} />
         </div>
       </section>
 
@@ -156,10 +155,12 @@ export default function ActionCardPage() {
         <SectionTitle title="More actions" />
         <p className={styles.demoText}>
           Give the card actions and your own buttons join its foot, after
-          the answers or after the read-out, and always before Undo,
-          which is last. The primary always comes first. Use it for a way
-          to the page a change landed on, so the card never needs a second
-          card beside it for one more button.
+          the answers and always before Undo, which is last. Use it for a
+          way to the page a change landed on, so the card never needs a
+          second card beside it for one more button. A button is an icon
+          and where it goes, with no verb in front: Walks, never Go to
+          Walks. Where a settled card stands is not in the foot at all: it
+          is a badge at the end of the card’s title.
         </p>
         <div className={styles.cardStage}>
           <ActionCard
@@ -168,8 +169,8 @@ export default function ActionCardPage() {
             icon="event_busy"
             status="confirmed"
             onUndo={() => {}}
-            facts={[{ label: "Status", value: "Open 6 · Nearly full 2 → Closed 8" }]}
-            actions={<Button variant="primary" size="compact" iconLeft="arrow_forward" label="Go to Walks" />}
+            facts={[{ label: "Bookings", value: "Open 6 · Nearly full 2 → Closed 8" }]}
+            actions={<Button variant="secondary" tone="neutral" size="compact" iconLeft="arrow_forward" label="Walks" />}
           />
         </div>
       </section>
@@ -182,10 +183,12 @@ export default function ActionCardPage() {
           check on Always allow and a block sign on Don’t allow. A card
           whose answers are other words names its own with confirmIcon and
           dismissIcon, or passes null for a button with no icon. The
-          read-out a decision leaves takes confirmedIcon the same way. The
-          icons show where the card has room for three of them: in a
-          narrower card, a docked chat at its resting width included, the
-          words alone answer.
+          status badge a decision leaves takes confirmedIcon the same way.
+          Every button in the foot leads with its icon where the card has
+          room for them on one line. The foot measures its own buttons, so
+          in a narrower card, a docked chat at its resting width included,
+          the icons step aside and the words alone answer, and a name too
+          long for the row ends in an ellipsis.
         </p>
         <div className={styles.wideCardStage}>
           <ActionCard title="Allow the assistant to close 3 bookings?" icon="event_busy" onAlwaysAllow={() => {}} />
@@ -209,7 +212,7 @@ export default function ActionCardPage() {
             layout="row"
             status="confirmed"
             title="Navigated to Walks"
-            actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Return" />}
+            actions={<Button variant="tertiary" tone="neutral" size="compact" iconLeft="arrow_back" label="Home" />}
           />
           <ActionCard
             layout="row"

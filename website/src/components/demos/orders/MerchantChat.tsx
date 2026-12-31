@@ -191,7 +191,7 @@ function PageReceipt({ title, path, from }: OpenTarget & { from?: OpenTarget }) 
         (back ? (
           <CardAction variant="tertiary" iconLeft="arrow_back" label={words.back(back.title)} says={words.sayBack(back.title)} press={() => changes.goTo(back)} />
         ) : (
-          <CardAction iconLeft="arrow_forward" label={`Open ${title}`} says={`Open ${title}`} press={() => changes.goTo({ title, path })} />
+          <CardAction iconLeft="arrow_forward" label={title} says={`Open ${title}`} press={() => changes.goTo({ title, path })} />
         ))
       }
     />
@@ -303,7 +303,7 @@ export function useConfirmChange() {
  * now, so a change made in between is counted. Confirming runs it through the
  * same action the selection bar uses, sends the reader's confirmation as their
  * message, and stages the record for the reply it gets: this card keeps its
- * facts and its foot reads Confirmed, and the reply opens with the same card as the readout of what was
+ * facts and its status badge reads Confirmed, and the reply opens with the same card as the readout of what was
  * done (`record`), a lead card standing under the thinking line, so nothing
  * moves it while the model works out its sentence. Undo is the record's, and waits for that sentence,
  * which describes the change it would reverse. Undo follows the same recipe as Confirm: the change is
@@ -340,7 +340,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
       <CardAction
         variant="primary"
         iconLeft="arrow_forward"
-        label={`Go to ${open.title}`}
+        label={open.title}
         says={`Take me to ${open.title}`}
         press={() => changes.goTo(open, () => (isOrderAction(action) ? changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(ids)))) : changes.showChange(ids)))}
       />
@@ -372,7 +372,7 @@ function OrderChangeCard({ id, action, ids, params, skipped, atOnce = false, rec
       icon={definition.icon}
       tone={definition.destructive ? "destructive" : "default"}
       status={status}
-      /* The record's words: what it did when the readout is kept, the title otherwise; the foot says Confirmed. */
+      /* The record's words: what it did when the readout is kept, the title otherwise; the status badge says Confirmed. */
       receipt={record && confirmed ? confirmed.readout.summary : title}
       onConfirm={() => make({ id, action, ids, params, skipped })}
       onDismiss={() => {
@@ -506,7 +506,7 @@ function OrderStepsCard({ id, steps, open, atOnce = false, draw: Card = ActionCa
         actions={
           <>
           {open && confirmed && changes?.openPage ? (
-            <CardAction variant="primary" iconLeft="arrow_forward" label={`Go to ${open.title}`} says={`Take me to ${open.title}`} press={() => changes.goTo(open, () => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all)))))} />
+            <CardAction variant="primary" iconLeft="arrow_forward" label={open.title} says={`Take me to ${open.title}`} press={() => changes.goTo(open, () => changes.openPage?.(open.path, (table) => applyToTable(table, nextView(table.view, onlyOrders(all)))))} />
           ) : null}
           {confirmed ? <ActivityAction change={confirmed.changes[0]} /> : null}
           </>

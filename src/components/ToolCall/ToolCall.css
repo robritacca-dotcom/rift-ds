@@ -243,14 +243,10 @@
    can be answered without expanding it first.
    ============================================ */
 
+/* The row itself is the recipe's foot (ChatCardFoot), as InterruptCard's
+   options and MessageCard's actions are: one line, its icons stepping aside
+   before it wraps. */
 .ds-tool-call__actions {
-  display: flex;
-  /* Actions that do not fit one line take another, whole (InterruptCard's
-     options footer mirrors this row). */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--gap-200);
   padding: var(--padding-200) var(--ds-chat-card-inset) var(--ds-chat-card-edge);
 }
 

@@ -55,7 +55,7 @@ export const WithSwatch: Story = {
   },
 };
 
-/** A page opened: its name is a link to it, and Return goes back. */
+/** A page opened: its name is a link to it, and its way back, named for the page they left, goes back. */
 export const PageOpened: Story = {
   render: () => (
     <PageOpenedCard
@@ -63,7 +63,7 @@ export const PageOpened: Story = {
       path="/accounts"
       back={
         <Button size="compact" variant="tertiary" tone="neutral" iconLeft="arrow_back">
-          Return
+          Home
         </Button>
       }
     />
@@ -71,7 +71,7 @@ export const PageOpened: Story = {
   play: async ({ canvasElement }) => {
     const row = within(canvasElement).getByRole('group', { name: 'Navigated to Accounts' });
     await expect(within(row).getByRole('link', { name: 'Accounts' })).toHaveAttribute('href', '/accounts');
-    await expect(within(row).getByRole('button', { name: 'Return' })).toBeVisible();
+    await expect(within(row).getByRole('button', { name: 'Home' })).toBeVisible();
   },
 };
 

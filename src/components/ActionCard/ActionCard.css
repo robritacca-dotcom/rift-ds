@@ -3,8 +3,9 @@
    A change an assistant proposes and the reader
    confirms: the title and what it leaves alone
    over its answers, then the record of
-   what happened in the same shape, with Undo in
-   its foot.
+   what happened in the same shape, with where
+   it stands on a badge at its title's end and
+   Undo last in its foot.
 
    A content card of the chat furniture: the
    container fill behind its border, at the
@@ -24,8 +25,6 @@
   align-items: flex-start;
   width: 100%;
   min-width: 0;
-  /* The card is the room its answers are measured against (the recipe's ds-chat-card-answers). */
-  container: ds-chat-card / inline-size;
   /* The title is the card's header and brings its own block padding, so the card adds none above it. */
   padding: 0 var(--ds-chat-card-inset) var(--ds-chat-card-edge);
   border: var(--ds-chat-card-border);
@@ -147,11 +146,11 @@
   margin-block-start: var(--ds-chat-card-gap-text);
 }
 
+/* The foot: the recipe's one row of buttons (ChatCardFoot), the card's width,
+   so the room it measures its buttons against is the card's own. */
 .ds-action-card__actions {
+  align-self: stretch;
   margin-block-start: var(--ds-chat-card-gap-block);
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--gap-200);
 }
 
 /* The recipe's rule under the title, on the card's inset at both ends. The
@@ -184,7 +183,7 @@
   padding-inline-end: var(--ds-chat-card-row-pad);
 }
 
-/* The check that stands for the read-out: the positive status, as a settled ToolCall wears it. */
+/* The check that stands for the status badge: the positive status, as a settled ToolCall wears it. */
 .ds-action-card__done {
   --icon-size: var(--ds-chat-card-icon);
 

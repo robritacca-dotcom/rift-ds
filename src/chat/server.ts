@@ -1005,7 +1005,12 @@ export function createChatHandler(options: ChatHandlerOptions): (request: Reques
               ? toolUses.find((block) => block.name === ASK_USER_TOOL_NAME)
               : undefined;
             const set = ask ? sanitizeQuestionSet(ask.input, `${exchangeId}-questions`) : null;
-            const refused = set && typeof options.askUser === 'object' ? (options.askUser.check?.(set) ?? null) : null;
+            /* A question the reader just skipped is never asked again: the same card back is a loop. The model is told to say, once and in words, what it is waiting for. */
+            const skipped = new Set(question.split('\n').map((line) => line.trim()).filter((line) => line.endsWith('(no answer)')));
+            const askedAgain = set !== null && skipped.size > 0 && set.questions.every((one) => skipped.has(`${one.prompt} (no answer)`));
+            const refused = askedAgain
+              ? 'The reader just skipped this question, so it is not asked again. Say in one short sentence what you are waiting for, and stop.'
+              : set && typeof options.askUser === 'object' ? (options.askUser.check?.(set) ?? null) : null;
             if (set && !refused) {
               askNow(set);
               break;

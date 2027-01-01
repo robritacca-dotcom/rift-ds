@@ -1309,7 +1309,10 @@ vec3 scene(vec2 uv, float t) {
  * cross the far sky low over the horizon, well above the weather, so
  * every cloud stands in front of them, and they hold the sun's colour;
  * one more is still being laid, high in the frame, by a plane a few pixels
- * long. Deep blue shows through overhead in slow patches.
+ * long. Deep blue shows through overhead in slow patches. The step towards
+ * the light shortens to nothing at the sun itself: the way to the light
+ * turns through every heading round that one point, and a full step there
+ * lit the cloud in spokes, a pinwheel about the sun.
  */
 export const sky: Scene = {
   id: "sky",
@@ -1519,7 +1522,7 @@ vec3 scene(vec2 uv, float t) {
     vnoise(q * 0.7 + vec2(3.1, w * 0.012)),
     vnoise(q * 0.7 + vec2(9.4 - w * 0.01, 5.2))
   ) - 0.5);
-  vec2 lightStep = normalize(vec2(toSun.x, -toSun.y) + vec2(1e-4, 0.0)) * 0.26;
+  vec2 lightStep = normalize(vec2(toSun.x, -toSun.y) + vec2(1e-4, 0.0)) * 0.26 * smoothstep(0.0, 0.4, sunDist);
   float here = skyCloud(q, w);
   float there = skyCloud(q + lightStep, w);
   float edge = mix(0.66, 0.34, u_cover);

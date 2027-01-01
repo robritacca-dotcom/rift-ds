@@ -16,6 +16,7 @@
  */
 
 import { useChatWidget } from "rift-ds/chat";
+import type { ShaderSceneSource } from "rift-ds/components/ShaderScene/ShaderScene";
 import type { MentionSource } from "rift-ds/components/Mention/mentions";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
@@ -39,10 +40,12 @@ export interface AssistantHomeProps {
   mentions?: MentionSource[];
   /** One of the site's backgrounds, by id (lib/shaders/background). */
   scene: string;
+  /** EXPERIMENT: a scene of the page's own in place of the site's background, painted with its defaults. */
+  source?: ShaderSceneSource;
   placeholder?: string;
 }
 
-export function AssistantHome({ title, tagline, description, assistant = "Rift AI", starters, mentions, scene, placeholder }: AssistantHomeProps) {
+export function AssistantHome({ title, tagline, description, assistant = "Rift AI", starters, mentions, scene, source, placeholder }: AssistantHomeProps) {
   const size = useTemplateDensity();
   const { modelPolicy } = useChatWidget();
   const backgroundsShown = useBackgroundsShown();
@@ -63,20 +66,25 @@ export function AssistantHome({ title, tagline, description, assistant = "Rift A
       logo={<BrandMark />}
       models={MERCHANT_CHAT_MODELS.map(({ value, label, description: about }) => ({ value, label, description: about, disabled: locked.includes(value) }))}
       defaultModel={modelPolicy?.default ?? MERCHANT_DEFAULT_MODEL}
-      scene={backgroundsShown && sceneOn && <Scene id={scene} />}
+      scene={backgroundsShown && sceneOn && <Scene id={scene} source={source} />}
       fullScreen
     />
   );
 }
 
+/* A scene of the page's own takes the light grain the site's backgrounds do. */
+const OWN_PASSES = { grain: { params: { amount: 0.08 } } };
+
 /* The scene, tuned as the site tunes it behind a page's title, once its module has arrived. PageBackdrop's mask is the only fade, so the scene's own are off. */
-function Scene({ id }: { id: string }) {
+function Scene({ id, source }: { id: string; source?: ShaderSceneSource }) {
   const entry = backgroundEntry(id);
   const { module } = useShaderSceneModule(true);
-  if (!entry?.scene) return null;
+  const painted = source ?? entry?.scene;
+  if (!painted) return null;
+  const tuning = source ? undefined : entry?.page;
   return (
     <>
-      {module && <module.ShaderScene className={styles.scene} scene={entry.scene} params={entry.page?.params} passes={{ ...entry.page?.passes, fadeTop: { on: false }, fadeBottom: { on: false } }} aria-hidden="true" />}
+      {module && <module.ShaderScene className={styles.scene} scene={painted} params={tuning?.params} passes={{ ...(source ? OWN_PASSES : tuning?.passes), fadeTop: { on: false }, fadeBottom: { on: false } }} aria-hidden="true" />}
       {/* The site's shader loader until the first frame: the scene's own status, read in the stylesheet, ends it. */}
       <span className={`blur-shimmer ${styles.loader}`} data-loading="true" aria-hidden="true" />
     </>

@@ -23,6 +23,7 @@ import { Table } from "rift-ds/components/Table/Table";
 import { Text } from "rift-ds/components/Text/Text";
 import { AssistantHome } from "@/components/demos/AssistantHome";
 import { FigureRow } from "@/components/demos/FigureCards";
+import { PEAK_SCENE } from "@/components/demos/peakScene";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
 import { Under } from "@/components/demos/Under";
 import { usePhone } from "@/components/demos/usePhone";
@@ -72,7 +73,7 @@ export function FamilyHome() {
 
   return (
     <>
-      <AssistantHome title="Dashboard" tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" starters={HOME_STARTERS} mentions={mentions} scene="sky" />
+      <AssistantHome title="Dashboard" tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" starters={HOME_STARTERS} mentions={mentions} scene="sky" source={PEAK_SCENE} />
       <ConnectAccount open={connecting} onOpenChange={setConnecting} connected={accounts ?? []} />
       <Stack as="section" gap="500" aria-labelledby="home-money">
         <Stack direction="row" justify="between" align="center" gap="300" wrap>

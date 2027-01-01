@@ -2704,7 +2704,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2714,7 +2714,7 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {

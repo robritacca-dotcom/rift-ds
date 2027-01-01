@@ -323,9 +323,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       // Soft surfaces: the light greys are re-keyed gentler (01 an
       // off-white floor, 02 a quiet hairline, 03 the old 02, so a field
       // keeps its edge); cards stay crisp white on the white content plane,
-      // edged a step darker (03), as is a neutral button, so a card and a
-      // control read as objects on white; the rules inside them (dividers,
-      // table lines) drop to the quiet hairline. Dark mode restores
+      // edged a step darker (03), as are a neutral button and a table's
+      // lines, so a card, a control and a row read as objects on white;
+      // a plain divider drops to the quiet hairline. Dark mode restores
       // these three steps below, since its text reads them.
       "--primitive-neutral-01": "#F5F5F5",
       "--primitive-neutral-01-a01": "rgba(245, 245, 245, 0.01)",
@@ -348,8 +348,8 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--color-input-border-primary": "var(--primitive-neutral-03)",
       "--color-divider": "var(--primitive-neutral-02)",
       "--color-table-header-bg": "var(--primitive-neutral-02-a50)",
-      "--color-table-divider": "var(--primitive-neutral-02)",
-      "--color-table-border": "var(--primitive-neutral-02)",
+      "--color-table-divider": "var(--primitive-neutral-03)",
+      "--color-table-border": "var(--primitive-neutral-03)",
       "--color-status-positive-text": "var(--primitive-green-08)",
       "--color-status-warning-text": "var(--primitive-orange-08)",
       "--color-status-error-text": "var(--primitive-red-08)",

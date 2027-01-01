@@ -89,8 +89,8 @@
     --color-status-error-text: var(--primitive-red-08);
     --color-status-positive-text: var(--primitive-green-08);
     --color-status-warning-text: var(--primitive-orange-08);
-    --color-table-border: var(--primitive-neutral-02);
-    --color-table-divider: var(--primitive-neutral-02);
+    --color-table-border: var(--primitive-neutral-03);
+    --color-table-divider: var(--primitive-neutral-03);
     --color-table-header-bg: var(--primitive-neutral-02-a50);
     --color-trend-down: var(--primitive-red-08);
     --color-trend-up: var(--primitive-green-08);

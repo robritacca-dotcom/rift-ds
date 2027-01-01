@@ -40,8 +40,6 @@ import { Amount } from "./Amount";
 import styles from "./family.module.css";
 import { cad, cadRound, cadShort, longDate, shortDate, toCents } from "./money";
 
-const CASH_KINDS = ["chequing", "savings"];
-const INVESTED_KINDS = ["RRSP", "TFSA", "RESP"];
 
 /* The dashboard's own starters, the same three its chat panel lists. */
 const HOME_STARTERS = startersFor(FAMILY_PATH).starters;
@@ -68,11 +66,6 @@ export function FamilyHome() {
   const spentTotal = spent.reduce((total, row) => total + row.value, 0) || 1;
   const ordered = [...(accounts ?? [])].sort((a, b) => a.values.order - b.values.order);
   const recent = [...(rows ?? [])].sort((a, b) => b.values.date.localeCompare(a.values.date) || b.id.localeCompare(a.id)).slice(0, 25);
-  /* Under each figure, a fact its label does not give: how far it has come, or how many accounts it is spread over. */
-  const count = (kinds: readonly string[]) => (accounts ?? []).filter((account) => kinds.includes(account.values.kind)).length;
-  const first = [...(months ?? [])].sort((a, b) => a.values.month.localeCompare(b.values.month))[0];
-  const gained = first ? net + homeValue - toCents(first.values.netWorth) : 0;
-  const worthNote = first ? `${gained < 0 ? "Down" : "Up"} ${cadShort(Math.abs(gained))} since ${monthLabel(first.values.month)}` : `As of ${longDate(FAMILY_TODAY)}`;
   const button = { size, variant: "secondary", tone: "neutral" } as const;
   /* At a phone's width the bar's outlined buttons fold to their icons, each named by its tooltip, so the row stays one line beside the heading; Send, the one done most, keeps its word. */
   const phone = usePhone();
@@ -97,16 +90,16 @@ export function FamilyHome() {
         {/* Four across, then two and two, then one: never three with one left over. */}
         <FigureRow>
           <Panel bordered glass>
-            <Stat loading={loading} icon="savings" caption={worthNote} captionPlacement="label" value={cadShort(net + homeValue)} label="Net worth" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="savings" value={cadShort(net + homeValue)} label="Net worth" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="payments" caption={`In ${count(CASH_KINDS)} chequing and savings accounts`} captionPlacement="label" value={cadRound(cash)} label="Cash" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="payments" value={cadRound(cash)} label="Cash" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="trending_up" caption={`Across ${count(INVESTED_KINDS)} RRSPs, TFSAs and RESPs`} captionPlacement="label" value={cadShort(invested)} label="Invested" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="trending_up" value={cadShort(invested)} label="Invested" deltaPlacement="stacked" />
           </Panel>
           <Panel bordered glass>
-            <Stat loading={loading} icon="credit_card" caption={`A mortgage, a car loan and ${count(["credit card"])} cards`} captionPlacement="label" value={cadShort(owed)} label="Owed" deltaPlacement="stacked" />
+            <Stat loading={loading} icon="credit_card" value={cadShort(owed)} label="Owed" deltaPlacement="stacked" />
           </Panel>
         </FigureRow>
         {/* The accounts beside how the family's money has grown, a line a person: each takes half the row. */}

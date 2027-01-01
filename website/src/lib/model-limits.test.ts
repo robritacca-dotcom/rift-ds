@@ -140,7 +140,8 @@ describe("a request the model API would take", () => {
     const api = join(dirname(fileURLToPath(import.meta.url)), "../app/api");
     const callers = (readdirSync(api, { recursive: true }) as string[])
       .filter((file) => file.endsWith("route.ts") && /from ["'](rift-ds\/chat\/server|@anthropic-ai\/sdk|@\/lib\/table-command)["']/.test(readFileSync(join(api, file), "utf8")))
-      .map((file) => file.replace(/\/route\.ts$/, ""));
+      /* Forward slashes, whatever the machine writes. */
+      .map((file) => file.replaceAll("\\", "/").replace(/\/route\.ts$/, ""));
     expect(callers.sort()).toEqual([...new Set([...REQUESTS.map(({ route }) => route), ...PLAIN])].sort());
   });
 });

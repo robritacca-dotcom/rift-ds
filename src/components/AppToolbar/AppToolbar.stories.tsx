@@ -259,6 +259,8 @@ export const WithMenusFolded: Story = {
     const bar = canvas.getByRole('group', { name: 'App toolbar' });
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Mode: Dark' })).toBeNull());
     // Waited for, since a loaded machine can read the bar before its fold lands. One that never fits still fails.
+    // An icon is its name in words until the icon font lands, and the words run past the bar: on a loaded machine the font can take longer than the wait below.
+    await document.fonts.ready;
     await waitFor(() => expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth), { timeout: 5000 });
     await userEvent.click(canvas.getByRole('button', { name: 'More' }));
     await userEvent.click(await within(document.body).findByRole('menuitem', { name: /Mode: Dark/ }));

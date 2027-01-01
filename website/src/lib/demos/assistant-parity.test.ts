@@ -65,7 +65,7 @@ describe("a demo's assistant is the framework's", () => {
         if (entry.isDirectory()) {
           /* A gitignored local lab is nobody's consumer. */
           if (entry.name !== "local") walk(path);
-        } else if (entry.name === "route.ts" && /\bcreateChatHandler\(/.test(readFileSync(path, "utf8"))) found.push(path.slice(root.length + 1));
+        } else if (entry.name === "route.ts" && /\bcreateChatHandler\(/.test(readFileSync(path, "utf8"))) found.push(path.slice(root.length + 1).replaceAll("\\", "/")); /* forward slashes, whatever the machine writes */
       }
     };
     walk(api);

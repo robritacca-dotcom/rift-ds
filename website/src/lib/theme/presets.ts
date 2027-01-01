@@ -254,14 +254,15 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     typeScale: 100,
     motionScale: 100,
     elevation: "flat",
-    // Display runs one step heavier than the base look, so the large
-    // numbers hold their own on the white ground. Headings keep the base
-    // weight: Montserrat is wide, and at 700 its titles read as slabs.
-    displayWeight: 400,
-    headingWeight: SHIPPED_HEADING_WEIGHT,
+    // Display runs two steps heavier than the base look and headings one,
+    // so the large numbers and the titles hold their own on the white
+    // ground. The icons take a step with them, so a glyph beside a label
+    // is not the thin thing in the row.
+    displayWeight: 500,
+    headingWeight: 700,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     tracking: 0,
-    iconWeight: SHIPPED_ICON_WEIGHT,
+    iconWeight: 300,
     iconFill: false,
     logoTone: "action",
     logoEndTone: "matched",
@@ -321,8 +322,10 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     extraOverrides: {
       // Soft surfaces: the light greys are re-keyed gentler (01 an
       // off-white floor, 02 a quiet hairline, 03 the old 02, so a field
-      // keeps its edge); cards stay crisp white on the white content plane
-      // and every rule drops to the quiet hairline. Dark mode restores
+      // keeps its edge); cards stay crisp white on the white content plane,
+      // edged a step darker (03), as is a neutral button, so a card and a
+      // control read as objects on white; the rules inside them (dividers,
+      // table lines) drop to the quiet hairline. Dark mode restores
       // these three steps below, since its text reads them.
       "--primitive-neutral-01": "#F5F5F5",
       "--primitive-neutral-01-a01": "rgba(245, 245, 245, 0.01)",
@@ -340,7 +343,8 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-08-a80": "rgba(35, 35, 35, 0.8)",
       "--color-bg-page-primary": "var(--primitive-neutral-00)",
       "--color-bg-container-tertiary": "var(--primitive-neutral-03)",
-      "--color-bg-container-border": "var(--primitive-neutral-02)",
+      "--color-bg-container-border": "var(--primitive-neutral-03)",
+      "--color-action-neutral-border": "var(--primitive-neutral-03)",
       "--color-input-border-primary": "var(--primitive-neutral-03)",
       "--color-divider": "var(--primitive-neutral-02)",
       "--color-table-header-bg": "var(--primitive-neutral-02-a50)",
@@ -406,10 +410,14 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-08-a80": "rgba(42, 42, 42, 0.8)",
       // The dark ground keeps its own page and the container ramp; the
       // light mode's re-pointing above is undone here, and the rules
-      // drop to the hairline.
+      // drop to the hairline. A card's edge stays on it too: the darker
+      // edge is light mode's alone.
       "--color-bg-page-primary": "var(--primitive-neutral-10)",
       "--color-bg-container-tertiary": "var(--primitive-neutral-08)",
       "--color-bg-container-border": "var(--primitive-neutral-08)",
+      // A neutral button keeps the base theme's edge here, stated because
+      // the light block's value would otherwise carry into dark mode.
+      "--color-action-neutral-border": "var(--primitive-neutral-07)",
       "--color-input-border-primary": "var(--primitive-neutral-07)",
       "--color-divider": "var(--primitive-neutral-08)",
       "--color-table-header-bg": "var(--primitive-neutral-08-a50)",

@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#bcbcbc"
   text-secondary: "#383838"
   text-tertiary: "#6d6d6d"
-  border: "#eaeaea"
+  border: "#d6d6d6"
   input: "#ffffff"
   error: "#b61131"
   success: "#0a7553"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 96px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 64px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 30px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'Inter', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#161616` | `#bcbcbc` | `--color-brand-mark-end` |
 | `text-secondary` | `#383838` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `#eaeaea` | `#2a2a2a` | `--color-bg-container-border` |
+| `border` | `#d6d6d6` | `#2a2a2a` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1a1a1a` | `--color-input-bg-primary` |
 | `error` | `#b61131` | `#f0607c` | `--color-status-error-icon` |
 | `success` | `#0a7553` | `#12c98e` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ Montserrat headings over Inter text. Levels inside a tier share a weight and ste
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Montserrat | 96px | 400 | 1.05 | 0.02em |
-| `display-md` | Montserrat | 64px | 400 | 1.1 | 0.015em |
-| `sub-display` | Montserrat | 30px | 400 | 44px | 0.015em |
-| `heading-1` | Montserrat | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Montserrat | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Montserrat | 22px | 600 | 28px | 0.015em |
-| `title` | Inter | 16px | 600 | 24px | -0.01em |
+| `display-lg` | Montserrat | 96px | 500 | 1.05 | 0.02em |
+| `display-md` | Montserrat | 64px | 500 | 1.1 | 0.015em |
+| `sub-display` | Montserrat | 30px | 500 | 44px | 0.015em |
+| `heading-1` | Montserrat | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Montserrat | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Montserrat | 22px | 700 | 28px | 0.015em |
+| `title` | Inter | 16px | 700 | 24px | -0.01em |
 | `body-md` | Inter | 16px | 400 | 24px | 0 |
 | `body-emphasis` | Inter | 16px | 500 | 24px | -0.01em |
 | `body-sm` | Inter | 14px | 400 | 20px | 0 |

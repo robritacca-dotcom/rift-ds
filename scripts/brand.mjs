@@ -27,9 +27,11 @@ export const BRAND_SHORT = 'Rift';
  * The tagline, wherever it stands alone: the home page's h1, the site
  * title, the installed app's name, the homepage share card's description
  * and the brand page. A sentence that describes the system (the npm
- * description, the structured data) words it in its own clause.
+ * description, the structured data) words it in its own clause. It is
+ * held to 34 characters, which is what fits the home page's hero on one
+ * line in the widest theme face (the monospace one) at full width.
  */
-export const BRAND_TAGLINE = 'The open-source, AI-native design system';
+export const BRAND_TAGLINE = 'Agent-native design system';
 
 /** The site chat's public name — the FAB, the palette's ask row. */
 export const ASSISTANT_NAME = 'Rift AI';

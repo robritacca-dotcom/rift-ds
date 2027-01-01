@@ -382,6 +382,21 @@ export default function DesignSystemLanding({
                     },
                   ]
                 : []),
+              /* The tagline no longer says the system is open source, so
+                 the hero says it here, on the way to the source itself. */
+              {
+                label: "Open source",
+                className: styles.phoneHidden,
+                variant: "secondary" as const,
+                tone: "neutral" as const,
+                size: "compact" as const,
+                glass: true,
+                iconLeft: <GitHubIcon />,
+                iconRight: "open_in_new",
+                href: REPOSITORY_URL,
+                target: "_blank",
+                rel: "noopener noreferrer",
+              },
             ]}
           />
           </div>

@@ -113,7 +113,8 @@
       "js": 915000
     },
     "/demo/how-it-works/spec": {
-      "js": 915000
+      "js": 915000,
+      "html": 39000
     },
     "/demo/orders": {
       "js": 910000

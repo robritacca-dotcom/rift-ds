@@ -37,7 +37,7 @@ interface TypeStyleData {
 const megaStyles: TypeStyleData[] = [
   {
     name: "Mega 1",
-    weight: "Light",
+    weight: "Regular",
     size: "132px",
     lineHeight: "0.92",
     letterSpacing: "2%",
@@ -56,7 +56,7 @@ const megaStyles: TypeStyleData[] = [
   },
   {
     name: "Mega 2",
-    weight: "Light",
+    weight: "Regular",
     size: "116px",
     lineHeight: "0.92",
     letterSpacing: "2%",
@@ -78,7 +78,7 @@ const megaStyles: TypeStyleData[] = [
 const displayStyles: TypeStyleData[] = [
   {
     name: "Display 1",
-    weight: "Light",
+    weight: "Regular",
     size: "96px",
     lineHeight: "1.05",
     letterSpacing: "2%",
@@ -97,7 +97,7 @@ const displayStyles: TypeStyleData[] = [
   },
   {
     name: "Display 2",
-    weight: "Light",
+    weight: "Regular",
     size: "64px",
     lineHeight: "1.1",
     letterSpacing: "1.5%",
@@ -116,7 +116,7 @@ const displayStyles: TypeStyleData[] = [
   },
   {
     name: "Sub display",
-    weight: "Light",
+    weight: "Regular",
     size: "30px",
     lineHeight: "44px",
     letterSpacing: "1.5%",
@@ -138,7 +138,7 @@ const displayStyles: TypeStyleData[] = [
 const headingStyles: TypeStyleData[] = [
   {
     name: "Heading 1",
-    weight: "SemiBold",
+    weight: "Bold",
     size: "30px",
     lineHeight: "44px",
     letterSpacing: "1.5%",
@@ -152,7 +152,7 @@ const headingStyles: TypeStyleData[] = [
   },
   {
     name: "Heading 2",
-    weight: "SemiBold",
+    weight: "Bold",
     size: "26px",
     lineHeight: "32px",
     letterSpacing: "1.5%",
@@ -166,7 +166,7 @@ const headingStyles: TypeStyleData[] = [
   },
   {
     name: "Heading 3",
-    weight: "SemiBold",
+    weight: "Bold",
     size: "22px",
     lineHeight: "28px",
     letterSpacing: "1.5%",
@@ -183,7 +183,7 @@ const headingStyles: TypeStyleData[] = [
 const bodyStyles: TypeStyleData[] = [
   {
     name: "Title",
-    weight: "SemiBold",
+    weight: "Bold",
     size: "16px",
     lineHeight: "24px",
     letterSpacing: "-1%",

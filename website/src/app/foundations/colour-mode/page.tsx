@@ -136,7 +136,7 @@ const pageColours: SwatchData[] = [
   {
     label: "App shell border", cssVar: "--color-bg-app-shell-border",
     dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
-    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
+    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
 ];
 
@@ -175,7 +175,7 @@ const containerColours: SwatchData[] = [
   {
     label: "Border", cssVar: "--color-bg-container-border",
     dark: { primitive: "--neutral--08--", hex: "#2A2A2A", rgb: "42 / 42 / 42" },
-    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
+    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Glass", cssVar: "--color-bg-glass",
@@ -374,12 +374,12 @@ const tableColours: SwatchData[] = [
   {
     label: "Divider", cssVar: "--color-table-divider",
     dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
-    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
+    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Border", cssVar: "--color-table-border",
     dark: { primitive: "--neutral--08-a80--", hex: "rgba(42,42,42,0.8)", rgb: "42 / 42 / 42" },
-    light: { primitive: "--neutral--02-a50--", hex: "rgba(214,214,214,0.5)", rgb: "214 / 214 / 214" },
+    light: { primitive: "--neutral--02--", hex: "#D6D6D6", rgb: "214 / 214 / 214" },
   },
   {
     label: "Cell failed", cssVar: "--color-table-cell-failed",

@@ -104,7 +104,7 @@
   /** A high-contrast inverted surface, such as ImageCompare’s handle label and the calendar’s today marker. Always paired with the on-inverse text. */
   --color-bg-container-inverse: var(--primitive-neutral-09);
   /** The hairline border on containers and cards. */
-  --color-bg-container-border: var(--primitive-neutral-02-a50);
+  --color-bg-container-border: var(--primitive-neutral-02);
 
   /* Glass: the translucent floating-surface fill (chat panel, floating
      sidebar). Deliberately translucent in both themes so the page's
@@ -133,9 +133,9 @@
   /** A selected table row, held while its checkbox is on. */
   --color-table-row-selected-bg: var(--color-bg-container-tertiary);
   /** The line between table rows and under the header. */
-  --color-table-divider: var(--color-divider);
+  --color-table-divider: var(--color-bg-container-border);
   /** The outline of a bordered table. */
-  --color-table-border: var(--color-divider);
+  --color-table-border: var(--color-bg-container-border);
   /** The ring an editable cell wears after a save failed and its value rolled back. Follows the error status role. */
   --color-table-cell-failed: var(--color-status-error-border);
 

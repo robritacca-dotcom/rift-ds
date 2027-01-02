@@ -605,14 +605,14 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     motionScale: 100,
     // Flat: surfaces separate by tone and hairline, never by shadow.
     elevation: "flat",
-    // One medium weight for every headline tier and regular text, with a
+    // One semibold weight for every headline tier over regular text, with a
     // whisper of open tracking on the text (the display tiers are pulled
     // tight in the extras below).
-    displayWeight: 500,
-    headingWeight: 500,
+    displayWeight: 600,
+    headingWeight: 600,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     tracking: 1,
-    iconWeight: 300,
+    iconWeight: 400,
     iconFill: false,
     // The two tones split the page: orange for the mark and the click,
     // navy for the headlines, and the headings in plain ink.
@@ -743,7 +743,7 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     elevation: "flat",
     // Numbers and headlines carry weight so they read at a glance.
     displayWeight: 700,
-    headingWeight: 600,
+    headingWeight: 700,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     tracking: -1,
     iconWeight: SHIPPED_ICON_WEIGHT,
@@ -817,10 +817,15 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
       "--primitive-neutral-10-a60": "rgba(24, 26, 32, 0.6)",
       "--primitive-neutral-10-a01": "rgba(24, 26, 32, 0.01)",
       "--primitive-neutral-11": "#0B0E11",
-      "--color-bg-container-border": "var(--primitive-neutral-02)",
+      // A card, a table's lines, a field and a neutral button are edged a
+      // step darker (03) than a plain divider, so each reads as an object
+      // on the light ground. Dark mode states its own below.
+      "--color-bg-container-border": "var(--primitive-neutral-03)",
       "--color-divider": "var(--primitive-neutral-02)",
-      "--color-table-divider": "var(--primitive-neutral-02)",
-      "--color-table-border": "var(--primitive-neutral-02)",
+      "--color-table-divider": "var(--primitive-neutral-03)",
+      "--color-table-border": "var(--primitive-neutral-03)",
+      "--color-input-border-primary": "var(--primitive-neutral-03)",
+      "--color-action-neutral-border": "var(--primitive-neutral-03)",
       "--color-action-primary-bg": "var(--primitive-neutral-08)",
       "--color-action-primary-bg-hover": "var(--primitive-neutral-09)",
       "--color-action-primary-bg-active": "var(--primitive-neutral-10)",
@@ -977,8 +982,7 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // Poster-heavy display: the display tiers ship light with open
     // tracking; Zest sets them extra-bold and pulls the tracking negative,
     // the sub-display a step lighter so the hero pair keeps its hierarchy.
-    // Headings 1–3 stay at the shipped 600 — the reference's section
-    // titles are semibold, only its hero type shouts.
+    // Headings 1–3 stay at the shipped weight: only its hero type shouts.
     //
     // The light theme keeps its shipped hover/active label (a near-white
     // neutral) under a custom key, which lands near 2:1 on the darkened
@@ -1137,8 +1141,8 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // The ambient field keeps the accents' gold, mint, violet and cobalt
     // and trades the coral and amber blobs for lighter tones of the key colour.
     ambient: ["#C2A147", "#4E9A6C", "#7E6899", "#446E93", "#709282", "#A7BCB2"],
-    // Trail-sign bold: the display tiers ship at a light 300, which reads
-    // wispy in Montserrat — Forest sets them semibold instead, with the
+    // Trail-sign bold: the display tiers ship at a regular 400, which reads
+    // thin in Montserrat — Forest sets them semibold instead, with the
     // sub-display a step lighter so the hero pair keeps its hierarchy.
     // Forest's green ramp runs darker than the shipped one, so its step 09
     // reads near-black: the up trend takes the brightest step that holds AA
@@ -1251,9 +1255,9 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // Quick on its feet — playful looks answer fast.
     motionScale: 90,
     elevation: "soft",
-    // Fredoka reads thin at the shipped light display weight, so the
-    // display tier comes up a step; headings stay at the shipped bold.
-    displayWeight: 400,
+    // Fredoka reads thin at the shipped display weight, so the display
+    // tier comes up a step; headings stay at the shipped bold.
+    displayWeight: 500,
     headingWeight: SHIPPED_HEADING_WEIGHT,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     // Rounded letters like a touch of room.
@@ -1326,13 +1330,13 @@ export const THEME_PRESETS: Record<string, ThemePreset> = {
     // The gentler float suits the rounded geometry.
     elevation: "soft",
     // Playfair's lightest cut is the regular, and its contrast does the
-    // work a heavy weight would: headings step down to a medium.
-    displayWeight: 400,
-    headingWeight: 500,
+    // work a heavy weight would: headings step down to a semibold.
+    displayWeight: 500,
+    headingWeight: 600,
     bodyWeight: SHIPPED_BODY_WEIGHT,
     // Drawn in a touch, the way a display serif is usually set.
     tracking: -0.5,
-    iconWeight: 300,
+    iconWeight: 400,
     iconFill: false,
     logoTone: "action",
     logoEndTone: "matched",

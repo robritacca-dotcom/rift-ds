@@ -1496,15 +1496,15 @@ type TypeTier = "display" | "heading" | "body";
 const TYPE_STYLES: ReadonlyArray<
   [style: string, tier: TypeTier, weight: number, trackingEm: number]
 > = [
-  ["mega-1", "display", 300, 0.02],
-  ["mega-2", "display", 300, 0.02],
-  ["display-1", "display", 300, 0.02],
-  ["display-2", "display", 300, 0.015],
-  ["sub-display", "display", 300, 0.015],
-  ["heading-1", "heading", 600, 0.015],
-  ["heading-2", "heading", 600, 0.015],
-  ["heading-3", "heading", 600, 0.015],
-  ["title-body", "heading", 600, -0.01],
+  ["mega-1", "display", 400, 0.02],
+  ["mega-2", "display", 400, 0.02],
+  ["display-1", "display", 400, 0.02],
+  ["display-2", "display", 400, 0.015],
+  ["sub-display", "display", 400, 0.015],
+  ["heading-1", "heading", 700, 0.015],
+  ["heading-2", "heading", 700, 0.015],
+  ["heading-3", "heading", 700, 0.015],
+  ["title-body", "heading", 700, -0.01],
   ["paragraph-emphasis", "body", 500, -0.01],
   ["paragraph", "body", 400, 0],
   ["paragraph-sm", "body", 400, 0],
@@ -1877,7 +1877,7 @@ export function trackingOverrides(percent: number): Overrides {
    (held to that file by scripts/validate-theme-mirrors.mjs). */
 
 /** The shipped icon stroke weight: the icon weight lever's no-op position. */
-export const SHIPPED_ICON_WEIGHT = 200;
+export const SHIPPED_ICON_WEIGHT = 300;
 /** The shipped icon fill axis: 0 is outlined. */
 export const SHIPPED_ICON_FILL = 0;
 

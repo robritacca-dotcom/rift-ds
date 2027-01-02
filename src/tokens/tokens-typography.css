@@ -115,7 +115,7 @@
   /** The size of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-size: var(--font-size-3300);
   /** The weight of Mega 1, the largest marketing hero tier; never in app UI. */
-  --font-mega-1-weight: 300;
+  --font-mega-1-weight: 400;
   /** The line height of Mega 1, the largest marketing hero tier; never in app UI. */
   --font-mega-1-line-height: 0.92;
   /** The tracking of Mega 1, the largest marketing hero tier; never in app UI. */
@@ -127,7 +127,7 @@
   /** The size of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-size: var(--font-size-2900);
   /** The weight of Mega 2, the second marketing hero tier; never in app UI. */
-  --font-mega-2-weight: 300;
+  --font-mega-2-weight: 400;
   /** The line height of Mega 2, the second marketing hero tier; never in app UI. */
   --font-mega-2-line-height: 0.92;
   /** The tracking of Mega 2, the second marketing hero tier; never in app UI. */
@@ -139,7 +139,7 @@
   /** The size of Display 1, for large marketing section heads. */
   --font-display-1-size: var(--font-size-2400);
   /** The weight of Display 1, for large marketing section heads. */
-  --font-display-1-weight: 300;
+  --font-display-1-weight: 400;
   /** The line height of Display 1, for large marketing section heads. */
   --font-display-1-line-height: 1.05;
   /** The tracking of Display 1, for large marketing section heads. */
@@ -151,7 +151,7 @@
   /** The size of Display 2, for marketing section heads. */
   --font-display-2-size: var(--font-size-1600);
   /** The weight of Display 2, for marketing section heads. */
-  --font-display-2-weight: 300;
+  --font-display-2-weight: 400;
   /** The line height of Display 2, for marketing section heads. */
   --font-display-2-line-height: 1.1;
   /** The tracking of Display 2, for marketing section heads. */
@@ -163,7 +163,7 @@
   /** The size of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-size: var(--font-size-750);
   /** The weight of Sub Display, for sub-section heads on marketing pages and headline numerals. */
-  --font-sub-display-weight: 300;
+  --font-sub-display-weight: 400;
   /** The line height of Sub Display, for sub-section heads on marketing pages and headline numerals. */
   --font-sub-display-line-height: var(--font-line-height-1100);
   /** The tracking of Sub Display, for sub-section heads on marketing pages and headline numerals. */
@@ -179,7 +179,7 @@
   /** The size of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-size: var(--font-size-750);
   /** The weight of Heading 1, the page-level h1 of an app or docs page. */
-  --font-heading-1-weight: 600;
+  --font-heading-1-weight: 700;
   /** The line height of Heading 1, the page-level h1 of an app or docs page. */
   --font-heading-1-line-height: var(--font-line-height-1100);
   /** The tracking of Heading 1, the page-level h1 of an app or docs page. */
@@ -191,7 +191,7 @@
   /** The size of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-size: var(--font-size-650);
   /** The weight of Heading 2, for section headings in an app or docs page. */
-  --font-heading-2-weight: 600;
+  --font-heading-2-weight: 700;
   /** The line height of Heading 2, for section headings in an app or docs page. */
   --font-heading-2-line-height: var(--font-line-height-800);
   /** The tracking of Heading 2, for section headings in an app or docs page. */
@@ -203,7 +203,7 @@
   /** The size of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-size: var(--font-size-550);
   /** The weight of Heading 3, for sub-section headings in an app or docs page. */
-  --font-heading-3-weight: 600;
+  --font-heading-3-weight: 700;
   /** The line height of Heading 3, for sub-section headings in an app or docs page. */
   --font-heading-3-line-height: var(--font-line-height-700);
   /** The tracking of Heading 3, for sub-section headings in an app or docs page. */
@@ -219,7 +219,7 @@
   /** The size of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-size: var(--font-size-400);
   /** The weight of Title Body, for card titles, table column heads and bold labels. */
-  --font-title-body-weight: 600;
+  --font-title-body-weight: 700;
   /** The line height of Title Body, for card titles, table column heads and bold labels. */
   --font-title-body-line-height: var(--font-line-height-600);
   /** The tracking of Title Body, for card titles, table column heads and bold labels. */

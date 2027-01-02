@@ -1,7 +1,7 @@
 {
   "$comment": "The icons in the website's cut of the icon font, and the fingerprints of what it was cut from. Written by scripts/generate-site-icons.mjs; never edited by hand.",
-  "from": "286161f827175a816df9cd58dc33c06045955afc1395b7dd09efaed7c83d04d6",
-  "font": "a5e6c23ce64b54f14fc194b5b2a93c1571cad18fe7c11e7966cb7324abf19048",
+  "from": "1b26554c2ac2d8199a221e4ebe1d03479f11b0584245e2577ea4e3c249cb8fc8",
+  "font": "9f5dea4f7a26924f155752df9a9e3049c542554251eaa1b77c5bbc2320165e76",
   "icons": [
     "ac_unit",
     "access_time",
@@ -117,6 +117,7 @@
     "cast",
     "cast_connected",
     "category",
+    "chair",
     "chat",
     "chat_bubble",
     "check",

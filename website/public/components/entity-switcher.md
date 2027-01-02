@@ -109,7 +109,7 @@ interface EntitySwitcherItem {
   logo?: string;
   /** The mark when there is no `logo`: a Material Symbol name (string) or any element (ReactNode), such as an inline SVG logo. Initials stand in when both are omitted. */
   icon?: string | React.ReactNode;
-  /** Which of Avatar's six fills the initials tile takes, so entities read apart at a glance. Only initials take it; a logo or icon keeps the plain tile. Plain when omitted. */
+  /** Which of Avatar's six fills the tile takes, so entities read apart at a glance. Initials and a Material Symbol `icon` take it; a `logo` or an element passed as `icon` keeps the plain tile, since it brings its own colours. Plain when omitted. */
   fill?: AvatarFill;
   /** The entities under this one. Any child anywhere in the tree makes the list drill in. */
   children?: EntitySwitcherItem[];

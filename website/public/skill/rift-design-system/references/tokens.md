@@ -67,9 +67,9 @@ Prefix: `--color-*`.
 | `--color-avatar-text-5` | `#081633` (`--primitive-blue-10`) | `#EEF3FD` (`--primitive-blue-01`) |
 | `--color-avatar-text-6` | `#31164A` (`--primitive-purple-10`) | `#F7F0FE` (`--primitive-purple-01`) |
 | `--color-bg-app-shell` | `#F1F1F1` (`--primitive-neutral-01`) | `#212121` (`--primitive-neutral-09`) |
-| `--color-bg-app-shell-border` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-bg-app-shell-border` | `#D6D6D6` (`--primitive-neutral-02`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-bg-app-surface` | `#FFFFFF` (`--primitive-neutral-00`) | `#161616` (`--primitive-neutral-11`) |
-| `--color-bg-container-border` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `#2A2A2A` (`--primitive-neutral-08`) |
+| `--color-bg-container-border` | `#D6D6D6` (`--primitive-neutral-02`) | `#2A2A2A` (`--primitive-neutral-08`) |
 | `--color-bg-container-inverse` | `#212121` (`--primitive-neutral-09`) | `#F1F1F1` (`--primitive-neutral-01`) |
 | `--color-bg-container-primary` | `#FFFFFF` (`--primitive-neutral-00`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
 | `--color-bg-container-primary-semi` | `rgba(255, 255, 255, 0.9)` (`--primitive-neutral-00-a90`) | `rgba(33, 33, 33, 0.6)` (`--primitive-neutral-09-a60`) |
@@ -170,9 +170,9 @@ Prefix: `--color-*`.
 | `--color-status-warning-icon` | `#C65E33` (`--primitive-orange-08`) | `#EF8247` (`--primitive-orange-07`) |
 | `--color-status-warning-text` | `#8F4324` (`--primitive-orange-09`) | `#FFF3EC` (`--primitive-orange-01`) |
 | `--color-table-body-bg` | `#FFFFFF` (`--primitive-neutral-00`) | `#1A1A1A` (`--primitive-neutral-10`) |
-| `--color-table-border` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
+| `--color-table-border` | `#D6D6D6` (`--primitive-neutral-02`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
 | `--color-table-cell-failed` | `#EF476F` (`--primitive-red-07`) | `#EF476F` (`--primitive-red-07`) |
-| `--color-table-divider` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
+| `--color-table-divider` | `#D6D6D6` (`--primitive-neutral-02`) | `rgba(42, 42, 42, 0.8)` (`--primitive-neutral-08-a80`) |
 | `--color-table-header-bg` | `rgba(214, 214, 214, 0.5)` (`--primitive-neutral-02-a50`) | `rgba(42, 42, 42, 0.5)` (`--primitive-neutral-08-a50`) |
 | `--color-table-row-hover-bg` | `#F1F1F1` (`--primitive-neutral-01`) | `rgba(33, 33, 33, 0.8)` (`--primitive-neutral-09-a80`) |
 | `--color-table-row-selected-bg` | `#D6D6D6` (`--primitive-neutral-02`) | `rgba(42, 42, 42, 0.5)` (`--primitive-neutral-08-a50`) |
@@ -204,12 +204,12 @@ Prefix: `--font-*`.
 | `--font-display-1-letter-spacing` | `0.02em` |  |
 | `--font-display-1-line-height` | `1.05` |  |
 | `--font-display-1-size` | `96px` | `48px` |
-| `--font-display-1-weight` | `300` |  |
+| `--font-display-1-weight` | `400` |  |
 | `--font-display-2-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-display-2-letter-spacing` | `0.015em` |  |
 | `--font-display-2-line-height` | `1.1` | `1.15` |
 | `--font-display-2-size` | `64px` | `40px` |
-| `--font-display-2-weight` | `300` |  |
+| `--font-display-2-weight` | `400` |  |
 | `--font-family-body` | `'Nunito Sans', sans-serif` |  |
 | `--font-family-code` | `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace` |  |
 | `--font-family-heading` | `'Nunito Sans', sans-serif` |  |
@@ -218,17 +218,17 @@ Prefix: `--font-*`.
 | `--font-heading-1-letter-spacing` | `0.015em` |  |
 | `--font-heading-1-line-height` | `44px` |  |
 | `--font-heading-1-size` | `30px` |  |
-| `--font-heading-1-weight` | `600` |  |
+| `--font-heading-1-weight` | `700` |  |
 | `--font-heading-2-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-heading-2-letter-spacing` | `0.015em` |  |
 | `--font-heading-2-line-height` | `32px` |  |
 | `--font-heading-2-size` | `26px` |  |
-| `--font-heading-2-weight` | `600` |  |
+| `--font-heading-2-weight` | `700` |  |
 | `--font-heading-3-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-heading-3-letter-spacing` | `0.015em` |  |
 | `--font-heading-3-line-height` | `28px` |  |
 | `--font-heading-3-size` | `22px` |  |
-| `--font-heading-3-weight` | `600` |  |
+| `--font-heading-3-weight` | `700` |  |
 | `--font-line-height-400` | `16px` |  |
 | `--font-line-height-500` | `20px` |  |
 | `--font-line-height-600` | `24px` |  |
@@ -240,12 +240,12 @@ Prefix: `--font-*`.
 | `--font-mega-1-letter-spacing` | `0.02em` |  |
 | `--font-mega-1-line-height` | `0.92` |  |
 | `--font-mega-1-size` | `132px` | `64px` |
-| `--font-mega-1-weight` | `300` |  |
+| `--font-mega-1-weight` | `400` |  |
 | `--font-mega-2-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-mega-2-letter-spacing` | `0.02em` |  |
 | `--font-mega-2-line-height` | `0.92` |  |
 | `--font-mega-2-size` | `116px` | `56px` |
-| `--font-mega-2-weight` | `300` |  |
+| `--font-mega-2-weight` | `400` |  |
 | `--font-overline-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-overline-letter-spacing` | `0.08em` |  |
 | `--font-overline-line-height` | `20px` |  |
@@ -289,12 +289,12 @@ Prefix: `--font-*`.
 | `--font-sub-display-letter-spacing` | `0.015em` |  |
 | `--font-sub-display-line-height` | `44px` | `36px` |
 | `--font-sub-display-size` | `30px` | `24px` |
-| `--font-sub-display-weight` | `300` |  |
+| `--font-sub-display-weight` | `400` |  |
 | `--font-title-body-family` | `'Nunito Sans', sans-serif` |  |
 | `--font-title-body-letter-spacing` | `-0.01em` |  |
 | `--font-title-body-line-height` | `24px` |  |
 | `--font-title-body-size` | `16px` |  |
-| `--font-title-body-weight` | `600` |  |
+| `--font-title-body-weight` | `700` |  |
 
 ## Spacing (19)
 

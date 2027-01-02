@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#fde789"
   text-secondary: "#474d57"
   text-tertiary: "#687180"
-  border: "#eaecef"
+  border: "#cdd1d6"
   input: "#ffffff"
   error: "#cc3a4d"
   success: "#0b9d64"
@@ -67,25 +67,25 @@ typography:
   heading-1:
     fontFamily: "'Manrope', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.005em
   heading-2:
     fontFamily: "'Manrope', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.005em
   heading-3:
     fontFamily: "'Manrope', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.005em
   title:
     fontFamily: "'Manrope', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.02em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#181a20` | `#fde789` | `--color-brand-mark-end` |
 | `text-secondary` | `#474d57` | `#b7bdc6` | `--color-text-secondary` |
 | `text-tertiary` | `#687180` | `#929aa5` | `--color-text-tertiary` |
-| `border` | `#eaecef` | `#2b3139` | `--color-bg-container-border` |
+| `border` | `#cdd1d6` | `#2b3139` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1e2329` | `--color-input-bg-primary` |
 | `error` | `#cc3a4d` | `#f76174` | `--color-status-error-icon` |
 | `success` | `#0b9d64` | `#0ecb81` | `--color-status-positive-icon` |
@@ -201,10 +201,10 @@ Manrope throughout. Levels inside a tier share a weight and step by size. Every 
 | `display-lg` | Manrope | 96px | 700 | 1.05 | 0.01em |
 | `display-md` | Manrope | 64px | 700 | 1.1 | 0.005em |
 | `sub-display` | Manrope | 30px | 700 | 44px | 0.005em |
-| `heading-1` | Manrope | 30px | 600 | 44px | 0.005em |
-| `heading-2` | Manrope | 26px | 600 | 32px | 0.005em |
-| `heading-3` | Manrope | 22px | 600 | 28px | 0.005em |
-| `title` | Manrope | 16px | 600 | 24px | -0.02em |
+| `heading-1` | Manrope | 30px | 700 | 44px | 0.005em |
+| `heading-2` | Manrope | 26px | 700 | 32px | 0.005em |
+| `heading-3` | Manrope | 22px | 700 | 28px | 0.005em |
+| `title` | Manrope | 16px | 700 | 24px | -0.02em |
 | `body-md` | Manrope | 16px | 400 | 24px | -0.01em |
 | `body-emphasis` | Manrope | 16px | 500 | 24px | -0.02em |
 | `body-sm` | Manrope | 14px | 400 | 20px | -0.01em |

@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#133023"
   text-secondary: "#373a38"
   text-tertiary: "#696c6a"
-  border: "rgba(203, 206, 205, 0.5)"
+  border: "#cbcecd"
   input: "#fcfcfc"
   error: "#a7443e"
   success: "#1b4331"
@@ -67,25 +67,25 @@ typography:
   heading-1:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Montserrat', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'DM Sans', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#133023` | `#133023` | `--color-brand-mark-end` |
 | `text-secondary` | `#373a38` | `#b3b6b5` | `--color-text-secondary` |
 | `text-tertiary` | `#696c6a` | `#9a9e9c` | `--color-text-tertiary` |
-| `border` | `rgba(203, 206, 205, 0.5)` | `#2a2d2b` | `--color-bg-container-border` |
+| `border` | `#cbcecd` | `#2a2d2b` | `--color-bg-container-border` |
 | `input` | `#fcfcfc` | `#1b1e1c` | `--color-input-bg-primary` |
 | `error` | `#a7443e` | `#d16b65` | `--color-status-error-icon` |
 | `success` | `#1b4331` | `#23573f` | `--color-status-positive-icon` |
@@ -201,10 +201,10 @@ Montserrat headings over DM Sans text. Levels inside a tier share a weight and s
 | `display-lg` | Montserrat | 96px | 600 | 1.05 | 0.02em |
 | `display-md` | Montserrat | 64px | 600 | 1.1 | 0.015em |
 | `sub-display` | Montserrat | 30px | 500 | 44px | 0.015em |
-| `heading-1` | Montserrat | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Montserrat | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Montserrat | 22px | 600 | 28px | 0.015em |
-| `title` | DM Sans | 16px | 600 | 24px | -0.01em |
+| `heading-1` | Montserrat | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Montserrat | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Montserrat | 22px | 700 | 28px | 0.015em |
+| `title` | DM Sans | 16px | 700 | 24px | -0.01em |
 | `body-md` | DM Sans | 16px | 400 | 24px | 0 |
 | `body-emphasis` | DM Sans | 16px | 500 | 24px | -0.01em |
 | `body-sm` | DM Sans | 14px | 400 | 20px | 0 |

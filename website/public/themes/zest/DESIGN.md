@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#a7ee92"
   text-secondary: "#373836"
   text-tertiary: "#6a6b69"
-  border: "rgba(206, 207, 205, 0.5)"
+  border: "#cecfcd"
   input: "#fdfdfc"
   error: "#c7384c"
   success: "#6bb455"
@@ -67,25 +67,25 @@ typography:
   heading-1:
     fontFamily: "'Inter Tight', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Inter Tight', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Inter Tight', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'Inter', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#233b1c` | `#a7ee92` | `--color-brand-mark-end` |
 | `text-secondary` | `#373836` | `#b5b7b4` | `--color-text-secondary` |
 | `text-tertiary` | `#6a6b69` | `#9c9e9c` | `--color-text-tertiary` |
-| `border` | `rgba(206, 207, 205, 0.5)` | `#292a28` | `--color-bg-container-border` |
+| `border` | `#cecfcd` | `#292a28` | `--color-bg-container-border` |
 | `input` | `#fdfdfc` | `#1a1b19` | `--color-input-bg-primary` |
 | `error` | `#c7384c` | `#f25e73` | `--color-status-error-icon` |
 | `success` | `#6bb455` | `#8ae86e` | `--color-status-positive-icon` |
@@ -201,10 +201,10 @@ Inter Tight headings over Inter text. Levels inside a tier share a weight and st
 | `display-lg` | Inter Tight | 96px | 800 | 1.05 | -0.025em |
 | `display-md` | Inter Tight | 64px | 800 | 1.1 | -0.02em |
 | `sub-display` | Inter Tight | 30px | 700 | 44px | -0.015em |
-| `heading-1` | Inter Tight | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Inter Tight | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Inter Tight | 22px | 600 | 28px | 0.015em |
-| `title` | Inter | 16px | 600 | 24px | -0.01em |
+| `heading-1` | Inter Tight | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Inter Tight | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Inter Tight | 22px | 700 | 28px | 0.015em |
+| `title` | Inter | 16px | 700 | 24px | -0.01em |
 | `body-md` | Inter | 16px | 400 | 24px | 0 |
 | `body-emphasis` | Inter | 16px | 500 | 24px | -0.01em |
 | `body-sm` | Inter | 14px | 400 | 20px | 0 |

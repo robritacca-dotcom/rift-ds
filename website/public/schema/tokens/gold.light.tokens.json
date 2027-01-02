@@ -1886,7 +1886,7 @@
     },
     "action-neutral-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The outline of a secondary-emphasis button in the neutral tone, matching a SegmentedControl beside it."
     },
     "action-neutral-text": {
@@ -2145,7 +2145,7 @@
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
@@ -2514,7 +2514,7 @@
     },
     "input-border-primary": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "A field’s resting hairline, kept quiet because the field’s own surface marks it out."
     },
     "input-border-selected": {
@@ -2704,7 +2704,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2714,7 +2714,7 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{primitive.neutral-02}",
+      "$value": "{primitive.neutral-03}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {
@@ -2921,7 +2921,7 @@
     },
     "heading-1-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-2-family": {
@@ -2946,7 +2946,7 @@
     },
     "heading-2-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 2, for section headings in an app or docs page."
     },
     "heading-3-family": {
@@ -2971,7 +2971,7 @@
     },
     "heading-3-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 3, for sub-section headings in an app or docs page."
     },
     "line-height-1100": {
@@ -3364,7 +3364,7 @@
     },
     "title-body-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Title Body, for card titles, table column heads and bold labels."
     }
   },

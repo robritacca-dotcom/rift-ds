@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#9ed4e5"
   text-secondary: "#383838"
   text-tertiary: "#6d6d6d"
-  border: "rgba(214, 214, 214, 0.5)"
+  border: "#d6d6d6"
   input: "#ffffff"
   error: "#c93a5c"
   success: "#05a67c"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 96px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 64px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 30px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -186,7 +186,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#052f3e` | `#9ed4e5` | `--color-brand-mark-end` |
 | `text-secondary` | `#383838` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `rgba(214, 214, 214, 0.5)` | `#2a2a2a` | `--color-bg-container-border` |
+| `border` | `#d6d6d6` | `#2a2a2a` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1a1a1a` | `--color-input-bg-primary` |
 | `error` | `#c93a5c` | `#f16385` | `--color-status-error-icon` |
 | `success` | `#05a67c` | `#06d6a0` | `--color-status-positive-icon` |
@@ -201,13 +201,13 @@ Nunito Sans throughout. Levels inside a tier share a weight and step by size. Ev
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Nunito Sans | 96px | 300 | 1.05 | 0.02em |
-| `display-md` | Nunito Sans | 64px | 300 | 1.1 | 0.015em |
-| `sub-display` | Nunito Sans | 30px | 300 | 44px | 0.015em |
-| `heading-1` | Nunito Sans | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Nunito Sans | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Nunito Sans | 22px | 600 | 28px | 0.015em |
-| `title` | Nunito Sans | 16px | 600 | 24px | -0.01em |
+| `display-lg` | Nunito Sans | 96px | 400 | 1.05 | 0.02em |
+| `display-md` | Nunito Sans | 64px | 400 | 1.1 | 0.015em |
+| `sub-display` | Nunito Sans | 30px | 400 | 44px | 0.015em |
+| `heading-1` | Nunito Sans | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Nunito Sans | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Nunito Sans | 22px | 700 | 28px | 0.015em |
+| `title` | Nunito Sans | 16px | 700 | 24px | -0.01em |
 | `body-md` | Nunito Sans | 16px | 400 | 24px | 0 |
 | `body-emphasis` | Nunito Sans | 16px | 500 | 24px | -0.01em |
 | `body-sm` | Nunito Sans | 14px | 400 | 20px | 0 |

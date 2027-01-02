@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#770a48"
   text-secondary: "#41363c"
   text-tertiary: "#73676e"
-  border: "rgba(214, 202, 209, 0.5)"
+  border: "#d6cad1"
   input: "#fefbfd"
   error: "#ac0e68"
   success: "#24a86b"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 96px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.05
     letterSpacing: 0.025em
   display-md:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 64px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.1
     letterSpacing: 0.02em
   sub-display:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 30px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 44px
     letterSpacing: 0.02em
   heading-1:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.02em
   heading-2:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.02em
   heading-3:
     fontFamily: "'Fredoka', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.02em
   title:
     fontFamily: "'Nunito', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.005em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#770a48` | `#770a48` | `--color-brand-mark-end` |
 | `text-secondary` | `#41363c` | `#bdb2b8` | `--color-text-secondary` |
 | `text-tertiary` | `#73676e` | `#a599a0` | `--color-text-tertiary` |
-| `border` | `rgba(214, 202, 209, 0.5)` | `#34292f` | `--color-bg-container-border` |
+| `border` | `#d6cad1` | `#34292f` | `--color-bg-container-border` |
 | `input` | `#fefbfd` | `#251920` | `--color-input-bg-primary` |
 | `error` | `#ac0e68` | `#d73390` | `--color-status-error-icon` |
 | `success` | `#24a86b` | `#2ed98a` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ Fredoka headings over Nunito text. Levels inside a tier share a weight and step 
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Fredoka | 96px | 400 | 1.05 | 0.025em |
-| `display-md` | Fredoka | 64px | 400 | 1.1 | 0.02em |
-| `sub-display` | Fredoka | 30px | 400 | 44px | 0.02em |
-| `heading-1` | Fredoka | 30px | 600 | 44px | 0.02em |
-| `heading-2` | Fredoka | 26px | 600 | 32px | 0.02em |
-| `heading-3` | Fredoka | 22px | 600 | 28px | 0.02em |
-| `title` | Nunito | 16px | 600 | 24px | -0.005em |
+| `display-lg` | Fredoka | 96px | 500 | 1.05 | 0.025em |
+| `display-md` | Fredoka | 64px | 500 | 1.1 | 0.02em |
+| `sub-display` | Fredoka | 30px | 500 | 44px | 0.02em |
+| `heading-1` | Fredoka | 30px | 700 | 44px | 0.02em |
+| `heading-2` | Fredoka | 26px | 700 | 32px | 0.02em |
+| `heading-3` | Fredoka | 22px | 700 | 28px | 0.02em |
+| `title` | Nunito | 16px | 700 | 24px | -0.005em |
 | `body-md` | Nunito | 16px | 400 | 24px | 0.005em |
 | `body-emphasis` | Nunito | 16px | 500 | 24px | -0.005em |
 | `body-sm` | Nunito | 14px | 400 | 20px | 0.005em |

@@ -29,6 +29,7 @@
 
 @layer rift.preset {
   html[data-brand="gold"], html[data-brand="volt"], html[data-brand="gold"] [data-theme="light"], html[data-brand="volt"] [data-theme="light"] {
+    --color-action-neutral-border: var(--primitive-neutral-03);
     --color-action-primary-bg: var(--primitive-neutral-08);
     --color-action-primary-bg-active: var(--primitive-neutral-10);
     --color-action-primary-bg-hover: var(--primitive-neutral-09);
@@ -48,7 +49,7 @@
     --color-ambient-4: #707A8A;
     --color-ambient-5: #F0B90B;
     --color-ambient-6: #FCD535;
-    --color-bg-container-border: var(--primitive-neutral-02);
+    --color-bg-container-border: var(--primitive-neutral-03);
     --color-chart-series-1: var(--primitive-yellow-07);
     --color-chart-series-3: var(--primitive-blue-07);
     --color-core-accent-amber: #F0B90B;
@@ -61,9 +62,10 @@
     --color-core-ui-secondary: var(--primitive-yellow-10);
     --color-divider: var(--primitive-neutral-02);
     --color-input-border-hover: var(--primitive-yellow-08);
+    --color-input-border-primary: var(--primitive-neutral-03);
     --color-input-border-selected: var(--primitive-yellow-09);
-    --color-table-border: var(--primitive-neutral-02);
-    --color-table-divider: var(--primitive-neutral-02);
+    --color-table-border: var(--primitive-neutral-03);
+    --color-table-divider: var(--primitive-neutral-03);
     --font-caption-letter-spacing: -0.01em;
     --font-display-1-letter-spacing: 0.01em;
     --font-display-1-weight: 700;

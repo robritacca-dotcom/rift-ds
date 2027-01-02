@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#dce0e1"
   text-secondary: "#353a3b"
   text-tertiary: "#656a6a"
-  border: "rgba(196, 200, 201, 0.5)"
+  border: "#c4c8c9"
   input: "#f9fafb"
   error: "#c93a5c"
   success: "#05a67c"
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#1a1f20` | `#dce0e1` | `--color-brand-mark-end` |
 | `text-secondary` | `#353a3b` | `#acb1b1` | `--color-text-secondary` |
 | `text-tertiary` | `#656a6a` | `#95999a` | `--color-text-tertiary` |
-| `border` | `rgba(196, 200, 201, 0.5)` | `#292d2e` | `--color-bg-container-border` |
+| `border` | `#c4c8c9` | `#292d2e` | `--color-bg-container-border` |
 | `input` | `#f9fafb` | `#1a1f20` | `--color-input-bg-primary` |
 | `error` | `#c93a5c` | `#f16385` | `--color-status-error-icon` |
 | `success` | `#05a67c` | `#06d6a0` | `--color-status-positive-icon` |

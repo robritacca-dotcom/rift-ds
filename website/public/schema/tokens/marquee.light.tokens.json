@@ -2145,7 +2145,7 @@
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
@@ -2704,7 +2704,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{color.divider}",
+      "$value": "{color.bg-container-border}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2714,7 +2714,7 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{color.divider}",
+      "$value": "{color.bg-container-border}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {

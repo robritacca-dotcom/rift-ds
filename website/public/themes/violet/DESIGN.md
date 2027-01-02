@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#c7a5f0"
   text-secondary: "#3d3941"
   text-tertiary: "#6f6b74"
-  border: "rgba(211, 207, 215, 0.5)"
+  border: "#d3cfd7"
   input: "#fefdff"
   error: "#ba4777"
   success: "#318874"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Playfair Display', serif"
     fontSize: 96px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.05
     letterSpacing: 0.015em
   display-md:
     fontFamily: "'Playfair Display', serif"
     fontSize: 64px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.1
     letterSpacing: 0.01em
   sub-display:
     fontFamily: "'Playfair Display', serif"
     fontSize: 30px
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 44px
     letterSpacing: 0.01em
   heading-1:
     fontFamily: "'Playfair Display', serif"
     fontSize: 30px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 44px
     letterSpacing: 0.01em
   heading-2:
     fontFamily: "'Playfair Display', serif"
     fontSize: 26px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 32px
     letterSpacing: 0.01em
   heading-3:
     fontFamily: "'Playfair Display', serif"
     fontSize: 22px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 28px
     letterSpacing: 0.01em
   title:
     fontFamily: "'Plus Jakarta Sans', sans-serif"
     fontSize: 16px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 24px
     letterSpacing: -0.015em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#370e64` | `#c7a5f0` | `--color-brand-mark-end` |
 | `text-secondary` | `#3d3941` | `#bbb6bf` | `--color-text-secondary` |
 | `text-tertiary` | `#6f6b74` | `#a29da6` | `--color-text-tertiary` |
-| `border` | `rgba(211, 207, 215, 0.5)` | `#302b34` | `--color-bg-container-border` |
+| `border` | `#d3cfd7` | `#302b34` | `--color-bg-container-border` |
 | `input` | `#fefdff` | `#211c25` | `--color-input-bg-primary` |
 | `error` | `#ba4777` | `#e46e9f` | `--color-status-error-icon` |
 | `success` | `#318874` | `#3faf95` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ Playfair Display headings over Plus Jakarta Sans text. Levels inside a tier shar
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Playfair Display | 96px | 400 | 1.05 | 0.015em |
-| `display-md` | Playfair Display | 64px | 400 | 1.1 | 0.01em |
-| `sub-display` | Playfair Display | 30px | 400 | 44px | 0.01em |
-| `heading-1` | Playfair Display | 30px | 500 | 44px | 0.01em |
-| `heading-2` | Playfair Display | 26px | 500 | 32px | 0.01em |
-| `heading-3` | Playfair Display | 22px | 500 | 28px | 0.01em |
-| `title` | Plus Jakarta Sans | 16px | 500 | 24px | -0.015em |
+| `display-lg` | Playfair Display | 96px | 500 | 1.05 | 0.015em |
+| `display-md` | Playfair Display | 64px | 500 | 1.1 | 0.01em |
+| `sub-display` | Playfair Display | 30px | 500 | 44px | 0.01em |
+| `heading-1` | Playfair Display | 30px | 600 | 44px | 0.01em |
+| `heading-2` | Playfair Display | 26px | 600 | 32px | 0.01em |
+| `heading-3` | Playfair Display | 22px | 600 | 28px | 0.01em |
+| `title` | Plus Jakarta Sans | 16px | 600 | 24px | -0.015em |
 | `body-md` | Plus Jakarta Sans | 16px | 400 | 24px | -0.005em |
 | `body-emphasis` | Plus Jakarta Sans | 16px | 500 | 24px | -0.015em |
 | `body-sm` | Plus Jakarta Sans | 14px | 400 | 20px | -0.005em |

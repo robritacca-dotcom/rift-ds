@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#7c142d"
   text-secondary: "#383838"
   text-tertiary: "#6d6d6d"
-  border: "rgba(214, 214, 214, 0.5)"
+  border: "#d6d6d6"
   input: "#ffffff"
   error: "#b41d41"
   success: "#318360"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 96px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 64px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 30px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Poppins', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'DM Sans', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#7c142d` | `#7c142d` | `--color-brand-mark-end` |
 | `text-secondary` | `#383838` | `#bcbcbc` | `--color-text-secondary` |
 | `text-tertiary` | `#6d6d6d` | `#a2a2a2` | `--color-text-tertiary` |
-| `border` | `rgba(214, 214, 214, 0.5)` | `#2a2a2a` | `--color-bg-container-border` |
+| `border` | `#d6d6d6` | `#2a2a2a` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1a1a1a` | `--color-input-bg-primary` |
 | `error` | `#b41d41` | `#de4367` | `--color-status-error-icon` |
 | `success` | `#318360` | `#3fa97c` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ Poppins headings over DM Sans text. Levels inside a tier share a weight and step
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Poppins | 96px | 300 | 1.05 | 0.02em |
-| `display-md` | Poppins | 64px | 300 | 1.1 | 0.015em |
-| `sub-display` | Poppins | 30px | 300 | 44px | 0.015em |
-| `heading-1` | Poppins | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Poppins | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Poppins | 22px | 600 | 28px | 0.015em |
-| `title` | DM Sans | 16px | 600 | 24px | -0.01em |
+| `display-lg` | Poppins | 96px | 400 | 1.05 | 0.02em |
+| `display-md` | Poppins | 64px | 400 | 1.1 | 0.015em |
+| `sub-display` | Poppins | 30px | 400 | 44px | 0.015em |
+| `heading-1` | Poppins | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Poppins | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Poppins | 22px | 700 | 28px | 0.015em |
+| `title` | DM Sans | 16px | 700 | 24px | -0.01em |
 | `body-md` | DM Sans | 16px | 400 | 24px | 0 |
 | `body-emphasis` | DM Sans | 16px | 500 | 24px | -0.01em |
 | `body-sm` | DM Sans | 14px | 400 | 20px | 0 |

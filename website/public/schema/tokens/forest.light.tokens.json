@@ -2154,7 +2154,7 @@
     },
     "bg-container-border": {
       "$type": "color",
-      "$value": "{primitive.neutral-02-a50}",
+      "$value": "{primitive.neutral-02}",
       "$description": "The hairline border on containers and cards."
     },
     "bg-container-inverse": {
@@ -2722,7 +2722,7 @@
     },
     "table-border": {
       "$type": "color",
-      "$value": "{color.divider}",
+      "$value": "{color.bg-container-border}",
       "$description": "The outline of a bordered table."
     },
     "table-cell-failed": {
@@ -2732,7 +2732,7 @@
     },
     "table-divider": {
       "$type": "color",
-      "$value": "{color.divider}",
+      "$value": "{color.bg-container-border}",
       "$description": "The line between table rows and under the header."
     },
     "table-header-bg": {
@@ -2942,7 +2942,7 @@
     },
     "heading-1-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-2-family": {
@@ -2967,7 +2967,7 @@
     },
     "heading-2-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 2, for section headings in an app or docs page."
     },
     "heading-3-family": {
@@ -2992,7 +2992,7 @@
     },
     "heading-3-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Heading 3, for sub-section headings in an app or docs page."
     },
     "line-height-1100": {
@@ -3385,7 +3385,7 @@
     },
     "title-body-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 700,
       "$description": "The weight of Title Body, for card titles, table column heads and bold labels."
     }
   },

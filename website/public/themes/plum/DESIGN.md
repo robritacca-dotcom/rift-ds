@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#ffa37f"
   text-secondary: "#383b3f"
   text-tertiary: "#696b6f"
-  border: "rgba(202, 204, 208, 0.5)"
+  border: "#caccd0"
   input: "#ffffff"
   error: "#b4313d"
   success: "#247b55"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 96px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.05
     letterSpacing: -0.022em
   display-md:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 64px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.1
     letterSpacing: -0.018em
   sub-display:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 30px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 44px
     letterSpacing: -0.012em
   heading-1:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 30px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 44px
     letterSpacing: 0.025em
   heading-2:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 26px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 32px
     letterSpacing: 0.025em
   heading-3:
     fontFamily: "'Bricolage Grotesque', sans-serif"
     fontSize: 22px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 28px
     letterSpacing: 0.025em
   title:
     fontFamily: "'Figtree', sans-serif"
     fontSize: 16px
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 24px
     letterSpacing: 0
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#8a3311` | `#ffa37f` | `--color-brand-mark-end` |
 | `text-secondary` | `#383b3f` | `#b3b5b9` | `--color-text-secondary` |
 | `text-tertiary` | `#696b6f` | `#9b9da0` | `--color-text-tertiary` |
-| `border` | `rgba(202, 204, 208, 0.5)` | `#2b2d31` | `--color-bg-container-border` |
+| `border` | `#caccd0` | `#2b2d31` | `--color-bg-container-border` |
 | `input` | `#ffffff` | `#1c1e22` | `--color-input-bg-primary` |
 | `error` | `#b4313d` | `#de5764` | `--color-status-error-icon` |
 | `success` | `#247b55` | `#2e9e6e` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ Bricolage Grotesque headings over Figtree text. Levels inside a tier share a wei
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Bricolage Grotesque | 96px | 500 | 1.05 | -0.022em |
-| `display-md` | Bricolage Grotesque | 64px | 500 | 1.1 | -0.018em |
-| `sub-display` | Bricolage Grotesque | 30px | 500 | 44px | -0.012em |
-| `heading-1` | Bricolage Grotesque | 30px | 500 | 44px | 0.025em |
-| `heading-2` | Bricolage Grotesque | 26px | 500 | 32px | 0.025em |
-| `heading-3` | Bricolage Grotesque | 22px | 500 | 28px | 0.025em |
-| `title` | Figtree | 16px | 500 | 24px | 0 |
+| `display-lg` | Bricolage Grotesque | 96px | 600 | 1.05 | -0.022em |
+| `display-md` | Bricolage Grotesque | 64px | 600 | 1.1 | -0.018em |
+| `sub-display` | Bricolage Grotesque | 30px | 600 | 44px | -0.012em |
+| `heading-1` | Bricolage Grotesque | 30px | 600 | 44px | 0.025em |
+| `heading-2` | Bricolage Grotesque | 26px | 600 | 32px | 0.025em |
+| `heading-3` | Bricolage Grotesque | 22px | 600 | 28px | 0.025em |
+| `title` | Figtree | 16px | 600 | 24px | 0 |
 | `body-md` | Figtree | 16px | 400 | 24px | 0.01em |
 | `body-emphasis` | Figtree | 16px | 500 | 24px | 0 |
 | `body-sm` | Figtree | 14px | 400 | 20px | 0.01em |

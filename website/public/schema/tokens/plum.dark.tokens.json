@@ -2850,7 +2850,7 @@
     },
     "display-1-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Display 1, for large marketing section heads."
     },
     "display-2-family": {
@@ -2875,7 +2875,7 @@
     },
     "display-2-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Display 2, for marketing section heads."
     },
     "family-body": {
@@ -2933,7 +2933,7 @@
     },
     "heading-1-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Heading 1, the page-level h1 of an app or docs page."
     },
     "heading-2-family": {
@@ -2958,7 +2958,7 @@
     },
     "heading-2-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Heading 2, for section headings in an app or docs page."
     },
     "heading-3-family": {
@@ -2983,7 +2983,7 @@
     },
     "heading-3-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Heading 3, for sub-section headings in an app or docs page."
     },
     "line-height-1100": {
@@ -3064,7 +3064,7 @@
     },
     "mega-1-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Mega 1, the largest marketing hero tier; never in app UI."
     },
     "mega-2-family": {
@@ -3089,7 +3089,7 @@
     },
     "mega-2-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Mega 2, the second marketing hero tier; never in app UI."
     },
     "overline-family": {
@@ -3351,7 +3351,7 @@
     },
     "sub-display-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Sub Display, for sub-section heads on marketing pages and headline numerals."
     },
     "title-body-family": {
@@ -3376,7 +3376,7 @@
     },
     "title-body-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "The weight of Title Body, for card titles, table column heads and bold labels."
     }
   },

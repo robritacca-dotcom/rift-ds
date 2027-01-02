@@ -80,8 +80,6 @@
     --color-input-border-selected: var(--primitive-yellow-08);
     --color-product-mark: var(--primitive-neutral-10);
     --color-text-display: var(--primitive-yellow-08);
-    --font-display-1-weight: 400;
-    --font-display-2-weight: 400;
     --font-family-heading: 'Anton', sans-serif;
     --font-family-primary: 'Work Sans', sans-serif;
     --font-heading-1-weight: 400;
@@ -94,8 +92,6 @@
     --font-line-height-700: 29px;
     --font-line-height-800: 34px;
     --font-line-height-900: 38px;
-    --font-mega-1-weight: 400;
-    --font-mega-2-weight: 400;
     --font-size-1000: 42px;
     --font-size-1200: 50px;
     --font-size-1400: 59px;
@@ -110,7 +106,6 @@
     --font-size-600: 25px;
     --font-size-650: 27px;
     --font-size-750: 32px;
-    --font-sub-display-weight: 400;
     --font-title-body-weight: 400;
     --material-symbols-weight: 400;
     --motion-duration-base: 180ms;

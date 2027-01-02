@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#5addb6"
   text-secondary: "#363e3c"
   text-tertiary: "#686f6e"
-  border: "rgba(206, 214, 212, 0.5)"
+  border: "#ced6d4"
   input: "#fdfffe"
   error: "#ba4754"
   success: "#05a67c"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 96px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 64px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 30px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'IBM Plex Mono', monospace"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -183,7 +183,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#5addb6` | `#5addb6` | `--color-brand-mark-end` |
 | `text-secondary` | `#363e3c` | `#b5bdbb` | `--color-text-secondary` |
 | `text-tertiary` | `#686f6e` | `#9ca4a2` | `--color-text-tertiary` |
-| `border` | `rgba(206, 214, 212, 0.5)` | `#29312f` | `--color-bg-container-border` |
+| `border` | `#ced6d4` | `#29312f` | `--color-bg-container-border` |
 | `input` | `#fdfffe` | `#19221f` | `--color-input-bg-primary` |
 | `error` | `#ba4754` | `#e46e7b` | `--color-status-error-icon` |
 | `success` | `#05a67c` | `#06d6a0` | `--color-status-positive-icon` |
@@ -198,13 +198,13 @@ IBM Plex Mono throughout. Levels inside a tier share a weight and step by size. 
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | IBM Plex Mono | 96px | 300 | 1.05 | 0.02em |
-| `display-md` | IBM Plex Mono | 64px | 300 | 1.1 | 0.015em |
-| `sub-display` | IBM Plex Mono | 30px | 300 | 44px | 0.015em |
-| `heading-1` | IBM Plex Mono | 30px | 600 | 44px | 0.015em |
-| `heading-2` | IBM Plex Mono | 26px | 600 | 32px | 0.015em |
-| `heading-3` | IBM Plex Mono | 22px | 600 | 28px | 0.015em |
-| `title` | IBM Plex Mono | 16px | 600 | 24px | -0.01em |
+| `display-lg` | IBM Plex Mono | 96px | 400 | 1.05 | 0.02em |
+| `display-md` | IBM Plex Mono | 64px | 400 | 1.1 | 0.015em |
+| `sub-display` | IBM Plex Mono | 30px | 400 | 44px | 0.015em |
+| `heading-1` | IBM Plex Mono | 30px | 700 | 44px | 0.015em |
+| `heading-2` | IBM Plex Mono | 26px | 700 | 32px | 0.015em |
+| `heading-3` | IBM Plex Mono | 22px | 700 | 28px | 0.015em |
+| `title` | IBM Plex Mono | 16px | 700 | 24px | -0.01em |
 | `body-md` | IBM Plex Mono | 16px | 400 | 24px | 0 |
 | `body-emphasis` | IBM Plex Mono | 16px | 500 | 24px | -0.01em |
 | `body-sm` | IBM Plex Mono | 14px | 400 | 20px | 0 |

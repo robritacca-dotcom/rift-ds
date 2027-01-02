@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#95aeff"
   text-secondary: "#363840"
   text-tertiary: "#696b73"
-  border: "rgba(205, 208, 216, 0.5)"
+  border: "#cdd0d8"
   input: "#fcfdff"
   error: "#d32652"
   success: "#00a66f"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 96px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 64px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 30px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -186,7 +186,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#091d6f` | `#95aeff` | `--color-brand-mark-end` |
 | `text-secondary` | `#363840` | `#b4b7bf` | `--color-text-secondary` |
 | `text-tertiary` | `#696b73` | `#9c9ea6` | `--color-text-tertiary` |
-| `border` | `rgba(205, 208, 216, 0.5)` | `#282b33` | `--color-bg-container-border` |
+| `border` | `#cdd0d8` | `#282b33` | `--color-bg-container-border` |
 | `input` | `#fcfdff` | `#191b23` | `--color-input-bg-primary` |
 | `error` | `#d32652` | `#ff4c79` | `--color-status-error-icon` |
 | `success` | `#00a66f` | `#00d68f` | `--color-status-positive-icon` |
@@ -201,13 +201,13 @@ IBM Plex Sans throughout. Levels inside a tier share a weight and step by size. 
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | IBM Plex Sans | 96px | 300 | 1.05 | 0.02em |
-| `display-md` | IBM Plex Sans | 64px | 300 | 1.1 | 0.015em |
-| `sub-display` | IBM Plex Sans | 30px | 300 | 44px | 0.015em |
-| `heading-1` | IBM Plex Sans | 30px | 600 | 44px | 0.015em |
-| `heading-2` | IBM Plex Sans | 26px | 600 | 32px | 0.015em |
-| `heading-3` | IBM Plex Sans | 22px | 600 | 28px | 0.015em |
-| `title` | IBM Plex Sans | 16px | 600 | 24px | -0.01em |
+| `display-lg` | IBM Plex Sans | 96px | 400 | 1.05 | 0.02em |
+| `display-md` | IBM Plex Sans | 64px | 400 | 1.1 | 0.015em |
+| `sub-display` | IBM Plex Sans | 30px | 400 | 44px | 0.015em |
+| `heading-1` | IBM Plex Sans | 30px | 700 | 44px | 0.015em |
+| `heading-2` | IBM Plex Sans | 26px | 700 | 32px | 0.015em |
+| `heading-3` | IBM Plex Sans | 22px | 700 | 28px | 0.015em |
+| `title` | IBM Plex Sans | 16px | 700 | 24px | -0.01em |
 | `body-md` | IBM Plex Sans | 16px | 400 | 24px | 0 |
 | `body-emphasis` | IBM Plex Sans | 16px | 500 | 24px | -0.01em |
 | `body-sm` | IBM Plex Sans | 14px | 400 | 20px | 0 |

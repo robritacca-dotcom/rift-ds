@@ -26,7 +26,7 @@ colors:
   logo-end-dark: "#dd876a"
   text-secondary: "#433f3b"
   text-tertiary: "#716c6a"
-  border: "rgba(212, 208, 204, 0.5)"
+  border: "#d4d0cc"
   input: "#fefdfc"
   error: "#b04b55"
   success: "#358261"
@@ -49,43 +49,43 @@ typography:
   display-lg:
     fontFamily: "'Lora', serif"
     fontSize: 96px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: 0.02em
   display-md:
     fontFamily: "'Lora', serif"
     fontSize: 64px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 1.1
     letterSpacing: 0.015em
   sub-display:
     fontFamily: "'Lora', serif"
     fontSize: 30px
-    fontWeight: 300
+    fontWeight: 400
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-1:
     fontFamily: "'Lora', serif"
     fontSize: 30px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 44px
     letterSpacing: 0.015em
   heading-2:
     fontFamily: "'Lora', serif"
     fontSize: 26px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 32px
     letterSpacing: 0.015em
   heading-3:
     fontFamily: "'Lora', serif"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: 0.015em
   title:
     fontFamily: "'Source Sans 3', sans-serif"
     fontSize: 16px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   body-md:
@@ -186,7 +186,7 @@ One action colour, kept for primary buttons, focus rings, the checked state of a
 | `logo-end` | `#75402f` | `#dd876a` | `--color-brand-mark-end` |
 | `text-secondary` | `#433f3b` | `#bcb8b4` | `--color-text-secondary` |
 | `text-tertiary` | `#716c6a` | `#a4a09c` | `--color-text-tertiary` |
-| `border` | `rgba(212, 208, 204, 0.5)` | `#36322e` | `--color-bg-container-border` |
+| `border` | `#d4d0cc` | `#36322e` | `--color-bg-container-border` |
 | `input` | `#fefdfc` | `#27231f` | `--color-input-bg-primary` |
 | `error` | `#b04b55` | `#da737c` | `--color-status-error-icon` |
 | `success` | `#358261` | `#44a87d` | `--color-status-positive-icon` |
@@ -201,13 +201,13 @@ Lora headings over Source Sans 3 text. Levels inside a tier share a weight and s
 
 | Style | Face | Size | Weight | Line height | Tracking |
 | --- | --- | --- | --- | --- | --- |
-| `display-lg` | Lora | 96px | 300 | 1.05 | 0.02em |
-| `display-md` | Lora | 64px | 300 | 1.1 | 0.015em |
-| `sub-display` | Lora | 30px | 300 | 44px | 0.015em |
-| `heading-1` | Lora | 30px | 600 | 44px | 0.015em |
-| `heading-2` | Lora | 26px | 600 | 32px | 0.015em |
-| `heading-3` | Lora | 22px | 600 | 28px | 0.015em |
-| `title` | Source Sans 3 | 16px | 600 | 24px | -0.01em |
+| `display-lg` | Lora | 96px | 400 | 1.05 | 0.02em |
+| `display-md` | Lora | 64px | 400 | 1.1 | 0.015em |
+| `sub-display` | Lora | 30px | 400 | 44px | 0.015em |
+| `heading-1` | Lora | 30px | 700 | 44px | 0.015em |
+| `heading-2` | Lora | 26px | 700 | 32px | 0.015em |
+| `heading-3` | Lora | 22px | 700 | 28px | 0.015em |
+| `title` | Source Sans 3 | 16px | 700 | 24px | -0.01em |
 | `body-md` | Source Sans 3 | 16px | 400 | 24px | 0 |
 | `body-emphasis` | Source Sans 3 | 16px | 500 | 24px | -0.01em |
 | `body-sm` | Source Sans 3 | 14px | 400 | 20px | 0 |

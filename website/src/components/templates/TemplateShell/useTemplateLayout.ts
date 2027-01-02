@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import type { ChatBackdrop } from "rift-ds/chat";
 import {
   DEFAULT_CHAT_BACKDROP,
@@ -10,6 +11,7 @@ import {
   readChatBackdrop,
   readTemplateDensity,
   readTemplateWidth,
+  defaultTemplateLayout,
   readTemplateLayout,
   subscribeTemplateLayout,
   type TemplateDensity,
@@ -20,10 +22,12 @@ import {
 
 /** The visitor's layout for a scope of screens; the scope's default on the server and first paint. */
 export function useTemplateLayout(scope: TemplateLayoutScope = "templates"): TemplateLayout {
+  /* A demo opens on a shell of its own, which the server draws too: it knows the page's path, never the stored pick. */
+  const pathname = usePathname();
   return useSyncExternalStore(
     subscribeTemplateLayout,
     () => readTemplateLayout(scope),
-    () => DEFAULT_LAYOUTS[scope],
+    () => (scope === "templates" ? defaultTemplateLayout(pathname) : DEFAULT_LAYOUTS[scope]),
   );
 }
 

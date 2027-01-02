@@ -18,13 +18,15 @@ import { Grid } from "rift-ds/components/Grid/Grid";
 import { Heading } from "rift-ds/components/Heading/Heading";
 import { Panel } from "rift-ds/components/Panel/Panel";
 import { Stack } from "rift-ds/components/Stack/Stack";
+import { Stat } from "rift-ds/components/Stat/Stat";
 import { Table } from "rift-ds/components/Table/Table";
 import { AssistantHome } from "@/components/demos/AssistantHome";
-import { FigureCard, FigureRow } from "@/components/demos/FigureCards";
+import { FigureRow } from "@/components/demos/FigureCards";
 import { RecordLink as Link } from "@/components/demos/RecordLink";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
-import { AREAS, HOSPITAL_NAME, HOSPITAL_NOW, TRIAGE_LEVELS, hasGone } from "@/data/hospital-ledger";
-import { HOSPITAL_PATH, SIGNED_IN, clockTime } from "@/lib/demos/hospital/features";
+import { AREAS, HOSPITAL_NOW, TRIAGE_LEVELS, hasGone } from "@/data/hospital-ledger";
+import { HOSPITAL_PATH, clockTime } from "@/lib/demos/hospital/features";
+import { HOSPITAL_WELCOME } from "./welcome";
 import { LevelBadge, Person, besideHref, useDepartment, useMentions, waitText, type VisitRecord } from "./shared";
 import { startersFor } from "./starters";
 
@@ -71,7 +73,7 @@ export function HospitalDashboard() {
   const count = (list: readonly VisitRecord[]) => String(list.length);
   return (
     <>
-      <AssistantHome title="Dashboard" tagline={`Good evening, ${SIGNED_IN.name.split(" ")[0]}`} description={`What do you need at the desk? ${HOSPITAL_NAME} emergency department.`} starters={HOME_STARTERS} mentions={mentions} scene="waves" />
+      <AssistantHome title="Dashboard" demo="hospital" tagline={HOSPITAL_WELCOME.tagline} description={HOSPITAL_WELCOME.description} starters={HOME_STARTERS} mentions={mentions} scene="waves" />
       {error ? <Banner variant="error" title={error} /> : null}
       <Stack as="section" gap="500" aria-labelledby="home-tonight">
         <Stack direction="row" justify="between" align="center" gap="300" wrap>
@@ -83,11 +85,20 @@ export function HospitalDashboard() {
             <AppActionButton action="check-in" label="Check in a patient" iconLeft="how_to_reg" size={size} variant="primary" />
           </Stack>
         </Stack>
+      {/* Drawn as the other demos' Dashboards draw theirs: the icon, the figure, then its name over the line that explains it. */}
       <FigureRow>
-        <FigureCard glass label="In the waiting room" caption={`${here.length} in the department`} value={count(inRoom)} loading={loading} />
-        <FigureCard glass label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} value={count(untriaged)} loading={loading} />
-        <FigureCard glass label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} loading={loading} />
-        <FigureCard glass label="Reassessments overdue" caption={`${late.length} waiting past their level's time`} value={count(overdue)} loading={loading} />
+        <Panel bordered glass data-chat-source="In the waiting room">
+          <Stat loading={loading} icon="chair" value={count(inRoom)} label="In the waiting room" caption={`${here.length} in the department`} captionPlacement="label" />
+        </Panel>
+        <Panel bordered glass data-chat-source="Waiting for triage">
+          <Stat loading={loading} icon="stethoscope" value={count(untriaged)} label="Waiting for triage" caption={longestTriage ? `Longest ${waitText(longestTriage.values.waited ?? 0)}` : "Nobody is waiting"} captionPlacement="label" />
+        </Panel>
+        <Panel bordered glass data-chat-source="Longest wait">
+          <Stat loading={loading} icon="hourglass_top" value={longest[0] ? waitText(longest[0].values.waited ?? 0) : ""} label="Longest wait" caption={longest[0] ? `${longest[0].values.patientName}, to be seen` : "Nobody is waiting"} captionPlacement="label" />
+        </Panel>
+        <Panel bordered glass data-chat-source="Reassessments overdue">
+          <Stat loading={loading} icon="alarm" value={count(overdue)} label="Reassessments overdue" caption={`${late.length} waiting past their level's time`} captionPlacement="label" />
+        </Panel>
       </FigureRow>
       <Grid columns={2} minColumnWidth="22rem">
         <Card id="home-longest" title="Waiting longest" to={`${HOSPITAL_PATH}/tracking`} toLabel="Tracking">

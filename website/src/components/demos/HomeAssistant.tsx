@@ -27,11 +27,11 @@ import { ModelPicker } from "rift-ds/components/ModelPicker/ModelPicker";
 import { PageBackdrop } from "rift-ds/components/PageBackdrop/PageBackdrop";
 import { PromptSuggestions } from "rift-ds/components/PromptSuggestions/PromptSuggestions";
 import { MOTION_SUGGESTIONS_THINK_MS } from "rift-ds/tokens/motion";
-import BrandMark from "@/components/BrandMark/BrandMark";
 import { MERCHANT_WELCOME, useMerchantChatContext } from "@/components/demos/orders/MerchantChat";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { backgroundEntry, DEMO_BACKGROUND, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
+import { DemoMark } from "./DemoMark";
 import { useRecordMentions } from "./recordMentions";
 import { arrivalParts, arrivalStill, useArrived } from "./arrival";
 import styles from "./HomeAssistant.module.css";
@@ -117,7 +117,7 @@ export function HomeAssistant({ title, pool, poolKey }: { title: string; /** The
       <section className={styles.assistant} aria-label="Ask Rift AI" hidden={away} inert={away} data-returning={hasLeft || undefined} {...arrivalStill}>
         <PageBackdrop className={styles.backdrop} parallax scene={backgroundsShown && sceneOn && <HomeScene />}>
           <div className={hasLeft ? styles.greeting : `${styles.greeting} ${arrivalParts}`}>
-            <ChatWelcome align="center" logo={<BrandMark />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
+            <ChatWelcome align="center" logo={<DemoMark demo="shop" />} showGreeting={false} tagline={MERCHANT_WELCOME.tagline} description={MERCHANT_WELCOME.description} />
             <Composer /* reach: control chat.message */
               /* On the scene (dark mode, with a background picked) the shell is glass, so the sky shows through it; on a plain page it is the solid shell. */
               glass={backgroundsShown && sceneOn}

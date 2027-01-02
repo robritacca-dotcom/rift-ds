@@ -14,7 +14,7 @@ import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { buildDesignSystemJsonLd, buildWebsiteJsonLd, SITE_URL } from "@/lib/structuredData";
 import { AUTHOR_NAME, AUTHOR_URL, BRAND_NAME, BRAND_TAGLINE, GA_ID, TITLE_SUFFIX } from "@/config/brand.generated";
-import { BASE_THEME_ID, LEGACY_BASE_THEME_ID, SERVED_THEME_ID } from "@/lib/theme/brand";
+import { BASE_THEME_ID, BRAND_SCOPE_PATHS, BRAND_SCOPES, LEGACY_BASE_THEME_ID, SERVED_THEME_ID } from "@/lib/theme/brand";
 import {
   BACKGROUND_ATTR,
   BACKGROUND_STORAGE_KEY,
@@ -133,9 +133,19 @@ ${colorModeScript()}
      before first render, so a returning visitor never flashes the wrong
      theme. The base theme's id (or its legacy one) means the raw token
      files' look (attribute off);
-     storage being unavailable (private mode) leaves the served theme. */
+     storage being unavailable (private mode) leaves the served theme.
+     A demo keeps a pick of its own and opens on its own theme
+     (lib/theme/brand owns the table), unless it is framed in another page. */
+  var scope = null;
   try {
-    var brand = localStorage.getItem('brand');
+    if (window.parent === window) {
+      var paths = ${JSON.stringify(BRAND_SCOPE_PATHS)};
+      for (var i = 0; i < paths.length && !scope; i++) if (location.pathname.indexOf(paths[i][0]) === 0) scope = paths[i][1];
+    }
+  } catch (e) {}
+  if (scope) root.setAttribute('data-brand', ${JSON.stringify(BRAND_SCOPES)}[scope]);
+  try {
+    var brand = localStorage.getItem(scope ? 'brand:' + scope : 'brand');
     if (brand === '${BASE_THEME_ID}' || brand === '${LEGACY_BASE_THEME_ID}') root.removeAttribute('data-brand');
     else if (brand) root.setAttribute('data-brand', brand);
     /* The background pick (the header's switcher) rides the same path, so

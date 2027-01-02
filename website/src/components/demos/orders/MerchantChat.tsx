@@ -55,6 +55,7 @@ import { CardAction, CardPresses, arrivedAt, createPressSlot, useSay, type Press
 import { ToActivityContext } from "./toActivity";
 import { showOrdersIn, useOrderChangeToast } from "./orderToast";
 import { AppContextProvider, useAppContextReader } from "@/lib/demos/engine/context";
+import { demoById } from "@/data/demos";
 import { controlFact, useControlChange } from "./controlChange";
 import { createAgentMessageSlot, takeAgentMessage } from "@/lib/demos/agentMessage";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
@@ -720,11 +721,15 @@ export function MerchantChatProvider({ bridge, tables, demo, pageTitle, openPage
   );
 }
 
+/* The Shop's owner, as its registry row names them (the rail's profile reads the same row). */
+const SIGNED_IN_FIRST_NAME = demoById("rift")!.roles[0].account!.split(" ")[0];
+
 /** What every composer over this chat shares, the panel's and one a page seats itself (the Rift demo's Dashboard): the welcome's look and words, and the models. */
 export const MERCHANT_WELCOME = {
   /* The site chat's welcome (SiteChat/welcome.ts): the mark over a centred
-     column, the greeting as the title, one short line. */
-  tagline: (greeting: string) => greeting,
+     column, the greeting as the title, one short line. It names the person
+     signed in, by first name, as every demo's home does. */
+  tagline: (greeting: string) => `${greeting}, ${SIGNED_IN_FIRST_NAME}`,
   description: "What do you want to know about your orders?",
   placeholder: "Ask anything",
   models: MERCHANT_CHAT_MODELS,

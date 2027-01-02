@@ -28,6 +28,8 @@ import { IconButton } from "rift-ds/components/IconButton/IconButton";
 import BrandMark from "@/components/BrandMark/BrandMark";
 import salesStyles from "@/components/demos/orders/orders.module.css";
 import shopStyles from "@/components/demos/RiftDemo.module.css";
+import { DemoMark } from "@/components/demos/DemoMark";
+import { FAMILY_WELCOME } from "./welcome";
 import { useDemoSwitcher } from "@/components/demos/demoSwitcher";
 import { OpenRecordContext, RecordLink } from "@/components/demos/RecordLink";
 import { RecordTabs, useRecordPanel, type PanelRecord } from "@/components/demos/recordPanel";
@@ -136,10 +138,11 @@ const SECTIONS = [
 
 const WIDGET = {
   title: "Agent",
-  tagline: "What do you want to know about the family's money?",
+  tagline: FAMILY_WELCOME.tagline,
+  welcomeDescription: FAMILY_WELCOME.description,
   /* Drawn as the Shop's are: the mark over the line, and the starters a numbered list. */
   welcomeAlign: "center" as const,
-  welcomeLogo: <BrandMark />,
+  welcomeLogo: <DemoMark demo="family" />,
   showGreeting: false,
   startersLayout: "list" as const,
   startersNumbered: true,
@@ -289,7 +292,7 @@ function Shell({ children }: { children: ReactNode }) {
   const searchActions = useMemo(
     () => [
       { /* reach: control agent.connection */ id: "connect", label: code ? "Show the agent's code" : "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair", "code"], onSelect: connect },
-      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <DemoMark demo="family" />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [code, connect, setOpen],
   );
@@ -301,7 +304,7 @@ function Shell({ children }: { children: ReactNode }) {
       sidebar={{ sections, activeKey: onPerson ? `member-${onPerson.id}` : page.key, activeSubKey: page.key === "how-it-works" ? (pathname === SPEC.href ? SPEC.key : "how-it-works-guide") : page.key === "reports" ? (onReport ? `report-${onReport.id}` : "reports-index") : page.key === "move" ? (pathname.endsWith("/scheduled") ? "move-scheduled" : pathname.endsWith("/bills") ? "move-bills" : pathname.endsWith("/recipients") ? "move-recipients" : "move-index") : page.key === "appearance" ? (pathname.endsWith("/background") ? "settings-background" : pathname.endsWith("/mode") ? "settings-mode" : pathname.endsWith("/layout") ? "settings-layout" : "settings-theme") : undefined, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: "Parent", actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
       /* The way between the demos: each is its own app, and this is all they share with each other. */
       entitySwitcher={switcher}
-      assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
+      assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<DemoMark demo="family" />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
       frame={{ title: DEMO_NAME }}
       breadcrumb={trail}
       toolbar={
@@ -310,7 +313,7 @@ function Shell({ children }: { children: ReactNode }) {
           onSearch={() => setSearching(true)}
           secondaryAction={connectAction}
           chatLabel="Agent"
-          chatIcon={<BrandMark />}
+          chatIcon={<DemoMark demo="family" />}
           chatState={agentState}
           chatExpanded={open}
           onChat={(event) => {

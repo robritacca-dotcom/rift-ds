@@ -17,11 +17,13 @@
  * set beside the layout and independent of it, and so is the density
  * (TemplateDensity), the size the rail, its side panel and the bar draw at.
  * Each is a stored choice (lib/storedChoice), so it follows the visitor
- * between screens of its kind and survives a reload.
+ * between screens of its kind and survives a reload; the layout alone is
+ * kept for each demo apart, which opens on a shell of its own (DEMO_LAYOUTS).
  */
 import type { AppSidebarLayout } from "rift-ds/components/AppSidebar/AppSidebar";
 import type { ChatBackdrop } from "rift-ds/chat";
 import { inReel } from "./demos/reel";
+import { demoScopeAt, type BrandScope } from "./theme/brand";
 import { readStoredChoice as read, subscribeStoredChoice, writeStoredChoice } from "./storedChoice";
 
 export type TemplateLayout = AppSidebarLayout;
@@ -89,6 +91,27 @@ export const DEFAULT_LAYOUTS: Record<TemplateLayoutScope, TemplateLayout> = {
   chat: "flush",
 };
 
+/**
+ * Each demo's opening shell, as each has a theme of its own (BRAND_SCOPES in
+ * lib/theme/brand, whose path table says which demo a page is in): the Shop
+ * Modern, the family's bank Floating, the hospital Classic. A demo keeps its
+ * own pick under its own key, so the Layout row still changes it and a pick
+ * made in one demo leaves the others as they open.
+ */
+export const DEMO_LAYOUTS: Record<BrandScope, TemplateLayout> = { shop: "inset", family: "floating", hospital: "flush" };
+
+/** The templates' opening layout on a page: the demo's own where the page is in one. */
+export const defaultTemplateLayout = (pathname: string): TemplateLayout => {
+  const demo = demoScopeAt(pathname);
+  return demo ? DEMO_LAYOUTS[demo] : DEFAULT_LAYOUTS.templates;
+};
+
+/** The key the templates' layout is kept under on a page: the demo's own where the page is in one. */
+export const templateLayoutKey = (pathname: string): string => {
+  const demo = demoScopeAt(pathname);
+  return demo ? `${TEMPLATE_LAYOUT_KEY}:${demo}` : TEMPLATE_LAYOUT_KEY;
+};
+
 /** The chat home's opening flush backdrop. */
 export const DEFAULT_CHAT_BACKDROP: ChatBackdrop = "blur";
 
@@ -119,13 +142,14 @@ const isDensity = (value: string | null): value is TemplateDensity =>
 const isBackdrop = (value: string | null): value is ChatBackdrop =>
   CHAT_BACKDROPS.some((backdrop) => backdrop.value === value);
 
-/** The scope's stored layout, or its default when none (or an unknown one) is kept. */
+/** The scope's stored layout, or its default when none (or an unknown one) is kept. The templates' is the demo's own inside a demo. */
 export function readTemplateLayout(scope: TemplateLayoutScope = "templates"): TemplateLayout {
+  if (scope === "templates") return read(templateLayoutKey(location.pathname), isLayout, defaultTemplateLayout(location.pathname));
   return read(LAYOUT_KEYS[scope], isLayout, DEFAULT_LAYOUTS[scope]);
 }
 
 export function setTemplateLayout(layout: TemplateLayout, scope: TemplateLayoutScope = "templates") {
-  writeStoredChoice(LAYOUT_KEYS[scope], layout, CHANGE_EVENT);
+  writeStoredChoice(scope === "templates" ? templateLayoutKey(location.pathname) : LAYOUT_KEYS[scope], layout, CHANGE_EVENT);
 }
 
 /** Narrow in the home page's frame of the demo; otherwise the templates' stored page width, or the default when none (or an unknown one) is kept. */

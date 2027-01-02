@@ -41,6 +41,7 @@ import { EntitySwitcher, type EntitySwitcherProps } from "rift-ds/components/Ent
 import type { BreadcrumbItem } from "rift-ds/components/Breadcrumb/Breadcrumb";
 import {
   DEFAULT_LAYOUTS,
+  DEMO_LAYOUTS,
   DEFAULT_TEMPLATE_DENSITY,
   DEFAULT_TEMPLATE_WIDTH,
   TEMPLATE_DENSITY_KEY,
@@ -57,16 +58,17 @@ import { entitySwitcherEntries } from "./drawer-entries";
 import { useAllTemplatesButton } from "../useAllTemplatesButton";
 import { TemplateShellContext, TemplateTrailContext } from "./context";
 import { useShellHydrated, useTemplateDensity, useTemplateLayout, useTemplateWidth } from "./useTemplateLayout";
+import { BRAND_SCOPE_PATHS } from "@/lib/theme/brand";
 import styles from "./TemplateShell.module.css";
 
 /** Marks <html> while a stored choice waits for hydration (the module's pending rule). */
 const PENDING_ATTR = "data-shell-pending";
 
+/* Inside a demo the layout is the demo's own: its key and the shell the server drew for it (lib/templateLayout). */
 const PENDING_SCRIPT = `(function(){try{var s=localStorage,d=${JSON.stringify({
-  [TEMPLATE_LAYOUT_KEY]: DEFAULT_LAYOUTS.templates,
   [TEMPLATE_WIDTH_KEY]: DEFAULT_TEMPLATE_WIDTH,
   [TEMPLATE_DENSITY_KEY]: DEFAULT_TEMPLATE_DENSITY,
-})};for(var k in d){var v=s.getItem(k);if(v&&v!==d[k]){document.documentElement.setAttribute(${JSON.stringify(PENDING_ATTR)},"");break;}}}catch(e){}})();`;
+})},p=${JSON.stringify(BRAND_SCOPE_PATHS)},m=${JSON.stringify(DEMO_LAYOUTS)},k0=${JSON.stringify(TEMPLATE_LAYOUT_KEY)},d0=${JSON.stringify(DEFAULT_LAYOUTS.templates)};for(var i=0;i<p.length;i++){if(location.pathname.indexOf(p[i][0])===0){k0+=":"+p[i][1];d0=m[p[i][1]];break;}}d[k0]=d0;for(var k in d){var v=s.getItem(k);if(v&&v!==d[k]){document.documentElement.setAttribute(${JSON.stringify(PENDING_ATTR)},"");break;}}}catch(e){}})();`;
 
 /** The rail props the shell sets itself. */
 type ShellOwnedRailProps =

@@ -28,7 +28,7 @@ import { Under } from "@/components/demos/Under";
 import { usePhone } from "@/components/demos/usePhone";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { FAMILY_TODAY, MEMBERS } from "@/data/family-ledger";
-import { SIGNED_IN, FAMILY_PATH, type AccountValues, type HomeValues, type MonthValues, type TransactionValues } from "@/lib/demos/family/features";
+import { FAMILY_PATH, type AccountValues, type HomeValues, type MonthValues, type TransactionValues } from "@/lib/demos/family/features";
 import { startersFor } from "./starters";
 import { useFamilyMentions } from "./familyMentions";
 import { AccountMarked, PaidBy } from "./AccountMark";
@@ -37,6 +37,7 @@ import { riftCash } from "./choices";
 import { ConnectAccount } from "./FamilyConnect";
 import { memberGrowth, spendingBy, totalsOf, type TransactionRecord } from "./figures";
 import { Amount } from "./Amount";
+import { FAMILY_WELCOME } from "./welcome";
 import styles from "./family.module.css";
 import { cad, cadRound, cadShort, longDate, shortDate, toCents } from "./money";
 
@@ -72,7 +73,7 @@ export function FamilyHome() {
 
   return (
     <>
-      <AssistantHome title="Dashboard" tagline={`Good morning, ${SIGNED_IN.name.split(" ")[0]}`} description="What do you want to know about the family's money?" starters={HOME_STARTERS} mentions={mentions} scene="sky" />
+      <AssistantHome title="Dashboard" demo="family" tagline={FAMILY_WELCOME.tagline} description={FAMILY_WELCOME.description} starters={HOME_STARTERS} mentions={mentions} scene="sky" />
       <ConnectAccount open={connecting} onOpenChange={setConnecting} connected={accounts ?? []} />
       <Stack as="section" gap="500" aria-labelledby="home-money">
         <Stack direction="row" justify="between" align="center" gap="300" wrap>

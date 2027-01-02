@@ -89,6 +89,7 @@ import { useAgentPageReport, useAgentViewRequests, useConnectAction as useShared
 import { PageArrival, arrivalBlock, arrivalHead, arrivalPage } from "./arrival";
 import { DemoSearch } from "./DemoSearch";
 import { HomeAssistant } from "./HomeAssistant";
+import { DemoMark } from "./DemoMark";
 import { useDemoSwitcher } from "./demoSwitcher";
 import { useRecordMentions } from "./recordMentions";
 import { mentionsFrom } from "@/lib/demos/record-search";
@@ -633,7 +634,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
       paired
         ? { /* reach: control agent.connection */ id: "disconnect", label: "Disconnect the agent", icon: "link_off", keywords: ["agent", "mcp", "claude"], onSelect: demo.leave }
         : { /* reach: control agent.connection */ id: "connect", label: "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair"], onSelect: connectAgent },
-      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <DemoMark demo="shop" />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [paired, demo, connectAgent, setOpen],
   );
@@ -790,7 +791,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
               /* density: the phone drawer's foot, at the drawer's thumb size */
               variant="secondary"
               label="Agent"
-              iconLeft={<BrandMark />}
+              iconLeft={<DemoMark demo="shop" />}
               onClick={() => {
                 setDrawerOpen(false);
                 setOpen(true);
@@ -815,7 +816,7 @@ export function RiftDemoFrame({ children }: { children: React.ReactNode }) {
             ]}
             secondaryAction={connectAction}
             chatLabel="Agent"
-            chatIcon={<BrandMark />}
+            chatIcon={<DemoMark demo="shop" />}
             chatState={agentState}
             chatExpanded={open}
             onChat={(event) => {
@@ -849,14 +850,14 @@ function DemoChat({ surface }: { surface: "raised" | "inset" | "flush" }) {
   /* The welcome's questions are the page's own pool, drawn per page. */
   const { pool, poolKey } = useMemo(() => starterPool(page), [page]);
   /* The assistant is Rift AI; its panel is headed Agent, as the bar's button is. */
-  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { logo: <BrandMark /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
+  const widget = { ...useMerchantChatWidgetProps(pool, (report && typeof trail.at(-1)?.label === "string" ? String(trail.at(-1)!.label) : null) ?? page.title, { logo: <DemoMark demo="shop" /> }, poolKey), title: "Agent", startersPreview: true, mentions: useRecordMentions() };
   useToastsClearOfPanel();
   /* Full screen lasts one opening: the Dashboard's composer opens the chat that way, and once it has closed every other way in opens it beside the page again. */
   const { panelPhase, setView } = useChatWidget();
   useEffect(() => {
     if (panelPhase === "closed") setView("panel");
   }, [panelPhase, setView]);
-  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={surface} />;
+  return <ChatLauncher fab={false} label="Ask Rift AI" icon={<DemoMark demo="shop" />} widget={widget} surface={surface} />;
 }
 
 /**

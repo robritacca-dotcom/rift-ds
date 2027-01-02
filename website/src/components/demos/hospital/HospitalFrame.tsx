@@ -25,6 +25,8 @@ import BrandMark from "@/components/BrandMark/BrandMark";
 import { ConnectPanel } from "@/components/demos/ConnectPanel";
 import salesStyles from "@/components/demos/orders/orders.module.css";
 import shopStyles from "@/components/demos/RiftDemo.module.css";
+import { DemoMark } from "@/components/demos/DemoMark";
+import { HOSPITAL_WELCOME } from "./welcome";
 import { useDemoSwitcher } from "@/components/demos/demoSwitcher";
 import { OpenRecordContext, RecordLink } from "@/components/demos/RecordLink";
 import { RecordStack, useRecordPanel, type PanelRecord } from "@/components/demos/recordPanel";
@@ -82,9 +84,10 @@ const PAIRED = "rift-hospital-mcp";
 
 const WIDGET = {
   title: "Agent",
-  tagline: "What do you need at the desk?",
+  tagline: HOSPITAL_WELCOME.tagline,
+  welcomeDescription: HOSPITAL_WELCOME.description,
   welcomeAlign: "center" as const,
-  welcomeLogo: <BrandMark />,
+  welcomeLogo: <DemoMark demo="hospital" />,
   showGreeting: false,
   startersLayout: "list" as const,
   startersNumbered: true,
@@ -215,7 +218,7 @@ function Shell({ children }: { children: ReactNode }) {
   const searchActions = useMemo(
     () => [
       { /* reach: control agent.connection */ id: "connect", label: code ? "Show the agent's code" : "Connect an agent", icon: "add_link", keywords: ["agent", "mcp", "claude", "pair", "code"], onSelect: connect },
-      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <BrandMark />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
+      { /* reach: control chat.open */ id: "chat", label: "Ask Rift AI", icon: <DemoMark demo="hospital" />, keywords: ["chat", "assistant", "ai"], onSelect: () => setOpen(true) },
     ],
     [code, connect, setOpen],
   );
@@ -229,7 +232,7 @@ function Shell({ children }: { children: ReactNode }) {
         sidebar={{ sections, activeKey: page.key, activeSubKey, panelLocked: true, logo: <BrandMark />, logoText: DEMO_NAME, profile: state ? { name: state.person.name, email: SIGNED_IN.role, actions: SETTINGS.map(({ key, label, icon, href }) => ({ id: key, label, icon, href })) } : undefined, footerButton: { label: "Back to Rift", icon: "arrow_back", href: "/demo" } }}
         /* The way between the demos: each is its own app, and this is all they share with each other. */
         entitySwitcher={switcher}
-        assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<BrandMark />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
+        assistant={<ChatLauncher fab={false} label="Ask Rift AI" icon={<DemoMark demo="hospital" />} widget={widget} surface={layout === "flush" ? "flush" : layout === "inset" ? "inset" : "raised"} />}
         frame={{ title: DEMO_NAME }}
         breadcrumb={trail}
         toolbar={
@@ -238,7 +241,7 @@ function Shell({ children }: { children: ReactNode }) {
             onSearch={() => setSearching(true)}
             secondaryAction={connectAction}
             chatLabel="Agent"
-            chatIcon={<BrandMark />}
+            chatIcon={<DemoMark demo="hospital" />}
             chatState={agentState}
             chatExpanded={open}
             onChat={(event) => {

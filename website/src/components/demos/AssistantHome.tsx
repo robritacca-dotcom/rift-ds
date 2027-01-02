@@ -4,7 +4,7 @@
  * The top of a demo's Dashboard: the dashboard block's assistant greeting
  * (src/cli/templates/blocks/components/blocks/DashboardAssistant.tsx, the
  * recipe a consumer gets from `init block dashboard`) with what is the site's
- * own handed to it: the brand mark, the demos' density, the merchant chat's
+ * own handed to it: the demo's mark, the demos' density, the merchant chat's
  * models with the day's locked ones, and one of the site's backgrounds as the
  * scene. The greeting, the composer, the starters and the stepping aside
  * while the chat is open beside the page are all the block's.
@@ -17,17 +17,20 @@
 
 import { useChatWidget } from "rift-ds/chat";
 import type { MentionSource } from "rift-ds/components/Mention/mentions";
-import BrandMark from "@/components/BrandMark/BrandMark";
 import { useTemplateDensity } from "@/components/templates/TemplateShell/useTemplateLayout";
 import { MERCHANT_CHAT_MODELS, MERCHANT_DEFAULT_MODEL } from "@/lib/chat-model";
 import { backgroundEntry, NO_BACKGROUND, useBackgroundsShown, useSiteBackground } from "@/lib/shaders/background";
 import { useShaderSceneModule } from "@/lib/shaders/lazy-scene";
+import { DemoMark } from "./DemoMark";
+import type { DemoRowId } from "./demoSwitcher";
 import { DashboardAssistant } from "../../../../src/cli/templates/blocks/components/blocks/DashboardAssistant";
 import styles from "./HomeAssistant.module.css";
 
 export interface AssistantHomeProps {
   /** The page's name, kept for a screen reader in place of the header this stands in for. */
   title: string;
+  /** Which demo this is, for its mark over the greeting. */
+  demo: DemoRowId;
   /** The greeting, and the line under it. */
   tagline: string;
   description: string;
@@ -42,7 +45,7 @@ export interface AssistantHomeProps {
   placeholder?: string;
 }
 
-export function AssistantHome({ title, tagline, description, assistant = "Rift AI", starters, mentions, scene, placeholder }: AssistantHomeProps) {
+export function AssistantHome({ title, demo, tagline, description, assistant = "Rift AI", starters, mentions, scene, placeholder }: AssistantHomeProps) {
   const size = useTemplateDensity();
   const { modelPolicy } = useChatWidget();
   const backgroundsShown = useBackgroundsShown();
@@ -60,7 +63,7 @@ export function AssistantHome({ title, tagline, description, assistant = "Rift A
       mentions={mentions}
       placeholder={placeholder}
       size={size}
-      logo={<BrandMark />}
+      logo={<DemoMark demo={demo} />}
       models={MERCHANT_CHAT_MODELS.map(({ value, label, description: about }) => ({ value, label, description: about, disabled: locked.includes(value) }))}
       defaultModel={modelPolicy?.default ?? MERCHANT_DEFAULT_MODEL}
       scene={backgroundsShown && sceneOn && <Scene id={scene} />}

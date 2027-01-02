@@ -595,14 +595,14 @@ html:has(.ds-app-layout--app-bar) .ds-chat-launcher__panel--flush .ds-chat-heade
    on the left docks past the navigation
    (--ds-chat-dock-start, published by
    AppLayout.tsx). Beside the floating shell a
-   raised dock is the rail's twin: solid on the
-   rail's fill with its edge and shadow (the
-   recipe hands them to the panel), never glass,
-   since it rests beside the page rather than
-   over it.
+   raised dock is a card on the page's own
+   surface, the fill the record panel beside it
+   wears, with the rail card's edge (the recipe
+   hands both to the panel), never glass, since
+   it rests beside the page rather than over it.
    ============================================ */
 html[data-chat^='docked']:has(.ds-app-layout--floating) .ds-chat-launcher__panel:not(.ds-chat-launcher__panel--inset, .ds-chat-launcher__panel--flush) {
-  background: var(--ds-shell-rail-bg, var(--color-bg-app-shell));
+  background: var(--ds-shell-surface, var(--color-bg-app-surface));
   border-color: var(--ds-shell-edge-border, var(--color-bg-app-shell-border));
   backdrop-filter: none;
 }

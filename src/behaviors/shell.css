@@ -212,7 +212,7 @@
    wears in flush and inset, set apart from the crisp surface around it by
    that fill, a lighter hairline (the divider) and the shell's shadow. A
    chat docked beside it sits outside the shell, so it is
-   handed the card's fill and edge here (AppLayout.css's docked chat rule
+   handed the surface and the card's edge here (AppLayout.css's docked chat rule
    reads them), as it is handed the compact band above. */
 :where([data-ds-shell='floating']),
 :where(html:has([data-ds-shell='floating']) .ds-chat-launcher__panel) {

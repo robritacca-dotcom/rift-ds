@@ -54,6 +54,7 @@ const marks: EntitySwitcherItem[] = [
   { id: 'peak', name: 'Peak Analytics', description: 'Inline SVG', icon: <InlineMark /> },
   { id: 'quill', name: 'Quill & Co', description: 'Initials' },
   { id: 'tidewater', name: 'Tidewater Supply', description: 'Initials on a fill', fill: 4 },
+  { id: 'juniper', name: 'Juniper Clinic', description: 'Material Symbol on a fill', icon: 'emergency', fill: 1 },
 ];
 
 /** Initials on Avatar's fills, one each, so entities read apart in the list. */

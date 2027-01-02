@@ -179,7 +179,8 @@
   transition: background-color var(--motion-duration-base) var(--motion-ease-standard);
 }
 
-/* An entity's `fill`: one of Avatar's six, the same token pair, on the initials tile only. */
+/* An entity's `fill`: one of Avatar's six, the same token pair, under initials or a
+   Material Symbol. A logo or an element of the host's own keeps the plain tile. */
 .ds-entity-switcher__mark--fill-1 {
   background-color: var(--color-avatar-bg-1);
   color: var(--color-avatar-text-1);
